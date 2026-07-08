@@ -68,6 +68,7 @@ The commitments that keep the design coherent and protect the wedge:
 - Write-back-to-source for WYSIWYG editing goes through a dedicated parser: edit the parsed representation and re-serialize, never regex-replace the source. A stable id/anchor scheme is designed in from the start to anchor those edits.
 - Framework coupling is deliberate and scoped (section 5): a framework-agnostic core keeps reach and the a11y story under our control.
 - Fixed-canvas scaling is pure CSS (`aspect-ratio` + container-query units), avoiding runtime transform math and polyfill dependencies (section 5).
+- **The slide is a hard bounding box.** Nothing (content or background) renders beyond the fixed-aspect slide canvas; the canvas is the coordinate system for everything, and the space around it when the window doesn't match the aspect ratio is inert margin. This is a deliberate departure from reveal.js and is developed in 5.2.
 - Accessibility is designed in from the start, not a later pass. It is the wedge (section 1) and it does not retrofit cleanly.
 
 ## 4. Feature floor
@@ -92,6 +93,8 @@ Marp additionally raises the export bar (PPTX, PNG/JPEG, outlines); we match it 
 
 These are the choices that shape everything downstream. All are settled except the theme model (5.6), which is an active exploration with a stated direction.
 
+Injection of raw CSS/HTML is covered in 5.7.
+
 ### 5.1 Build step: yes, an author-side md → html build
 
 There is an author-side build step that transforms Markdown to HTML. The `***`/`---` frontmatter syntax (5.3) already requires a preparser to lift mid-document fences before the Markdown parser runs, so a transform step exists regardless: "no build at all" was never actually on the table. The build is a transform, not a framework bet.
@@ -108,6 +111,20 @@ A proof of concept confirmed the two historically JS-only features fall out of m
 
 Fragments are fully visible without JS and only hidden/stepped in JS deck mode, so nothing vanishes from print or export. Keyboard nav uses `KeyboardEvent.key`. Known follow-ups: fixed-aspect canvases clip overflow rather than reflow (needs a fit-text helper or overflow warning), and no-JS deep linking via `:target` is a candidate next step.
 
+**The slide canvas is a hard bounding box.** The fixed-aspect canvas is not just a scaling target; it is the outer boundary for everything a slide draws, backgrounds included. This is a deliberate correction of reveal.js's behavior, where a slide background scales to fill the whole browser window rather than the slide, so a background image bleeds into the margins and the "slide" and the "window" are two different coordinate systems. In `emil.js` there is exactly one coordinate system: the slide canvas. When the viewport's aspect ratio does not match the deck's, the leftover space is inert margin around the canvas (styleable, but not part of any slide). Concretely:
+
+- The canvas is a single fixed-aspect element sized with `aspect-ratio` + container-query units and centered in the viewport; the surrounding margin is a plain parent background.
+- Per-slide backgrounds (color, image, gradient, video) are painted **on the canvas element**, so they are clipped to the slide box and honor its `border-radius`/`padding` like any other slide content. There is no separate full-window background layer.
+- Because container-query units resolve against the canvas, `1cqw` means 1% of the slide, not 1% of the window. Author units are stable regardless of viewport size, which is what makes a background image "scale according to the slide."
+- **Resizing the window only rescales the canvas uniformly; it never reflows.** Every element's position and size relative to the slide border is fixed at authoring time and holds at all viewport sizes: text, images, and any other element keep exactly the same placement within the box whether the slide is 400px or 4000px wide. There is no breakpoint reflow, no line-length change, no repositioning as the window grows or shrinks. A slide laid out at one size is the same slide, scaled, at every other size, so what the author sees is what every viewer sees. (This is why overflow clips rather than reflows, per the follow-up above, and why authoring against the fixed canvas is the model rather than responsive/fluid layout.)
+- This composes with the theme cascade (5.6): backgrounds are theme/variant tokens resolved within the canvas scope, not window-level styling, and it survives the no-JS scroll baseline and the print path unchanged because in every mode the canvas is still the bounding box (one slide per snap region / per printed page).
+
+This constraint is upstream of the theme model, not a theme choice: a theme can restyle the canvas and the margin around it, but it cannot let content escape the box.
+
+A direct payoff is **export fidelity, PDF especially**. Because the slide is a fixed-aspect box that never reflows (nothing depends on viewport size, only on the canvas), a printed page is just the canvas at the paper's dimensions: map one slide to one page, set the page box to the deck's aspect ratio, and the output is identical to the on-screen slide with no separate print layout to maintain. There is no "does it reflow at this width" ambiguity that makes reveal/Slidev/Marp PDF export fragile, no content bleeding past the page like a window-scaled background would. This is what lets the print path in the three-mode model stay a thin `@media print` layer rather than a second rendering engine, and it lowers the cost of the higher-fidelity exports (PNG/PPTX) that the feature floor (section 4) treats as wedge-adjacent: each is a snapshot of a self-contained, size-independent box.
+
+**PPTX in particular becomes tractable, not just aspirational.** PowerPoint's own model is a fixed-size slide with absolutely positioned shapes measured in EMUs, which is exactly the fixed non-reflowing canvas we already have: every element has a known position and size relative to the slide border, so emitting a real (editable, not image-per-slide) PPTX is a coordinate mapping from canvas units to EMUs rather than a layout-reconstruction problem. This is the piece that makes Marp's export bar (section 4) reachable for us where it would otherwise be a large separate effort: the bounding-box constraint does most of the work. It stays wedge-adjacent and later-layer, not a launch requirement, but the design does not foreclose it: it makes it cheap.
+
 ### 5.3 Authoring format: Markdown, with `***` slide breaks and `---` frontmatter
 
 Markdown is the authoring format (table stakes for a developer audience). Slide breaks use `***`; `---` fences are reserved exclusively for frontmatter, read by a preparser.
@@ -117,6 +134,24 @@ There are two kinds of `---`-fenced YAML block, distinguished only by position:
 - **Every other block is per-slide.** A `---` fence that opens a slide's content configures just that slide, and overrides the document defaults for it.
 
 The association rule is positional: slides are delimited by `***`, and a `---` fence is per-slide when it is the first thing in a slide's content region.
+
+**Slide-specific keys.** A per-slide fence configures the slide by naming pieces of the theme vocabulary (5.6), not by writing raw CSS. The envisioned per-slide keys:
+
+```markdown
+---
+class: bold, center   # individual style classes, a list
+variant: inverse      # a color bucket within the active theme
+layout: two-column    # (tentative) a spatial-arrangement slot
+---
+```
+
+- `class` applies one or more individual style classes (isolated properties).
+- `variant` selects a color bucket within the active theme (e.g. an inverse/dark treatment), following the theme/variant distinction from the slidecrafting model.
+- `layout` (**tentative**) would select a spatial-arrangement slot the theme provides (e.g. `two-column`). Whether `layout` is a distinct per-slide key, or whether spatial arrangement is folded into the theme/variant/class set instead, is still open.
+
+`theme` is **document-only**: it is set once in the global frontmatter and selects the whole slide-template system for the deck. A per-slide fence cannot swap the entire theme; it narrows within the active theme via `variant`, `layout`, and `class`. This keeps the 5.6 cascade strictly layered (theme sits above the document scope, not inside per-slide scope).
+
+**IDE support is a goal.** Both the global and per-slide YAML should have first-class editor autocomplete. Because the key vocabulary is well-defined (deck-level keys for the global block; `class`/`variant`/`layout` etc. per slide) and each block's scope is known from position, we can publish a JSON Schema (and where relevant a theme-aware one that knows the active theme's available variants/layouts/classes) so editors offer completion, validation, and hover docs for both scopes. This raises the authoring floor and reinforces the "select from the vocabulary rather than write raw CSS" model.
 
 ```markdown
 ---
@@ -200,6 +235,8 @@ class: center
 
 `___` would work identically but is easier to typo and harder to read, so `***` is the pick.
 
+A bonus of keeping `---` out of the slide-delimiter role: **`h2` headers stay freely usable and easy to style.** Setext `h2` (a text line underlined by `---`) is exactly the syntax that collides with slide delimiters in `---`-splitting systems, so authors there must avoid it or fight the parser. Because `emil.js` splits on `***`, both setext and ATX (`##`) `h2` headings remain unambiguous ordinary content, and the class/variant styling layer (5.6) can target `h2` like any other element without special-casing the delimiter.
+
 Two consequences:
 - The separator swap only removes the *CommonMark* ambiguity. Stock Pandoc/CommonMark still will not *interpret* a mid-document `---`...`---` block as metadata (Pandoc reads only the top-of-document YAML block), so between-slides frontmatter requires our own preparser that lifts those fences out before handing the body to the Markdown parser, exactly as Slidev does.
 - This native syntax diverges from Pandoc's `---`-based slide splitting. The Quarto output format (section 6) maps Pandoc's heading/`---` structure onto this contract in its template/Lua layer rather than sharing the separator glyph. That divergence is deliberate: native authoring stays unambiguous, and the Quarto path adapts to it.
@@ -226,6 +263,15 @@ Theme tokens resolve through a layered hierarchy, each layer overriding the one 
 
 CSS custom properties are the natural substrate: they cascade for free and stay runtime-overridable, consistent with the static-first output (5.2). A theme is fundamentally a set of tokens plus rules, and each scope narrows or overrides tokens.
 
+The theme vocabulary follows the four-level model from the slidecrafting book (https://slidecrafting-book.com/theme): a **theme** is a complete slide-template system (set once, document-wide); a **variant** is a color bucket within a theme (per-slide `variant:` key); a **layout** is a spatial-arrangement slot the theme provides (candidate per-slide `layout:` key, still tentative: see 5.3); and a **class** is an individual style property (per-slide `class:` list). Per-slide config (5.3) selects from this vocabulary rather than writing raw CSS, so the theme owns the cohesive presentation (text regions that do not overlap backgrounds, etc.) instead of authors hand-tuning it slide by slide.
+
+`class` and `variant` resolve to plain **CSS classes**. A `class:`/`variant:` value in a fence is just a class name applied to the slide, and the styling behind it can come from three sources:
+- **bundled in `emil.js`** (a baseline set that ships with the core),
+- **shipped in an extension** (a distributable theme/class pack, the same extension surface the Quarto format uses in section 6), or
+- **custom-written for the deck itself** (deck-local CSS the author adds).
+
+Because these are ordinary CSS classes, they cost nothing at runtime and survive the no-JS baseline and print path unchanged (5.2). This is also why per-slide config names classes rather than embedding style: the class layer is where the three sources compose.
+
 Questions to work through in this exploration:
 - The token vocabulary (color, type scale, spacing, layout slots) and how stable it must be for third-party themes.
 - Whether authors override at the token layer only, or can also reach the raw cascade.
@@ -234,7 +280,11 @@ Questions to work through in this exploration:
 
 Lowest-barrier authoring (Marp-style pure CSS) and a structured hierarchical token system are not mutually exclusive; the exploration aims to get both.
 
-## 6. Quarto
+### 5.7 Injecting raw CSS and HTML
+
+Authors can drop into raw CSS and HTML directly in the document, with **no new syntax**: CommonMark already passes block and inline HTML through, and the static-first output (5.2) is just HTML, so a `<div>`, a custom element, or a `<style>` block written mid-document already lands in the artifact. Raw HTML passthrough is the injection mechanism; we do not add a dedicated `css:` frontmatter key or fenced injection blocks. This keeps the escape hatch trivial and greppable, and it composes with the class/variant model (5.6): the common case is selecting named classes, and raw injection is the escape hatch when a deck needs something the vocabulary does not cover.
+
+**Trust boundary: trusted authoring, gate untrusted input.** Raw injection is allowed by default for first-party/local authoring (the author owns their own deck). The security allowlist (the Marp technique in section 2) engages at the converter layer when rendering untrusted input, so injection freedom for hand-authored decks does not become an injection vector when `emil.js` renders content it did not author. The boundary is where the input's provenance changes, not in the raw engine.
 
 **`emil.js` is a standalone library first; Quarto is an optional way in, not the foundation.** It is fully usable on its own (hand-authored decks, no Quarto involved), and Quarto integration is a supported-but-optional layer on top. Reveal compatibility is not a goal: trying to be a better reveal is the "reveal.js but again" trap (section 1), and it forecloses the design freedom the accessibility+i18n wedge depends on (reveal compatibility means inheriting reveal's markup, keyboard model, and DOM contract). `emil.js` is a clean-sheet engine.
 
@@ -244,6 +294,27 @@ Implications:
 - The `emil.js` HTML contract is designed standalone-first, but kept clean enough that a Lua filter / template can target it. Pandoc's slide model splits on headings and produces a specific HTML structure; a reasonable contract keeps mapping Pandoc output onto it a template concern rather than forcing compromises into the core DOM.
 - The Quarto format is a separate, optional workstream (Quarto extension: `_extension.yml`, a template, likely Lua filters, and a bundled `emil.js` runtime). It ships independently of the core library and is not a launch requirement.
 - The accessibility+i18n wedge composes especially well here: it fixes gaps the Quarto `revealjs` format currently inherits from reveal, a concrete, demonstrable reason for a Quarto user to reach for the `emil.js` format. The official React renderer (5.5) is the direct integration point for the React-based Quarto collaborative-writer / fast-preview infrastructure.
+
+### 5.8 Direct manipulation: engineered for from the start, layered above the core
+
+WYSIWYG **direct manipulation** (drag to reposition, resize/rotate handles, in-place text editing, per-element property tweaks like opacity or radius) is a first-class design target from the beginning, in the shape of `quarto-revealjs-editable` but native and built into the contract rather than bolted onto a foreign runtime. "Engineered for from the start" means the **core** carries the invariants direct manipulation needs, even though the manipulation feature itself does **not** live in the core library:
+
+- The fixed bounding-box canvas (5.2) is what makes it tractable at all: an element's position and size are absolute in canvas units and never reflow, so "drop it here" has one unambiguous meaning that is identical on screen, in print, and in export. Dragging on a reflowing/responsive layout has no stable target; on our canvas it does.
+- Write-back-to-source goes through the parser and re-serializes (the principle in section 3), never regex-patching text. The stable id/anchor scheme called for there is what lets a manipulated element map back to its source node, so an edit made by dragging lands as a clean diff in the `.md` (or `.qmd`) rather than a rerender.
+- The theme/class/variant vocabulary (5.6) is the natural target for property edits: a manipulation writes back a `class`/`variant` selection or a scoped token override, staying inside the "select from the vocabulary" model rather than emitting ad-hoc inline CSS, with raw injection (5.7) as the escape hatch only when needed.
+
+The feature itself ships **above** the core, as an editor/extension layer (and it is a strong fit for the official React renderer of 5.5, which already owns the DOM and gets reconciliation on live edits for free, the same infrastructure the Quarto collaborative-writer path uses). Keeping it out of the core preserves the static-first, zero-JS baseline (5.2): a deck stays a portable static artifact, and direct manipulation is an authoring-time enhancement on top, not a runtime dependency of the slides themselves. What the core owes it is only the invariants above, designed in now so the editor layer is not fighting the engine later.
+
+## 7. Migration: converters from the competitors (aspirational)
+
+A goal (an **attempt**, not a launch commitment) is to ship converters that read a competitor deck and emit `emil.js` source: **reveal.js, Slidev, and Marp → `emil.js`**. The aim is a low-friction migration path so existing decks are not a reason to stay put, reinforcing the adoption story alongside the Quarto path (section 6).
+
+This is import/migration, **not compatibility**, and the distinction matters. Section 6 rejects *reveal compatibility* as a goal because a shared runtime/markup contract would force `emil.js` to inherit reveal's DOM, keyboard model, and class conventions, foreclosing the accessibility+i18n wedge (section 1). A converter has no such coupling: it runs once, translates source, and produces idiomatic `emil.js` that then lives entirely in our own contract. Nothing about a converter constrains the core design.
+
+Architecturally a converter is just another front-end onto the single source/HTML contract (5.1), the same shape as the CLI, the browser entry, and the Quarto format: a parser for the source dialect plus an emitter to `emil.js` Markdown. Realistic expectations:
+- Coverage is best-effort. Slide splitting, headings, incremental reveals, speaker notes, and per-slide config map well; deeply framework-specific features (Slidev Vue components, reveal plugins, Marp custom directives) may convert partially or emit a flagged TODO rather than silently dropping.
+- The target is clean `emil.js` source a human can then edit, not a pixel-perfect one-shot reproduction.
+- Direction is competitor → `emil.js` (migration *in*). Export the other way is out of scope unless we decide otherwise.
 
 ---
 
