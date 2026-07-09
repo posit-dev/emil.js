@@ -277,6 +277,15 @@ The theme vocabulary follows the four-level model from the slidecrafting book (h
 
 Because these are ordinary CSS classes, they cost nothing at runtime and survive the no-JS baseline and print path unchanged (5.2). This is also why per-slide config names classes rather than embedding style: the class layer is where the three sources compose.
 
+**Location helper classes.** A bundled set of position helpers is a high-value part of the baseline class vocabulary: beyond `center`, the full grid of anchors, `top-left`, `top`, `top-right`, `left`, `right`, `bottom-left`, `bottom`, `bottom-right`, plus edge/corner variants and probably content-vs-slide alignment (align an element within its region vs. pin it to the slide box). These are only clean to offer *because* of the hard bounding box (5.2, section 3): the slide is a fixed coordinate system that never reflows, so "top-right" means one exact, size-independent place and renders identically on screen, in print, and in export. On a reflowing layout the same helper would be ambiguous. They apply at slide scope (positioning the slide's content) and as element-level classes via raw HTML passthrough (5.7) when an author wants to pin a single element, e.g. `<img class="bottom-right">`. Being ordinary CSS classes, they cost nothing at runtime and are overridable through the same cascade as any other class.
+
+**Edge-clipping helpers.** The bounding box clips overflow by default (5.2), so the companion to the location helpers is a bundled set of classes for **intentional** edge behavior, turning that clip from an accident into a design tool. These cover the common edge cases an author actually wants:
+- **Full-bleed / edge-bleed:** let an element run to the slide edge (or a chosen edge) with the box clipping it exactly at the boundary, so a `bottom-right` image can be deliberately cropped by the corner instead of shrunk to fit, the standard "decorative element hanging off the edge" look.
+- **Per-side control:** bleed or clip on specific sides (`bleed-right`, `bleed-top`, etc.), composing with the anchor helpers so "pinned to the corner and cropped by it" is one declarative combination.
+- **Clip vs. allow-overflow escape hatch:** a class to opt a specific element *out* of clipping where an author genuinely wants it to spill past the box, since clip-by-default should be overridable per element, not absolute.
+
+These lean directly on the fixed canvas: because the edge is a stable, size-independent boundary, a clip or bleed looks the same at every viewport size and in export, so edge cropping is a reliable design choice rather than something that shifts when the window changes. This also addresses the overflow follow-up flagged in 5.2, giving authors declarative control over what happens at the boundary instead of only a clip-or-warn default.
+
 Questions to work through in this exploration:
 - The token vocabulary (color, type scale, spacing, layout slots) and how stable it must be for third-party themes.
 - Whether authors override at the token layer only, or can also reach the raw cascade.
