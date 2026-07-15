@@ -204,4 +204,27 @@ Both are unglamorous but real, and both are hard to retrofit, which is why the i
 
 ---
 
+# PART IV: Further Reading & the Wider Landscape
+
+Two external references worth keeping on hand. This project's deep dive covered only the three incumbents (reveal.js, Slidev, Marp); these show how a broader field looks and how a real adoption decision played out.
+
+## "Which slide library should I use?" (tonai.github.io)
+
+<https://tonai.github.io/blog/posts/slide-libraries/>
+
+A practitioner's write-up of choosing a slides tool for an organization. It evaluates **11 tools**: Pandoc, remark, reveal-md, MDX Deck, vite-plugin-mdx, Spectacle, Fusuma, MDXP, Marp, reveal.js, and Slidev.
+
+- **Criteria** (required): PDF export, HTML presentation, simplicity, presenter mode with notes, customization, extensibility, table of contents, syntax highlighting, theming, maintenance status, docs quality. (Optional): dev mode with live reload, math, config overrides, diagrams.
+- **Shortlist**: Fusuma, reveal.js, Slidev.
+- **Choice**: Slidev, despite being the youngest. The one gap the author hit (a missing table of contents) they closed themselves via an accepted upstream PR, and the maintainer's responsiveness reinforced the pick.
+- **Relevance to `emil.js`**: the required-feature checklist is a good real-world "table stakes" list, and TOC being the one thing missing from Slidev at the time is a useful signal about what authors actually reach for.
+
+## Curated registry of HTML/CSS/JS presentation frameworks (dainiak.com)
+
+<https://www.dainiak.com/lists/slideshow-frameworks.html>
+
+A community-maintained, searchable directory (DataTables-based, GitHub-contributable) of web-native presentation frameworks, with columns for framework, live demo, source, last-updated date, rating, and description. Useful as a breadth survey well beyond the big three: a quick way to scan the long tail of projects and spot which are still maintained. (The table is rendered client-side, so it needs a real browser to read the full entry list.)
+
+---
+
 *See `DESIGN-emil-js.md` for what these findings imply for the design of `emil.js`.*
