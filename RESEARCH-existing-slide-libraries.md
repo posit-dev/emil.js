@@ -206,7 +206,7 @@ Both are unglamorous but real, and both are hard to retrofit, which is why the i
 
 # PART IV: Further Reading & the Wider Landscape
 
-Two external references worth keeping on hand. This project's deep dive covered only the three incumbents (reveal.js, Slidev, Marp); these show how a broader field looks and how a real adoption decision played out.
+External references worth keeping on hand. This project's deep dive covered only the three incumbents (reveal.js, Slidev, Marp); these show how a broader field looks, how a real adoption decision played out, and where a specific tool has ideas worth borrowing.
 
 ## "Which slide library should I use?" (tonai.github.io)
 
@@ -224,6 +224,29 @@ A practitioner's write-up of choosing a slides tool for an organization. It eval
 <https://www.dainiak.com/lists/slideshow-frameworks.html>
 
 A community-maintained, searchable directory (DataTables-based, GitHub-contributable) of web-native presentation frameworks, with columns for framework, live demo, source, last-updated date, rating, and description. Useful as a breadth survey well beyond the big three: a quick way to scan the long tail of projects and spot which are still maintained. (The table is rendered client-side, so it needs a real browser to read the full entry list.)
+
+## "Slidev vs Marp vs reveal.js: code-first presentations" (pkgpulse.com, 2026)
+
+<https://www.pkgpulse.com/guides/slidev-vs-marp-vs-revealjs-code-first-presentations-2026>
+
+A 2026 decision guide comparing the same three incumbents, framed for **code-first / developer** presentations. Useful as a recent, outcome-oriented cross-check on this project's own deep dive.
+
+- **Criteria**: authoring model (Markdown-first vs HTML), export (PDF/PPTX/web), code-demo features (highlighting, interactivity), team collaboration (learning curve, non-developer editing), and long-term maintenance/operational cost.
+- **Recommendations**: Slidev for code-centric conference talks (Vue components for interactive examples, step-by-step code highlighting); Marp for portable Markdown docs needing reliable PDF/PPTX with minimal complexity ("cheapest to operate"); reveal.js when maximum control over structure/behavior is clearly needed.
+- **Key framing**: start the decision from **output format and maintenance model, not raw feature count**, emphasizing "workflow survival" (code reviews, exports, team handoffs) over capability checklists. Version snapshot (May 2026): Slidev 52.15.2, Marp 4.4.0, reveal.js 6.0.1.
+- **Relevance to `emil.js`**: the "output format + maintenance first, features second" lens matches this project's static-first, export-fidelity bets (DESIGN 5.2), and the developer/code-demo axis is a concrete use case to keep the code-highlighting and interactivity story honest against. Marp being "cheapest to operate" reinforces the minimal-core / low-runtime direction (DESIGN 5.9).
+
+## nodeppt (nodeppt.js.org)
+
+<https://nodeppt.js.org/>
+
+A Markdown-authored web presentation library (by 三水清). Not one of the incumbents, but worth keeping on hand as a **source of good ideas**, particularly in its authoring ergonomics and class vocabulary.
+
+- **Class-based styling vocabulary.** Styling is driven by intuitive, greppable CSS classes rather than hand-written rules: text treatments (`.text-landing`, `.text-data`), background buckets (`.bg-primary`, `.bg-blue`), image backgrounds, sizing helpers, and pre-built components (cards, galleries, flexblocks). This is close in spirit to the class/variant model `emil.js` is pursuing (DESIGN 5.6), and its naming conventions are a useful reference for a "select from the vocabulary, don't write raw CSS" baseline.
+- **Clean-markup philosophy.** Explicitly aims for minimal class nesting and content-over-scaffolding markup, the same minimal-DOM styling contract goal in DESIGN 5.4.
+- **Batteries via plugins.** Built-in ECharts (data viz), Mermaid (diagrams), and KaTeX (math), a concrete point of comparison for the core-vs-extension line (DESIGN 5.9).
+- **Animation via animate.css** (fadeIn, bounceIn, slideInUp, etc.) with autoplay, and the usual navigation/overview/speaker-notes/fullscreen set.
+- **Relevance to `emil.js`**: the strongest takeaway is the position-and-component class vocabulary and its naming, a real-world example of the class-driven authoring layer done for approachability; secondary is its plugin-bundled feature set as a batteries-included counterpoint to the minimal-core direction.
 
 ---
 
