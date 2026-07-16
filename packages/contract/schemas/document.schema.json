@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://emil.js/schemas/document.schema.json",
+  "title": "emil.js document frontmatter",
+  "description": "The document-wide frontmatter block: the first ---fenced YAML block at the top of the deck (DESIGN 5.3). Sets deck-level config and defaults that cascade to every slide.",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Deck title."
+    },
+    "theme": {
+      "type": "string",
+      "description": "The theme for the whole deck. Document-only: a per-slide block cannot swap the theme (DESIGN 5.3)."
+    },
+    "lang": {
+      "type": "string",
+      "description": "BCP-47 language tag for the deck. Emitted as `lang` on the container.",
+      "default": "en"
+    },
+    "dir": {
+      "type": "string",
+      "enum": ["ltr", "rtl"],
+      "description": "Base text direction. Emitted as `dir` on the container.",
+      "default": "ltr"
+    },
+    "autoplay": {
+      "description": "Auto-advance. `false` (default) disables; a number is the per-slide interval in seconds; `true` uses the theme/runtime default.",
+      "anyOf": [{ "type": "boolean" }, { "type": "number", "exclusiveMinimum": 0 }]
+    },
+    "self-contained": {
+      "type": "boolean",
+      "description": "Inline all CSS/JS/assets into a single .html file (DESIGN 5.2).",
+      "default": false
+    },
+    "defaults": {
+      "$ref": "https://emil.js/schemas/slide.schema.json",
+      "description": "Per-slide keys applied to every slide unless a slide overrides them."
+    }
+  },
+  "additionalProperties": false
+}
