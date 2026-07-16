@@ -45,7 +45,7 @@ The skeleton is illustrative; the assertions below are normative where they diff
 
 *Rationale: one DOM serves all modes (DESIGN §5.2); language and direction are in the static contract, not added by JS (DESIGN §1).*
 
-**A3 — Slide backgrounds paint on the slide element.** A per-slide background (color, image, gradient) is applied to the `section.slide` element itself, via a `data-background*` attribute and/or a CSS custom property on the slide, so it is clipped to the slide box. There is **no** separate background layer element. *Rationale: the slide canvas is the single coordinate system and hard bounding box; reveal's window-scaled background is the anti-pattern being corrected (DESIGN §5.2).*
+**A3 — Slide backgrounds paint on the slide element.** A per-slide `background` frontmatter value is applied to the `section.slide` element itself as the CSS custom property `--slide-bg` in the slide's `style` attribute (e.g. `style="--slide-bg: url(cover.jpg)"`), so the baseline CSS paints it on the slide and it is clipped to the slide box. The value is a verbatim CSS value (a color, gradient, or `url(...)`). There is **no** separate background layer element. This is the one inline style the contract permits, and it carries *data*, not class/variant styling (contrast A5). *Rationale: the slide canvas is the single coordinate system and hard bounding box; reveal's window-scaled background is the anti-pattern being corrected (DESIGN §5.2).*
 
 **A4 — Author content is unwrapped.** The author's parsed Markdown content is emitted as the direct children of the `section.slide`, with no per-element scaffolding div wrapping them. *Rationale: minimal DOM (DESIGN §5.4).*
 
@@ -66,6 +66,8 @@ The skeleton is illustrative; the assertions below are normative where they diff
 ## D. Fragments
 
 **A8 — Fragments are visible by default and marked, not wrapped.** A fragment (a stepped-reveal element) carries a `data-fragment` attribute (and, when ordered, `data-fragment-index="{k}"`) on the author's own element. It is **not** placed inside a wrapper element. Nothing in the contract hides a fragment: it is fully visible in the static DOM and is only stepped in JS `deck` mode. *Rationale: nothing vanishes from print/export; enhancement is non-load-bearing (DESIGN §5.2).*
+
+The Markdown **authoring** sugar that produces `data-fragment` is a `@emiljs/core` concern decided in Stage 0 Phase C; the contract constrains only the emitted DOM shape. Fixtures therefore mark fragments with raw HTML (which the trusted emitter passes through) so the contract can be pinned before the sugar exists.
 
 ## E. Render modes
 

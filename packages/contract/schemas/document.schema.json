@@ -26,7 +26,10 @@
     },
     "autoplay": {
       "description": "Auto-advance. `false` (default) disables; a number is the per-slide interval in seconds; `true` uses the theme/runtime default.",
-      "anyOf": [{ "type": "boolean" }, { "type": "number", "exclusiveMinimum": 0 }]
+      "anyOf": [
+        { "type": "boolean" },
+        { "type": "number", "exclusiveMinimum": 0 }
+      ]
     },
     "self-contained": {
       "type": "boolean",

@@ -17,6 +17,8 @@ export interface SlideConfig {
   variant?: string;
   /** TENTATIVE spatial-arrangement slot (DESIGN 5.3); kept out of the normative DOM until Stage 2. */
   layout?: string;
+  /** Per-slide background as a verbatim CSS value; emitted as the `--slide-bg` custom property (SPEC A3). */
+  background?: string;
   /** Per-slide token overrides drawn from the theme vocabulary. */
   tokens?: Record<string, unknown>;
 }
