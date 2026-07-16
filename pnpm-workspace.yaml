@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
   - 'extensions/*'
+  - 'examples/*'
 
 allowBuilds:
   esbuild: true

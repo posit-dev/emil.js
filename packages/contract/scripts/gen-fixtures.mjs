@@ -71,7 +71,7 @@ const fixtures = {
 };
 
 function container(mode, body) {
-  return `<div class="emiljs" data-mode="${mode}" lang="en" dir="ltr">
+  return `<div class="emiljs" data-mode="${mode}" lang="en" dir="ltr" tabindex="0">
 <div class="emiljs-live" aria-live="polite" aria-atomic="true"></div>
 ${body}
 </div>

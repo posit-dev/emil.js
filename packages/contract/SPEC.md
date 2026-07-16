@@ -41,9 +41,10 @@ The skeleton is illustrative; the assertions below are normative where they diff
 **A2 — Container attributes.** The container carries:
 - `data-mode`, one of `scroll` | `deck` | `print` (A10);
 - `lang`, a BCP-47 language tag (default `en`);
-- `dir`, one of `ltr` | `rtl` (default `ltr`).
+- `dir`, one of `ltr` | `rtl` (default `ltr`);
+- `tabindex="0"`, so the no-JS scroll baseline is keyboard-operable (a scrollable region must be focusable) and the deck root is a focus target for later keyboard nav. Present in every mode so the DOM stays identical across modes (A10).
 
-*Rationale: one DOM serves all modes (DESIGN §5.2); language and direction are in the static contract, not added by JS (DESIGN §1).*
+*Rationale: one DOM serves all modes (DESIGN §5.2); language, direction, and keyboard operability are in the static contract, not added by JS (DESIGN §1).*
 
 **A3 — Slide backgrounds paint on the slide element.** A per-slide `background` frontmatter value is applied to the `section.slide` element itself as the CSS custom property `--slide-bg` in the slide's `style` attribute (e.g. `style="--slide-bg: url(cover.jpg)"`), so the baseline CSS paints it on the slide and it is clipped to the slide box. The value is a verbatim CSS value (a color, gradient, or `url(...)`). There is **no** separate background layer element. This is the one inline style the contract permits, and it carries *data*, not class/variant styling (contrast A5). *Rationale: the slide canvas is the single coordinate system and hard bounding box; reveal's window-scaled background is the anti-pattern being corrected (DESIGN §5.2).*
 

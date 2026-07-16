@@ -34,6 +34,18 @@
   overflow: clip;
   background: var(--emiljs-bg) center / cover no-repeat;
   color: var(--emiljs-fg);
+  /*
+   * Type and spacing scale with the canvas, not the viewport: sizing the root
+   * font in container-query units makes every em-based measure proportional to
+   * the slide box, so a slide laid out at one size is the same slide, scaled, at
+   * every other size (DESIGN 5.2 scale-not-reflow). Authors get stable units.
+   */
+  font-size: 3.2cqw;
+  padding: 4cqw 5cqw;
+}
+
+.emiljs .slide > :first-child {
+  margin-block-start: 0;
 }
 
 /* Per-slide background paints on the slide itself (SPEC A3), clipped to the box. */
