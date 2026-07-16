@@ -1,0 +1,66 @@
+# `@emiljs/ai`
+
+AI-assisted authoring as a set of discrete, composable **skills** over the parser + vocabulary, not a monolithic "AI mode" (DESIGN 5.11). The bet: an AI is just another front-end onto the same source/HTML contract (DESIGN 5.1), so the properties that make the deck good for humans make it good for a model. Skills live above the core, so the static-first, zero-JS artifact never depends on any of them; the core owes them only the invariants it already provides (clean contract, stable ids, enumerable vocabulary).
+
+**Design basis:** DESIGN 5.11 (clean contract + parser + skills; three pillars), 5.1 (AI as another client of the contract), 5.6 (enumerable vocabulary), 5.3 (JSON Schema constrains output), 5.8 (parser write-back = surgical edits), 1 (a11y + i18n are the highest-value skills).
+
+**Depends on:** `@emiljs/core` (parser/serialize), `@emiljs/contract` (schemas, stable ids), `@emiljs/themes` (vocabulary + generated schema), `@emiljs/convert` (conversion skill wraps it). **Depended on by:** nothing (sits above everything).
+
+## 1. The three pillars (DESIGN 5.11)
+
+1. **Clean, legible design is the substrate.** Plain Markdown, a small orthogonal vocabulary (`***`, `---`, `class`/`variant`/`layout`), styling-by-named-vocabulary, minimal DOM, and the fixed bounding box (one unambiguous meaning for "top-right"). A model's output space is constrained and checkable by the JSON Schema that already exists (DESIGN 5.3).
+2. **The parser is the safe read/write interface.** Edits go through `@emiljs/core.parse`/`serialize` and the stable id scheme (DESIGN 5.8), so "change this slide's header color", "reorder these two slides", "add alt text" become structured operations landing as clean diffs, not fragile string edits. Typed surface for the model, reviewable diff for the human.
+3. **A selection of usable skills, not a monolith.** Each skill is a narrow, inspectable operation over the parser + vocabulary.
+
+## 2. Skill set (DESIGN 5.11)
+
+Each is a discrete operation with a typed input/output over the `Deck` structure:
+- **draft-from-outline:** outline → first-draft `emil.js` deck.
+- **restyle / apply-theme:** apply a theme/variant across a deck via the cascade vocabulary.
+- **a11y-repair:** alt text, contrast, reading order (the wedge, DESIGN 1: high-value, well-scoped).
+- **translate / localize:** i18n a deck (the wedge, DESIGN 1).
+- **convert:** wrap `@emiljs/convert` as a skill (the deterministic path stays in that package, DESIGN 7).
+- **tighten-overflow:** fix slides overflowing the fixed canvas (DESIGN 5.2).
+- **suggest-layout:** propose a layout from content.
+
+Skills are narrow and inspectable, keeping the AI story honest with the rest of the design: they emit structured edits via the parser, producing clean diffs a human reviews.
+
+## 3. Architecture
+
+```ts
+export interface Skill<In, Out> {
+  name: string;
+  run(deck: Deck, input: In, ctx: SkillContext): Promise<SkillResult<Out>>;
+  // SkillResult carries the mutated Deck + a diff summary; never raw string patches.
+}
+```
+
+- All skills operate on the `@emiljs/core` `Deck` structure and re-serialize through `@emiljs/core.serialize` (pillar 2). No skill regex-patches source.
+- The theme-aware JSON Schema (`@emiljs/themes`) constrains and validates a skill's vocabulary choices (pillar 1), so output is checkable.
+- Skills are model-agnostic clients: where the model runs (local vs. hosted) is a `SkillContext` concern, an open question (DESIGN 5.11), not baked into the skill.
+
+## 4. Milestones (Stage 8)
+
+### M8.a — Skill framework + schema validation
+- [ ] The `Skill` interface, parser-based read/write, schema-checked output.
+- **Acceptance:** a trivial skill (e.g. reorder slides) produces a clean, minimal diff via the parser and validates against the schema.
+
+### M8.b — Wedge skills (a11y-repair, translate)
+- [ ] The two highest-value, wedge-aligned skills (DESIGN 1).
+- **Acceptance:** a11y-repair adds alt text / fixes reading order as structured edits that improve the axe-core result; translate produces a localized deck preserving structure and RTL where applicable.
+
+### M8.c — Authoring skills (draft, restyle, tighten-overflow)
+- [ ] Content-generation and styling skills over the vocabulary.
+- **Acceptance:** each emits vocabulary-valid, schema-checked output; tighten-overflow resolves a known overflow against the fixed canvas.
+
+## 5. Testing
+
+- Every skill: output re-parses, round-trips through `serialize`, and validates against the theme-aware schema.
+- Diff minimality assertions (surgical, reviewable edits, DESIGN 5.11 pillar 2).
+- Wedge skills carry the a11y/i18n acceptance checks as their success metric.
+
+## 6. Open questions (DESIGN 5.11, tracked to Stage 8)
+
+- Skill packaging: bundled vs. extension (with `@emiljs/editor` and the core-surface question, DESIGN 5.9).
+- Agent/skill API surface: how an external agent discovers and invokes skills.
+- Local vs. hosted model execution: a `SkillContext` policy, deferred.
