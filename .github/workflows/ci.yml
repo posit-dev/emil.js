@@ -30,11 +30,29 @@ jobs:
 
       - run: pnpm -r build
 
-  # Placeholder for the Phase D static-artifact gates (axe-core, print
-  # one-slide-per-page + pixel-stability, reduced-motion / color-scheme).
-  # Wired once @emiljs/core emits HTML and the reference deck exists.
+  # Phase D static-artifact gates: build the reference deck and drive it through
+  # Playwright — axe-core clean, print one-slide-per-page, uniform scale (no
+  # reflow) at 400px vs 4000px, and reduced-motion / color-scheme honored.
   static-gates:
     runs-on: ubuntu-latest
-    if: false
     steps:
-      - run: echo "axe-core / print / reduced-motion gates land in Phase D"
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.3.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Builds @emiljs/contract, @emiljs/core, then the reference deck (in
+      # dependency order), producing examples/reference-deck/dist/*.html.
+      - run: pnpm -r build
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - run: pnpm --filter @emiljs-examples/reference-deck test:e2e
