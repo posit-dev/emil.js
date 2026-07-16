@@ -1,0 +1,157 @@
+/*
+ * @emiljs/core baseline CSS — the static-first substrate (DESIGN 5.2).
+ * Pure CSS, no JavaScript dependency. Implements the fixed-aspect canvas, the
+ * hard bounding box, the three render modes off one DOM, and the accessibility
+ * wedge defaults. Themes (Stage 2) supply values for the custom properties
+ * declared here; the core owns only the property *names*.
+ */
+
+.emiljs {
+  /* Token vocabulary (names only; themes fill the values). */
+  --emiljs-aspect: 1.7778; /* 16 / 9 */
+  --emiljs-bg: #ffffff;
+  --emiljs-fg: #111111;
+  --emiljs-margin-bg: #000000;
+
+  margin: 0;
+  background: var(--emiljs-margin-bg);
+  color: var(--emiljs-fg);
+  font-family: system-ui, sans-serif;
+}
+
+/*
+ * The slide is the canvas: a fixed-aspect box that is the single coordinate
+ * system and the hard bounding box for all content and backgrounds. It is a
+ * container so `1cqw` resolves to 1% of the slide, not the window, making
+ * author units stable across viewport sizes (DESIGN 5.2). Overflow clips; it
+ * never reflows.
+ */
+.emiljs .slide {
+  box-sizing: border-box;
+  container-type: size;
+  container-name: slide;
+  aspect-ratio: var(--emiljs-aspect);
+  overflow: clip;
+  background: var(--emiljs-bg) center / cover no-repeat;
+  color: var(--emiljs-fg);
+}
+
+/* Per-slide background paints on the slide itself (SPEC A3), clipped to the box. */
+.emiljs .slide[style*='--slide-bg'] {
+  background: var(--slide-bg) center / cover no-repeat;
+}
+
+/* Backgrounds must not bleed past the box when printing. */
+.emiljs .slide {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* The nav announcement live region is present but visually hidden (SPEC A7). */
+.emiljs-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Intrinsic image sizing by default; fit behavior is opt-in via theme classes. */
+.emiljs .slide img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ---- scroll mode: the no-JS baseline (CSS scroll-snap) ---- */
+.emiljs[data-mode='scroll'] {
+  display: block;
+  block-size: 100dvh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+
+.emiljs[data-mode='scroll'] .slide {
+  width: 100%;
+  margin-inline: auto;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+/* ---- deck mode: one slide at a time (CSS half; stepping is @emiljs/runtime) ---- */
+.emiljs[data-mode='deck'] {
+  display: grid;
+  place-items: center;
+  block-size: 100dvh;
+  overflow: hidden;
+}
+
+.emiljs[data-mode='deck'] .slide {
+  /* Letterboxed: as large as fits the viewport while keeping the aspect ratio. */
+  width: min(100vw, calc(100dvh * var(--emiljs-aspect)));
+  display: none;
+}
+
+/* Without a runtime, deck mode shows the first slide; the runtime toggles the
+ * current one in Stage 1. */
+.emiljs[data-mode='deck'] .slide:first-of-type {
+  display: block;
+}
+
+/* ---- print mode: one slide per page ---- */
+@media print {
+  .emiljs,
+  .emiljs[data-mode='deck'],
+  .emiljs[data-mode='scroll'] {
+    display: block;
+    block-size: auto;
+    overflow: visible;
+    background: none;
+  }
+
+  .emiljs .slide {
+    display: block;
+    width: 100%;
+    break-inside: avoid;
+    break-after: page;
+  }
+
+  .emiljs .slide:last-of-type {
+    break-after: auto;
+  }
+
+  @page {
+    margin: 0;
+  }
+}
+
+/* ---- accessibility wedge defaults (DESIGN 1) ---- */
+@media (prefers-reduced-motion: reduce) {
+  .emiljs,
+  .emiljs * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .emiljs {
+    --emiljs-bg: #14161a;
+    --emiljs-fg: #f2f2f2;
+    --emiljs-margin-bg: #000000;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-bg: #ffffff;
+    --emiljs-fg: #000000;
+  }
+}

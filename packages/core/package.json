@@ -4,6 +4,9 @@
   "description": "The emil.js environment-agnostic engine: preparser, Markdown parser, contract-HTML emitter, and baseline static CSS.",
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "files": [
     "dist"
   ],
@@ -11,18 +14,27 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./base.css": "./dist/base.css"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
+    "build": "tsup src/index.ts --format esm --dts --clean && cp src/base.css dist/base.css",
     "test": "vitest run",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@emiljs/contract": "workspace:*"
+    "@emiljs/contract": "workspace:*",
+    "ajv": "^8.20.0",
+    "markdown-it": "^14.3.0",
+    "sanitize-html": "^2.17.6",
+    "yaml": "^2.9.0"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/sanitize-html": "^2.16.1"
   }
 }
