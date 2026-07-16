@@ -1,6 +1,23 @@
 /**
- * The emil.js contract package. Stage 0 fills this with the DOM spec, JSON
- * Schemas, the DOM normalizer, and the conformance helper. For now it only
- * carries the contract version so the workspace wiring can be verified.
+ * `@emiljs/contract` — the emil.js HTML/markup contract, its JSON Schemas, and
+ * the shared conformance fixtures. No runtime beyond the DOM normalizer.
+ *
+ * The normative DOM spec lives in `SPEC.md`; this entry point exposes the
+ * schemas, the frontmatter types, and the contract version renderers pin to.
  */
 export const CONTRACT_VERSION = '0.1.0';
+
+export type {
+  Autoplay,
+  Dir,
+  DocumentConfig,
+  Mode,
+  SlideConfig,
+} from './types.js';
+
+export {
+  documentSchema,
+  schemas,
+  slideSchema,
+  themeAwareSchema,
+} from './schemas.js';

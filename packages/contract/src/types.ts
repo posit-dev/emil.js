@@ -1,0 +1,40 @@
+/**
+ * Frontmatter types, kept in lockstep with the JSON Schemas in `schemas/`.
+ * The schemas are the machine-checkable source of truth; these interfaces are
+ * the ergonomic TypeScript view renderers program against (DESIGN 5.3).
+ */
+
+export type Dir = 'ltr' | 'rtl';
+
+/** Auto-advance: false = off, number = per-slide seconds, true = theme default. */
+export type Autoplay = boolean | number;
+
+/** Per-slide configuration (per-slide frontmatter, or document `defaults`). */
+export interface SlideConfig {
+  /** Individual style classes. Authored as a string or list; normalized to a list by the parser. */
+  class?: string | string[];
+  /** A color bucket within the active theme; emitted as `data-variant`. */
+  variant?: string;
+  /** TENTATIVE spatial-arrangement slot (DESIGN 5.3); kept out of the normative DOM until Stage 2. */
+  layout?: string;
+  /** Per-slide background as a verbatim CSS value; emitted as the `--slide-bg` custom property (SPEC A3). */
+  background?: string;
+  /** Per-slide token overrides drawn from the theme vocabulary. */
+  tokens?: Record<string, unknown>;
+}
+
+/** Document-wide configuration (top-of-deck frontmatter). */
+export interface DocumentConfig {
+  title?: string;
+  /** Document-only: selects the whole theme; a per-slide block cannot swap it. */
+  theme?: string;
+  lang?: string;
+  dir?: Dir;
+  autoplay?: Autoplay;
+  'self-contained'?: boolean;
+  /** Per-slide keys applied to every slide unless overridden. */
+  defaults?: SlideConfig;
+}
+
+/** The three render modes, all served by one DOM (DESIGN 5.2). */
+export type Mode = 'scroll' | 'deck' | 'print';

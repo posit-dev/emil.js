@@ -1,0 +1,103 @@
+# The emil.js contract (v0)
+
+This is the normative specification of the HTML an `emil.js` deck **is**, in all three render modes. It is the product: standalone, Quarto, and framework renderers are peers that each target this contract, not layers stacked on one another (DESIGN §5.1). Any renderer that emits DOM matching every assertion below, for the shared conformance fixtures, is conformant.
+
+The contract is versioned independently of any renderer (see `README.md`). This document is v0 and pairs with `@emiljs/contract@0.1.0`.
+
+Conventions: each rule is a numbered assertion (**A1**, **A2**, …) with a rationale citing a `DESIGN-emil-js.md` section. Assertions marked **(negative)** state what must **not** appear; conformance includes checking these. "The container" is the single `.emiljs` element; "a slide" is a `section.slide` element.
+
+## Reference skeleton
+
+```html
+<div class="emiljs" data-mode="scroll" lang="en" dir="ltr">
+  <div class="emiljs-live" aria-live="polite" aria-atomic="true"></div>
+  <section
+    class="slide"
+    id="s1"
+    aria-roledescription="slide"
+    aria-label="Slide 1 of 3"
+  >
+    <h1>Hello</h1>
+  </section>
+  <section
+    class="slide"
+    id="s2"
+    data-variant="inverse"
+    aria-roledescription="slide"
+    aria-label="Slide 2 of 3"
+  >
+    <h2>Second</h2>
+    <p>Body.</p>
+  </section>
+</div>
+```
+
+The skeleton is illustrative; the assertions below are normative where they differ from any incidental detail here.
+
+## A. Container and structure
+
+**A1 — One container, slides as direct children.** A deck is exactly one element with class `emiljs`. Its children are the deck-level live region (A7) followed by `section.slide` elements, and nothing else. There are no intermediate wrapper elements between the container and the slides (contrast reveal's `.reveal > .slides`). *Rationale: minimal DOM, no wrapper soup (DESIGN §5.4, §3).*
+
+**A2 — Container attributes.** The container carries:
+- `data-mode`, one of `scroll` | `deck` | `print` (A10);
+- `lang`, a BCP-47 language tag (default `en`);
+- `dir`, one of `ltr` | `rtl` (default `ltr`).
+
+*Rationale: one DOM serves all modes (DESIGN §5.2); language and direction are in the static contract, not added by JS (DESIGN §1).*
+
+**A3 — Slide backgrounds paint on the slide element.** A per-slide `background` frontmatter value is applied to the `section.slide` element itself as the CSS custom property `--slide-bg` in the slide's `style` attribute (e.g. `style="--slide-bg: url(cover.jpg)"`), so the baseline CSS paints it on the slide and it is clipped to the slide box. The value is a verbatim CSS value (a color, gradient, or `url(...)`). There is **no** separate background layer element. This is the one inline style the contract permits, and it carries *data*, not class/variant styling (contrast A5). *Rationale: the slide canvas is the single coordinate system and hard bounding box; reveal's window-scaled background is the anti-pattern being corrected (DESIGN §5.2).*
+
+**A4 — Author content is unwrapped.** The author's parsed Markdown content is emitted as the direct children of the `section.slide`, with no per-element scaffolding div wrapping them. *Rationale: minimal DOM (DESIGN §5.4).*
+
+## B. Slide identity and configuration
+
+**A5 — `class` and `variant` are plain attributes.** A slide's `class` frontmatter list becomes space-separated CSS class tokens on the `section` (in addition to the required `slide` class). A slide's `variant` becomes a `data-variant` attribute. Neither emits any inline `style` for the class/variant themselves. *Rationale: styling resolves through the theme cascade as classes / data-attributes, not inline CSS (DESIGN §5.6).*
+
+**A6 — Stable per-slide id.** Every slide has an `id`. The v0 scheme is positional: `s{n}` where `n` is the 1-based slide index (`s1`, `s2`, …). Ids are stable anchors for `:target` deep linking, editor write-back, and AI edits. A per-addressable-element id scheme is reserved for a later version and is opt-in; v0 requires only the per-slide id. *Rationale: deep linking (DESIGN §5.2); write-back and AI depend on id stability (DESIGN §5.8, §5.11).*
+
+## C. Accessibility
+
+**A7 — Each slide is a labeled region; the deck has a live region.**
+- Every `section.slide` carries `aria-roledescription="slide"` and `aria-label="Slide N of M"` (1-based N, total M).
+- The container's first child is a visually-hidden live region: `div.emiljs-live` with `aria-live="polite"` and `aria-atomic="true"`, present in the **static** DOM (empty by default; the runtime writes nav announcements into it later).
+
+*Rationale: the static artifact is a11y-complete; ARIA is in the contract, not added by JS (DESIGN §5.2, §1).*
+
+## D. Fragments
+
+**A8 — Fragments are visible by default and marked, not wrapped.** A fragment (a stepped-reveal element) carries a `data-fragment` attribute (and, when ordered, `data-fragment-index="{k}"`) on the author's own element. It is **not** placed inside a wrapper element. Nothing in the contract hides a fragment: it is fully visible in the static DOM and is only stepped in JS `deck` mode. *Rationale: nothing vanishes from print/export; enhancement is non-load-bearing (DESIGN §5.2).*
+
+The Markdown **authoring** sugar that produces `data-fragment` is a `@emiljs/core` concern decided in Stage 0 Phase C; the contract constrains only the emitted DOM shape. Fixtures therefore mark fragments with raw HTML (which the trusted emitter passes through) so the contract can be pinned before the sugar exists.
+
+## E. Render modes
+
+**A10 — One DOM, three readings via `data-mode`.** The same element tree serves all three modes; the mode is a single attribute on the container, never a build-time fork.
+- `scroll` (default, no-JS baseline): every slide is present and laid out as a scroll-snap sequence.
+- `deck`: the CSS shows one slide at a time; stepping between slides is the runtime's job (out of scope for the static contract), but the DOM is identical to `scroll`.
+- `print`: every slide is present, one per printed page.
+
+In all three modes the full set of slides and all fragment content are present in the DOM. *Rationale: static-first, three modes off one DOM, no feature silently no-ops in export (DESIGN §5.2).*
+
+## F. Prohibitions (negative assertions)
+
+**A9 (negative) — No scaffolding, no framework runtime, no background layer.** A conformant deck must not contain:
+- intermediate wrapper elements between the container and the slides, or wrapper elements around individual author content nodes or fragments ("wrapper soup");
+- a separate full-window or per-slide background *layer* element (backgrounds live on the slide per A3);
+- framework runtime attributes baked into the static markup (e.g. `data-reactroot`, `data-v-*`, `data-svelte*`, `ng-*`, `v-*`, `x-data`).
+
+*Rationale: minimal, framework-agnostic DOM (DESIGN §3, §5.4, §5.5).*
+
+## Assertion-to-design map
+
+| Assertion | Concern | DESIGN |
+|---|---|---|
+| A1 | one container, slides as children | §5.4, §3 |
+| A2 | container `data-mode`/`lang`/`dir` | §5.2, §1 |
+| A3 | backgrounds on the slide element | §5.2 |
+| A4 | unwrapped author content | §5.4 |
+| A5 | `class`→classes, `variant`→`data-variant` | §5.6 |
+| A6 | stable per-slide id (`s{n}`) | §5.2, §5.8, §5.11 |
+| A7 | slide regions + deck live region | §5.2, §1 |
+| A8 | fragments visible + marked, unwrapped | §5.2 |
+| A9 | no scaffolding / framework / bg layer (negative) | §3, §5.4, §5.5 |
+| A10 | three modes off one DOM | §5.2 |

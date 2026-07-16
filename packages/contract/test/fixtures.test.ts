@@ -1,0 +1,36 @@
+import { describe, expect, test } from 'vitest';
+import { listFixtures, loadFixture, loadFixtures } from '../src/fixtures.js';
+import { normalize } from '../src/normalizer.js';
+
+describe('fixtures are consumable by an external runner', () => {
+  test('ships the expected first five fixtures', () => {
+    expect(listFixtures()).toEqual([
+      '01-single-slide',
+      '02-two-slides',
+      '03-per-slide-frontmatter',
+      '04-fragments',
+      '05-per-slide-background',
+    ]);
+  });
+
+  test.each(loadFixtures())('$name has all six files loadable', (fx) => {
+    expect(fx.input.length).toBeGreaterThan(0);
+    for (const mode of ['scroll', 'deck', 'print'] as const) {
+      expect(fx.expected[mode]).toContain('class="emiljs"');
+      // expected HTML is well-formed enough to normalize deterministically
+      expect(normalize(normalize(fx.expected[mode]))).toBe(
+        normalize(fx.expected[mode]),
+      );
+    }
+    expect(fx.schemaResults.slides.length).toBeGreaterThan(0);
+    expect(fx.a11y).toHaveProperty('axe');
+  });
+
+  test('mode files differ only by data-mode in Stage 0', () => {
+    const fx = loadFixture('02-two-slides');
+    const strip = (html: string) =>
+      normalize(html.replace(/data-mode="[^"]*"/, 'data-mode'));
+    expect(strip(fx.expected.deck)).toBe(strip(fx.expected.scroll));
+    expect(strip(fx.expected.print)).toBe(strip(fx.expected.scroll));
+  });
+});
