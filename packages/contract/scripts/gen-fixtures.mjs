@@ -1,0 +1,102 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = process.argv[2];
+
+/**
+ * Each fixture: input markdown, the canonical slide markup (container children),
+ * and expected schema/a11y outcomes. The container wrapper + the three mode
+ * files are generated so they stay consistent (Stage 0 deck/print DOM differs
+ * from scroll only by data-mode; windowing markers arrive in Stage 1).
+ */
+const fixtures = {
+  '01-single-slide': {
+    input: `# Hello\n\nWelcome to emil.js.\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1>Hello</h1>
+<p>Welcome to emil.js.</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '02-two-slides': {
+    input: `# One\n\n***\n\n# Two\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1>One</h1>
+</section>
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1>Two</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
+  '03-per-slide-frontmatter': {
+    input: `# Title slide\n\n***\n\n---\nclass: center, bold\nvariant: inverse\n---\n\n# Second\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1>Title slide</h1>
+</section>
+<section class="slide center bold" id="s2" data-variant="inverse" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1>Second</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
+  '04-fragments': {
+    input: `# Fragments\n\n<ul>\n<li data-fragment>First</li>\n<li data-fragment data-fragment-index="2">Second</li>\n</ul>\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1>Fragments</h1>
+<ul>
+<li data-fragment>First</li>
+<li data-fragment data-fragment-index="2">Second</li>
+</ul>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '05-per-slide-background': {
+    input: `# Intro\n\n***\n\n---\nbackground: url(assets/city.jpg)\n---\n\n# Cover\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1>Intro</h1>
+</section>
+<section class="slide" id="s2" style="--slide-bg: url(assets/city.jpg)" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1>Cover</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
+};
+
+function container(mode, body) {
+  return `<div class="emiljs" data-mode="${mode}" lang="en" dir="ltr">
+<div class="emiljs-live" aria-live="polite" aria-atomic="true"></div>
+${body}
+</div>
+`;
+}
+
+const a11y = {
+  axe: 'pass',
+  requiredRegions: true,
+  _note:
+    'Structural ARIA (labeled slide regions + live region) is asserted by the conformance helper for every fixture. Real axe-core runs against the rendered artifact in Phase D.',
+};
+
+for (const [name, fx] of Object.entries(fixtures)) {
+  const dir = join(ROOT, name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'input.md'), fx.input);
+  for (const mode of ['scroll', 'deck', 'print']) {
+    writeFileSync(join(dir, `expected.${mode}.html`), container(mode, fx.body));
+  }
+  writeFileSync(
+    join(dir, 'schema-results.json'),
+    JSON.stringify(fx.schema, null, 2) + '\n',
+  );
+  writeFileSync(join(dir, 'a11y.json'), JSON.stringify(a11y, null, 2) + '\n');
+}
+
+console.log('wrote', Object.keys(fixtures).length, 'fixtures to', ROOT);

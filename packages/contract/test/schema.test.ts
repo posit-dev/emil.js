@@ -1,0 +1,79 @@
+import _Ajv2020 from 'ajv/dist/2020.js';
+import { describe, expect, test } from 'vitest';
+
+// ajv ships a CJS default export; under NodeNext this is the documented
+// interop shape.
+const Ajv2020 = _Ajv2020 as unknown as typeof _Ajv2020.default;
+import {
+  documentSchema,
+  slideSchema,
+  themeAwareSchema,
+} from '../src/schemas.js';
+
+function makeAjv() {
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  ajv.addSchema(slideSchema);
+  return ajv;
+}
+
+describe('schemas compile', () => {
+  test.each([
+    ['document', documentSchema],
+    ['slide', slideSchema],
+    ['theme-aware', themeAwareSchema],
+  ])('%s schema is a valid JSON Schema', (_name, schema) => {
+    const ajv = makeAjv();
+    expect(() => ajv.compile(schema)).not.toThrow();
+  });
+});
+
+describe('document schema', () => {
+  const validate = makeAjv().compile(documentSchema);
+
+  test('accepts a valid document block', () => {
+    const ok = validate({
+      title: 'My deck',
+      theme: 'default',
+      lang: 'en',
+      dir: 'ltr',
+      autoplay: 5,
+      'self-contained': true,
+      defaults: { class: ['center'], variant: 'inverse' },
+    });
+    expect(ok).toBe(true);
+  });
+
+  test('rejects an unknown top-level key', () => {
+    expect(validate({ titel: 'typo' })).toBe(false);
+  });
+
+  test('rejects a bad dir enum', () => {
+    expect(validate({ dir: 'sideways' })).toBe(false);
+  });
+
+  test('rejects a non-positive autoplay interval', () => {
+    expect(validate({ autoplay: 0 })).toBe(false);
+  });
+});
+
+describe('slide schema', () => {
+  const validate = makeAjv().compile(slideSchema);
+
+  test('accepts class as a string', () => {
+    expect(validate({ class: 'bold, center' })).toBe(true);
+  });
+
+  test('accepts class as a list', () => {
+    expect(validate({ class: ['bold', 'center'], variant: 'inverse' })).toBe(
+      true,
+    );
+  });
+
+  test('rejects a numeric variant', () => {
+    expect(validate({ variant: 3 })).toBe(false);
+  });
+
+  test('rejects an unknown key', () => {
+    expect(validate({ colour: 'red' })).toBe(false);
+  });
+});
