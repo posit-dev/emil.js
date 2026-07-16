@@ -1,0 +1,13 @@
+{
+  "name": "@emiljs-examples/reference-deck",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@emiljs/core": "workspace:*"
+  }
+}
