@@ -95,7 +95,7 @@ export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
     .join('\n');
 
   const html =
-    `<div class="emiljs" data-mode="${mode}" lang="${escapeAttr(lang)}" dir="${dir}">\n` +
+    `<div class="emiljs" data-mode="${mode}" lang="${escapeAttr(lang)}" dir="${dir}" tabindex="0">\n` +
     `<div class="emiljs-live" aria-live="polite" aria-atomic="true"></div>\n` +
     `${slides}\n` +
     `</div>\n`;
