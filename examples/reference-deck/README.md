@@ -27,11 +27,21 @@ Emits `dist/{scroll,deck,print}.html`, each self-contained (base.css inlined) so
 pnpm --filter @emiljs-examples/reference-deck test:e2e
 ```
 
+The build produces the Stage 0 mode files (`dist/{scroll,deck,print}.html` from `scripts/build.mjs`), plus the **CLI-built deck artifact** (`dist/index.html` via `emiljs build`, data-mode=scroll baseline + injected runtime) and an **autoplay fixture** (`dist-autoplay/index.html` from `deck-autoplay.md`).
+
 Runs the Playwright suite in `e2e/` (build first):
+
+Stage 0:
 
 - **axe.spec** — the scroll artifact is axe-core clean (WCAG 2 A/AA).
 - **print.spec** — print-to-PDF is one page per slide.
-- **scale.spec** — an element's geometry relative to the slide box is identical at 400px and 4000px (uniform scale, no reflow).
+- **scale.spec** — geometry relative to the slide box is identical at 400px and 4000px (uniform scale, no reflow).
 - **wedge.spec** — `prefers-reduced-motion` disables smooth scrolling; `prefers-color-scheme: dark` flips the theme tokens.
 
-These run in CI as the `static-gates` job.
+Stage 1 (deck runtime):
+
+- **deck.spec** — JS-off falls back to the scroll baseline (non-load-bearing); JS-on upgrades to deck mode; keyboard nav (`KeyboardEvent.key`); reduced-motion disables transitions; the enhanced deck is axe-clean.
+- **timed.spec** — autoplay auto-advances with an operable pause control (WCAG 2.2.2); JS-off ignores autoplay.
+- **hmr.spec** — `emiljs dev`: a single-slide edit updates the DOM with no full reload.
+
+These run in CI as the `gates` job (which also runs the post-build bundle-isolation and CLI build-integration unit tests).

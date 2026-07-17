@@ -4,10 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs && emiljs build deck.md --out dist && emiljs build deck-autoplay.md --out dist-autoplay",
     "test:e2e": "playwright test"
   },
   "dependencies": {
     "@emiljs/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@emiljs/cli": "workspace:*"
   }
 }
