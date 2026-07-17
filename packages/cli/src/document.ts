@@ -12,6 +12,8 @@ export interface DocumentOptions {
   css: { href: string } | { inline: string };
   /** A runtime script src to include (deck enhancement), or none. */
   runtimeSrc?: string;
+  /** Runtime options (from frontmatter) emitted as a page-level global. */
+  runtimeOptions?: Record<string, unknown>;
   /** Extra markup injected at the end of `<head>`. */
   headExtra?: string;
 }
@@ -21,8 +23,14 @@ export function renderDocument(opts: DocumentOptions): string {
     'href' in opts.css
       ? `<link rel="stylesheet" href="${opts.css.href}">`
       : `<style>\n${opts.css.inline}\n</style>`;
+  const optionsScript =
+    opts.runtimeSrc && opts.runtimeOptions
+      ? `<script>window.__EMILJS_OPTIONS__ = ${JSON.stringify(
+          opts.runtimeOptions,
+        ).replace(/</g, '\\u003c')}</script>`
+      : '';
   const runtime = opts.runtimeSrc
-    ? `<script src="${opts.runtimeSrc}"></script>`
+    ? `${optionsScript}<script src="${opts.runtimeSrc}"></script>`
     : '';
   return `<!doctype html>
 <html lang="${opts.lang}">
