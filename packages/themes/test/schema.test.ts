@@ -21,11 +21,11 @@ describe('generated theme-aware schema', () => {
     expect(validate({ style: { 'not-a-token': 'red' } })).toBe(false);
   });
 
-  test('accepts a dotted element-scoped token and rejects an unregistered one', () => {
+  test('accepts an element-scoped token and rejects an unregistered one', () => {
     expect(
-      validate({ style: { 'header.color': 'blue', 'h2.color': 'red' } }),
+      validate({ style: { 'header-color': 'blue', 'h2-color': 'red' } }),
     ).toBe(true);
-    expect(validate({ style: { 'h9.color': 'red' } })).toBe(false);
+    expect(validate({ style: { 'h9-color': 'red' } })).toBe(false);
   });
 
   test('rejects a class not in the vocabulary', () => {

@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { compile } from 'sass';
 import { describe, expect, test } from 'vitest';
-import { CSS_STEMS } from '../src/tokens.js';
+import { TOKENS } from '../src/tokens.js';
 
 // The divergence lint (DESIGN 5.6): compile the bundled theme SCSS and hold its
 // `--emiljs-*` usage against the registry. With element-scoped tokens, a theme's
@@ -16,7 +16,7 @@ const themePath = fileURLToPath(
   new URL('../src/themes/default.scss', import.meta.url),
 );
 
-const registry = new Set(CSS_STEMS);
+const registry = new Set(TOKENS);
 
 describe('SCSS <-> CSS-var bridge', () => {
   test('every assigned --emiljs-* property is a registered token', () => {

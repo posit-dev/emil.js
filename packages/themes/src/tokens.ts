@@ -9,18 +9,18 @@
  * key (not a `style:` token) and `basis` is reserved (not overridable), so
  * neither appears.
  *
- * Grain: general tokens are single-concept hyphenated stems (`header-color`).
- * Element-scoped tokens use a dotted `element.property` name (`h2.color`) that
- * flattens to the CSS stem on each `.` (`h2-color`); each carries a `fallback`
- * to the more general token it falls through to, so the theme's `var()` chains
- * (specific -> general -> root) are generated from this graph, not hand-kept.
+ * Grain: names are always hyphenated stems (`header-color`, `h2-color`) — the
+ * token name is exactly the `--emiljs-<name>` CSS stem, no other spelling. An
+ * element-scoped token carries a `fallback` to the more general token it falls
+ * through to, so the theme's `var()` chains (specific -> general -> root) follow
+ * this graph.
  */
 
 /** Stability tier for a token name (README documents the contract each carries). */
 export type Tier = 'stable' | 'unstable';
 
 export interface TokenDef {
-  /** Authoring stem: the `style:` YAML key (dotted for element-scoped tokens). */
+  /** Hyphenated stem: the `style:` YAML key, SCSS `$emiljs-<name>`, and CSS `--emiljs-<name>`. */
   name: string;
   group: 'color' | 'typography' | 'spacing';
   tier: Tier;
@@ -35,49 +35,45 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
   { name: 'accent', group: 'color', tier: 'stable' },
   { name: 'muted', group: 'color', tier: 'stable' },
   { name: 'link', group: 'color', tier: 'stable', fallback: 'fg' },
-  // `header.color` is the forward (dotted, element.property) spelling of the
-  // heading-group color; `header-color` is the legacy hyphenated alias kept for
-  // back-compat (both flatten to --emiljs-header-color).
-  { name: 'header.color', group: 'color', tier: 'stable', fallback: 'fg' },
   { name: 'header-color', group: 'color', tier: 'stable', fallback: 'fg' },
   { name: 'code-bg', group: 'color', tier: 'unstable' },
   { name: 'margin-bg', group: 'color', tier: 'unstable' },
-  // Color — element-scoped headings (fall through to header.color -> fg)
+  // Color — element-scoped headings (fall through to header-color -> fg)
   {
-    name: 'h1.color',
+    name: 'h1-color',
     group: 'color',
     tier: 'unstable',
-    fallback: 'header.color',
+    fallback: 'header-color',
   },
   {
-    name: 'h2.color',
+    name: 'h2-color',
     group: 'color',
     tier: 'unstable',
-    fallback: 'header.color',
+    fallback: 'header-color',
   },
   {
-    name: 'h3.color',
+    name: 'h3-color',
     group: 'color',
     tier: 'unstable',
-    fallback: 'header.color',
+    fallback: 'header-color',
   },
   {
-    name: 'h4.color',
+    name: 'h4-color',
     group: 'color',
     tier: 'unstable',
-    fallback: 'header.color',
+    fallback: 'header-color',
   },
   {
-    name: 'h5.color',
+    name: 'h5-color',
     group: 'color',
     tier: 'unstable',
-    fallback: 'header.color',
+    fallback: 'header-color',
   },
   {
-    name: 'h6.color',
+    name: 'h6-color',
     group: 'color',
     tier: 'unstable',
-    fallback: 'header.color',
+    fallback: 'header-color',
   },
   // Typography
   { name: 'font-family', group: 'typography', tier: 'stable' },
@@ -93,16 +89,8 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
   { name: 'radius', group: 'spacing', tier: 'unstable' },
 ] as const;
 
-/** The `style:` token names (authoring stems, dotted for element-scoped), in registry order. */
+/** The `style:` token names (hyphenated stems, == their `--emiljs-<name>` CSS stem), in registry order. */
 export const TOKENS: readonly string[] = TOKEN_DEFS.map((t) => t.name);
-
-/** Flatten an authoring stem to its CSS custom-property stem: `h2.color` -> `h2-color`. */
-export function cssStem(name: string): string {
-  return name.replaceAll('.', '-');
-}
-
-/** The CSS custom-property stems (`--emiljs-<stem>`) the registry authorizes. */
-export const CSS_STEMS: readonly string[] = TOKENS.map(cssStem);
 
 /**
  * The fallback chain for a token, most-specific first: `[self, parent, ...root]`.

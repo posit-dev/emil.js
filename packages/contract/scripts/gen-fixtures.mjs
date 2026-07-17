@@ -102,8 +102,8 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
-  '09-dotted-element-style': {
-    input: `# Intro\n\n***\n\n---\nstyle:\n  header.color: "#2563eb"\n  h2.color: "#e11d48"\n---\n\n# Blue heading\n\n## Crimson h2\n`,
+  '09-element-scoped-style': {
+    input: `# Intro\n\n***\n\n---\nstyle:\n  header-color: "#2563eb"\n  h2-color: "#e11d48"\n---\n\n# Blue heading\n\n## Crimson h2\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1>Intro</h1>
 </section>

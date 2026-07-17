@@ -54,22 +54,21 @@ Tiers: **stable** (third-party themes may rely on these; renames are breaking), 
 | `code-bg`      | `--emiljs-code-bg`      | inline/block code background   | unstable |
 | `margin-bg`    | `--emiljs-margin-bg`    | letterbox margin around canvas | unstable |
 
-### Element-scoped tokens (dotted keys)
+### Element-scoped tokens
 
-General tokens are single-concept hyphenated stems (`header-color`). For finer grain, a token may name a specific element as a **dotted** `element.property` key that flattens to the CSS stem on each `.` (`h2.color` → `--emiljs-h2-color`). Authoring stays a flat `style:` map; the theme's `var()` fallback chains resolve specific-over-general, so setting the general token styles all elements and setting the specific one peels just that element off:
+Names are always hyphenated stems: the token name is exactly its `--emiljs-<name>` CSS stem. General tokens are single-concept (`header-color`); for finer grain a token can name a specific element (`h2-color`). Authoring stays a flat `style:` map; the theme's `var()` fallback chains resolve specific-over-general, so setting the general token styles all elements and setting the specific one peels just that element off:
 
 ```yaml
 style:
-  header.color: blue # every heading
-  h2.color: red # but h2 specifically
+  header-color: blue # every heading
+  h2-color: red # but h2 specifically
 ```
 
-Each element token declares a `fallback` parent in the registry (`h2.color → header.color → fg`); the theme reads the whole chain (`var(--emiljs-h2-color, var(--emiljs-header-color, var(--emiljs-fg)))`), so a specific slot is a *fallback slot* — unset by the theme, zero emitted CSS, overridable per slide.
+Each element token declares a `fallback` parent in the registry (`h2-color → header-color → fg`); the theme reads the whole chain (`var(--emiljs-h2-color, var(--emiljs-header-color, var(--emiljs-fg)))`), so a specific slot is a *fallback slot* — unset by the theme, zero emitted CSS, overridable per slide.
 
-| `style` key            | CSS property           | Meaning                  | Tier     |
-| ---------------------- | ---------------------- | ------------------------ | -------- |
-| `header.color`         | `--emiljs-header-color`| heading color (forward spelling of `header-color`) | stable   |
-| `h1.color` … `h6.color`| `--emiljs-h{n}-color`  | per-level heading color  | unstable |
+| `style` key             | CSS property          | Meaning                 | Tier     |
+| ----------------------- | --------------------- | ----------------------- | -------- |
+| `h1-color` … `h6-color` | `--emiljs-h{n}-color` | per-level heading color | unstable |
 
 ### Typography
 

@@ -78,15 +78,13 @@ function escapeAttr(value: string): string {
  * Token overrides authored under the `style:` key become `--emiljs-<name>`
  * custom-property declarations (the cascade substrate, DESIGN 5.6). A YAML key
  * `header-color` maps to `--emiljs-header-color`; the theme, not core, supplies
- * the property's meaning. Dotted element-scoped keys (`h2.color`) flatten to the
- * canonical hyphenated property (`--emiljs-h2-color`) — the one spelling the
- * theme's `var()` fallback chains read, keeping the 1:1 registry honest.
+ * the property's meaning.
  */
 function tokenDecls(style: Record<string, unknown> | undefined): string[] {
   if (!style) return [];
   return Object.entries(style).map(
     ([key, value]) =>
-      `--emiljs-${escapeAttr(key.replaceAll('.', '-'))}: ${escapeAttr(String(value))}`,
+      `--emiljs-${escapeAttr(key)}: ${escapeAttr(String(value))}`,
   );
 }
 
