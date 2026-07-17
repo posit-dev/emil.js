@@ -45,6 +45,9 @@ describe('parse', () => {
     expect(() => parse(`---\ndir: sideways\n---\n\n# x\n`)).toThrow(
       /document frontmatter/,
     );
+    expect(() => parse(`---\naspect: -1\n---\n\n# x\n`)).toThrow(
+      /document frontmatter/,
+    );
     expect(() => parse(`# a\n\n***\n\n---\ncolour: red\n---\n\n# b\n`)).toThrow(
       /slide 2/,
     );
