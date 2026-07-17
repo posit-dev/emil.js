@@ -13,6 +13,16 @@
   --emiljs-fg: #111111;
   --emiljs-margin-bg: #000000;
 
+  /*
+   * The canvas is laid out at a FIXED pixel size and scaled to fit; it never
+   * relayouts (DESIGN 5.2, "Stable Canvas"). --emiljs-basis is the slide's
+   * authoring width; height follows the aspect ratio. Everything sized in the
+   * slide is proportional to this basis, so the layout is identical at every
+   * viewport size (see --emiljs-scale below). Print overrides --emiljs-basis
+   * with a physical width.
+   */
+  --emiljs-basis: 1280px;
+
   margin: 0;
   background: var(--emiljs-margin-bg);
   color: var(--emiljs-fg);
@@ -20,34 +30,48 @@
 }
 
 /*
- * The slide is the canvas: a fixed-aspect box that is the single coordinate
+ * The slide is the canvas: a fixed-size box that is the single coordinate
  * system and the hard bounding box for all content and backgrounds. It is a
- * container so `1cqw` resolves to 1% of the slide, not the window, making
- * author units stable across viewport sizes (DESIGN 5.2). Overflow clips; it
- * never reflows.
+ * container so `1cqw` resolves to 1% of the slide (a stable 1% of --emiljs-basis
+ * at every viewport size, because the layout box never changes size), making
+ * author units stable (DESIGN 5.2). Overflow clips; it never reflows.
+ *
+ * Scale-not-reflow (DESIGN 5.2): the slide is laid out ONCE at --emiljs-basis
+ * and geometrically magnified to fit via `zoom` (set per screen mode below).
+ * Scaling `font-size` with the viewport is NOT equivalent: glyph hinting rounds
+ * advance widths per size, so line breaks shift (text reflows) as the box
+ * scales. A geometric scale (zoom) reproduces the exact same layout, only
+ * larger or smaller, which is the whole point of a fixed canvas. `zoom` (not
+ * `transform: scale`) is used so the scaled slide also occupies its scaled size
+ * in normal flow, which makes scroll-mode stacking and centering work with no
+ * wrapper element (keeping the emitted DOM minimal, DESIGN 5.4).
  */
 .emiljs .slide {
   box-sizing: border-box;
   container-type: size;
   container-name: slide;
-  aspect-ratio: var(--emiljs-aspect);
+  width: var(--emiljs-basis);
+  height: calc(var(--emiljs-basis) / var(--emiljs-aspect));
   overflow: clip;
   background: var(--emiljs-bg) center / cover no-repeat;
   color: var(--emiljs-fg);
-  /*
-   * Type and spacing scale with the canvas, not the viewport, so a slide laid
-   * out at one size is the same slide, scaled, at every other size (DESIGN 5.2
-   * scale-not-reflow). This CANNOT use `cqw` here: an element is never its own
-   * container query context, so `cqw` on the slide would resolve against the
-   * viewport (the next outer container), reflowing content whenever the viewport
-   * aspect ratio differs from the deck's. Instead we derive from
-   * `--emiljs-slide-w`, the slide's own rendered width, which each mode sets to
-   * the real box size. Content *inside* the slide still uses `cqw` correctly,
-   * resolving against this slide (container-type: size above).
-   */
-  --emiljs-slide-w: 100vw; /* default (scroll mode); other modes override */
-  font-size: calc(var(--emiljs-slide-w) * 0.032);
-  padding: calc(var(--emiljs-slide-w) * 0.04) calc(var(--emiljs-slide-w) * 0.05);
+  font-size: calc(var(--emiljs-basis) * 0.032);
+  padding: calc(var(--emiljs-basis) * 0.04) calc(var(--emiljs-basis) * 0.05);
+}
+
+/*
+ * The fit-to-viewport scale factor: the largest zoom keeping the whole canvas
+ * visible. Uses CSS typed arithmetic (length / length -> number), so the scale
+ * is pure declarative CSS with no runtime JS math and no polyfill (DESIGN 5.2,
+ * 3). Applied only on screen; print sizes the slide in physical units instead.
+ */
+@media screen {
+  .emiljs .slide {
+    zoom: min(
+      100vw / var(--emiljs-basis),
+      100dvh / (var(--emiljs-basis) / var(--emiljs-aspect))
+    );
+  }
 }
 
 .emiljs .slide > :first-child {
@@ -95,7 +119,9 @@
 }
 
 .emiljs[data-mode='scroll'] .slide {
-  width: 100%;
+  /* The zoomed slide occupies its scaled footprint; center it horizontally.
+   * Width/height come from --emiljs-basis on the base rule (not 100%), so the
+   * canvas is the same fixed box the deck scales. */
   margin-inline: auto;
   scroll-snap-align: center;
   scroll-snap-stop: always;
@@ -110,9 +136,8 @@
 }
 
 .emiljs[data-mode='deck'] .slide {
-  /* Letterboxed: as large as fits the viewport while keeping the aspect ratio. */
-  --emiljs-slide-w: min(100vw, calc(100dvh * var(--emiljs-aspect)));
-  width: var(--emiljs-slide-w);
+  /* Letterboxed automatically: the zoomed footprint is centered by the grid and
+   * the surrounding space is inert margin (DESIGN 5.2). */
   display: none;
 }
 
@@ -135,15 +160,13 @@
 
   .emiljs .slide {
     display: block;
-    /* Size the slide to the page box in *both* dimensions. Definite width and
-     * height are required because `container-type: size` applies size
-     * containment: the slide's own content cannot size it, so a percentage
-     * height against the auto-height container would collapse to zero and clip
-     * everything. These dimensions match the @page size below. */
-    --emiljs-slide-w: 13.333in;
-    width: 13.333in;
+    /* Size the slide to the page box in physical units instead of scaling: the
+     * paper never resizes, so there is no reflow to prevent, and physical units
+     * are exact. Overriding --emiljs-basis carries the proportional font/padding
+     * across; the explicit height matches the @page box precisely. `zoom` is not
+     * applied in print (it is scoped to @media screen). */
+    --emiljs-basis: 13.333in;
     height: 7.5in;
-    aspect-ratio: auto;
     break-inside: avoid;
     break-after: page;
   }
