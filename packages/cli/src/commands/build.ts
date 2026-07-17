@@ -14,9 +14,17 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { emit, parse } from '@emiljs/core';
-import type { Mode } from '@emiljs/core';
+import type { Deck, Mode } from '@emiljs/core';
 import { renderDocument } from '../document.js';
 import { baseCssPath, runtimeBundlePath } from '../paths.js';
+
+/** Map document frontmatter to runtime options (frontmatter autoplay is in seconds). */
+function runtimeOptions(deck: Deck): Record<string, unknown> {
+  const opts: Record<string, unknown> = {};
+  const autoplay = deck.frontmatter.autoplay;
+  if (typeof autoplay === 'number') opts.autoplay = autoplay * 1000;
+  return opts;
+}
 
 export interface BuildOptions {
   out?: string;
@@ -60,6 +68,7 @@ export function build(input: string, options: BuildOptions = {}): string {
     title: deck.frontmatter.title ?? 'emil.js',
     css: { href: 'emiljs.css' },
     runtimeSrc: includeRuntime ? 'emiljs-runtime.js' : undefined,
+    runtimeOptions: includeRuntime ? runtimeOptions(deck) : undefined,
   });
 
   const outFile = join(outDir, 'index.html');

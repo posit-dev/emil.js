@@ -30,10 +30,12 @@ jobs:
 
       - run: pnpm -r build
 
-  # Phase D static-artifact gates: build the reference deck and drive it through
-  # Playwright — axe-core clean, print one-slide-per-page, uniform scale (no
-  # reflow) at 400px vs 4000px, and reduced-motion / color-scheme honored.
-  static-gates:
+  # Artifact gates, run against a built workspace + reference deck:
+  # - Stage 0: axe-clean, print one-slide-per-page, uniform scale, wedge.
+  # - Stage 1: JS-off fallback, deck-mode keyboard, reduced-motion, timed
+  #   (WCAG 2.2.2), dev HMR, plus the post-build runtime bundle-isolation and
+  #   CLI build-integration tests (skipped in the pre-build `workspace` job).
+  gates:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,9 +51,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Builds @emiljs/contract, @emiljs/core, then the reference deck (in
-      # dependency order), producing examples/reference-deck/dist/*.html.
+      # Builds contract, core, runtime, cli, then the reference deck (in
+      # dependency order), producing the deck + autoplay artifacts.
       - run: pnpm -r build
+
+      # Post-build unit tests: bundle isolation (runtime dist has no core code)
+      # and the CLI build integration test both require dist to exist.
+      - run: pnpm --filter @emiljs/runtime --filter @emiljs/cli test
 
       - run: pnpm exec playwright install --with-deps chromium
 

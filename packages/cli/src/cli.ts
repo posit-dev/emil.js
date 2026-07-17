@@ -3,7 +3,6 @@
  * ships `build` (md -> html, runtime bundled for deck mode) and `dev` (server +
  * HMR). Self-contained output and exports (PDF/PNG/PPTX) are Stage 3.
  */
-import { pathToFileURL } from 'node:url';
 import { cac } from 'cac';
 import { build, type BuildOptions } from './commands/build.js';
 import { createDevServer, type DevOptions } from './commands/dev.js';
@@ -37,12 +36,4 @@ export function createCli() {
   cli.help();
   cli.version('0.1.0');
   return cli;
-}
-
-// Run only when invoked as the binary, not when imported by tests.
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  createCli().parse();
 }

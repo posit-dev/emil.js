@@ -8,13 +8,25 @@
  * Two modes of trust (DESIGN 5.7): trusted (default) passes raw HTML through;
  * sanitizing applies an allowlist to the rendered content.
  */
+import { createRequire } from 'node:module';
 import MarkdownIt from 'markdown-it';
-import sanitizeHtml from 'sanitize-html';
+import type { IOptions } from 'sanitize-html';
 import type { Deck, EmitOptions, EmitResult, Slide } from './types.js';
 
 const md = new MarkdownIt('commonmark', { html: true });
 
-const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+// sanitize-html (a Node/CJS module) is loaded lazily, only when the sanitizing
+// (untrusted) path is used, so the common trusted path never pulls it in.
+type SanitizeFn = (html: string, opts: IOptions) => string;
+let _sanitize: SanitizeFn | undefined;
+function sanitize(html: string): string {
+  if (!_sanitize) {
+    _sanitize = createRequire(import.meta.url)('sanitize-html') as SanitizeFn;
+  }
+  return _sanitize(html, SANITIZE_OPTIONS);
+}
+
+const SANITIZE_OPTIONS: IOptions = {
   allowedTags: [
     'h1',
     'h2',
@@ -53,9 +65,9 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   nonTextTags: ['script', 'style', 'textarea', 'noscript'],
 };
 
-function renderContent(source: string, sanitize: boolean): string {
+function renderContent(source: string, doSanitize: boolean): string {
   const html = md.render(source);
-  return sanitize ? sanitizeHtml(html, SANITIZE_OPTIONS) : html;
+  return doSanitize ? sanitize(html) : html;
 }
 
 function escapeAttr(value: string): string {

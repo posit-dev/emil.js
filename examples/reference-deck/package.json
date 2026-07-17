@@ -9,5 +9,8 @@
   },
   "dependencies": {
     "@emiljs/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@emiljs/cli": "workspace:*"
   }
 }
