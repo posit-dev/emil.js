@@ -1,0 +1,29 @@
+{
+  "name": "@emiljs/cli",
+  "version": "0.1.0",
+  "description": "The emil.js command-line front-end: build decks (md -> html) and serve them with HMR.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "emiljs": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@emiljs/contract": "workspace:*",
+    "@emiljs/core": "workspace:*",
+    "@emiljs/runtime": "workspace:*",
+    "cac": "^7.0.0",
+    "vite": "^8.1.5"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
