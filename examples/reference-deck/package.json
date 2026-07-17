@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs && emiljs build deck.md --out dist && emiljs build deck-autoplay.md --out dist-autoplay",
+    "build": "node scripts/build.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
