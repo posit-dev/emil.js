@@ -1,0 +1,138 @@
+/**
+ * The token vocabulary registry: the single source of truth for the `style:`
+ * key set (DESIGN 5.6). Schema generation (`schema.ts`) and the divergence lint
+ * (`test/bridge.test.ts`) both read this, and the bundled themes' SCSS token
+ * map is checked against it, so the three surfaces of the 1:1 bridge cannot
+ * drift: a `style:` key `bg` <-> SCSS `$emiljs-bg` <-> CSS `--emiljs-bg`.
+ *
+ * Only the overridable *style* vocabulary lives here. `aspect` is a document
+ * key (not a `style:` token) and `basis` is reserved (not overridable), so
+ * neither appears.
+ *
+ * Grain: names are always hyphenated stems (`header-color`, `h2-color`) — the
+ * token name is exactly the `--emiljs-<name>` CSS stem, no other spelling. An
+ * element-scoped token carries a `fallback` to the more general token it falls
+ * through to, so the theme's `var()` chains (specific -> general -> root) follow
+ * this graph.
+ */
+
+/** Stability tier for a token name (README documents the contract each carries). */
+export type Tier = 'stable' | 'unstable';
+
+export interface TokenDef {
+  /** Hyphenated stem: the `style:` YAML key, SCSS `$emiljs-<name>`, and CSS `--emiljs-<name>`. */
+  name: string;
+  group: 'color' | 'typography' | 'spacing';
+  tier: Tier;
+  /** More general token this one falls through to when unset (chain parent). */
+  fallback?: string;
+}
+
+export const TOKEN_DEFS: readonly TokenDef[] = [
+  // Color
+  { name: 'bg', group: 'color', tier: 'stable' },
+  { name: 'fg', group: 'color', tier: 'stable' },
+  { name: 'accent', group: 'color', tier: 'stable' },
+  { name: 'muted', group: 'color', tier: 'stable' },
+  { name: 'link', group: 'color', tier: 'stable', fallback: 'fg' },
+  { name: 'header-color', group: 'color', tier: 'stable', fallback: 'fg' },
+  { name: 'code-bg', group: 'color', tier: 'unstable' },
+  { name: 'margin-bg', group: 'color', tier: 'unstable' },
+  // Color — element-scoped headings (fall through to header-color -> fg)
+  {
+    name: 'h1-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header-color',
+  },
+  {
+    name: 'h2-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header-color',
+  },
+  {
+    name: 'h3-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header-color',
+  },
+  {
+    name: 'h4-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header-color',
+  },
+  {
+    name: 'h5-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header-color',
+  },
+  {
+    name: 'h6-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header-color',
+  },
+  // Typography
+  { name: 'font-family', group: 'typography', tier: 'stable' },
+  { name: 'header-font-family', group: 'typography', tier: 'stable' },
+  { name: 'mono-font-family', group: 'typography', tier: 'stable' },
+  { name: 'font-size', group: 'typography', tier: 'stable' },
+  { name: 'line-height', group: 'typography', tier: 'stable' },
+  { name: 'scale-ratio', group: 'typography', tier: 'unstable' },
+  { name: 'header-weight', group: 'typography', tier: 'unstable' },
+  // Spacing / shape
+  { name: 'padding', group: 'spacing', tier: 'stable' },
+  { name: 'gap', group: 'spacing', tier: 'stable' },
+  { name: 'radius', group: 'spacing', tier: 'unstable' },
+] as const;
+
+/** The `style:` token names (hyphenated stems, == their `--emiljs-<name>` CSS stem), in registry order. */
+export const TOKENS: readonly string[] = TOKEN_DEFS.map((t) => t.name);
+
+/**
+ * The fallback chain for a token, most-specific first: `[self, parent, ...root]`.
+ * A theme reads this to emit `var(--emiljs-self, var(--emiljs-parent, ...))`, so
+ * a specific override wins and otherwise falls through to the general token.
+ */
+export function fallbackChain(name: string): string[] {
+  const byName = new Map(TOKEN_DEFS.map((t) => [t.name, t]));
+  const chain: string[] = [];
+  let cur: string | undefined = name;
+  while (cur && !chain.includes(cur)) {
+    chain.push(cur);
+    cur = byName.get(cur)?.fallback;
+  }
+  return chain;
+}
+
+/**
+ * The bundled, theme-independent class vocabulary (Phase 3 `vocabulary.css`).
+ * Enumerated here so the theme-aware schema can offer them for autocomplete.
+ */
+export const CLASSES: readonly string[] = [
+  // Location grid
+  'top-left',
+  'top',
+  'top-right',
+  'left',
+  'center',
+  'right',
+  'bottom-left',
+  'bottom',
+  'bottom-right',
+  // Edge behavior
+  'pin-slide',
+  'bleed-top',
+  'bleed-right',
+  'bleed-bottom',
+  'bleed-left',
+  'full-bleed',
+  'allow-overflow',
+  // Image fit
+  'fit-cover',
+  'fit-contain',
+  'fit-slide',
+] as const;
