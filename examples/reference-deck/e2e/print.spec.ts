@@ -8,7 +8,7 @@ test('print output is one slide per page', async ({ page, browserName }) => {
   await page.goto(artifactUrl('print'));
 
   const slideCount = await page.locator('.slide').count();
-  expect(slideCount).toBe(4);
+  expect(slideCount).toBe(5);
 
   const pdf = await page.pdf({
     preferCSSPageSize: true,

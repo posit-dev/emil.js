@@ -13,7 +13,7 @@ test.describe('non-load-bearing (JS disabled)', () => {
     await page.goto(deckUrl());
     expect(await page.getAttribute('.emiljs', 'data-mode')).toBe('scroll');
     // Every slide is present and visible (no windowing without JS).
-    expect(await page.locator('section.slide').count()).toBe(4);
+    expect(await page.locator('section.slide').count()).toBe(5);
     await expect(page.locator('section.slide h1').first()).toBeVisible();
   });
 });
@@ -51,7 +51,7 @@ test.describe('deck mode (JS enabled)', () => {
     await page.keyboard.press('ArrowDown');
     expect(await page.evaluate(currentIndex)).toBe(1);
     await page.keyboard.press('End');
-    expect(await page.evaluate(currentIndex)).toBe(3);
+    expect(await page.evaluate(currentIndex)).toBe(4);
     await page.keyboard.press('Home');
     expect(await page.evaluate(currentIndex)).toBe(0);
     await page.keyboard.press('PageDown');
