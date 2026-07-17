@@ -126,6 +126,16 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/themes:
+    dependencies:
+      '@emiljs/contract':
+        specifier: workspace:*
+        version: link:../contract
+    devDependencies:
+      '@emiljs/core':
+        specifier: workspace:*
+        version: link:../core
+
 packages:
 
   '@axe-core/playwright@4.12.1':
