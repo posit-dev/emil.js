@@ -17,5 +17,12 @@
 
 export { generateThemeSchema } from './schema.js';
 export type { ThemeVocabulary } from './schema.js';
-export { TOKEN_DEFS, TOKENS, CLASSES } from './tokens.js';
+export {
+  TOKEN_DEFS,
+  TOKENS,
+  CLASSES,
+  CSS_STEMS,
+  cssStem,
+  fallbackChain,
+} from './tokens.js';
 export type { TokenDef, Tier } from './tokens.js';

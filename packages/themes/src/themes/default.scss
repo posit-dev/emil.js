@@ -51,3 +51,18 @@ $emiljs-tokens: (
 );
 
 @include emit-tokens($emiljs-tokens);
+
+// Element-scoped heading grain (DESIGN 5.6): each hN reads its own fallback
+// chain `--emiljs-hN-color -> --emiljs-header-color -> --emiljs-fg`. The theme
+// assigns values only to the general tokens (header-color, fg via emit-tokens);
+// the per-element `--emiljs-hN-color` slots stay unset so a `style: { h2.color }`
+// override peels one heading off the shared treatment. Every `var()` here reads
+// a registered token, enforced by the divergence lint's consume-side check.
+@each $h in h1, h2, h3, h4, h5, h6 {
+  .emiljs .slide #{$h} {
+    color: var(
+      --emiljs-#{$h}-color,
+      var(--emiljs-header-color, var(--emiljs-fg))
+    );
+  }
+}

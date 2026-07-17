@@ -13,6 +13,7 @@ describe('fixtures are consumable by an external runner', () => {
       '06-per-slide-style',
       '07-background-and-style',
       '08-document-style-and-aspect',
+      '09-dotted-element-style',
     ]);
   });
 

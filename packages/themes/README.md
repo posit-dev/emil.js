@@ -35,7 +35,7 @@ Two things to know:
 1. **Convention (not enforced):** consume tokens via `var()` so author overrides take effect. `h1 { color: var(--emiljs-header-color) }` means `style: { header-color: … }` works; `h1 { color: #333 }` means it silently won't. Tokens are the seam between "author-overridable" and "just theme CSS." A theme may also define private custom properties (e.g. `--x-internal`) that are not registered tokens; those are simply not overridable or enumerated.
 2. **One hard limit (DESIGN §5.2):** theme CSS may restyle the canvas and the margin, but it **cannot let content escape the bounding box**. The box is upstream of themes.
 
-The divergence lint (`test/bridge.test.ts`) compiles a bundled theme's SCSS and asserts the `--emiljs-*` properties it emits are exactly the `TOKENS` registry. It therefore does flag a stray `--emiljs-foo` that surfaces in the compiled CSS but is not a registered token, keeping the SCSS, registry, and CSS in lockstep.
+The divergence lint (`test/bridge.test.ts`) compiles a bundled theme's SCSS and holds its `--emiljs-*` usage against the registry as two subset checks: every property the theme **assigns** (`--emiljs-X: …`) and every one it **consumes** (`var(--emiljs-X, …)`) must be a registered token. It is a subset (not equality) check because element-scoped tokens (see below) are authorable *fallback slots* the theme deliberately never assigns. Either check flags a stray or misspelled `--emiljs-foo`, keeping the SCSS, registry, and CSS in lockstep.
 
 ## v0 token vocabulary and stability tiers
 
@@ -53,6 +53,23 @@ Tiers: **stable** (third-party themes may rely on these; renames are breaking), 
 | `header-color` | `--emiljs-header-color` | heading color                  | stable   |
 | `code-bg`      | `--emiljs-code-bg`      | inline/block code background   | unstable |
 | `margin-bg`    | `--emiljs-margin-bg`    | letterbox margin around canvas | unstable |
+
+### Element-scoped tokens (dotted keys)
+
+General tokens are single-concept hyphenated stems (`header-color`). For finer grain, a token may name a specific element as a **dotted** `element.property` key that flattens to the CSS stem on each `.` (`h2.color` → `--emiljs-h2-color`). Authoring stays a flat `style:` map; the theme's `var()` fallback chains resolve specific-over-general, so setting the general token styles all elements and setting the specific one peels just that element off:
+
+```yaml
+style:
+  header.color: blue # every heading
+  h2.color: red # but h2 specifically
+```
+
+Each element token declares a `fallback` parent in the registry (`h2.color → header.color → fg`); the theme reads the whole chain (`var(--emiljs-h2-color, var(--emiljs-header-color, var(--emiljs-fg)))`), so a specific slot is a *fallback slot* — unset by the theme, zero emitted CSS, overridable per slide.
+
+| `style` key            | CSS property           | Meaning                  | Tier     |
+| ---------------------- | ---------------------- | ------------------------ | -------- |
+| `header.color`         | `--emiljs-header-color`| heading color (forward spelling of `header-color`) | stable   |
+| `h1.color` … `h6.color`| `--emiljs-h{n}-color`  | per-level heading color  | unstable |
 
 ### Typography
 

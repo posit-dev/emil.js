@@ -8,16 +8,24 @@
  * Only the overridable *style* vocabulary lives here. `aspect` is a document
  * key (not a `style:` token) and `basis` is reserved (not overridable), so
  * neither appears.
+ *
+ * Grain: general tokens are single-concept hyphenated stems (`header-color`).
+ * Element-scoped tokens use a dotted `element.property` name (`h2.color`) that
+ * flattens to the CSS stem on each `.` (`h2-color`); each carries a `fallback`
+ * to the more general token it falls through to, so the theme's `var()` chains
+ * (specific -> general -> root) are generated from this graph, not hand-kept.
  */
 
 /** Stability tier for a token name (README documents the contract each carries). */
 export type Tier = 'stable' | 'unstable';
 
 export interface TokenDef {
-  /** Bare stem: the `style:` YAML key, the SCSS `$emiljs-<name>`, and the CSS `--emiljs-<name>`. */
+  /** Authoring stem: the `style:` YAML key (dotted for element-scoped tokens). */
   name: string;
   group: 'color' | 'typography' | 'spacing';
   tier: Tier;
+  /** More general token this one falls through to when unset (chain parent). */
+  fallback?: string;
 }
 
 export const TOKEN_DEFS: readonly TokenDef[] = [
@@ -26,10 +34,51 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
   { name: 'fg', group: 'color', tier: 'stable' },
   { name: 'accent', group: 'color', tier: 'stable' },
   { name: 'muted', group: 'color', tier: 'stable' },
-  { name: 'link', group: 'color', tier: 'stable' },
-  { name: 'header-color', group: 'color', tier: 'stable' },
+  { name: 'link', group: 'color', tier: 'stable', fallback: 'fg' },
+  // `header.color` is the forward (dotted, element.property) spelling of the
+  // heading-group color; `header-color` is the legacy hyphenated alias kept for
+  // back-compat (both flatten to --emiljs-header-color).
+  { name: 'header.color', group: 'color', tier: 'stable', fallback: 'fg' },
+  { name: 'header-color', group: 'color', tier: 'stable', fallback: 'fg' },
   { name: 'code-bg', group: 'color', tier: 'unstable' },
   { name: 'margin-bg', group: 'color', tier: 'unstable' },
+  // Color — element-scoped headings (fall through to header.color -> fg)
+  {
+    name: 'h1.color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header.color',
+  },
+  {
+    name: 'h2.color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header.color',
+  },
+  {
+    name: 'h3.color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header.color',
+  },
+  {
+    name: 'h4.color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header.color',
+  },
+  {
+    name: 'h5.color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header.color',
+  },
+  {
+    name: 'h6.color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header.color',
+  },
   // Typography
   { name: 'font-family', group: 'typography', tier: 'stable' },
   { name: 'header-font-family', group: 'typography', tier: 'stable' },
@@ -44,8 +93,32 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
   { name: 'radius', group: 'spacing', tier: 'unstable' },
 ] as const;
 
-/** The `style:` token names (bare stems), in registry order. */
+/** The `style:` token names (authoring stems, dotted for element-scoped), in registry order. */
 export const TOKENS: readonly string[] = TOKEN_DEFS.map((t) => t.name);
+
+/** Flatten an authoring stem to its CSS custom-property stem: `h2.color` -> `h2-color`. */
+export function cssStem(name: string): string {
+  return name.replaceAll('.', '-');
+}
+
+/** The CSS custom-property stems (`--emiljs-<stem>`) the registry authorizes. */
+export const CSS_STEMS: readonly string[] = TOKENS.map(cssStem);
+
+/**
+ * The fallback chain for a token, most-specific first: `[self, parent, ...root]`.
+ * A theme reads this to emit `var(--emiljs-self, var(--emiljs-parent, ...))`, so
+ * a specific override wins and otherwise falls through to the general token.
+ */
+export function fallbackChain(name: string): string[] {
+  const byName = new Map(TOKEN_DEFS.map((t) => [t.name, t]));
+  const chain: string[] = [];
+  let cur: string | undefined = name;
+  while (cur && !chain.includes(cur)) {
+    chain.push(cur);
+    cur = byName.get(cur)?.fallback;
+  }
+  return chain;
+}
 
 /**
  * The bundled, theme-independent class vocabulary (Phase 3 `vocabulary.css`).
