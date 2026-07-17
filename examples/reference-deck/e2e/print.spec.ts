@@ -14,8 +14,15 @@ test('print output is one slide per page', async ({ page, browserName }) => {
     preferCSSPageSize: true,
     printBackground: true,
   });
+  const bytes = pdf.toString('latin1');
+
   // Count page objects in the PDF: each is `/Type /Page` (not `/Pages`).
-  const pages = [...pdf.toString('latin1').matchAll(/\/Type\s*\/Page(?![s])/g)]
-    .length;
+  const pages = [...bytes.matchAll(/\/Type\s*\/Page(?![s])/g)].length;
   expect(pages).toBe(slideCount);
+
+  // The page box tracks the deck aspect ratio (16:9), not Letter.
+  const box = bytes.match(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/);
+  expect(box).not.toBeNull();
+  const [w, h] = [Number(box![1]), Number(box![2])];
+  expect(w / h).toBeCloseTo(16 / 9, 2);
 });

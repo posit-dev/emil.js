@@ -33,6 +33,10 @@ describe('base.css substrate', () => {
     expect(css).toContain('scroll-snap-type');
   });
 
+  test('print page is sized to the deck aspect ratio, not Letter', () => {
+    expect(css).toMatch(/@page\s*\{[^}]*size:\s*13\.333in\s+7\.5in/s);
+  });
+
   test('accessibility wedge defaults', () => {
     expect(css).toContain('prefers-reduced-motion: reduce');
     expect(css).toContain('prefers-color-scheme: dark');
