@@ -35,13 +35,19 @@
   background: var(--emiljs-bg) center / cover no-repeat;
   color: var(--emiljs-fg);
   /*
-   * Type and spacing scale with the canvas, not the viewport: sizing the root
-   * font in container-query units makes every em-based measure proportional to
-   * the slide box, so a slide laid out at one size is the same slide, scaled, at
-   * every other size (DESIGN 5.2 scale-not-reflow). Authors get stable units.
+   * Type and spacing scale with the canvas, not the viewport, so a slide laid
+   * out at one size is the same slide, scaled, at every other size (DESIGN 5.2
+   * scale-not-reflow). This CANNOT use `cqw` here: an element is never its own
+   * container query context, so `cqw` on the slide would resolve against the
+   * viewport (the next outer container), reflowing content whenever the viewport
+   * aspect ratio differs from the deck's. Instead we derive from
+   * `--emiljs-slide-w`, the slide's own rendered width, which each mode sets to
+   * the real box size. Content *inside* the slide still uses `cqw` correctly,
+   * resolving against this slide (container-type: size above).
    */
-  font-size: 3.2cqw;
-  padding: 4cqw 5cqw;
+  --emiljs-slide-w: 100vw; /* default (scroll mode); other modes override */
+  font-size: calc(var(--emiljs-slide-w) * 0.032);
+  padding: calc(var(--emiljs-slide-w) * 0.04) calc(var(--emiljs-slide-w) * 0.05);
 }
 
 .emiljs .slide > :first-child {
@@ -105,7 +111,8 @@
 
 .emiljs[data-mode='deck'] .slide {
   /* Letterboxed: as large as fits the viewport while keeping the aspect ratio. */
-  width: min(100vw, calc(100dvh * var(--emiljs-aspect)));
+  --emiljs-slide-w: min(100vw, calc(100dvh * var(--emiljs-aspect)));
+  width: var(--emiljs-slide-w);
   display: none;
 }
 
@@ -133,6 +140,7 @@
      * containment: the slide's own content cannot size it, so a percentage
      * height against the auto-height container would collapse to zero and clip
      * everything. These dimensions match the @page size below. */
+    --emiljs-slide-w: 13.333in;
     width: 13.333in;
     height: 7.5in;
     aspect-ratio: auto;

@@ -31,3 +31,42 @@ test('canvas scales uniformly without reflow', async ({ page }) => {
   expect(large.top).toBeCloseTo(small.top, 2);
   expect(large.width).toBeCloseTo(small.width, 2);
 });
+
+// Regression: the slide's own root font/padding must scale with the slide box,
+// not the viewport, even when the viewport aspect ratio does NOT match the
+// deck's (letterbox/pillarbox). The earlier gate only resized between two 16:9
+// viewports, where the slide fills the viewport width and viewport-relative
+// units happen to coincide with slide-relative ones; a `cqw` root font on the
+// slide (which resolves against the viewport, not the slide) reflows here.
+test('deck canvas scales with the slide, not the viewport, across aspect ratios', async ({
+  page,
+}) => {
+  await page.goto(artifactUrl('deck'));
+
+  async function relativeGeometry() {
+    return page.evaluate(() => {
+      const slide = document.querySelector('.slide')!;
+      const heading = slide.querySelector('h1')!;
+      const s = slide.getBoundingClientRect();
+      const h = heading.getBoundingClientRect();
+      return {
+        left: (h.left - s.left) / s.width,
+        top: (h.top - s.top) / s.height,
+        width: h.width / s.width,
+      };
+    });
+  }
+
+  // Wide viewport: slide is letterboxed (width limited by height * aspect),
+  // so slide width is far smaller than viewport width.
+  await page.setViewportSize({ width: 1600, height: 400 });
+  const wide = await relativeGeometry();
+
+  // Tall viewport: slide fills the width (pillarboxed), slide width == viewport.
+  await page.setViewportSize({ width: 600, height: 1000 });
+  const tall = await relativeGeometry();
+
+  expect(wide.left).toBeCloseTo(tall.left, 2);
+  expect(wide.top).toBeCloseTo(tall.top, 2);
+  expect(wide.width).toBeCloseTo(tall.width, 2);
+});
