@@ -23,6 +23,20 @@ The shared stem is the bare `style:` key; the SCSS variable and CSS property bot
 
 > This is documentation of the vocabulary. The actual `$emiljs-*` SCSS definitions and their values arrive with the SCSS bridge (Phase 4) and bundled themes (Phase 5); this scaffold ships no `.scss` files yet.
 
+## Tokens vs. rules
+
+A theme is **tokens + rules** (DESIGN §5.6), and a theme is not restricted to the token vocabulary: it writes arbitrary CSS.
+
+- **Tokens** (`$emiljs-*` → `--emiljs-*`) are the *overridable vocabulary*. They obey the 1:1 rule, are governed by the divergence lint, and are enumerated in the theme-aware schema for autocomplete. This is the contract with authors.
+- **Rules** are any other CSS the theme writes: selectors, typography, spacing, decorative styling, and the `variant`/`layout` treatments (Stage 2b). Rules are not restricted, not enumerated, and not overridable via `style:`. A theme freely targets `.emiljs .slide h1`, `[data-variant="inverse"]`, etc.
+
+Two things to know:
+
+1. **Convention (not enforced):** consume tokens via `var()` so author overrides take effect. `h1 { color: var(--emiljs-header-color) }` means `style: { header-color: … }` works; `h1 { color: #333 }` means it silently won't. Tokens are the seam between "author-overridable" and "just theme CSS." A theme may also define private custom properties (e.g. `--x-internal`) that are not registered tokens; those are simply not overridable or enumerated.
+2. **One hard limit (DESIGN §5.2):** theme CSS may restyle the canvas and the margin, but it **cannot let content escape the bounding box**. The box is upstream of themes.
+
+The divergence lint governs the **token registry** (the `$emiljs-tokens` map), not every `--` property in the CSS. A stray `--emiljs-foo` used in a rule but not registered as a token is a footgun (it looks like a token but is not overridable or enumerated); whether the lint flags such occurrences is a Phase 4 decision.
+
 ## v0 token vocabulary and stability tiers
 
 Tiers: **stable** (third-party themes may rely on these; renames are breaking), **unstable** (may change during v0), **reserved** (not author-overridable via `style:`).
