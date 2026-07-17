@@ -23,9 +23,9 @@
       "type": "string",
       "$comment": "enum filled from $defs/layouts by the theme"
     },
-    "tokens": {
+    "style": {
       "type": "object",
-      "$comment": "propertyNames constrained to $defs/tokens by the theme. This is where the 1:1 SCSS-var to YAML-key rule (DESIGN 5.6) is enforced: the override key set is exactly the theme's exposed token name set.",
+      "$comment": "The `style:` authored key. propertyNames constrained to $defs/tokens by the theme. This is where the 1:1 SCSS-var to YAML-key rule (DESIGN 5.6) is enforced: the override key set is exactly the theme's exposed token name set.",
       "additionalProperties": true
     }
   },

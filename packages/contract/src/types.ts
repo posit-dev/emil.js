@@ -19,8 +19,8 @@ export interface SlideConfig {
   layout?: string;
   /** Per-slide background as a verbatim CSS value; emitted as the `--slide-bg` custom property (SPEC A3). */
   background?: string;
-  /** Per-slide token overrides drawn from the theme vocabulary. */
-  tokens?: Record<string, unknown>;
+  /** Per-slide token overrides drawn from the theme vocabulary. Authored as the `style:` key; emitted as `--emiljs-*` custom properties (the underlying tokens). */
+  style?: Record<string, unknown>;
 }
 
 /** Document-wide configuration (top-of-deck frontmatter). */
