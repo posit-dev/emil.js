@@ -20,7 +20,7 @@ Each is a discrete operation with a typed input/output over the `Deck` structure
 - **a11y-repair:** alt text, contrast, reading order (the wedge, DESIGN 1: high-value, well-scoped).
 - **translate / localize:** i18n a deck (the wedge, DESIGN 1).
 - **convert:** wrap `@emiljs/convert` as a skill (the deterministic path stays in that package, DESIGN 7).
-- **tighten-overflow:** fix slides overflowing the fixed canvas (DESIGN 5.2).
+- **tighten-overflow:** fix slides overflowing the fixed canvas (DESIGN 5.2). Detecting overflow means measuring whether content exceeds the fixed `--emiljs-basis` box. Prefer a cached, arithmetic measurement pass over per-candidate DOM queries: `getBoundingClientRect`/`offsetHeight` force synchronous layout reflow, which is slow when a skill probes many size/wrap candidates. The [`chenglou/pretext`](https://github.com/chenglou/pretext) approach is the reference: measure text runs once via canvas `measureText()` (using the browser font engine as ground truth), cache the widths, then compute fit purely arithmetically. Because the canvas layout box is a constant basis (never viewport-dependent), a single measurement pass is valid at every viewport size.
 - **suggest-layout:** propose a layout from content.
 
 Skills are narrow and inspectable, keeping the AI story honest with the rest of the design: they emit structured edits via the parser, producing clean diffs a human reviews.

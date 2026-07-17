@@ -16,7 +16,7 @@ The core carries the invariants; the feature lives here:
 ## 2. Architecture
 
 Runs on `@emiljs/react` (which already owns the DOM and gets reconciliation on live edits for free, the same infrastructure as the Quarto collaborative-writer path, DESIGN 5.5/5.8):
-- **Manipulation handles** overlay the rendered slide, operating in canvas units.
+- **Manipulation handles** overlay the rendered slide, operating in canvas units. During a live drag/resize, avoid re-querying `getBoundingClientRect`/`offsetHeight` each frame: those force synchronous layout reflow and cause thrash under continuous interaction. The [`chenglou/pretext`](https://github.com/chenglou/pretext) pattern fits here: measure text/segment widths once via canvas `measureText()`, cache them, and drive the hot path (position/size/wrap during the drag) with pure arithmetic over the cached widths. The fixed bounding-box canvas (constant `--emiljs-basis`, never reflowing) is what makes a one-time measurement stay valid throughout the interaction.
 - **Edit → structure:** a manipulation mutates the parsed `Deck` (position/size/class/token), not the DOM directly.
 - **Structure → source:** `@emiljs/core.serialize` re-emits Markdown; the stable ids anchor the diff.
 - **Re-render:** the React renderer reconciles the changed subtree.
