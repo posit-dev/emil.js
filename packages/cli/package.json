@@ -23,7 +23,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@emiljs/cli": "link:",
     "@emiljs/contract": "workspace:*",
     "@emiljs/core": "workspace:*",
     "@emiljs/runtime": "workspace:*",
