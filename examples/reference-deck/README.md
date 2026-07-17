@@ -9,6 +9,10 @@ The deck the Stage 0 gate runs against. It exercises the whole static-first path
 3. **Setext + fragments** — a setext `h2` (text underlined with `---`) stays ordinary content because slides break on `***`; the slide above uses ATX (`##`). Fragments are marked with `data-fragment`, fully visible with no JS, and a raw HTML block passes through the trusted path.
 4. **Full-bleed background** — a per-slide `background` paints on the slide canvas (`--slide-bg`) and is clipped to the slide box, not the window.
 
+## Not yet styled: colors are a Stage 2 concern
+
+The deck renders with neutral defaults (black text on white), so the **`inverse` variant looks like a normal slide** and the **background slide's heading is dark-on-dark**. That is expected at Stage 0, not a bug: `@emiljs/core` owns only the token property _names_ and neutral defaults. What `variant: inverse` means (a dark color bucket) and how text color coordinates with a background is the job of `@emiljs/themes` (Stage 2). The DOM already carries every styling hook (`data-variant`, `--slide-bg`, the `--emiljs-*` custom properties) — a theme just supplies the values. Until then, expect the unthemed fallback.
+
 ## Build
 
 ```

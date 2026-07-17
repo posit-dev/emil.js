@@ -128,7 +128,14 @@
 
   .emiljs .slide {
     display: block;
-    width: 100%;
+    /* Size the slide to the page box in *both* dimensions. Definite width and
+     * height are required because `container-type: size` applies size
+     * containment: the slide's own content cannot size it, so a percentage
+     * height against the auto-height container would collapse to zero and clip
+     * everything. These dimensions match the @page size below. */
+    width: 13.333in;
+    height: 7.5in;
+    aspect-ratio: auto;
     break-inside: avoid;
     break-after: page;
   }
@@ -138,6 +145,11 @@
   }
 
   @page {
+    /* Size the printed page to the deck aspect ratio (16:9 widescreen =
+     * 13.333in x 7.5in) instead of the browser default (Letter), so print/PDF
+     * matches the on-screen slide (DESIGN 5.2). When the aspect ratio becomes
+     * configurable (Stage 2) this size is overridden to track --emiljs-aspect. */
+    size: 13.333in 7.5in;
     margin: 0;
   }
 }
