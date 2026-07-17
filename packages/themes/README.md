@@ -13,13 +13,15 @@ Core owns the token *names* and already emits authored `style:` overrides as `--
 Every theme token has one spelling across three surfaces:
 
 ```
-style: key      SCSS variable      CSS custom property
-bg          ↔   $bg            ↔   --emiljs-bg
-accent      ↔   $accent        ↔   --emiljs-accent
-header-color ↔  $header-color  ↔   --emiljs-header-color
+style: key (YAML)   SCSS variable       CSS custom property
+bg              ↔   $emiljs-bg      ↔   --emiljs-bg
+accent          ↔   $emiljs-accent  ↔   --emiljs-accent
+header-color    ↔   $emiljs-header-color ↔ --emiljs-header-color
 ```
 
-The transform is mechanical: the `style:` YAML key equals the SCSS variable name, and the CSS property is `--emiljs-` + that name. A divergence lint (Phase 4) fails the build if the three sets ever stop being derivable from one another.
+The shared stem is the bare `style:` key; the SCSS variable and CSS property both namespace it as `emiljs-<stem>` (identical apart from the sigil). The SCSS variable carries the prefix so it never collides with a theme author's own `$` variables; the YAML key stays the short bare stem because it is scoped under `style:` and schema-validated. A divergence lint (Phase 4) fails the build if the three sets ever stop being derivable from one another.
+
+> This is documentation of the vocabulary. The actual `$emiljs-*` SCSS definitions and their values arrive with the SCSS bridge (Phase 4) and bundled themes (Phase 5); this scaffold ships no `.scss` files yet.
 
 ## v0 token vocabulary and stability tiers
 
