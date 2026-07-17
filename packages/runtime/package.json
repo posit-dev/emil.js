@@ -16,10 +16,11 @@
     "./auto": {
       "types": "./dist/auto.d.ts",
       "import": "./dist/auto.js"
-    }
+    },
+    "./auto.global.js": "./dist/auto.global.js"
   },
   "scripts": {
-    "build": "tsup src/index.ts src/auto.ts --format esm --dts --clean --external @emiljs/core --external @emiljs/contract",
+    "build": "tsup",
     "test": "vitest run",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
