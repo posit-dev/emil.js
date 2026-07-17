@@ -37,6 +37,22 @@ Fragments are visible without JS and only stepped in deck mode:
 ***
 
 ---
+style:
+  header-color: "#2563eb"
+  h2-color: "#e11d48"
+---
+
+# Blue heading
+
+## But this h2 is crimson
+
+`header-color` colors every heading; `h2-color` peels h2 off the shared
+treatment. h1 falls through to `header-color`; h2 uses its own token. One flat
+`style:` map, no raw CSS.
+
+***
+
+---
 background: url(assets/city.svg)
 ---
 

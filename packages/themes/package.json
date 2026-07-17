@@ -15,10 +15,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./vocabulary.css": "./dist/vocabulary.css"
+    "./vocabulary.css": "./dist/vocabulary.css",
+    "./themes/default.css": "./dist/themes/default.css"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css",
+    "build": "tsup src/index.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css && sass --no-source-map --load-path=src src/themes:dist/themes",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint src",
@@ -28,7 +29,9 @@
     "@emiljs/contract": "workspace:*"
   },
   "devDependencies": {
-    "@emiljs/core": "workspace:*"
+    "@emiljs/core": "workspace:*",
+    "ajv": "^8.20.0",
+    "sass": "^1.80.0"
   },
   "publishConfig": {
     "access": "public"

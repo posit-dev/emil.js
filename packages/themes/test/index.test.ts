@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
-import { THEMES_PACKAGE } from '../src/index.js';
+import { CLASSES, generateThemeSchema, TOKENS } from '../src/index.js';
 
-test('package entry loads', () => {
-  expect(THEMES_PACKAGE).toBe('@emiljs/themes');
+test('public API is exported', () => {
+  expect(typeof generateThemeSchema).toBe('function');
+  expect(TOKENS.length).toBeGreaterThan(0);
+  expect(CLASSES).toContain('top-right');
 });

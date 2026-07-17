@@ -4,6 +4,9 @@ packages:
   - 'examples/*'
 
 allowBuilds:
+  # sass pulls @parcel/watcher (only for its --watch mode); we don't use it, so
+  # its native postinstall build stays disabled.
+  '@parcel/watcher': false
   esbuild: true
 
 minimumReleaseAgeExclude:
