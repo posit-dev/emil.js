@@ -1,0 +1,66 @@
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, test } from 'vitest';
+import { build } from '../src/commands/build.js';
+import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
+
+// build() copies core's base.css and the runtime bundle from their dist. Those
+// exist only after `pnpm -r build`, so this integration test runs when the
+// workspace is built (locally, and the Phase H CI job) and is skipped in the
+// pre-build unit stage.
+const ready = existsSync(baseCssPath()) && existsSync(runtimeBundlePath());
+
+function scaffoldDeck(): { input: string; out: string } {
+  const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+  writeFileSync(
+    join(dir, 'deck.md'),
+    '---\ntitle: T\n---\n\n# One\n\n***\n\n---\nbackground: url(assets/bg.svg)\n---\n\n# Two\n',
+  );
+  mkdirSync(join(dir, 'assets'));
+  writeFileSync(join(dir, 'assets', 'bg.svg'), '<svg/>');
+  return { input: join(dir, 'deck.md'), out: join(dir, 'dist') };
+}
+
+describe.skipIf(!ready)('build', () => {
+  test('writes a deck-enabled multi-file build (default mode)', () => {
+    const { input, out } = scaffoldDeck();
+    const outFile = build(input, { out });
+    expect(outFile).toBe(join(out, 'index.html'));
+
+    const html = readFileSync(outFile, 'utf8');
+    expect(html).toContain('class="emiljs"');
+    expect(html).toContain('data-mode="scroll"'); // no-JS baseline
+    expect(html).toContain('<link rel="stylesheet" href="emiljs.css">');
+    expect(html).toContain('<script src="emiljs-runtime.js"></script>');
+
+    expect(existsSync(join(out, 'emiljs.css'))).toBe(true);
+    expect(existsSync(join(out, 'emiljs-runtime.js'))).toBe(true);
+    expect(existsSync(join(out, 'assets', 'bg.svg'))).toBe(true);
+  });
+
+  test('--mode scroll omits the runtime; --mode print emits print', () => {
+    const a = scaffoldDeck();
+    const scrollHtml = readFileSync(
+      build(a.input, { out: a.out, mode: 'scroll' }),
+      'utf8',
+    );
+    expect(scrollHtml).toContain('data-mode="scroll"');
+    expect(scrollHtml).not.toContain('emiljs-runtime.js');
+    expect(existsSync(join(a.out, 'emiljs-runtime.js'))).toBe(false);
+
+    const b = scaffoldDeck();
+    const printHtml = readFileSync(
+      build(b.input, { out: b.out, mode: 'print' }),
+      'utf8',
+    );
+    expect(printHtml).toContain('data-mode="print"');
+    expect(printHtml).not.toContain('emiljs-runtime.js');
+  });
+});
