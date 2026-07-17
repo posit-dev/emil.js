@@ -14,11 +14,13 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./vocabulary.css": "./dist/vocabulary.css"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean",
+    "build": "tsup src/index.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
   },

@@ -50,6 +50,9 @@
   box-sizing: border-box;
   container-type: size;
   container-name: slide;
+  /* Positioning context for absolutely-pinned content (the location helpers in
+   * @emiljs/themes anchor to the slide box). Adds no visual change on its own. */
+  position: relative;
   width: var(--emiljs-basis);
   height: calc(var(--emiljs-basis) / var(--emiljs-aspect));
   overflow: clip;
