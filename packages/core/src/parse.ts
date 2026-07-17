@@ -37,7 +37,7 @@ function resolveConfig(
     variant: s.variant ?? d.variant,
     layout: s.layout ?? d.layout,
     background: s.background ?? d.background,
-    tokens: d.tokens || s.tokens ? { ...d.tokens, ...s.tokens } : undefined,
+    style: d.style || s.style ? { ...d.style, ...s.style } : undefined,
   };
 }
 
