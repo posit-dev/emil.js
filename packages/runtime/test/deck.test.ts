@@ -1,0 +1,131 @@
+import { normalize } from '@emiljs/contract/normalizer';
+import { afterEach, describe, expect, test } from 'vitest';
+import { enhance } from '../src/deck.js';
+import { cleanup, makeDeck, press } from './support.js';
+
+afterEach(cleanup);
+
+const current = (root: HTMLElement) =>
+  Array.from(root.querySelectorAll('section.slide')).findIndex((s) =>
+    s.hasAttribute('data-emiljs-current'),
+  );
+
+describe('enhance / destroy (non-load-bearing)', () => {
+  test('destroy restores the static artifact byte-for-byte', () => {
+    const root = makeDeck({ count: 3, fragments: { 0: 2 } });
+    const before = normalize(root.outerHTML);
+
+    const deck = enhance(root);
+    deck.destroy();
+
+    expect(normalize(root.outerHTML)).toBe(before);
+    expect(document.getElementById('emiljs-runtime-style')).toBeNull();
+  });
+
+  test('enhance flips to deck mode and shows only the current slide', () => {
+    const root = makeDeck({ count: 3 });
+    enhance(root);
+    expect(root.getAttribute('data-mode')).toBe('deck');
+    expect(current(root)).toBe(0);
+  });
+});
+
+describe('navigation', () => {
+  test('next/prev move the index and clamp at the ends', () => {
+    const root = makeDeck({ count: 3 });
+    const deck = enhance(root);
+    deck.prev();
+    expect(deck.index).toBe(0); // clamped
+    deck.next();
+    expect(deck.index).toBe(1);
+    expect(current(root)).toBe(1);
+    deck.go(2);
+    deck.next();
+    expect(deck.index).toBe(2); // clamped at last
+  });
+
+  test('loop wraps at the edges', () => {
+    const root = makeDeck({ count: 3 });
+    const deck = enhance(root, { loop: true });
+    deck.prev();
+    expect(deck.index).toBe(2);
+    deck.next();
+    expect(deck.index).toBe(0);
+  });
+
+  test('keyboard drives navigation (event.key)', () => {
+    const root = makeDeck({ count: 3 });
+    const deck = enhance(root);
+    press(root, 'ArrowDown');
+    expect(deck.index).toBe(1);
+    press(root, 'End');
+    expect(deck.index).toBe(2);
+    press(root, 'Home');
+    expect(deck.index).toBe(0);
+  });
+
+  test('announces the current slide in the live region', () => {
+    const root = makeDeck({ count: 4 });
+    const deck = enhance(root);
+    const live = root.querySelector('.emiljs-live')!;
+    expect(live.textContent).toBe('Slide 1 of 4');
+    deck.next();
+    expect(live.textContent).toBe('Slide 2 of 4');
+  });
+});
+
+describe('fragments', () => {
+  test('start hidden, step reveals, then advance to next slide', () => {
+    const root = makeDeck({ count: 2, fragments: { 0: 2 } });
+    const deck = enhance(root);
+    const frags = root
+      .querySelectorAll('section.slide')[0]!
+      .querySelectorAll('[data-fragment]');
+
+    const hidden = () =>
+      Array.from(frags).filter((f) =>
+        f.hasAttribute('data-emiljs-fragment-hidden'),
+      ).length;
+
+    expect(hidden()).toBe(2); // all hidden on enter
+    deck.nextStep();
+    expect(hidden()).toBe(1);
+    deck.nextStep();
+    expect(hidden()).toBe(0);
+    deck.nextStep(); // past last fragment -> next slide
+    expect(deck.index).toBe(1);
+  });
+
+  test('fragments are fully visible again after destroy', () => {
+    const root = makeDeck({ count: 1, fragments: { 0: 3 } });
+    const deck = enhance(root);
+    deck.destroy();
+    expect(root.querySelectorAll('[data-emiljs-fragment-hidden]')).toHaveLength(
+      0,
+    );
+  });
+});
+
+describe('media horizon', () => {
+  test('only activates media within the horizon', () => {
+    const root = makeDeck({
+      count: 5,
+      media: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 },
+    });
+    const deck = enhance(root, { mediaDistance: 1 });
+    const activated = (slideIdx: number) =>
+      root
+        .querySelectorAll('section.slide')
+        [slideIdx]!.querySelector('img')!
+        .hasAttribute('src');
+
+    expect(activated(0)).toBe(true);
+    expect(activated(1)).toBe(true);
+    expect(activated(2)).toBe(false); // outside horizon
+    expect(activated(4)).toBe(false);
+
+    deck.go(4);
+    expect(activated(3)).toBe(true);
+    expect(activated(4)).toBe(true);
+  });
+});
