@@ -1,0 +1,36 @@
+{
+  "name": "@emiljs/runtime",
+  "version": "0.1.0",
+  "description": "The emil.js deck-mode runtime: pure progressive enhancement over the static contract DOM (windowing, keyboard, fragments, transitions, timed).",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./auto": {
+      "types": "./dist/auto.d.ts",
+      "import": "./dist/auto.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts src/auto.ts --format esm --dts --clean --external @emiljs/core --external @emiljs/contract",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@emiljs/contract": "workspace:*"
+  },
+  "devDependencies": {
+    "@emiljs/core": "workspace:*"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
