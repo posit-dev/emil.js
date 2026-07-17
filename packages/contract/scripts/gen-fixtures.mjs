@@ -68,10 +68,45 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  '06-per-slide-style': {
+    input: `# Intro\n\n***\n\n---\nstyle:\n  header-color: "#e11d48"\n---\n\n# Styled\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1>Intro</h1>
+</section>
+<section class="slide" id="s2" style="--emiljs-header-color: #e11d48" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1>Styled</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
+  '07-background-and-style': {
+    input: `# Intro\n\n***\n\n---\nbackground: "#111"\nstyle:\n  header-color: "#fff"\n---\n\n# Cover\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1>Intro</h1>
+</section>
+<section class="slide" id="s2" style="--slide-bg: #111; --emiljs-header-color: #fff" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1>Cover</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
+  '08-document-style-and-aspect': {
+    input: `---\naspect: 1.3333\nstyle:\n  accent: "#3b82f6"\n---\n\n# Wide\n`,
+    containerStyle: '--emiljs-aspect: 1.3333; --emiljs-accent: #3b82f6',
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1>Wide</h1>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
-function container(mode, body) {
-  return `<div class="emiljs" data-mode="${mode}" lang="en" dir="ltr" tabindex="0">
+function container(mode, body, containerStyle) {
+  const style = containerStyle ? ` style="${containerStyle}"` : '';
+  return `<div class="emiljs" data-mode="${mode}" lang="en" dir="ltr" tabindex="0"${style}>
 <div class="emiljs-live" aria-live="polite" aria-atomic="true"></div>
 ${body}
 </div>
@@ -90,7 +125,10 @@ for (const [name, fx] of Object.entries(fixtures)) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'input.md'), fx.input);
   for (const mode of ['scroll', 'deck', 'print']) {
-    writeFileSync(join(dir, `expected.${mode}.html`), container(mode, fx.body));
+    writeFileSync(
+      join(dir, `expected.${mode}.html`),
+      container(mode, fx.body, fx.containerStyle),
+    );
   }
   writeFileSync(
     join(dir, 'schema-results.json'),

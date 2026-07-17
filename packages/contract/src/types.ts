@@ -32,6 +32,10 @@ export interface DocumentConfig {
   dir?: Dir;
   autoplay?: Autoplay;
   'self-contained'?: boolean;
+  /** Canvas aspect ratio (width/height); emitted as `--emiljs-aspect` on the container. */
+  aspect?: number;
+  /** Document-scope token overrides; emitted as `--emiljs-*` custom properties on the container. */
+  style?: Record<string, unknown>;
   /** Per-slide keys applied to every slide unless overridden. */
   defaults?: SlideConfig;
 }

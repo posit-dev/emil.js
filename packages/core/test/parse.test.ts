@@ -22,6 +22,25 @@ describe('parse', () => {
     expect(deck.slides[1]!.config.variant).toBe('inverse'); // overridden
   });
 
+  test('merges style tokens, per-slide winning per key', () => {
+    const deck = parse(
+      `---\ndefaults:\n  style:\n    accent: red\n    fg: black\n---\n\n---\nstyle:\n  fg: white\n---\n\n# One\n`,
+    );
+    // accent comes from defaults; fg is overridden per-slide; both keys present.
+    expect(deck.slides[0]!.config.style).toEqual({
+      accent: 'red',
+      fg: 'white',
+    });
+  });
+
+  test('parses document-level aspect and style', () => {
+    const deck = parse(
+      `---\naspect: 1.3333\nstyle:\n  accent: "#3b82f6"\n---\n\n# One\n`,
+    );
+    expect(deck.frontmatter.aspect).toBe(1.3333);
+    expect(deck.frontmatter.style).toEqual({ accent: '#3b82f6' });
+  });
+
   test('rejects invalid frontmatter', () => {
     expect(() => parse(`---\ndir: sideways\n---\n\n# x\n`)).toThrow(
       /document frontmatter/,
