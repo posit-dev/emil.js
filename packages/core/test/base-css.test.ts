@@ -12,8 +12,15 @@ const css = readFileSync(
 );
 
 describe('base.css substrate', () => {
-  test('fixed-aspect canvas with container-query context', () => {
-    expect(css).toMatch(/aspect-ratio:\s*var\(--emiljs-aspect/);
+  test('fixed-size canvas scaled by zoom, with container-query context', () => {
+    // The canvas is laid out at a fixed basis and geometrically scaled (zoom),
+    // not font-scaled, so text never reflows on resize (DESIGN 5.2).
+    expect(css).toMatch(/--emiljs-basis:/);
+    expect(css).toMatch(/width:\s*var\(--emiljs-basis\)/);
+    expect(css).toMatch(
+      /height:\s*calc\(var\(--emiljs-basis\)\s*\/\s*var\(--emiljs-aspect\)/,
+    );
+    expect(css).toMatch(/zoom:\s*min\(/);
     expect(css).toMatch(/container-type:\s*size/);
   });
 

@@ -56,4 +56,4 @@ Normative detail in `packages/contract/SPEC.md`; summarized here for quick refer
 - Per-slide background = `--slide-bg` custom property on the slide (the one permitted inline style).
 - Fragments = `data-fragment` / `data-fragment-index` on the author's element; **Markdown authoring sugar for fragments is still deferred** (fixtures use raw HTML).
 - Container carries `data-mode` (scroll|deck|print), `lang`, `dir`, and `tabindex="0"` in every mode.
-- Canvas type scales in `cqw`; print `@page` is 16:9 (13.333in×7.5in) with the slide sized to the page in both axes.
+- Canvas is laid out at a fixed pixel basis (`--emiljs-basis`, 1280px) and geometrically scaled to fit with pure-CSS `zoom` (factor via `calc()` typed arithmetic); this is what makes text no-reflow (font/container-unit scaling reflows because glyph hinting rounds advances per size). Content inside the slide still uses `cqw` = 1% of the slide (stable, since the layout box is constant). Print sizes the slide in physical units (`@page` 16:9, 13.333in×7.5in) with no `zoom` (paper never resizes). Browser floor for the scale: Chrome 140+ / Safari 18.2+ (typed `calc()` division).

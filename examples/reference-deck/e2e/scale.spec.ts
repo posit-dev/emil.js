@@ -70,3 +70,41 @@ test('deck canvas scales with the slide, not the viewport, across aspect ratios'
   expect(wide.top).toBeCloseTo(tall.top, 2);
   expect(wide.width).toBeCloseTo(tall.width, 2);
 });
+
+// Regression: characters must not reflow. Scaling `font-size` keeps proportions
+// but glyph hinting rounds advance widths differently per size, so a wrapping
+// paragraph breaks at different points as the box scales (visible "character
+// reflow"). The Stable Canvas lays out once at a fixed basis and geometrically
+// zooms, so line-break positions are identical at every viewport size. We assert
+// the wrap points of a multi-line paragraph drift < 0.5% of slide width.
+test('text does not reflow: line-break positions are stable across sizes', async ({
+  page,
+}) => {
+  await page.goto(artifactUrl('scroll'));
+
+  async function wrapRights() {
+    return page.evaluate(() => {
+      const p = [...document.querySelectorAll('.slide p')].find((el) =>
+        el.textContent!.includes('setext h2'),
+      )!;
+      const s = p.closest('.slide')!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(p);
+      // Right edge of each rendered text run, relative to slide width. These are
+      // the wrap points; if text reflows, they move between sizes.
+      return [...range.getClientRects()].map(
+        (rc) => (rc.right - s.left) / s.width,
+      );
+    });
+  }
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const big = await wrapRights();
+
+  await page.setViewportSize({ width: 640, height: 360 });
+  const small = await wrapRights();
+
+  expect(small.length).toBe(big.length);
+  const maxDrift = Math.max(...big.map((r, i) => Math.abs(r - small[i])));
+  expect(maxDrift).toBeLessThan(0.005);
+});
