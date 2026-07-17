@@ -36,6 +36,16 @@
       "description": "Inline all CSS/JS/assets into a single .html file (DESIGN 5.2).",
       "default": false
     },
+    "aspect": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Canvas aspect ratio (width / height). Emitted as the `--emiljs-aspect` custom property on the container; defaults to 16:9 (SPEC A3, DESIGN 5.2)."
+    },
+    "style": {
+      "type": "object",
+      "description": "Document-scope token overrides drawn from the theme vocabulary (authored under the `style:` key). Emitted as `--emiljs-*` inline declarations on the container. The theme-aware schema constrains the key set to the active theme's exposed tokens (DESIGN 5.6); open here in the base schema.",
+      "additionalProperties": true
+    },
     "defaults": {
       "$ref": "https://emil.js/schemas/slide.schema.json",
       "description": "Per-slide keys applied to every slide unless a slide overrides them."

@@ -74,6 +74,25 @@ function escapeAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
+/**
+ * Token overrides authored under the `style:` key become `--emiljs-<name>`
+ * custom-property declarations (the cascade substrate, DESIGN 5.6). A YAML key
+ * `header-color` maps to `--emiljs-header-color`; the theme, not core, supplies
+ * the property's meaning.
+ */
+function tokenDecls(style: Record<string, unknown> | undefined): string[] {
+  if (!style) return [];
+  return Object.entries(style).map(
+    ([key, value]) =>
+      `--emiljs-${escapeAttr(key)}: ${escapeAttr(String(value))}`,
+  );
+}
+
+/** Build a `style="..."` attribute from declarations, or "" when there are none. */
+function styleAttr(decls: string[]): string {
+  return decls.length ? ` style="${decls.join('; ')}"` : '';
+}
+
 function emitSlide(
   slide: Slide,
   index: number,
@@ -85,9 +104,15 @@ function emitSlide(
   if (slide.config.variant) {
     attrs.push(`data-variant="${escapeAttr(slide.config.variant)}"`);
   }
+  // The per-slide background (--slide-bg, SPEC A3) and `style:` token overrides
+  // (--emiljs-*) share one inline style attribute; background comes first.
+  const slideDecls: string[] = [];
   if (slide.config.background) {
-    attrs.push(`style="--slide-bg: ${escapeAttr(slide.config.background)}"`);
+    slideDecls.push(`--slide-bg: ${escapeAttr(slide.config.background)}`);
   }
+  slideDecls.push(...tokenDecls(slide.config.style));
+  const slideStyle = styleAttr(slideDecls);
+  if (slideStyle) attrs.push(slideStyle.trimStart());
   attrs.push('aria-roledescription="slide"');
   attrs.push(`aria-label="Slide ${index + 1} of ${total}"`);
 
@@ -106,8 +131,19 @@ export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
     .map((slide, i) => emitSlide(slide, i, total, sanitize))
     .join('\n');
 
+  // Document-scope canvas aspect + `style:` token overrides land on the
+  // container as --emiljs-* declarations (the top of the cascade, DESIGN 5.6).
+  const containerDecls: string[] = [];
+  if (deck.frontmatter.aspect != null) {
+    containerDecls.push(
+      `--emiljs-aspect: ${escapeAttr(String(deck.frontmatter.aspect))}`,
+    );
+  }
+  containerDecls.push(...tokenDecls(deck.frontmatter.style));
+  const containerStyle = styleAttr(containerDecls);
+
   const html =
-    `<div class="emiljs" data-mode="${mode}" lang="${escapeAttr(lang)}" dir="${dir}" tabindex="0">\n` +
+    `<div class="emiljs" data-mode="${mode}" lang="${escapeAttr(lang)}" dir="${dir}" tabindex="0"${containerStyle}>\n` +
     `<div class="emiljs-live" aria-live="polite" aria-atomic="true"></div>\n` +
     `${slides}\n` +
     `</div>\n`;
