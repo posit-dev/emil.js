@@ -128,10 +128,13 @@
 
   .emiljs .slide {
     display: block;
-    /* Fill the page box exactly so each slide is one page at the deck aspect
-     * ratio, with no rounding overflow that would spill onto a blank page. */
-    width: 100%;
-    height: 100%;
+    /* Size the slide to the page box in *both* dimensions. Definite width and
+     * height are required because `container-type: size` applies size
+     * containment: the slide's own content cannot size it, so a percentage
+     * height against the auto-height container would collapse to zero and clip
+     * everything. These dimensions match the @page size below. */
+    width: 13.333in;
+    height: 7.5in;
     aspect-ratio: auto;
     break-inside: avoid;
     break-after: page;
