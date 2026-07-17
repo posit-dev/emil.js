@@ -3,13 +3,16 @@ import { listFixtures, loadFixture, loadFixtures } from '../src/fixtures.js';
 import { normalize } from '../src/normalizer.js';
 
 describe('fixtures are consumable by an external runner', () => {
-  test('ships the expected first five fixtures', () => {
+  test('ships the expected fixtures', () => {
     expect(listFixtures()).toEqual([
       '01-single-slide',
       '02-two-slides',
       '03-per-slide-frontmatter',
       '04-fragments',
       '05-per-slide-background',
+      '06-per-slide-style',
+      '07-background-and-style',
+      '08-document-style-and-aspect',
     ]);
   });
 

@@ -38,6 +38,8 @@ describe('document schema', () => {
       dir: 'ltr',
       autoplay: 5,
       'self-contained': true,
+      aspect: 1.7778,
+      style: { accent: '#3b82f6' },
       defaults: { class: ['center'], variant: 'inverse' },
     });
     expect(ok).toBe(true);
@@ -53,6 +55,18 @@ describe('document schema', () => {
 
   test('rejects a non-positive autoplay interval', () => {
     expect(validate({ autoplay: 0 })).toBe(false);
+  });
+
+  test('rejects a non-positive aspect', () => {
+    expect(validate({ aspect: 0 })).toBe(false);
+  });
+
+  test('rejects a non-numeric aspect', () => {
+    expect(validate({ aspect: '16:9' })).toBe(false);
+  });
+
+  test('rejects a non-object style', () => {
+    expect(validate({ style: 'accent: red' })).toBe(false);
   });
 });
 
@@ -71,6 +85,14 @@ describe('slide schema', () => {
 
   test('rejects a numeric variant', () => {
     expect(validate({ variant: 3 })).toBe(false);
+  });
+
+  test('accepts a style token map', () => {
+    expect(validate({ style: { 'header-color': '#e11d48' } })).toBe(true);
+  });
+
+  test('rejects a non-object style', () => {
+    expect(validate({ style: 'header-color: red' })).toBe(false);
   });
 
   test('rejects an unknown key', () => {
