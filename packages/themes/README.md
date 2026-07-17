@@ -2,7 +2,7 @@
 
 The theme system for emil.js: the token cascade vocabulary, bundled themes, the bundled class vocabulary, the SCSS↔YAML↔CSS-var bridge, and theme-aware JSON Schema generation. It layers on the `@emiljs/core` authoring contract (DESIGN §5.6).
 
-> **Status:** Stage 2, Phase 2 scaffold. The cascade vocabulary, class CSS, SCSS bridge, schema generation, and bundled themes land in Phases 3-5. `variant`/`layout` styling is Stage 2b.
+> **Status:** Stage 2. Class vocabulary (Phase 3), the SCSS↔CSS-var bridge, the token registry, and theme-aware schema generation (Phase 4) have landed, with a `default` theme carrying the v0 token values. Full bundled themes + rules are Phase 5; `variant`/`layout` styling is Stage 2b.
 
 ## How it fits
 
@@ -21,7 +21,7 @@ header-color    ↔   $emiljs-header-color ↔ --emiljs-header-color
 
 The shared stem is the bare `style:` key; the SCSS variable and CSS property both namespace it as `emiljs-<stem>` (identical apart from the sigil). The SCSS variable carries the prefix so it never collides with a theme author's own `$` variables; the YAML key stays the short bare stem because it is scoped under `style:` and schema-validated. A divergence lint (Phase 4) fails the build if the three sets ever stop being derivable from one another.
 
-> This is documentation of the vocabulary. The actual `$emiljs-*` SCSS definitions and their values arrive with the SCSS bridge (Phase 4) and bundled themes (Phase 5); this scaffold ships no `.scss` files yet.
+The bridge is real as of Phase 4: author `$emiljs-*` variables, collect them in a `$emiljs-tokens` map, and `@include emit-tokens(...)` from `_bridge.scss` to emit `--emiljs-*`. The token registry (`src/tokens.ts`) is the single source of truth that schema generation and the divergence lint read.
 
 ## Tokens vs. rules
 
@@ -35,7 +35,7 @@ Two things to know:
 1. **Convention (not enforced):** consume tokens via `var()` so author overrides take effect. `h1 { color: var(--emiljs-header-color) }` means `style: { header-color: … }` works; `h1 { color: #333 }` means it silently won't. Tokens are the seam between "author-overridable" and "just theme CSS." A theme may also define private custom properties (e.g. `--x-internal`) that are not registered tokens; those are simply not overridable or enumerated.
 2. **One hard limit (DESIGN §5.2):** theme CSS may restyle the canvas and the margin, but it **cannot let content escape the bounding box**. The box is upstream of themes.
 
-The divergence lint governs the **token registry** (the `$emiljs-tokens` map), not every `--` property in the CSS. A stray `--emiljs-foo` used in a rule but not registered as a token is a footgun (it looks like a token but is not overridable or enumerated); whether the lint flags such occurrences is a Phase 4 decision.
+The divergence lint (`test/bridge.test.ts`) compiles a bundled theme's SCSS and asserts the `--emiljs-*` properties it emits are exactly the `TOKENS` registry. It therefore does flag a stray `--emiljs-foo` that surfaces in the compiled CSS but is not a registered token, keeping the SCSS, registry, and CSS in lockstep.
 
 ## v0 token vocabulary and stability tiers
 
@@ -89,7 +89,6 @@ Tiers: **stable** (third-party themes may rely on these; renames are breaking), 
 
 ## Deferred to later phases
 
-- `sass` toolchain + SCSS→CSS-var compile and the `./themes/*.css` export (Phase 4-5).
-- Schema generation and the `./schema` export (Phase 4).
+- Full bundled themes (dark, editorial) with token *values* + rules, and reference-deck usage (Phase 5).
 - `variant`/`layout` treatments (Stage 2b).
 </content>
