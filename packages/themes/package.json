@@ -1,0 +1,34 @@
+{
+  "name": "@emiljs/themes",
+  "version": "0.1.0",
+  "description": "The emil.js theme system: token cascade vocabulary, bundled themes, class vocabulary, the SCSS<->YAML<->CSS-var bridge, and theme-aware JSON Schema generation.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@emiljs/contract": "workspace:*"
+  },
+  "devDependencies": {
+    "@emiljs/core": "workspace:*"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
