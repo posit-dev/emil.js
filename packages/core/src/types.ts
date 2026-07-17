@@ -13,7 +13,7 @@ export interface ResolvedSlideConfig {
   variant?: string;
   layout?: string;
   background?: string;
-  tokens?: Record<string, unknown>;
+  style?: Record<string, unknown>;
 }
 
 export interface Slide {
