@@ -1,0 +1,185 @@
+/*
+ * @emiljs/themes — bundled class vocabulary. Plain CSS, theme-independent,
+ * injected after @emiljs/core's base.css.
+ *
+ * Every placement here is correct only because the slide is a fixed bounding
+ * box (DESIGN 5.2, 5.6): positions are size-independent fractions of the slide
+ * basis (the same basis-relative expression base.css uses, or 50% + translate),
+ * so a helper lands at one exact place on screen, in print, and in export. The
+ * slide is a positioning context (base.css `position: relative`) and clips
+ * overflow (`overflow: clip`), which is what makes edge-clipping a design tool.
+ *
+ * Two scopes share the same anchor names (DESIGN 5.6):
+ *   - on the slide (`class: top-right`) they align the slide's flow content;
+ *   - on an element (`<img class="top-right">`) they absolutely pin it.
+ */
+
+/* ==== Location grid: slide-scope (align the slide's flow content) ==== */
+/* No `display` change, so deck-mode show/hide (base.css) is untouched.
+ * `align-content` positions the content block in the block axis; `text-align`
+ * positions inline/inline-level content (text, images) in the inline axis. */
+.emiljs .slide.top-left {
+  align-content: start;
+  text-align: left;
+}
+.emiljs .slide.top {
+  align-content: start;
+  text-align: center;
+}
+.emiljs .slide.top-right {
+  align-content: start;
+  text-align: right;
+}
+.emiljs .slide.left {
+  align-content: center;
+  text-align: left;
+}
+.emiljs .slide.center {
+  align-content: center;
+  text-align: center;
+}
+.emiljs .slide.right {
+  align-content: center;
+  text-align: right;
+}
+.emiljs .slide.bottom-left {
+  align-content: end;
+  text-align: left;
+}
+.emiljs .slide.bottom {
+  align-content: end;
+  text-align: center;
+}
+.emiljs .slide.bottom-right {
+  align-content: end;
+  text-align: right;
+}
+
+/* ==== Location grid: element-scope (absolutely pin to the slide box) ==== */
+/* Insets default to the content region: the same basis-relative expression as
+ * base.css slide padding (4% block / 5% inline of the slide basis), so a pinned
+ * element lines up exactly with the content edge. `pin-slide` / `bleed-*` move
+ * the relevant edge flush to the box. Centering uses 50% + translate so it is
+ * exact regardless of the element's own size. */
+.emiljs
+  .slide
+  :is(
+    .top-left,
+    .top,
+    .top-right,
+    .left,
+    .center,
+    .right,
+    .bottom-left,
+    .bottom,
+    .bottom-right
+  ) {
+  position: absolute;
+  --emiljs-inset-top: calc(var(--emiljs-basis) * 0.04);
+  --emiljs-inset-right: calc(var(--emiljs-basis) * 0.05);
+  --emiljs-inset-bottom: calc(var(--emiljs-basis) * 0.04);
+  --emiljs-inset-left: calc(var(--emiljs-basis) * 0.05);
+}
+.emiljs .slide .top-left {
+  top: var(--emiljs-inset-top);
+  left: var(--emiljs-inset-left);
+}
+.emiljs .slide .top {
+  top: var(--emiljs-inset-top);
+  left: 50%;
+  translate: -50% 0;
+}
+.emiljs .slide .top-right {
+  top: var(--emiljs-inset-top);
+  right: var(--emiljs-inset-right);
+}
+.emiljs .slide .left {
+  top: 50%;
+  left: var(--emiljs-inset-left);
+  translate: 0 -50%;
+}
+.emiljs .slide .center {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.emiljs .slide .right {
+  top: 50%;
+  right: var(--emiljs-inset-right);
+  translate: 0 -50%;
+}
+.emiljs .slide .bottom-left {
+  bottom: var(--emiljs-inset-bottom);
+  left: var(--emiljs-inset-left);
+}
+.emiljs .slide .bottom {
+  bottom: var(--emiljs-inset-bottom);
+  left: 50%;
+  translate: -50% 0;
+}
+.emiljs .slide .bottom-right {
+  bottom: var(--emiljs-inset-bottom);
+  right: var(--emiljs-inset-right);
+}
+
+/* ==== Edge behavior ==== */
+/* Pin flush to the slide box on all sides (past the content-region padding).
+ * Comes after the anchor block so it wins at equal specificity. */
+.emiljs .slide .pin-slide {
+  --emiljs-inset-top: 0px;
+  --emiljs-inset-right: 0px;
+  --emiljs-inset-bottom: 0px;
+  --emiljs-inset-left: 0px;
+}
+/* Per-side bleed: move one edge flush to the box (composes with an anchor, e.g.
+ * `bottom-right bleed-right` hangs off and is cropped by the right edge). */
+.emiljs .slide .bleed-top {
+  --emiljs-inset-top: 0px;
+}
+.emiljs .slide .bleed-right {
+  --emiljs-inset-right: 0px;
+}
+.emiljs .slide .bleed-bottom {
+  --emiljs-inset-bottom: 0px;
+}
+.emiljs .slide .bleed-left {
+  --emiljs-inset-left: 0px;
+}
+/* Full-bleed: fill the entire slide box (cropped to it by `overflow: clip`). */
+.emiljs .slide .full-bleed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Escape hatch: opt the slide out of clipping so content may spill past the box
+ * (DESIGN 5.6). Slide-scope, because a child cannot escape the parent's clip;
+ * this intentionally relaxes the bounding box for the whole slide. */
+.emiljs .slide.allow-overflow {
+  overflow: visible;
+}
+
+/* ==== Image sizing ==== */
+/* Default stays intrinsic (base.css: max-width:100%; height:auto). Opt-in fits
+ * make an image fill a region; `fit-cover`/`fit-contain` fill the whole slide
+ * box, `fit-slide` fills the flow width and caps height to the slide. */
+.emiljs .slide img.fit-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.emiljs .slide img.fit-contain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.emiljs .slide img.fit-slide {
+  width: 100%;
+  height: auto;
+  max-height: 100cqh;
+  object-fit: contain;
+}
