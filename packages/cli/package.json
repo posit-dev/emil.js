@@ -5,11 +5,17 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "emiljs": "./dist/cli.js"
+    "emiljs": "./dist/bin.js"
   },
   "files": [
     "dist"
   ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsup",
     "test": "vitest run",

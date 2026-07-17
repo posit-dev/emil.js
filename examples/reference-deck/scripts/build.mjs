@@ -6,6 +6,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from '@emiljs/cli';
 import { emit, parse } from '@emiljs/core';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -43,5 +44,10 @@ ${html}</body>
 `;
   writeFileSync(join(dist, `${mode}.html`), doc);
 }
+
+// The deck-enabled artifacts for the Stage 1 gates, via the CLI's build() API
+// (calling it directly avoids depending on the `emiljs` bin being on PATH).
+build(join(root, 'deck.md'), { out: dist });
+build(join(root, 'deck-autoplay.md'), { out: join(root, 'dist-autoplay') });
 
 console.log(`built reference deck (${deck.slides.length} slides) to ${dist}`);
