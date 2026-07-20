@@ -34,30 +34,30 @@ The invariant: every SCSS variable a theme exposes maps *exactly* to a YAML sett
 
 ## 4. Milestones (Stage 2)
 
-### M2.a — Cascade engine
-- [ ] Resolve the five-scope cascade to CSS custom properties.
-- **Acceptance:** a per-slide `variant`/token override lands via the cascade with no raw CSS; the resolved value matches the documented precedence.
+### M2.a — Token cascade (no JS engine) ✅
+- [x] Expose the cascade as the per-slide/document `style:` key, emitted as inline `--emiljs-*` declarations that cascade natively over `base.css` + theme CSS. (Reframed from a JS "cascade engine": CSS custom properties cascade for free, so core only merges `defaults` and emits `style` tokens at the right scope — no `cascade.ts`.)
+- **Acceptance (met):** a per-slide/document `style` token override lands via the cascade with no raw CSS; the resolved value matches the documented precedence (per-slide over document over theme over `base.css` fallback). `variant` styling is deferred to Stage 2b.
 
-### M2.b — Bundled vocabulary
-- [ ] Location helpers (full anchor grid + edges + content-vs-slide alignment).
-- [ ] Edge-clipping helpers (full-bleed, per-side bleed, allow-overflow).
-- [ ] Intrinsic image sizing default; opt-in fit classes.
-- **Acceptance:** `top-right` renders at one exact, size-independent place on screen, in print, and in export; a `bleed-right` image is clipped at the boundary identically at every viewport size; an image's source size is its slide size unless a fit class is applied.
+### M2.b — Bundled vocabulary ✅
+- [x] Location helpers (full anchor grid + edges + content-vs-slide alignment, `pin-slide` modifier).
+- [x] Edge-clipping helpers (full-bleed, per-side bleed, allow-overflow).
+- [x] Intrinsic image sizing default; opt-in fit classes (`fit-contain`/`fit-cover`/`fit-slide`).
+- **Acceptance (met):** `top-right` renders at one exact, size-independent place on screen, in print, and in export; a `bleed-right` image is clipped at the boundary identically at every viewport size; an image's source size is its slide size unless a fit class is applied. Verified by Playwright geometry tests at multiple viewports in CI gates.
 
-### M2.c — SCSS↔YAML bridge + schema
-- [ ] SCSS→CSS-var compile; theme-aware schema generation; divergence lint.
-- **Acceptance:** changing a header color on one slide is one YAML line naming the theme's own token; the generated schema drives valid autocomplete/validation on a sample deck.
+### M2.c — SCSS↔YAML bridge + schema ✅
+- [x] SCSS→CSS-var compile (`sass` build step; `$emiljs-<stem>` + `$emiljs-tokens` registry → `--emiljs-<stem>` via `emit-tokens`); theme-aware schema generation (`$defs.classes` + `$defs.tokens`); divergence lint (compiled `--emiljs-*` == `src/tokens.ts` registry) as a pre-build unit test.
+- **Acceptance (met):** changing a header color on one slide is one YAML line naming the theme's own token; the generated schema drives valid autocomplete/validation on a sample deck (schema round-trip test: generate → validate a deck using every class + `style` token, rejects unknowns).
 
-### M2.d — Baseline themes
-- [ ] Ship 2–3 bundled themes exercising the full vocabulary.
-- **Acceptance:** each theme is pure tokens + rules, restyles the canvas and margin but cannot let content escape the box (DESIGN 5.2 constraint is upstream of themes).
+### M2.d — Baseline themes ✅
+- [x] Ship 3 bundled themes exercising the token + class vocabulary (`default` light, a separate `dark` theme selected via `theme: dark`, `editorial` exercising the typography tokens); CLI resolves `theme:` and injects compiled CSS after `base.css`.
+- **Acceptance (met):** each theme is pure tokens + rules, restyles the canvas and margin but cannot let content escape the box — asserted in `test/bridge.test.ts` (no theme sets overflow/position/geometry on `.emiljs .slide`), the DESIGN 5.2 constraint being upstream of themes. An e2e confirms the rendered palette actually changes per theme.
 
 ## 5. Open questions (several resolve here, per ROADMAP §6)
 
-- **`layout` as a distinct per-slide key vs. folded into class/variant (DESIGN 5.3/5.6):** decide in M2.b using real theme needs.
-- **Override depth (DESIGN 5.6):** token-layer-only vs. raw-cascade access. Lean token-first with raw injection (DESIGN 5.7) as the escape hatch; confirm in M2.a.
-- **Token vocabulary stability for third-party themes (DESIGN 5.6):** how frozen the color/type-scale/spacing/layout-slot names must be. Draft a v0 vocabulary and mark stability tiers.
-- **Marp-style pure-CSS ergonomics vs. structured token file (DESIGN 5.6):** aim for both; the bridge (§3) is the mechanism.
+- **`layout` as a distinct per-slide key vs. folded into class/variant (DESIGN 5.3/5.6):** **still open, deferred to Stage 2b** with the rest of layout (ROADMAP §6 recommends a distinct `data-layout`, mirroring `variant`).
+- **Override depth (DESIGN 5.6):** token-layer-only vs. raw-cascade access. **Resolved (token-first):** `style:` resolves only to the theme's exposed `--emiljs-*` properties (enforced by the schema's `tokens.propertyNames`); raw CSS is the HTML-passthrough escape hatch (DESIGN 5.7).
+- **Token vocabulary stability for third-party themes (DESIGN 5.6):** **Resolved:** a v0 name registry with stability tiers (stable / unstable / reserved) ships in `README.md`; the 1:1 rule is enforced by the divergence lint.
+- **Marp-style pure-CSS ergonomics vs. structured token file (DESIGN 5.6):** **Resolved:** both, via the bridge (§3) — authors get one-line `style:` token overrides while themes are authored as structured SCSS token maps + rules.
 
 ## 6. Testing
 

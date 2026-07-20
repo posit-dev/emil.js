@@ -45,6 +45,21 @@ Some tests exercise built artifacts (the CLI copies `dist/base.css` + the runtim
 - **`workspace` job:** `install --frozen-lockfile` → `typecheck` → `test` → `lint` → `build`. (skipIf-on-dist tests skip here.)
 - **`gates` job:** `install` → `pnpm -r build` → post-build unit tests (isolation + CLI integration) → `playwright install --with-deps chromium` → the reference-deck Playwright suite (Stage 0 static gates + Stage 1 deck gates).
 
+## Theming (`@emiljs/themes`, Stage 2)
+
+- **No JS cascade engine.** CSS custom properties cascade natively, so nothing "resolves" a five-scope cascade in JS. `@emiljs/core` only (a) folds `defaults` into each slide's config and (b) emits authored `style` tokens as inline `--emiljs-*` declarations — per-slide on the `section`, document-scope on the `.emiljs` container. `base.css` (fallbacks) → theme CSS → those inline declarations cascade for free.
+- **The 1:1 bridge.** One vocabulary, three spellings sharing a bare stem: SCSS `$emiljs-<stem>` ↔ author-facing YAML `style:` key `<stem>` ↔ CSS `--emiljs-<stem>`. The SCSS var and CSS property namespace the stem as `emiljs-<stem>` (so a theme author's own `$accent` never collides); the YAML key stays the bare stem (scoped under `style:`, schema-validated, can't collide). `src/tokens.ts` is the single source-of-truth registry; the SCSS side reads a matching `$emiljs-tokens` map iterated by the `emit-tokens` mixin in `src/_bridge.scss`.
+- **Divergence lint = the load-bearing 1:1 guarantee.** A unit test compiles every bundled theme via the sass JS API and asserts the emitted `--emiljs-*` set equals the `TOKENS` registry. It runs **pre-build in the `workspace` job** (uses sass directly, not `dist`). The lint governs the *token registry* only — themes write arbitrary CSS rules; only registered tokens are 1:1-constrained.
+- **SCSS build step** (mirrors core's `cp base.css`): `sass --load-path=src src/themes:dist/themes` after tsup. Themes are thin palette overrides of a shared `src/themes/_theme.scss` body; `default`/`dark`/`editorial` each `@use 'theme'` (with a palette override for dark/editorial). The bundled class vocabulary is theme-independent, shipped once as `src/vocabulary.css` → `dist/vocabulary.css`.
+- **Schema generation** (`src/schema.ts`): fills `theme-aware.schema.json`'s `$defs.classes` + `$defs.tokens` by enumerating the active theme; `style.propertyNames` and `class` items are constrained to those sets (schema-level enforcement of "override only what the theme exposes"). `variants`/`layouts` stay empty until Stage 2b.
+
+## Theme CSS injection (`@emiljs/cli`, Stage 2)
+
+- **Injection order is `base.css` first, then theme CSS** (`document.ts` takes an ordered `CssSource[]`), so theme rules override core fallbacks via the cascade; the bundled vocabulary and per/document `style` inline declarations come after.
+- **`theme:` resolves three forms** (`packages/cli/src/theme.ts`), disambiguated by shape with locked precedence **bundled name → path-shape → package**: a bare word in the reserved set (`default`|`dark`|`editorial`) → bundled CSS via `import.meta.resolve('@emiljs/themes/themes/<name>.css')`; a `.`/`/`-prefixed or `.scss`/`.css` path → compiled (sass for `.scss`) and injected; otherwise an npm specifier resolved from `node_modules`. `theme:` also accepts a **list** for layering — injected in written order, last wins, no implicit base prepended; a scalar normalizes to a one-element list. `sass` is a CLI **runtime** dep for the path-based compile.
+- A bare-word typo throws a **build-time** error naming the bundled set (the schema is `anyOf: [{enum: bundled}, {type: string}]`, so any string is permitted and the editor can't catch typos). The divergence lint only governs bundled themes; a user theme is on its own for 1:1 but still injected after `base.css`.
+- **`aspect`** threads to screen via core's `--emiljs-aspect` and to print via a generated `@page size` from the ratio (`aspectPrintCss`).
+
 ## Per-phase workflow that works
 
 Branch off `main` → implement one phase → keep `pnpm -r {typecheck,test,lint,build}` + `pnpm format:check` green → verify with a clean `rm -rf **/node_modules && pnpm install --frozen-lockfile` → push → open a PR → check off the plan doc. The maintainer merges between phases.
