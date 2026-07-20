@@ -17,7 +17,10 @@ export function createCli() {
       default: 'deck',
     })
     .option('--sanitize', 'Sanitize raw HTML (untrusted input)')
-    .option('--theme <name>', 'Theme name (passthrough until Stage 2)')
+    .option(
+      '--theme <name>',
+      'Override the document theme (bundled name, .scss/.css path, or npm package)',
+    )
     .action((input: string, options: BuildOptions) => {
       const outFile = build(input, options);
       console.log(`Built ${input} -> ${outFile}`);

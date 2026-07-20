@@ -50,4 +50,10 @@ ${html}</body>
 build(join(root, 'deck.md'), { out: dist });
 build(join(root, 'deck-autoplay.md'), { out: join(root, 'dist-autoplay') });
 
+// Non-default themes, to prove the full YAML -> CLI -> injected-CSS path for
+// more than the light default (Phase 6). `emiljs.css` (base) + `theme.css` are
+// linked, so the e2e can assert the rendered palette actually differs.
+build(join(root, 'deck-dark.md'), { out: join(root, 'dist-dark') });
+build(join(root, 'deck-editorial.md'), { out: join(root, 'dist-editorial') });
+
 console.log(`built reference deck (${deck.slides.length} slides) to ${dist}`);

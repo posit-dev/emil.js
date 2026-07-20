@@ -27,7 +27,7 @@ Emits `dist/{scroll,deck,print}.html`, each self-contained (base.css inlined) so
 pnpm --filter @emiljs-examples/reference-deck test:e2e
 ```
 
-The build produces the Stage 0 mode files (`dist/{scroll,deck,print}.html` from `scripts/build.mjs`), plus the **CLI-built deck artifact** (`dist/index.html` via `emiljs build`, data-mode=scroll baseline + injected runtime) and an **autoplay fixture** (`dist-autoplay/index.html` from `deck-autoplay.md`).
+The build produces the Stage 0 mode files (`dist/{scroll,deck,print}.html` from `scripts/build.mjs`), plus the **CLI-built deck artifact** (`dist/index.html` via `emiljs build`, data-mode=scroll baseline + injected runtime), an **autoplay fixture** (`dist-autoplay/index.html` from `deck-autoplay.md`), and two **themed artifacts** (`dist-dark/` and `dist-editorial/` from `deck-dark.md` / `deck-editorial.md`) that select a non-default `theme:` so the full YAML → CLI → injected-CSS path is exercised.
 
 Runs the Playwright suite in `e2e/` (build first):
 
@@ -43,5 +43,9 @@ Stage 1 (deck runtime):
 - **deck.spec** — JS-off falls back to the scroll baseline (non-load-bearing); JS-on upgrades to deck mode; keyboard nav (`KeyboardEvent.key`); reduced-motion disables transitions; the enhanced deck is axe-clean.
 - **timed.spec** — autoplay auto-advances with an operable pause control (WCAG 2.2.2); JS-off ignores autoplay.
 - **hmr.spec** — `emiljs dev`: a single-slide edit updates the DOM with no full reload.
+
+Stage 2 (themes):
+
+- **theme.spec** — the CLI resolves `theme: dark` / `theme: editorial` and injects the compiled theme CSS after `base.css`, so the rendered `--emiljs-bg` (dark) and `--emiljs-font-family` (editorial) differ from the light default.
 
 These run in CI as the `gates` job (which also runs the post-build bundle-isolation and CLI build-integration unit tests).

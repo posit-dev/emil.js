@@ -26,8 +26,12 @@ export interface SlideConfig {
 /** Document-wide configuration (top-of-deck frontmatter). */
 export interface DocumentConfig {
   title?: string;
-  /** Document-only: selects the whole theme; a per-slide block cannot swap it. */
-  theme?: string;
+  /**
+   * Document-only: selects the whole theme; a per-slide block cannot swap it.
+   * A single source or a list layered in cascade order (last wins). Each source
+   * is a bundled name, a local `.scss`/`.css` path, or an npm package specifier.
+   */
+  theme?: string | string[];
   lang?: string;
   dir?: Dir;
   autoplay?: Autoplay;

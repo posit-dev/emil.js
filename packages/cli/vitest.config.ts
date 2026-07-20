@@ -13,6 +13,9 @@ export default defineConfig({
       { find: '@emiljs/contract', replacement: pkgSrc('contract') },
       { find: '@emiljs/core', replacement: pkgSrc('core') },
       { find: '@emiljs/runtime', replacement: pkgSrc('runtime') },
+      // Bare specifier only; the `@emiljs/themes/themes/*.css` subpath must hit
+      // the real package (built dist) via import.meta.resolve, so don't alias it.
+      { find: /^@emiljs\/themes$/, replacement: pkgSrc('themes') },
     ],
   },
 });

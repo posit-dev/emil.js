@@ -19,6 +19,11 @@ export function autoplayUrl(): string {
   return pathToFileURL(join(distDir, '..', 'dist-autoplay', 'index.html')).href;
 }
 
+/** A CLI-built themed deck artifact (dist-dark / dist-editorial). */
+export function themeDeckUrl(theme: 'dark' | 'editorial'): string {
+  return pathToFileURL(join(distDir, '..', `dist-${theme}`, 'index.html')).href;
+}
+
 /** Evaluated in the browser: index of the runtime-marked current slide, or -1. */
 export function currentIndex(): number {
   const slides = Array.from(document.querySelectorAll('section.slide'));

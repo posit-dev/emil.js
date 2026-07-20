@@ -15,8 +15,9 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { emit, parse } from '@emiljs/core';
 import type { Deck, Mode } from '@emiljs/core';
-import { renderDocument } from '../document.js';
+import { renderDocument, type CssSource } from '../document.js';
 import { baseCssPath, runtimeBundlePath } from '../paths.js';
+import { aspectPrintCss, resolveThemeCss } from '../theme.js';
 
 /** Map document frontmatter to runtime options (frontmatter autoplay is in seconds). */
 function runtimeOptions(deck: Deck): Record<string, unknown> {
@@ -30,7 +31,8 @@ export interface BuildOptions {
   out?: string;
   mode?: 'scroll' | 'deck' | 'print';
   sanitize?: boolean;
-  theme?: string; // accepted, passthrough until Stage 2
+  /** Override the document `theme:` frontmatter (bundled name, path, or package). */
+  theme?: string;
 }
 
 export function build(input: string, options: BuildOptions = {}): string {
@@ -56,6 +58,20 @@ export function build(input: string, options: BuildOptions = {}): string {
     copyFileSync(runtimeBundlePath(), join(outDir, 'emiljs-runtime.js'));
   }
 
+  // Resolve the active theme (CLI override wins over frontmatter) and write its
+  // compiled CSS as a sibling linked after base.css so it overrides the tokens.
+  const themeCss = resolveThemeCss(
+    options.theme ?? deck.frontmatter.theme,
+    dirname(inputPath),
+  );
+  const aspectCss = aspectPrintCss(deck.frontmatter.aspect);
+  writeFileSync(
+    join(outDir, 'theme.css'),
+    aspectCss ? `${themeCss}\n${aspectCss}` : themeCss,
+  );
+
+  const css: CssSource[] = [{ href: 'emiljs.css' }, { href: 'theme.css' }];
+
   // Copy a sibling assets/ directory if present (relative asset references).
   const assetsDir = join(dirname(inputPath), 'assets');
   if (existsSync(assetsDir)) {
@@ -66,7 +82,7 @@ export function build(input: string, options: BuildOptions = {}): string {
     fragment,
     lang: deck.frontmatter.lang ?? 'en',
     title: deck.frontmatter.title ?? 'emil.js',
-    css: { href: 'emiljs.css' },
+    css,
     runtimeSrc: includeRuntime ? 'emiljs-runtime.js' : undefined,
     runtimeOptions: includeRuntime ? runtimeOptions(deck) : undefined,
   });
