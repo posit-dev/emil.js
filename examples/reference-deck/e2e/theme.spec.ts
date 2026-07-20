@@ -49,3 +49,15 @@ test('a local .scss theme is compiled and injected (user-supplied file)', async 
   const bg = await page.evaluate(readToken, '--emiljs-bg');
   expect(bg).toBe('#2d1b4e');
 });
+
+test('a layered theme list injects in order, last wins (additive)', async ({
+  page,
+}) => {
+  await page.goto(themeDeckUrl('layered'));
+  // `theme: [dark, ./themes/brand.scss]`: brand overrides the tokens it sets,
+  // while the dark base shows through for the ones it does not.
+  const bg = await page.evaluate(readToken, '--emiljs-bg');
+  const font = await page.evaluate(readToken, '--emiljs-font-family');
+  expect(bg).toBe('#2d1b4e'); // brand (last) wins over dark's #14161a
+  expect(font).toContain('system-ui'); // unset by brand -> dark base shows through
+});

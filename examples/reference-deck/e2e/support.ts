@@ -19,8 +19,10 @@ export function autoplayUrl(): string {
   return pathToFileURL(join(distDir, '..', 'dist-autoplay', 'index.html')).href;
 }
 
-/** A CLI-built themed deck artifact (dist-dark / dist-editorial / dist-custom). */
-export function themeDeckUrl(theme: 'dark' | 'editorial' | 'custom'): string {
+/** A CLI-built themed deck artifact (dist-dark / -editorial / -custom / -layered). */
+export function themeDeckUrl(
+  theme: 'dark' | 'editorial' | 'custom' | 'layered',
+): string {
   return pathToFileURL(join(distDir, '..', `dist-${theme}`, 'index.html')).href;
 }
 

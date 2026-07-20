@@ -60,4 +60,8 @@ build(join(root, 'deck-editorial.md'), { out: join(root, 'dist-editorial') });
 // the SCSS and injects it, proving the non-bundled path end to end.
 build(join(root, 'deck-custom.md'), { out: join(root, 'dist-custom') });
 
+// A layered (additive) theme: `theme: [dark, ./themes/brand.scss]` injects the
+// bundled base then the local override, proving list order (last wins).
+build(join(root, 'deck-layered.md'), { out: join(root, 'dist-layered') });
+
 console.log(`built reference deck (${deck.slides.length} slides) to ${dist}`);

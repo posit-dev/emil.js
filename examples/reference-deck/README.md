@@ -46,6 +46,6 @@ Stage 1 (deck runtime):
 
 Stage 2 (themes):
 
-- **theme.spec** — the CLI resolves `theme: dark` / `theme: editorial` (bundled) and `theme: ./themes/brand.scss` (a user-supplied SCSS file it compiles) and injects the CSS after `base.css`, so the rendered `--emiljs-bg` (dark, custom) and `--emiljs-font-family` (editorial) differ from the light default.
+- **theme.spec** — the CLI resolves `theme: dark` / `theme: editorial` (bundled), `theme: ./themes/brand.scss` (a user-supplied SCSS file it compiles), and `theme: [dark, ./themes/brand.scss]` (a layered/additive list) and injects the CSS after `base.css`. The rendered `--emiljs-bg` (dark, custom) and `--emiljs-font-family` (editorial) differ from the light default; the layered deck proves list order (brand's `bg` wins, the dark base's `font-family` shows through).
 
 These run in CI as the `gates` job (which also runs the post-build bundle-isolation and CLI build-integration unit tests).
