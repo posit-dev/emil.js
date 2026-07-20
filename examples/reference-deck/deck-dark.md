@@ -20,4 +20,9 @@ style:
 ## An accent override
 
 `style:` still lands as an inline `--emiljs-*` declaration on the slide, so it
-wins over the theme's own accent through the cascade.
+wins over the theme's own accent through the cascade. The token only shows where
+something consumes it, e.g. the <span class="accent">accent-colored span</span>
+below.
+
+<p class="accent">This paragraph uses the bundled <code>accent</code> class, so
+it renders in the overridden amber, not the theme's blue.</p>
