@@ -39,3 +39,13 @@ test('editorial theme changes the rendered font-family vs the light default', as
   expect(editorialFont).not.toBe(defaultFont);
   expect(editorialFont).toContain('serif');
 });
+
+test('a local .scss theme is compiled and injected (user-supplied file)', async ({
+  page,
+}) => {
+  await page.goto(themeDeckUrl('custom'));
+  // The SCSS `$brand-bg: #2d1b4e` compiles to a `--emiljs-bg` the CLI injects
+  // after base.css, so the rendered token is the author's own value.
+  const bg = await page.evaluate(readToken, '--emiljs-bg');
+  expect(bg).toBe('#2d1b4e');
+});

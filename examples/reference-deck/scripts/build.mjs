@@ -56,4 +56,8 @@ build(join(root, 'deck-autoplay.md'), { out: join(root, 'dist-autoplay') });
 build(join(root, 'deck-dark.md'), { out: join(root, 'dist-dark') });
 build(join(root, 'deck-editorial.md'), { out: join(root, 'dist-editorial') });
 
+// A user-authored local theme (`theme: ./themes/brand.scss`): the CLI compiles
+// the SCSS and injects it, proving the non-bundled path end to end.
+build(join(root, 'deck-custom.md'), { out: join(root, 'dist-custom') });
+
 console.log(`built reference deck (${deck.slides.length} slides) to ${dist}`);
