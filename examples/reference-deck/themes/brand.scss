@@ -1,0 +1,13 @@
+// A user-authored local theme, selected with `theme: ./themes/brand.scss`.
+// The CLI compiles this with sass and injects it after base.css, so a deck
+// author can ship their own palette without touching @emiljs/themes. SCSS
+// variables prove the compile step runs (not just a raw .css passthrough).
+$brand-bg: #2d1b4e;
+$brand-fg: #f5f3ff;
+$brand-accent: #a78bfa;
+
+.emiljs {
+  --emiljs-bg: #{$brand-bg};
+  --emiljs-fg: #{$brand-fg};
+  --emiljs-accent: #{$brand-accent};
+}

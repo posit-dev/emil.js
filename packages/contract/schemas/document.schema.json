@@ -10,8 +10,11 @@
       "description": "Deck title."
     },
     "theme": {
-      "type": "string",
-      "description": "The theme for the whole deck. Document-only: a per-slide block cannot swap the theme (DESIGN 5.3)."
+      "description": "The theme(s) for the whole deck. Document-only: a per-slide block cannot swap the theme (DESIGN 5.3). One of three forms per element: a bundled name (default | dark | editorial), a local path (`.`/`/` prefix or `.scss`/`.css` suffix), or an npm package specifier. A list layers them in cascade order (last wins), all injected after base.css. A typo in a bare word is caught at build time, not in the editor (Phase 6).",
+      "anyOf": [
+        { "$ref": "#/$defs/themeForm" },
+        { "type": "array", "items": { "$ref": "#/$defs/themeForm" } }
+      ]
     },
     "lang": {
       "type": "string",
@@ -51,5 +54,14 @@
       "description": "Per-slide keys applied to every slide unless a slide overrides them."
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "themeForm": {
+      "description": "One theme source: a bundled name (autocompleted), or any string (local path / npm package), so custom themes stay valid while typos in bundled names are caught at build time.",
+      "anyOf": [
+        { "enum": ["default", "dark", "editorial"] },
+        { "type": "string" }
+      ]
+    }
+  }
 }

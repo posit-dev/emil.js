@@ -136,3 +136,11 @@ export const CLASSES: readonly string[] = [
   'fit-contain',
   'fit-slide',
 ] as const;
+
+/**
+ * The bundled theme names, selectable via a bare document `theme:` word. These
+ * are the reserved set the CLI resolves to `@emiljs/themes/themes/<name>.css`
+ * and that schema generation offers as `theme` autocomplete (Phase 6). A bare
+ * word always wins as a bundled name (never a same-named npm package).
+ */
+export const BUNDLED_THEMES = ['default', 'dark', 'editorial'] as const;

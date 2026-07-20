@@ -50,4 +50,18 @@ ${html}</body>
 build(join(root, 'deck.md'), { out: dist });
 build(join(root, 'deck-autoplay.md'), { out: join(root, 'dist-autoplay') });
 
+// Non-default themes, to prove the full YAML -> CLI -> injected-CSS path for
+// more than the light default (Phase 6). `emiljs.css` (base) + `theme.css` are
+// linked, so the e2e can assert the rendered palette actually differs.
+build(join(root, 'deck-dark.md'), { out: join(root, 'dist-dark') });
+build(join(root, 'deck-editorial.md'), { out: join(root, 'dist-editorial') });
+
+// A user-authored local theme (`theme: ./themes/brand.scss`): the CLI compiles
+// the SCSS and injects it, proving the non-bundled path end to end.
+build(join(root, 'deck-custom.md'), { out: join(root, 'dist-custom') });
+
+// A layered (additive) theme: `theme: [dark, ./themes/brand.scss]` injects the
+// bundled base then the local override, proving list order (last wins).
+build(join(root, 'deck-layered.md'), { out: join(root, 'dist-layered') });
+
 console.log(`built reference deck (${deck.slides.length} slides) to ${dist}`);

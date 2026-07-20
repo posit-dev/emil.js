@@ -8,8 +8,12 @@ export interface DocumentOptions {
   fragment: string;
   lang: string;
   title: string;
-  /** A stylesheet href to link, or the CSS text to inline. */
-  css: { href: string } | { inline: string };
+  /**
+   * The document stylesheets, in cascade order (later wins). Each is a
+   * stylesheet href to link or CSS text to inline. A single source may be
+   * passed directly. Theme CSS follows `base.css` so it overrides.
+   */
+  css: CssSource | CssSource[];
   /** A runtime script src to include (deck enhancement), or none. */
   runtimeSrc?: string;
   /** Runtime options (from frontmatter) emitted as a page-level global. */
@@ -18,11 +22,18 @@ export interface DocumentOptions {
   headExtra?: string;
 }
 
+/** A stylesheet href to link, or CSS text to inline. */
+export type CssSource = { href: string } | { inline: string };
+
+function renderCss(source: CssSource): string {
+  return 'href' in source
+    ? `<link rel="stylesheet" href="${source.href}">`
+    : `<style>\n${source.inline}\n</style>`;
+}
+
 export function renderDocument(opts: DocumentOptions): string {
-  const style =
-    'href' in opts.css
-      ? `<link rel="stylesheet" href="${opts.css.href}">`
-      : `<style>\n${opts.css.inline}\n</style>`;
+  const sources = Array.isArray(opts.css) ? opts.css : [opts.css];
+  const style = sources.map(renderCss).join('\n');
   const optionsScript =
     opts.runtimeSrc && opts.runtimeOptions
       ? `<script>window.__EMILJS_OPTIONS__ = ${JSON.stringify(
