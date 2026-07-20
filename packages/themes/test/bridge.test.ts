@@ -3,48 +3,72 @@ import { compile } from 'sass';
 import { describe, expect, test } from 'vitest';
 import { TOKENS } from '../src/tokens.js';
 
-// The divergence lint (DESIGN 5.6): compile the bundled theme SCSS and hold its
-// `--emiljs-*` usage against the registry. With element-scoped tokens, a theme's
-// authorable set is a superset of what it *assigns* (specific tokens like
-// `h2.color` are fallback slots the theme never emits), so the lint is two
+// The divergence lint (DESIGN 5.6): compile every bundled theme SCSS and hold
+// its `--emiljs-*` usage against the registry. With element-scoped tokens, a
+// theme's authorable set is a superset of what it *assigns* (specific tokens
+// like `h2-color` are fallback slots the theme never emits), so the lint is two
 // subset checks rather than an equality:
-//   1. assigned  (--emiljs-X: ...)     subset of CSS_STEMS   — no stray/misspelled emit
-//   2. consumed  (var(--emiljs-X, ...)) subset of CSS_STEMS  — no reading a token
-//                                                              no author can ever set
+//   1. assigned  (--emiljs-X: ...)     subset of TOKENS   — no stray/misspelled emit
+//   2. consumed  (var(--emiljs-X, ...)) subset of TOKENS  — no reading a token
+//                                                            no author can ever set
 // Both derive from the same registry, so SCSS, schema, and CSS cannot drift.
-const themePath = fileURLToPath(
-  new URL('../src/themes/default.scss', import.meta.url),
-);
+// All bundled themes share one body (`_theme.scss`), so each configures the same
+// vocabulary; compiling every theme guards against a palette override that
+// introduces a stray property.
+const themeNames = ['default', 'dark', 'editorial'] as const;
+const themeCss = (name: string) =>
+  compile(fileURLToPath(new URL(`../src/themes/${name}.scss`, import.meta.url)))
+    .css;
 
 const registry = new Set(TOKENS);
 
 describe('SCSS <-> CSS-var bridge', () => {
-  test('every assigned --emiljs-* property is a registered token', () => {
-    const { css } = compile(themePath);
-    const assigned = [...css.matchAll(/--emiljs-([\w-]+)\s*:/g)].map(
-      (m) => m[1]!,
-    );
-    expect(new Set(assigned).size).toBe(assigned.length); // no duplicates
-    for (const stem of assigned) expect(registry.has(stem)).toBe(true);
+  test.each(themeNames)(
+    '%s: every assigned --emiljs-* property is a registered token',
+    (name) => {
+      const css = themeCss(name);
+      const assigned = [...css.matchAll(/--emiljs-([\w-]+)\s*:/g)].map(
+        (m) => m[1]!,
+      );
+      expect(new Set(assigned).size).toBe(assigned.length); // no duplicates
+      for (const stem of assigned) expect(registry.has(stem)).toBe(true);
+    },
+  );
+
+  test.each(themeNames)(
+    '%s: every consumed var(--emiljs-*) is a registered token',
+    (name) => {
+      const css = themeCss(name);
+      const consumed = [...css.matchAll(/var\(\s*--emiljs-([\w-]+)/g)].map(
+        (m) => m[1]!,
+      );
+      expect(consumed.length).toBeGreaterThan(0);
+      for (const stem of consumed) expect(registry.has(stem)).toBe(true);
+    },
+  );
+
+  test.each(themeNames)(
+    '%s: every emitted property is under .emiljs',
+    (name) => {
+      expect(themeCss(name)).toContain('.emiljs {');
+    },
+  );
+
+  // A theme restyles the canvas and margin but is upstream-bounded by core's
+  // hard bounding box (DESIGN 5.2): it must never reposition the `.slide` box or
+  // reopen its `overflow: clip`, or content could escape. Assert no theme touches
+  // the box's geometry/overflow/position.
+  test.each(themeNames)('%s: cannot let content escape the box', (name) => {
+    const css = themeCss(name);
+    const escapeProps =
+      /\.emiljs\s+\.slide\s*\{[^}]*(?<![-\w])(overflow|position|width|height|inset|top|left|right|bottom|zoom|transform)\s*:/;
+    expect(escapeProps.test(css)).toBe(false);
+    expect(css).not.toContain('overflow: visible');
   });
 
-  test('every consumed var(--emiljs-*) is a registered token', () => {
-    const { css } = compile(themePath);
-    const consumed = [...css.matchAll(/var\(\s*--emiljs-([\w-]+)/g)].map(
-      (m) => m[1]!,
-    );
-    expect(consumed.length).toBeGreaterThan(0);
-    for (const stem of consumed) expect(registry.has(stem)).toBe(true);
-  });
-
-  test('every emitted property is namespaced under .emiljs', () => {
-    const { css } = compile(themePath);
-    expect(css).toContain('.emiljs {');
+  test('default emits the light palette and the h2 fall-through chain', () => {
+    const css = themeCss('default');
     expect(css).toContain('--emiljs-header-color: #111111');
-  });
-
-  test('h2 falls through h2-color -> header-color -> fg', () => {
-    const { css } = compile(themePath);
     expect(css).toContain(
       'color: var(--emiljs-h2-color, var(--emiljs-header-color, var(--emiljs-fg)))',
     );
