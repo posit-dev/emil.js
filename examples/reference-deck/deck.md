@@ -1,6 +1,7 @@
 ---
 title: emil.js reference deck
 lang: en
+theme: default
 ---
 
 # emil.js
