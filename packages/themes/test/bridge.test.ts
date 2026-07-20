@@ -73,4 +73,22 @@ describe('SCSS <-> CSS-var bridge', () => {
       'color: var(--emiljs-h2-color, var(--emiljs-header-color, var(--emiljs-fg)))',
     );
   });
+
+  // The subset checks above pass even if a theme's `@use with` override were a
+  // no-op (they only test that emitted stems are registered, not their values).
+  // Assert each theme actually re-points the palette so a broken override can't
+  // pass silently: dark inverts bg/fg, editorial swaps in its serif stacks.
+  test('dark overrides the palette away from the light default', () => {
+    const css = themeCss('dark');
+    expect(css).toContain('--emiljs-bg: #14161a');
+    expect(css).toContain('--emiljs-fg: #f2f2f2');
+    expect(css).not.toContain('--emiljs-bg: #ffffff');
+  });
+
+  test('editorial overrides colors and the typography stacks', () => {
+    const css = themeCss('editorial');
+    expect(css).toContain('--emiljs-bg: #faf9f6');
+    expect(css).toContain('--emiljs-header-font-family: Fraunces');
+    expect(css).not.toContain('--emiljs-header-font-family: system-ui');
+  });
 });
