@@ -16,7 +16,9 @@
       "import": "./dist/index.js"
     },
     "./vocabulary.css": "./dist/vocabulary.css",
-    "./themes/default.css": "./dist/themes/default.css"
+    "./themes/default.css": "./dist/themes/default.css",
+    "./themes/dark.css": "./dist/themes/dark.css",
+    "./themes/editorial.css": "./dist/themes/editorial.css"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css && sass --no-source-map --load-path=src src/themes:dist/themes",
