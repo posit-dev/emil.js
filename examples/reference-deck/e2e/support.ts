@@ -19,11 +19,16 @@ export function autoplayUrl(): string {
   return pathToFileURL(join(distDir, '..', 'dist-autoplay', 'index.html')).href;
 }
 
-/** A CLI-built themed deck artifact (dist-dark / -editorial / -custom / -layered). */
+/**
+ * A CLI-built themed deck fixture, keyed by scenario (not by theme name):
+ * `dark`/`editorial` select bundled themes, `custom` a user-supplied SCSS file,
+ * `layered` an additive `theme:` list. Each maps to a `dist-<fixture>/` build.
+ */
 export function themeDeckUrl(
-  theme: 'dark' | 'editorial' | 'custom' | 'layered',
+  fixture: 'dark' | 'editorial' | 'custom' | 'layered',
 ): string {
-  return pathToFileURL(join(distDir, '..', `dist-${theme}`, 'index.html')).href;
+  return pathToFileURL(join(distDir, '..', `dist-${fixture}`, 'index.html'))
+    .href;
 }
 
 /** Evaluated in the browser: index of the runtime-marked current slide, or -1. */
