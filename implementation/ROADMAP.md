@@ -150,7 +150,8 @@ These cut across packages and are resolved as stages land, not up front.
 
 - **Core-surface line (DESIGN 5.9):** which runtime sub-modules become their own packages (or extension packages). Revisited at the end of Stage 1 and Stage 2 with real bundle-size data; cheap to act on in the monorepo.
 - **`layout` as a per-slide key (DESIGN 5.3/5.6):** whether spatial arrangement is a distinct key or folds into class/variant. Resolved in Stage 2b (deferred with the rest of layout).
-- **Theme override depth (DESIGN 5.6):** token-layer-only vs. raw-cascade access. Resolved in Stage 2 (token-first: `style:` overrides resolve only to exposed CSS custom properties; raw CSS is the HTML-passthrough escape hatch).
+- **Theme override depth (DESIGN 5.6):** token-layer-only vs. raw-cascade access. **Resolved (Stage 2, token-first):** `style:` overrides resolve only to the theme's exposed CSS custom properties (`--emiljs-*`), enforced by the schema's `tokens.propertyNames`; raw CSS stays the HTML-passthrough escape hatch (DESIGN 5.7).
+- **Token vocabulary stability (DESIGN 5.6):** **Resolved (Stage 2):** a v0 name registry with stability tiers (stable / unstable / reserved) is documented in `packages/themes/README.md` and the Stage 2 plan; the 1:1 rule (`$emiljs-<stem>` ↔ `<stem>` ↔ `--emiljs-<stem>`) is enforced by the divergence-lint CI gate.
 - **Convention-based extension loading (DESIGN 5.9):** auto-discovery vs. explicit manifest. Deferred until Stage 2's cascade and Stage 6's trust story exist.
 - **Skill packaging (DESIGN 5.11):** bundled vs. extension, local vs. hosted. Deferred to Stage 8.
 - **When (if ever) to extract a package to its own repo:** the monorepo is the default; extraction is only considered if a package's release cadence, external-contributor surface, or CI cost diverges sharply. Boundaries are already repo-extractable by design, so this stays a packaging decision, revisited if it becomes real.
