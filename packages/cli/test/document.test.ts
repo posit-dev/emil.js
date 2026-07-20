@@ -30,6 +30,19 @@ describe('renderDocument', () => {
     expect(html).not.toContain('<script src=');
   });
 
+  test('renders multiple stylesheets in cascade order', () => {
+    const html = renderDocument({
+      fragment,
+      lang: 'en',
+      title: 't',
+      css: [{ href: 'emiljs.css' }, { inline: '.emiljs{--x:1}' }],
+    });
+    const base = html.indexOf('emiljs.css');
+    const theme = html.indexOf('--x:1');
+    expect(base).toBeGreaterThan(-1);
+    expect(theme).toBeGreaterThan(base);
+  });
+
   test('escapes the title', () => {
     const html = renderDocument({
       fragment,

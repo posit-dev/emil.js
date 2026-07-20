@@ -12,6 +12,7 @@ import type { Deck } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
 import { baseCssPath } from '../paths.js';
+import { aspectPrintCss, resolveThemeCss } from '../theme.js';
 
 // The client imports the runtime from the CLI's own dependencies, not the
 // user's deck project. Alias the workspace packages to their resolved entries
@@ -28,6 +29,8 @@ const CLIENT = `import { enhance } from '@emiljs/runtime';
 let deck = document.querySelector('.emiljs') ? enhance(document.querySelector('.emiljs')) : null;
 if (import.meta.hot) {
   import.meta.hot.on('emiljs:update', (data) => {
+    const themeEl = document.getElementById('emiljs-theme');
+    if (themeEl && typeof data.themeCss === 'string') themeEl.textContent = data.themeCss;
     if (deck) deck.destroy();
     const tpl = document.createElement('template');
     tpl.innerHTML = data.fragment.trim();
@@ -37,15 +40,26 @@ if (import.meta.hot) {
   });
 }`;
 
+/** Compiled theme CSS for a parsed deck (theme frontmatter + aspect print size). */
+export function themeCssFor(deck: Deck, deckDir: string): string {
+  const themeCss = resolveThemeCss(deck.frontmatter.theme, deckDir);
+  const aspectCss = aspectPrintCss(deck.frontmatter.aspect);
+  return aspectCss ? `${themeCss}\n${aspectCss}` : themeCss;
+}
+
 /** Render the dev HTML for a parsed deck (base.css inlined, runtime as a module). */
-export function renderDevDocument(deck: Deck): string {
+export function renderDevDocument(deck: Deck, deckDir: string): string {
   const { html: fragment } = emit(deck, { mode: 'scroll' });
   return renderDocument({
     fragment,
     lang: deck.frontmatter.lang ?? 'en',
     title: deck.frontmatter.title ?? 'emil.js',
     css: { inline: readFileSync(baseCssPath(), 'utf8') },
-    headExtra: `<script type="module">${CLIENT}</script>`,
+    // Theme CSS follows base.css (later in the head) so it overrides tokens; its
+    // own <style id> lets HMR swap it in place on a frontmatter change.
+    headExtra:
+      `<style id="emiljs-theme">\n${themeCssFor(deck, deckDir)}\n</style>` +
+      `<script type="module">${CLIENT}</script>`,
   });
 }
 
@@ -88,7 +102,7 @@ export async function createDevServer(
             try {
               const html = await s.transformIndexHtml(
                 '/',
-                renderDevDocument(readDeck()),
+                renderDevDocument(readDeck(), root),
               );
               res.setHeader('Content-Type', 'text/html');
               res.end(html);
@@ -99,11 +113,12 @@ export async function createDevServer(
         },
         handleHotUpdate(ctx) {
           if (resolve(ctx.file) === inputPath) {
-            const { html: fragment } = emit(readDeck(), { mode: 'scroll' });
+            const deck = readDeck();
+            const { html: fragment } = emit(deck, { mode: 'scroll' });
             ctx.server.ws.send({
               type: 'custom',
               event: 'emiljs:update',
-              data: { fragment },
+              data: { fragment, themeCss: themeCssFor(deck, root) },
             });
             return []; // we handled it; no default full reload
           }
