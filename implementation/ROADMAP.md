@@ -80,13 +80,13 @@ Gate: disabling JS still yields the Stage 0 artifact unchanged (enhancement is n
 
 ### Stage 2 — Token cascade + class vocabulary
 Package: `@emiljs/themes`.
-Deliverable: the hierarchical token cascade (DESIGN 5.6) exposed as the per-slide/document `style:` key, the bundled class vocabulary (location + edge-clipping + image-fit helpers), the SCSS↔YAML↔CSS-var 1:1 bridge, a generated JSON Schema for frontmatter autocomplete, and bundled themes (light + a separate dark theme). `variant` and `layout` styling are deferred to Stage 2b.
+Deliverable: the hierarchical token cascade (DESIGN 5.6) exposed as the per-slide/document `style:` key, the bundled class vocabulary (location + edge-clipping + image-fit helpers), the SCSS↔YAML↔CSS-var 1:1 bridge, a generated JSON Schema for frontmatter autocomplete, and bundled themes (light + a separate dark theme). `variant` styling was deferred to Stage 2b (below); `layout` was folded into `variant` there.
 Gate: the same SCSS var name and YAML key resolve to one CSS custom property (1:1 vocabulary); a per-slide `class`/`style` override lands via the cascade with no raw CSS; schema-driven autocomplete validates a sample deck.
 
-### Stage 2b — Variant + layout vocabulary
-Package: `@emiljs/themes` (extends Stage 2).
-Deliverable: `variant` color-bucket treatments (`data-variant` CSS, e.g. `inverse` as a per-slide dark bucket), `layout` spatial arrangements (`data-layout` emission + CSS: `title`, `section`, `two-column`), and the schema generator's `variants`/`layouts` enums. Builds on the Stage 2 cascade/bridge/schema with no rework of Stage 2 output.
-Gate: a per-slide `variant` yields the theme's color treatment with no raw CSS; a named `layout` renders at one exact, size-independent arrangement on screen, print, and export; the schema validates a deck using every variant and layout.
+### Stage 2b — Variant mechanism (done)
+Packages: `@emiljs/contract`, `@emiljs/core`, `@emiljs/themes` (extends Stage 2).
+Deliverable: `variant` as a first-class, list-valued per-slide styling axis, with `layout` folded into it (the `layout` key, `data-layout`, and `$defs/layouts` removed). `variant` is authored as a string or list (mirroring `class`), normalized + merged through the `defaults` cascade, and emitted as a single space-separated `data-variant`. The library bundles **no** variant vocabulary: `data-variant` is a theme-defined styling hook (`[data-variant~="…"]`); the schema generator constrains `variant` only when a theme declares its names. Built on the Stage 2 cascade/bridge/schema with no rework of Stage 2 output.
+Gate (met): a per-slide `variant` yields an author theme's treatment with no raw CSS (reference-deck `focus` variant e2e), a per-slide `style:` override still beats a variant, and the schema validates/rejects variant names per the active theme. Parked follow-ons (not blocking) in [#28](https://github.com/EmilHvitfeldt/emil.js/issues/28): a possible bundled baseline vocabulary and spatial-arrangement variants.
 
 ### Stage 3 — Export fidelity + self-contained
 Package: `@emiljs/cli` (extends Stage 1).
@@ -149,7 +149,7 @@ emil.js/
 These cut across packages and are resolved as stages land, not up front.
 
 - **Core-surface line (DESIGN 5.9):** which runtime sub-modules become their own packages (or extension packages). Revisited at the end of Stage 1 and Stage 2 with real bundle-size data; cheap to act on in the monorepo.
-- **`layout` as a per-slide key (DESIGN 5.3/5.6):** whether spatial arrangement is a distinct key or folds into class/variant. Resolved in Stage 2b (deferred with the rest of layout).
+- **`layout` as a per-slide key (DESIGN 5.3/5.6):** whether spatial arrangement is a distinct key or folds into class/variant. **Resolved (Stage 2b): the `layout` key is removed and folded into `variant`.** There is one list-valued per-slide styling axis, `variant`; a spatial-arrangement variant is just another theme-defined `data-variant` name. Spatial-arrangement variants and their content-to-region question are parked (not blocking) in [#28](https://github.com/EmilHvitfeldt/emil.js/issues/28).
 - **Theme override depth (DESIGN 5.6):** token-layer-only vs. raw-cascade access. **Resolved (Stage 2, token-first):** `style:` overrides resolve only to the theme's exposed CSS custom properties (`--emiljs-*`), enforced by the schema's `tokens.propertyNames`; raw CSS stays the HTML-passthrough escape hatch (DESIGN 5.7).
 - **Token vocabulary stability (DESIGN 5.6):** **Resolved (Stage 2):** a v0 name registry with stability tiers (stable / unstable / reserved) is documented in `packages/themes/README.md` and the Stage 2 plan; the 1:1 rule (`$emiljs-<stem>` ↔ `<stem>` ↔ `--emiljs-<stem>`) is enforced by the divergence-lint CI gate.
 - **Convention-based extension loading (DESIGN 5.9):** auto-discovery vs. explicit manifest. Deferred until Stage 2's cascade and Stage 6's trust story exist.
