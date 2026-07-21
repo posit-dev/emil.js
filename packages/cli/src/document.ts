@@ -16,6 +16,8 @@ export interface DocumentOptions {
   css: CssSource | CssSource[];
   /** A runtime script src to include (deck enhancement), or none. */
   runtimeSrc?: string;
+  /** The runtime bundle body inlined as `<script>` (self-contained builds). */
+  runtimeInline?: string;
   /** Runtime options (from frontmatter) emitted as a page-level global. */
   runtimeOptions?: Record<string, unknown>;
   /** Extra markup injected at the end of `<head>`. */
@@ -34,15 +36,22 @@ function renderCss(source: CssSource): string {
 export function renderDocument(opts: DocumentOptions): string {
   const sources = Array.isArray(opts.css) ? opts.css : [opts.css];
   const style = sources.map(renderCss).join('\n');
+  const hasRuntime = Boolean(opts.runtimeSrc || opts.runtimeInline);
   const optionsScript =
-    opts.runtimeSrc && opts.runtimeOptions
+    hasRuntime && opts.runtimeOptions
       ? `<script>window.__EMILJS_OPTIONS__ = ${JSON.stringify(
           opts.runtimeOptions,
         ).replace(/</g, '\\u003c')}</script>`
       : '';
-  const runtime = opts.runtimeSrc
-    ? `${optionsScript}<script src="${opts.runtimeSrc}"></script>`
-    : '';
+  const runtime = opts.runtimeInline
+    ? // Guard against a `</script>` in the bundle terminating the tag early.
+      `${optionsScript}<script>${opts.runtimeInline.replace(
+        /<\/(script)/gi,
+        '<\\/$1',
+      )}</script>`
+    : opts.runtimeSrc
+      ? `${optionsScript}<script src="${opts.runtimeSrc}"></script>`
+      : '';
   return `<!doctype html>
 <html lang="${opts.lang}">
 <head>

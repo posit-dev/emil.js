@@ -21,6 +21,14 @@ export function createCli() {
       '--theme <name>',
       'Override the document theme (bundled name, .scss/.css path, or npm package)',
     )
+    .option(
+      '--self-contained',
+      'Emit one portable HTML file (inline CSS/JS/assets)',
+    )
+    .option(
+      '--asset-inline-limit <bytes>',
+      'Max bytes to inline per asset; larger assets stay external',
+    )
     .action((input: string, options: BuildOptions) => {
       const outFile = build(input, options);
       console.log(`Built ${input} -> ${outFile}`);

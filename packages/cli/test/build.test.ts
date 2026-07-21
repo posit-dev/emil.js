@@ -63,4 +63,30 @@ describe.skipIf(!ready)('build', () => {
     expect(printHtml).toContain('data-mode="print"');
     expect(printHtml).not.toContain('emiljs-runtime.js');
   });
+
+  test('--self-contained inlines CSS, runtime, and assets into one file', () => {
+    const { input, out } = scaffoldDeck();
+    const outFile = build(input, { out, selfContained: true });
+    const html = readFileSync(outFile, 'utf8');
+
+    // No external references remain: CSS inlined as <style>, runtime as inline
+    // <script>, the small bg.svg asset as a data URI.
+    expect(html).not.toContain('<link rel="stylesheet"');
+    expect(html).not.toContain('src="emiljs-runtime.js"');
+    expect(html).toContain('data:image/svg+xml;base64,');
+    expect(html).toContain('<style>'); // base + theme inlined
+    expect(html).toContain('window.__EMILJS_OPTIONS__'); // deck-mode runtime kept
+
+    // The build directory is a single file when everything inlined.
+    expect(existsSync(join(out, 'emiljs.css'))).toBe(false);
+    expect(existsSync(join(out, 'emiljs-runtime.js'))).toBe(false);
+    expect(existsSync(join(out, 'assets'))).toBe(false);
+  });
+
+  test('--self-contained leaves over-limit assets external and keeps them on disk', () => {
+    const { input, out } = scaffoldDeck();
+    build(input, { out, selfContained: true, assetInlineLimit: 1 });
+    // bg.svg exceeds the 1-byte limit, so it stays a file reference on disk.
+    expect(existsSync(join(out, 'assets', 'bg.svg'))).toBe(true);
+  });
 });
