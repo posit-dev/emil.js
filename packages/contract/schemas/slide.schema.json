@@ -13,12 +13,11 @@
       ]
     },
     "variant": {
-      "type": "string",
-      "description": "A color bucket within the active theme (e.g. `inverse`). Emitted as `data-variant`."
-    },
-    "layout": {
-      "type": "string",
-      "description": "TENTATIVE (DESIGN 5.3): a spatial-arrangement slot the theme provides (e.g. `two-column`). May fold into class/variant instead; resolved in Stage 2. Kept out of the normative DOM until then."
+      "description": "One or more named, theme-defined slide treatments. A comma/space string (`focus`) or a list; the parser normalizes to a list and emits a single space-separated `data-variant` attribute. The library bundles no variant vocabulary; the active theme's CSS defines what each name means.",
+      "anyOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ]
     },
     "background": {
       "type": "string",

@@ -13,10 +13,14 @@ export type Autoplay = boolean | number;
 export interface SlideConfig {
   /** Individual style classes. Authored as a string or list; normalized to a list by the parser. */
   class?: string | string[];
-  /** A color bucket within the active theme; emitted as `data-variant`. */
-  variant?: string;
-  /** TENTATIVE spatial-arrangement slot (DESIGN 5.3); kept out of the normative DOM until Stage 2. */
-  layout?: string;
+  /**
+   * Named, theme-defined slide treatment(s). Authored as a string or list
+   * (mirroring `class`); normalized to a list by the parser and emitted as a
+   * single space-separated `data-variant` attribute. The library bundles no
+   * variant vocabulary: what a name means is supplied entirely by the active
+   * theme's CSS (`[data-variant~="…"]`).
+   */
+  variant?: string | string[];
   /** Per-slide background as a verbatim CSS value; emitted as the `--slide-bg` custom property (SPEC A3). */
   background?: string;
   /** Per-slide token overrides drawn from the theme vocabulary. Authored as the `style:` key; emitted as `--emiljs-*` custom properties (the underlying tokens). */

@@ -52,13 +52,13 @@ The skeleton is illustrative; the assertions below are normative where they diff
 
 ## B. Slide identity and configuration
 
-**A5 — `class` and `variant` are plain attributes.** A slide's `class` frontmatter list becomes space-separated CSS class tokens on the `section` (in addition to the required `slide` class). A slide's `variant` becomes a `data-variant` attribute. Neither emits any inline `style` for the class/variant themselves. *Rationale: styling resolves through the theme cascade as classes / data-attributes, not inline CSS (DESIGN §5.6).*
+**A5 — `class` and `variant` are plain attributes.** A slide's `class` frontmatter list becomes space-separated CSS class tokens on the `section` (in addition to the required `slide` class). A slide's `variant` is likewise a token list (authored as a string or list, comma/space-separated), emitted as a single space-separated `data-variant` attribute (e.g. `variant: [focus, wide]` → `data-variant="focus wide"`); it is present only when the list is non-empty. Neither emits any inline `style` for the class/variant themselves. The contract defines no variant vocabulary: `data-variant` is a styling hook whose meaning the active theme supplies (`[data-variant~="…"]`); the library bundles no variant names. *Rationale: styling resolves through the theme cascade as classes / data-attributes, not inline CSS (DESIGN §5.6).*
 
 **A11 — Token overrides emit as `--emiljs-*` custom properties.** Value overrides authored under the `style:` key become `--emiljs-<name>` inline declarations (the cascade substrate, DESIGN §5.6), never CSS rules:
 - **Document scope:** the document `style:` map and the `aspect` key emit on the container as `--emiljs-<name>` / `--emiljs-aspect` (e.g. `<div class="emiljs" … style="--emiljs-aspect: 1.3333; --emiljs-accent: #3b82f6">`).
 - **Per-slide scope:** a slide's `style:` map emits on the `section` as `--emiljs-<name>`, sharing the one inline `style` attribute with `--slide-bg` (background first).
 
-A YAML key `header-color` maps to `--emiljs-header-color`; the theme, not the contract, gives the property meaning. Element-scoped keys use the same hyphenated form (`h2-color` → `--emiljs-h2-color`), so authoring stays a flat map while the theme's `var()` fallback chains resolve the specific-over-general grain. `class`/`variant`/`layout` still emit **no** inline style (A5); only these data-carrying custom properties do (A3). *Rationale: token cascade over CSS custom properties, one authored vocabulary, no raw CSS (DESIGN §5.6).*
+A YAML key `header-color` maps to `--emiljs-header-color`; the theme, not the contract, gives the property meaning. Element-scoped keys use the same hyphenated form (`h2-color` → `--emiljs-h2-color`), so authoring stays a flat map while the theme's `var()` fallback chains resolve the specific-over-general grain. `class`/`variant` still emit **no** inline style (A5); only these data-carrying custom properties do (A3). *Rationale: token cascade over CSS custom properties, one authored vocabulary, no raw CSS (DESIGN §5.6).*
 
 **A6 — Stable per-slide id.** Every slide has an `id`. The v0 scheme is positional: `s{n}` where `n` is the 1-based slide index (`s1`, `s2`, …). Ids are stable anchors for `:target` deep linking, editor write-back, and AI edits. A per-addressable-element id scheme is reserved for a later version and is opt-in; v0 requires only the per-slide id. *Rationale: deep linking (DESIGN §5.2); write-back and AI depend on id stability (DESIGN §5.8, §5.11).*
 
@@ -102,7 +102,7 @@ In all three modes the full set of slides and all fragment content are present i
 | A2 | container `data-mode`/`lang`/`dir` | §5.2, §1 |
 | A3 | backgrounds on the slide element | §5.2 |
 | A4 | unwrapped author content | §5.4 |
-| A5 | `class`→classes, `variant`→`data-variant` | §5.6 |
+| A5 | `class`→classes, `variant`→space-separated `data-variant` | §5.6 |
 | A11 | `style`/`aspect`→`--emiljs-*` custom properties | §5.6 |
 | A6 | stable per-slide id (`s{n}`) | §5.2, §5.8, §5.11 |
 | A7 | slide regions + deck live region | §5.2, §1 |
