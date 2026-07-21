@@ -101,8 +101,8 @@ function emitSlide(
 ): string {
   const classes = ['slide', ...slide.config.class].join(' ');
   const attrs = [`class="${classes}"`, `id="${slide.id}"`];
-  if (slide.config.variant) {
-    attrs.push(`data-variant="${escapeAttr(slide.config.variant)}"`);
+  if (slide.config.variant.length) {
+    attrs.push(`data-variant="${escapeAttr(slide.config.variant.join(' '))}"`);
   }
   // The per-slide background (--slide-bg, SPEC A3) and `style:` token overrides
   // (--emiljs-*) share one inline style attribute; background comes first.

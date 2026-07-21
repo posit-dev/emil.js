@@ -7,11 +7,10 @@ import type { DocumentConfig, Mode, SlideConfig } from '@emiljs/contract';
 
 export type { DocumentConfig, Mode, SlideConfig };
 
-/** A slide's resolved configuration: class normalized to a list, cascade applied. */
+/** A slide's resolved configuration: class + variant normalized to lists, cascade applied. */
 export interface ResolvedSlideConfig {
   class: string[];
-  variant?: string;
-  layout?: string;
+  variant: string[];
   background?: string;
   style?: Record<string, unknown>;
 }

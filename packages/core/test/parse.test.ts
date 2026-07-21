@@ -10,16 +10,30 @@ describe('parse', () => {
     );
     expect(deck.slides.map((s) => s.id)).toEqual(['s1', 's2']);
     expect(deck.slides[1]!.config.class).toEqual(['center', 'bold']);
-    expect(deck.slides[1]!.config.variant).toBe('inverse');
+    expect(deck.slides[1]!.config.variant).toEqual(['inverse']);
+  });
+
+  test('normalizes a variant list and a comma/space string, deduping', () => {
+    const deck = parse(
+      `# Intro\n\n***\n\n---\nvariant: [focus, wide]\n---\n\n# One\n\n***\n\n---\nvariant: "focus focus"\n---\n\n# Two\n`,
+    );
+    expect(deck.slides[1]!.config.variant).toEqual(['focus', 'wide']);
+    expect(deck.slides[2]!.config.variant).toEqual(['focus']);
+  });
+
+  test('leaves variant an empty list when unset', () => {
+    const deck = parse(`# One\n`);
+    expect(deck.slides[0]!.config.variant).toEqual([]);
   });
 
   test('applies the document defaults cascade', () => {
     const deck = parse(
-      `---\ndefaults:\n  class: base\n  variant: light\n---\n\n# One\n\n***\n\n---\nvariant: inverse\n---\n\n# Two\n`,
+      `---\ndefaults:\n  class: base\n  variant: light\n---\n\n# One\n\n***\n\n---\nvariant: focus\n---\n\n# Two\n`,
     );
     expect(deck.slides[0]!.config.class).toEqual(['base']);
-    expect(deck.slides[0]!.config.variant).toBe('light');
-    expect(deck.slides[1]!.config.variant).toBe('inverse'); // overridden
+    expect(deck.slides[0]!.config.variant).toEqual(['light']);
+    // variant merges like class: defaults + per-slide, deduped (not override).
+    expect(deck.slides[1]!.config.variant).toEqual(['light', 'focus']);
   });
 
   test('merges style tokens, per-slide winning per key', () => {
