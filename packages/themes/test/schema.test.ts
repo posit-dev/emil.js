@@ -32,16 +32,22 @@ describe('generated theme-aware schema', () => {
     expect(validate({ class: ['not-a-class'] })).toBe(false);
   });
 
-  test('leaves variant/layout open until Stage 2b defines them', () => {
-    expect(validate({ variant: 'inverse' })).toBe(true);
-    expect(validate({ layout: 'two-column' })).toBe(true);
+  test('leaves variant open (string or list) when the theme declares none', () => {
+    expect(validate({ variant: 'focus' })).toBe(true);
+    expect(validate({ variant: ['focus', 'wide'] })).toBe(true);
   });
 
-  test('a supplied variant enum restricts variant values', () => {
+  test('rejects a removed layout key as an unknown property', () => {
+    expect(validate({ layout: 'two-column' })).toBe(false);
+  });
+
+  test('a supplied variant enum restricts variant values (scalar and list)', () => {
     const v = new Ajv2020({ strict: false }).compile(
-      generateThemeSchema({ variants: ['inverse'] }),
+      generateThemeSchema({ variants: ['focus'] }),
     );
-    expect(v({ variant: 'inverse' })).toBe(true);
+    expect(v({ variant: 'focus' })).toBe(true);
+    expect(v({ variant: ['focus'] })).toBe(true);
     expect(v({ variant: 'nope' })).toBe(false);
+    expect(v({ variant: ['focus', 'nope'] })).toBe(false);
   });
 });
