@@ -12,7 +12,7 @@ The theming system: the hierarchical token cascade, the bundled themes, the clas
 2. **Bundled themes:** a baseline set, each a set of tokens + rules.
 3. **Class/variant vocabulary:** `class` and `variant` resolve to plain CSS classes / `data-variant` (DESIGN 5.6). Includes the bundled **location helpers** (`top-left`…`bottom-right`, edges, content-vs-slide alignment) and **edge-clipping helpers** (full-bleed, per-side bleed, allow-overflow escape hatch), both clean only because of the hard bounding box (DESIGN 5.2, 5.6).
 4. **SCSS↔YAML↔CSS-var bridge:** one vocabulary, three spellings (DESIGN 5.6). A SCSS var compiles to a CSS custom property; a YAML key at any scope resolves to that same property.
-5. **Schema generation:** fill the `theme-aware.schema.json` shape from `@emiljs/contract` by enumerating the active theme's variants/layouts/classes/tokens (DESIGN 5.3, 5.6).
+5. **Schema generation:** fill the `theme-aware.schema.json` shape from `@emiljs/contract` by enumerating the active theme's classes/tokens (and `variant` names when the theme declares them) (DESIGN 5.3, 5.6).
 
 ## 2. The cascade (DESIGN 5.6)
 
@@ -20,7 +20,7 @@ CSS custom properties are the substrate (they cascade for free, stay runtime-ove
 - **built-in defaults:** declared by `@emiljs/core` base CSS (property names, safe fallbacks).
 - **theme:** document-only (`theme:` in global frontmatter); selects the whole template system.
 - **document:** top frontmatter token overrides.
-- **per-slide:** `---` fence: `class`, `variant`, `layout?`, and token overrides naming the same vocabulary (e.g. `header-color:` is one line, not a CSS rule).
+- **per-slide:** `---` fence: `class`, `variant` (list-valued; `layout` was folded into it), and token overrides naming the same vocabulary (e.g. `header-color:` is one line, not a CSS rule).
 - **per-element/inline:** via raw HTML passthrough (DESIGN 5.7).
 
 `class`/`variant` never emit inline style; they are class names whose styling comes from three sources (DESIGN 5.6): bundled here, shipped in an extension, or deck-local CSS.
@@ -36,7 +36,7 @@ The invariant: every SCSS variable a theme exposes maps *exactly* to a YAML sett
 
 ### M2.a — Token cascade (no JS engine) ✅
 - [x] Expose the cascade as the per-slide/document `style:` key, emitted as inline `--emiljs-*` declarations that cascade natively over `base.css` + theme CSS. (Reframed from a JS "cascade engine": CSS custom properties cascade for free, so core only merges `defaults` and emits `style` tokens at the right scope — no `cascade.ts`.)
-- **Acceptance (met):** a per-slide/document `style` token override lands via the cascade with no raw CSS; the resolved value matches the documented precedence (per-slide over document over theme over `base.css` fallback). `variant` styling is deferred to Stage 2b.
+- **Acceptance (met):** a per-slide/document `style` token override lands via the cascade with no raw CSS; the resolved value matches the documented precedence (per-slide over document over theme over `base.css` fallback). `variant` styling landed in Stage 2b (M2.e).
 
 ### M2.b — Bundled vocabulary ✅
 - [x] Location helpers (full anchor grid + edges + content-vs-slide alignment, `pin-slide` modifier).
@@ -52,9 +52,15 @@ The invariant: every SCSS variable a theme exposes maps *exactly* to a YAML sett
 - [x] Ship 3 bundled themes exercising the token + class vocabulary (`default` light, a separate `dark` theme selected via `theme: dark`, `editorial` exercising the typography tokens); CLI resolves `theme:` and injects compiled CSS after `base.css`.
 - **Acceptance (met):** each theme is pure tokens + rules, restyles the canvas and margin but cannot let content escape the box — asserted in `test/bridge.test.ts` (no theme sets overflow/position/geometry on `.emiljs .slide`), the DESIGN 5.2 constraint being upstream of themes. An e2e confirms the rendered palette actually changes per theme.
 
+### M2.e — Variant mechanism (Stage 2b) ✅
+- [x] `variant` becomes a list-valued per-slide key mirroring `class` (`@emiljs/contract` + `@emiljs/core`); emitted as one space-separated `data-variant`; `layout`/`data-layout`/`$defs/layouts` removed.
+- [x] Schema generator constrains `variant` to a theme's declared names when supplied, else leaves it open; the library bundles no variant vocabulary.
+- [x] Reference-deck e2e proves the mechanism via an author theme (`focus` recolors + centers + enlarges), including `style`-over-variant precedence and the bundled-theme no-op.
+- **Acceptance (met):** a per-slide `variant` yields an author theme's treatment with no raw CSS; a per-slide `style:` override still beats a variant; the schema validates/rejects variant names per the active theme.
+
 ## 5. Open questions (several resolve here, per ROADMAP §6)
 
-- **`layout` as a distinct per-slide key vs. folded into class/variant (DESIGN 5.3/5.6):** **still open, deferred to Stage 2b** with the rest of layout (ROADMAP §6 recommends a distinct `data-layout`, mirroring `variant`).
+- **`layout` as a distinct per-slide key vs. folded into class/variant (DESIGN 5.3/5.6):** **Resolved (Stage 2b): `layout` is removed and folded into a list-valued `variant`.** A spatial-arrangement variant is just another theme-defined `data-variant` name. Whether to ship a bundled baseline variant vocabulary and spatial-arrangement variants are parked (not blocking) in [#28](https://github.com/EmilHvitfeldt/emil.js/issues/28).
 - **Override depth (DESIGN 5.6):** token-layer-only vs. raw-cascade access. **Resolved (token-first):** `style:` resolves only to the theme's exposed `--emiljs-*` properties (enforced by the schema's `tokens.propertyNames`); raw CSS is the HTML-passthrough escape hatch (DESIGN 5.7).
 - **Token vocabulary stability for third-party themes (DESIGN 5.6):** **Resolved:** a v0 name registry with stability tiers (stable / unstable / reserved) ships in `README.md`; the 1:1 rule is enforced by the divergence lint.
 - **Marp-style pure-CSS ergonomics vs. structured token file (DESIGN 5.6):** **Resolved:** both, via the bridge (§3) — authors get one-line `style:` token overrides while themes are authored as structured SCSS token maps + rules.

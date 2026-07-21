@@ -2,7 +2,7 @@
 
 The theme system for emil.js: the token cascade vocabulary, bundled themes, the bundled class vocabulary, the SCSS↔YAML↔CSS-var bridge, and theme-aware JSON Schema generation. It layers on the `@emiljs/core` authoring contract (DESIGN §5.6).
 
-> **Status:** Stage 2. Class vocabulary (Phase 3), the SCSS↔CSS-var bridge, the token registry, and theme-aware schema generation (Phase 4) have landed, with a `default` theme carrying the v0 token values. Full bundled themes + rules are Phase 5; `variant`/`layout` styling is Stage 2b.
+> **Status:** Stage 2 + 2b complete. The class vocabulary, the SCSS↔CSS-var bridge, the token registry, theme-aware schema generation, and three bundled themes (`default`, `dark`, `editorial`) have landed. `variant` is a list-valued, theme-defined per-slide hook (Stage 2b); `layout` was folded into it. The library bundles **no** variant vocabulary — a theme defines each variant's meaning via `[data-variant~="…"]`.
 
 ## How it fits
 
@@ -28,7 +28,7 @@ The bridge is real as of Phase 4: author `$emiljs-*` variables, collect them in 
 A theme is **tokens + rules** (DESIGN §5.6), and a theme is not restricted to the token vocabulary: it writes arbitrary CSS.
 
 - **Tokens** (`$emiljs-*` → `--emiljs-*`) are the *overridable vocabulary*. They obey the 1:1 rule, are governed by the divergence lint, and are enumerated in the theme-aware schema for autocomplete. This is the contract with authors.
-- **Rules** are any other CSS the theme writes: selectors, typography, spacing, decorative styling, and the `variant`/`layout` treatments (Stage 2b). Rules are not restricted, not enumerated, and not overridable via `style:`. A theme freely targets `.emiljs .slide h1`, `[data-variant="inverse"]`, etc.
+- **Rules** are any other CSS the theme writes: selectors, typography, spacing, decorative styling, and `variant` treatments. Rules are not restricted, not enumerated, and not overridable via `style:`. A theme freely targets `.emiljs .slide h1`, `[data-variant~="focus"]`, etc. Because a variant sets `--emiljs-*` on the `section`, a per-slide `style:` override of the same token still wins (inline beats the rule).
 
 Two things to know:
 
@@ -103,8 +103,15 @@ Each element token declares a `fallback` parent in the registry (`h2-color → h
 - **Edge-clipping:** `full-bleed` `bleed-top` `bleed-right` `bleed-bottom` `bleed-left` `allow-overflow`.
 - **Image fit (opt-in):** `fit-contain` `fit-cover` `fit-slide`.
 
-## Deferred to later phases
+## `variant` (theme-defined hook; no bundled vocabulary)
 
-- Full bundled themes (dark, editorial) with token *values* + rules, and reference-deck usage (Phase 5).
-- `variant`/`layout` treatments (Stage 2b).
-</content>
+`variant` is a list-valued per-slide key (mirroring `class`): authored as a string or list, emitted by core as one space-separated `data-variant` attribute. The library defines **no** variant names — a theme decides what each means, matched with the `~=` word-attribute selector:
+
+```scss
+.emiljs .slide[data-variant~='focus'] {
+  --emiljs-bg: #0b3d2e; // recolor via a token, so a per-slide `style:` still wins
+  text-align: center;
+}
+```
+
+`layout` was folded into `variant`: a spatial-arrangement variant is just another `data-variant` name. Two follow-ons are parked (not blocking) in [#28](https://github.com/EmilHvitfeldt/emil.js/issues/28): whether to ship a bundled baseline variant vocabulary, and spatial-arrangement variants.
