@@ -3,7 +3,9 @@
  * `theme-aware.schema.json` template from `@emiljs/contract` with a concrete
  * theme's vocabulary, so editors offer completion/validation scoped to the
  * active theme: `style:` keys are constrained to the theme's token names, and
- * `class` to its class vocabulary. `variants`/`layouts` stay open until Stage 2b.
+ * `class` to its class vocabulary. `variant` is a token list (string or array,
+ * like `class`); it is enum-constrained only when the theme declares a variant
+ * vocabulary, otherwise left open (the bundled themes declare none).
  */
 import { themeAwareSchema } from '@emiljs/contract';
 import { CLASSES, TOKENS } from './tokens.js';
@@ -13,23 +15,25 @@ export interface ThemeVocabulary {
   tokens?: readonly string[];
   /** Class names (defaults to the bundled `CLASSES` vocabulary). */
   classes?: readonly string[];
-  /** Variant names; empty leaves `variant` unconstrained (Stage 2b fills this). */
+  /**
+   * Variant names. When non-empty, `variant` is constrained to a string-or-list
+   * of these; empty leaves `variant` an open string-or-list. The bundled themes
+   * declare none (the library ships no variant vocabulary).
+   */
   variants?: readonly string[];
-  /** Layout names; empty leaves `layout` unconstrained (Stage 2b fills this). */
-  layouts?: readonly string[];
 }
 
 /**
  * Produce a concrete theme-aware schema instance. `style` keys are restricted
  * to `tokens` (values stay open); `class` array items to `classes`. `variant`
- * and `layout` are only enum-restricted when the theme supplies names, so decks
- * using them stay valid before Stage 2b defines the vocabulary.
+ * is a token list (string or array, like `class`), enum-restricted to the
+ * theme's `variants` only when supplied — so decks stay valid under a bundled
+ * theme, which declares no variant vocabulary.
  */
 export function generateThemeSchema(vocab: ThemeVocabulary = {}): object {
   const tokens = vocab.tokens ?? TOKENS;
   const classes = vocab.classes ?? CLASSES;
   const variants = vocab.variants ?? [];
-  const layouts = vocab.layouts ?? [];
 
   const schema = structuredClone(themeAwareSchema) as Record<string, unknown>;
   // A generated instance, not the reusable template: drop the template's $id so
@@ -40,8 +44,11 @@ export function generateThemeSchema(vocab: ThemeVocabulary = {}): object {
     tokens: { enum: [...tokens] },
     classes: { enum: [...classes] },
     variants: { enum: [...variants] },
-    layouts: { enum: [...layouts] },
   };
+
+  // `variant` items are the theme's variant enum when declared, else open.
+  const variantItem =
+    variants.length > 0 ? { $ref: '#/$defs/variants' } : { type: 'string' };
 
   schema.properties = {
     class: {
@@ -56,10 +63,9 @@ export function generateThemeSchema(vocab: ThemeVocabulary = {}): object {
       propertyNames: { $ref: '#/$defs/tokens' },
       additionalProperties: true,
     },
-    variant:
-      variants.length > 0 ? { $ref: '#/$defs/variants' } : { type: 'string' },
-    layout:
-      layouts.length > 0 ? { $ref: '#/$defs/layouts' } : { type: 'string' },
+    variant: {
+      anyOf: [variantItem, { type: 'array', items: variantItem }],
+    },
   };
 
   return schema;
