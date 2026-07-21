@@ -13,6 +13,12 @@ const readToken = (prop: string) =>
     .getPropertyValue(prop)
     .trim();
 
+/** Read a computed property off the nth element matching a selector. */
+const readOn = ([selector, prop, index]: [string, string, number]) => {
+  const el = document.querySelectorAll(selector)[index];
+  return el ? getComputedStyle(el).getPropertyValue(prop).trim() : null;
+};
+
 test('dark theme changes the rendered background token vs the light default', async ({
   page,
 }) => {
@@ -60,4 +66,84 @@ test('a layered theme list injects in order, last wins (additive)', async ({
   const font = await page.evaluate(readToken, '--emiljs-font-family');
   expect(bg).toBe('#2d1b4e'); // brand (last) wins over dark's #14161a
   expect(font).toContain('system-ui'); // unset by brand -> dark base shows through
+});
+
+/**
+ * `variant` is a mechanism, not a bundled vocabulary: core emits `data-variant`,
+ * and an author theme (`brand.scss`) defines what a name means. The custom deck's
+ * `focus` variant recolors the slide and centers/enlarges its text; the default
+ * deck styles no `focus`, so the same attribute is a visual no-op there.
+ */
+
+test('a variant is styled by the author theme (recolor + center + enlarge)', async ({
+  page,
+}) => {
+  await page.goto(themeDeckUrl('custom'));
+  // Slide 1 has no variant (the author's brand bg); the first focus slide does.
+  const plainBg = await page.evaluate(readOn, [
+    'section.slide',
+    '--emiljs-bg',
+    0,
+  ]);
+  const focusBg = await page.evaluate(readOn, [
+    'section[data-variant~="focus"]',
+    '--emiljs-bg',
+    0,
+  ]);
+  const focusAlign = await page.evaluate(readOn, [
+    'section[data-variant~="focus"]',
+    'text-align',
+    0,
+  ]);
+  const plainSize = parseFloat(
+    (await page.evaluate(readOn, ['section.slide', 'font-size', 0])) ?? '0',
+  );
+  const focusSize = parseFloat(
+    (await page.evaluate(readOn, [
+      'section[data-variant~="focus"]',
+      'font-size',
+      0,
+    ])) ?? '0',
+  );
+
+  expect(focusBg).toBe('#0b3d2e'); // the theme's focus background
+  expect(focusBg).not.toBe(plainBg); // recolored vs a plain slide
+  expect(focusAlign).toBe('center'); // centered text
+  expect(focusSize).toBeGreaterThan(plainSize); // a little bigger
+});
+
+test('a per-slide style override beats the variant (precedence)', async ({
+  page,
+}) => {
+  await page.goto(themeDeckUrl('custom'));
+  // The second focus slide adds `style: { bg: "#7c2d12" }`, emitted inline; an
+  // inline --emiljs-bg beats the variant rule's, so the override wins.
+  const overriddenBg = await page.evaluate(readOn, [
+    'section[data-variant~="focus"]',
+    '--emiljs-bg',
+    1,
+  ]);
+  expect(overriddenBg).toBe('#7c2d12');
+});
+
+test('a variant is a no-op under a theme that does not style it', async ({
+  page,
+}) => {
+  await page.goto(deckUrl()); // deck.md, theme: default (no focus rule)
+  const attr = await page.getAttribute(
+    'section[data-variant~="focus"]',
+    'data-variant',
+  );
+  expect(attr).toBe('focus'); // the hook is emitted
+  const focusBg = await page.evaluate(readOn, [
+    'section[data-variant~="focus"]',
+    '--emiljs-bg',
+    0,
+  ]);
+  const plainBg = await page.evaluate(readOn, [
+    'section.slide',
+    '--emiljs-bg',
+    0,
+  ]);
+  expect(focusBg).toBe(plainBg); // but nothing styles it: identical to a plain slide
 });

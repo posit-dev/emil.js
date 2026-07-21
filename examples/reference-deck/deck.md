@@ -12,12 +12,15 @@ The static-first slide contract, rendered with zero JavaScript.
 
 ---
 class: center
-variant: inverse
+variant: focus
 ---
 
-## A centered, inverse slide
+## A centered slide with a variant
 
-This slide exercises a per-slide `class` and `variant`.
+This slide exercises a per-slide `class` and `variant`. The bundled `default`
+theme defines no `focus` treatment, so `data-variant="focus"` emits but nothing
+styles it: `variant` is a mechanism, and the meaning comes from a theme (see the
+custom-theme deck, where `focus` recolors and centers the slide).
 
 ***
 
