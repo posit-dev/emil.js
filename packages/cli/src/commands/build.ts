@@ -1,8 +1,9 @@
 /**
- * `emiljs build` — parse a deck, emit the contract HTML, and write a multi-file
- * static build: index.html + linked emiljs.css (core's base.css) + the runtime
- * bundle for deck mode + copied assets. Self-contained inlining and exports are
- * Stage 3.
+ * `emiljs build` — parse a deck, emit the contract HTML, and write a static
+ * build. By default a multi-file emit: index.html + linked emiljs.css (core's
+ * base.css) + theme.css + the runtime bundle for deck mode + copied assets.
+ * With `--self-contained` (Stage 3, M3.a) it inlines CSS, the runtime, and
+ * local assets into a single portable index.html.
  */
 import {
   cpSync,
@@ -16,8 +17,16 @@ import { dirname, join, resolve } from 'node:path';
 import { emit, parse } from '@emiljs/core';
 import type { Deck, Mode } from '@emiljs/core';
 import { renderDocument, type CssSource } from '../document.js';
+import {
+  inlineAssets,
+  inlineCss,
+  type SkippedAsset,
+} from '../export/inline.js';
 import { baseCssPath, runtimeBundlePath } from '../paths.js';
 import { aspectPrintCss, resolveThemeCss } from '../theme.js';
+
+/** Default max bytes to inline per asset; larger ones stay external (M3.a). */
+const DEFAULT_ASSET_INLINE_LIMIT = 100 * 1024;
 
 /** Map document frontmatter to runtime options (frontmatter autoplay is in seconds). */
 function runtimeOptions(deck: Deck): Record<string, unknown> {
@@ -33,14 +42,45 @@ export interface BuildOptions {
   sanitize?: boolean;
   /** Override the document `theme:` frontmatter (bundled name, path, or package). */
   theme?: string;
+  /** Emit one portable HTML file with CSS, runtime, and assets inlined. */
+  selfContained?: boolean;
+  /** Max bytes to inline per asset; larger assets stay external. */
+  assetInlineLimit?: number;
+}
+
+/** Warn when self-contained left assets external, so the claim stays honest. */
+function warnSkipped(skipped: SkippedAsset[]): void {
+  if (skipped.length === 0) return;
+  const seen = new Map<string, SkippedAsset>();
+  for (const s of skipped) if (!seen.has(s.path)) seen.set(s.path, s);
+  console.warn(
+    `Self-contained: ${seen.size} asset(s) left external ` +
+      `(build is not fully portable):`,
+  );
+  for (const s of seen.values()) {
+    const kb = (s.size / 1024).toFixed(1);
+    console.warn(`  - ${s.ref} (${kb} KB, ${s.reason})`);
+  }
 }
 
 export function build(input: string, options: BuildOptions = {}): string {
   const mode = options.mode ?? 'deck';
   const inputPath = resolve(input);
+  const deckDir = dirname(inputPath);
   const outDir = resolve(options.out ?? 'dist');
 
   const deck = parse(readFileSync(inputPath, 'utf8'));
+
+  // `self-contained` is a contract document key; the inline knobs below are
+  // CLI-only tool options, read loosely so they need no contract change.
+  const fm = deck.frontmatter as Record<string, unknown>;
+  const selfContained =
+    options.selfContained ?? deck.frontmatter['self-contained'] === true;
+  const limit =
+    coerceNumber(options.assetInlineLimit) ??
+    coerceNumber(fm.assetInlineLimit) ??
+    DEFAULT_ASSET_INLINE_LIMIT;
+  const noInline = Array.isArray(fm.noInline) ? (fm.noInline as string[]) : [];
 
   // Deck and scroll modes both emit the scroll baseline DOM (data-mode="scroll",
   // the no-JS artifact); deck additionally ships the runtime that upgrades it.
@@ -52,42 +92,128 @@ export function build(input: string, options: BuildOptions = {}): string {
     sanitize: options.sanitize ?? false,
   });
 
-  mkdirSync(outDir, { recursive: true });
-  copyFileSync(baseCssPath(), join(outDir, 'emiljs.css'));
-  if (includeRuntime) {
-    copyFileSync(runtimeBundlePath(), join(outDir, 'emiljs-runtime.js'));
-  }
-
-  // Resolve the active theme (CLI override wins over frontmatter) and write its
-  // compiled CSS as a sibling linked after base.css so it overrides the tokens.
+  // Resolve the active theme (CLI override wins over frontmatter) and combine
+  // with the aspect print size; theme CSS follows base.css so it wins.
   const themeCss = resolveThemeCss(
     options.theme ?? deck.frontmatter.theme,
-    dirname(inputPath),
+    deckDir,
   );
   const aspectCss = aspectPrintCss(deck.frontmatter.aspect);
-  writeFileSync(
-    join(outDir, 'theme.css'),
-    aspectCss ? `${themeCss}\n${aspectCss}` : themeCss,
-  );
+  const themeCssText = aspectCss ? `${themeCss}\n${aspectCss}` : themeCss;
 
-  const css: CssSource[] = [{ href: 'emiljs.css' }, { href: 'theme.css' }];
+  mkdirSync(outDir, { recursive: true });
 
-  // Copy a sibling assets/ directory if present (relative asset references).
-  const assetsDir = join(dirname(inputPath), 'assets');
-  if (existsSync(assetsDir)) {
-    cpSync(assetsDir, join(outDir, 'assets'), { recursive: true });
-  }
-
-  const doc = renderDocument({
-    fragment,
-    lang: deck.frontmatter.lang ?? 'en',
-    title: deck.frontmatter.title ?? 'emil.js',
-    css,
-    runtimeSrc: includeRuntime ? 'emiljs-runtime.js' : undefined,
-    runtimeOptions: includeRuntime ? runtimeOptions(deck) : undefined,
-  });
+  const doc = selfContained
+    ? renderSelfContained({
+        deck,
+        fragment,
+        baseCssText: readFileSync(baseCssPath(), 'utf8'),
+        themeCssText,
+        includeRuntime,
+        deckDir,
+        outDir,
+        limit,
+        noInline,
+      })
+    : renderLinked({
+        deck,
+        fragment,
+        themeCssText,
+        includeRuntime,
+        outDir,
+        deckDir,
+      });
 
   const outFile = join(outDir, 'index.html');
   writeFileSync(outFile, doc);
   return outFile;
+}
+
+interface RenderContext {
+  deck: Deck;
+  fragment: string;
+  themeCssText: string;
+  includeRuntime: boolean;
+  deckDir: string;
+}
+
+/** The default multi-file emit: linked CSS/JS + copied assets. */
+function renderLinked(ctx: RenderContext & { outDir: string }): string {
+  copyFileSync(baseCssPath(), join(ctx.outDir, 'emiljs.css'));
+  if (ctx.includeRuntime) {
+    copyFileSync(runtimeBundlePath(), join(ctx.outDir, 'emiljs-runtime.js'));
+  }
+  writeFileSync(join(ctx.outDir, 'theme.css'), ctx.themeCssText);
+
+  const assetsDir = join(ctx.deckDir, 'assets');
+  if (existsSync(assetsDir)) {
+    cpSync(assetsDir, join(ctx.outDir, 'assets'), { recursive: true });
+  }
+
+  const css: CssSource[] = [{ href: 'emiljs.css' }, { href: 'theme.css' }];
+  return renderDocument({
+    fragment: ctx.fragment,
+    lang: ctx.deck.frontmatter.lang ?? 'en',
+    title: ctx.deck.frontmatter.title ?? 'emil.js',
+    css,
+    runtimeSrc: ctx.includeRuntime ? 'emiljs-runtime.js' : undefined,
+    runtimeOptions: ctx.includeRuntime ? runtimeOptions(ctx.deck) : undefined,
+  });
+}
+
+/** The single-file emit: CSS, runtime, and local assets inlined (M3.a). */
+function renderSelfContained(
+  ctx: RenderContext & {
+    baseCssText: string;
+    outDir: string;
+    limit: number;
+    noInline: readonly string[];
+  },
+): string {
+  const inlineOpts = {
+    baseDir: ctx.deckDir,
+    limit: ctx.limit,
+    noInline: ctx.noInline,
+  };
+  const skipped: SkippedAsset[] = [];
+
+  const base = inlineCss(ctx.baseCssText, inlineOpts);
+  const theme = inlineCss(ctx.themeCssText, inlineOpts);
+  skipped.push(...base.skipped, ...theme.skipped);
+
+  const css: CssSource[] = [{ inline: base.css }, { inline: theme.css }];
+  const doc = renderDocument({
+    fragment: ctx.fragment,
+    lang: ctx.deck.frontmatter.lang ?? 'en',
+    title: ctx.deck.frontmatter.title ?? 'emil.js',
+    css,
+    runtimeInline: ctx.includeRuntime
+      ? readFileSync(runtimeBundlePath(), 'utf8')
+      : undefined,
+    runtimeOptions: ctx.includeRuntime ? runtimeOptions(ctx.deck) : undefined,
+  });
+
+  const inlined = inlineAssets(doc, inlineOpts);
+  skipped.push(...inlined.skipped);
+
+  // Assets left external (over-limit / opted-out) still need their files on
+  // disk; copy the sibling assets/ so those references resolve.
+  if (skipped.length > 0) {
+    const assetsDir = join(ctx.deckDir, 'assets');
+    if (existsSync(assetsDir)) {
+      cpSync(assetsDir, join(ctx.outDir, 'assets'), { recursive: true });
+    }
+  }
+
+  warnSkipped(skipped);
+  return inlined.html;
+}
+
+function coerceNumber(value: unknown): number | undefined {
+  if (typeof value === 'number' && value >= 0) return value;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const n = Number(value);
+    if (Number.isFinite(n) && n >= 0) return n;
+  }
+  return undefined;
 }

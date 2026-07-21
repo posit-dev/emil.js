@@ -6,3 +6,9 @@ export {
   renderDevDocument,
   type DevOptions,
 } from './commands/dev.js';
+export {
+  inlineAssets,
+  inlineCss,
+  type InlineOptions,
+  type SkippedAsset,
+} from './export/inline.js';
