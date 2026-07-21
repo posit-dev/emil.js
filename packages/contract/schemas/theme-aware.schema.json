@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://emil.js/schemas/theme-aware.schema.json",
   "title": "emil.js theme-aware slide frontmatter (shape only)",
-  "description": "TEMPLATE, not authored here. @emiljs/themes (Stage 2) generates a concrete instance of this shape by enumerating the active theme's variants, layouts, classes, and token names, so editors offer completion/validation scoped to the theme (DESIGN 5.3, 5.6). This package owns the shape; the theme fills the $defs enums.",
+  "description": "TEMPLATE, not authored here. @emiljs/themes generates a concrete instance of this shape by enumerating the active theme's variants, classes, and token names, so editors offer completion/validation scoped to the theme (DESIGN 5.3, 5.6). This package owns the shape; the theme fills the $defs enums.",
   "type": "object",
   "properties": {
     "class": {
@@ -16,12 +16,14 @@
       ]
     },
     "variant": {
-      "type": "string",
-      "$comment": "enum filled from $defs/variants by the theme"
-    },
-    "layout": {
-      "type": "string",
-      "$comment": "enum filled from $defs/layouts by the theme"
+      "description": "Populated with the theme's variant vocabulary (string or list of $defs/variants), when the theme declares one; otherwise an open string. Emitted as space-separated `data-variant`.",
+      "anyOf": [
+        { "type": "string", "$comment": "enum filled by theme" },
+        {
+          "type": "array",
+          "items": { "type": "string", "$comment": "enum filled by theme" }
+        }
+      ]
     },
     "style": {
       "type": "object",
@@ -33,11 +35,6 @@
   "$defs": {
     "variants": {
       "description": "Filled by the theme: enum of variant names.",
-      "type": "array",
-      "items": { "type": "string" }
-    },
-    "layouts": {
-      "description": "Filled by the theme: enum of layout names.",
       "type": "array",
       "items": { "type": "string" }
     },

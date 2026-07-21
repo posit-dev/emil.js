@@ -10,8 +10,8 @@ import { preparse } from './preparse.js';
 import type { Deck, ResolvedSlideConfig, Slide } from './types.js';
 import { assertValidDocument, assertValidSlide } from './validate.js';
 
-/** Normalize a `class` value (comma/space string or list) to a token list. */
-function normalizeClass(value: unknown): string[] {
+/** Normalize a token-list value (comma/space string or list) to a token list. Used for `class` and `variant`. */
+function normalizeTokens(value: unknown): string[] {
   if (value == null) return [];
   if (Array.isArray(value)) return value.map(String).flatMap(splitTokens);
   return splitTokens(String(value));
@@ -31,11 +31,14 @@ function resolveConfig(
 ): ResolvedSlideConfig {
   const d = defaults ?? {};
   const s = slide ?? {};
-  const classes = [...normalizeClass(d.class), ...normalizeClass(s.class)];
+  const classes = [...normalizeTokens(d.class), ...normalizeTokens(s.class)];
+  const variants = [
+    ...normalizeTokens(d.variant),
+    ...normalizeTokens(s.variant),
+  ];
   return {
     class: [...new Set(classes)],
-    variant: s.variant ?? d.variant,
-    layout: s.layout ?? d.layout,
+    variant: [...new Set(variants)],
     background: s.background ?? d.background,
     style: d.style || s.style ? { ...d.style, ...s.style } : undefined,
   };
