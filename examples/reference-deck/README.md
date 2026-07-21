@@ -5,13 +5,13 @@ The deck the Stage 0 gate runs against. It exercises the whole static-first path
 ## What each slide proves
 
 1. **Title** — a plain slide (document defaults, no per-slide config).
-2. **Centered / inverse** — per-slide `class` and `variant` resolve to a class token and `data-variant`.
+2. **Centered + variant** — per-slide `class` and `variant` resolve to a class token and `data-variant`. Under the bundled `default` theme `data-variant="focus"` emits but nothing styles it; the custom-theme deck (`deck-custom.md`) shows the same variant styled.
 3. **Setext + fragments** — a setext `h2` (text underlined with `---`) stays ordinary content because slides break on `***`; the slide above uses ATX (`##`). Fragments are marked with `data-fragment`, fully visible with no JS, and a raw HTML block passes through the trusted path.
 4. **Full-bleed background** — a per-slide `background` paints on the slide canvas (`--slide-bg`) and is clipped to the slide box, not the window.
 
-## Not yet styled: colors are a Stage 2 concern
+## `variant` is a mechanism, not a bundled vocabulary
 
-The deck renders with neutral defaults (black text on white), so the **`inverse` variant looks like a normal slide** and the **background slide's heading is dark-on-dark**. That is expected at Stage 0, not a bug: `@emiljs/core` owns only the token property _names_ and neutral defaults. What `variant: inverse` means (a dark color bucket) and how text color coordinates with a background is the job of `@emiljs/themes` (Stage 2). The DOM already carries every styling hook (`data-variant`, `--slide-bg`, the `--emiljs-*` custom properties) — a theme just supplies the values. Until then, expect the unthemed fallback.
+The library defines **no** variant names. Core emits `data-variant` from whatever the author writes; what a variant _means_ is supplied entirely by the active theme's CSS (`[data-variant~="…"]`). So under the bundled `default` theme the `focus` slide above is a visual no-op (the hook is present, unstyled), while `deck-custom.md`'s author theme (`themes/brand.scss`) defines `focus` as a recolor + centered, larger text. Because a variant sets `--emiljs-*` on the `section`, a per-slide `style:` override of the same token still wins (an inline declaration beats the variant rule); `deck-custom.md` exercises that precedence too.
 
 ## Build
 
@@ -46,6 +46,6 @@ Stage 1 (deck runtime):
 
 Stage 2 (themes):
 
-- **theme.spec** — the CLI resolves `theme: dark` / `theme: editorial` (bundled), `theme: ./themes/brand.scss` (a user-supplied SCSS file it compiles), and `theme: [dark, ./themes/brand.scss]` (a layered/additive list) and injects the CSS after `base.css`. The rendered `--emiljs-bg` (dark, custom) and `--emiljs-font-family` (editorial) differ from the light default; the layered deck proves list order (brand's `bg` wins, the dark base's `font-family` shows through).
+- **theme.spec** — the CLI resolves `theme: dark` / `theme: editorial` (bundled), `theme: ./themes/brand.scss` (a user-supplied SCSS file it compiles), and `theme: [dark, ./themes/brand.scss]` (a layered/additive list) and injects the CSS after `base.css`. The rendered `--emiljs-bg` (dark, custom) and `--emiljs-font-family` (editorial) differ from the light default; the layered deck proves list order (brand's `bg` wins, the dark base's `font-family` shows through). It also covers `variant`: the custom theme's `focus` variant recolors + centers + enlarges its slide, a per-slide `style:` override beats the variant, and under the bundled `default` theme the same `focus` variant is a visual no-op.
 
 These run in CI as the `gates` job (which also runs the post-build bundle-isolation and CLI build-integration unit tests).
