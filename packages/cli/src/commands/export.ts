@@ -2,16 +2,24 @@
  * `emiljs export` — snapshot a built deck to PDF/PNG/PPTX via a user-provided
  * browser (Stage 3, M3.b/M3.c). The command builds a throwaway artifact in the
  * mode each format needs, resolves a `BrowserDriver`, and dispatches. Phase 2
- * lands the scaffold + PNG; PDF (Phase 3) and PPTX (Phase 4) follow.
+ * landed the scaffold + PNG, Phase 3 adds PDF; PPTX (Phase 4) follows.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import {
+  basename,
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  resolve,
+} from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from '@emiljs/core';
 import { build } from './build.js';
 import { type BrowserDriver } from '../export/browser.js';
 import { puppeteerDriver } from '../export/driver-puppeteer.js';
+import { exportPdf } from '../export/pdf.js';
 import { exportPng } from '../export/png.js';
 import { parseRange } from '../export/range.js';
 
@@ -30,6 +38,22 @@ export interface ExportOptions {
 }
 
 const DEFAULT_ASPECT = 16 / 9;
+
+/**
+ * Resolve a single-file output path for a `.<ext>` export. `--out` may name the
+ * file directly (when it ends in `.<ext>`) or a directory to drop
+ * `<deckname>.<ext>` into; unset defaults to `<deckname>.<ext>` in the cwd.
+ */
+function resolveFileOut(
+  out: string | undefined,
+  input: string,
+  ext: string,
+): string {
+  const named = `${basename(input, extname(input))}.${ext}`;
+  if (!out) return resolve(process.cwd(), named);
+  const abs = isAbsolute(out) ? out : resolve(process.cwd(), out);
+  return extname(abs).toLowerCase() === `.${ext}` ? abs : join(abs, named);
+}
 
 /** Build a throwaway artifact, drive the browser, and write the export. */
 export async function exportDeck(
@@ -53,20 +77,22 @@ export async function exportDeck(
 
     const driver =
       options.driver ?? puppeteerDriver({ browserPath: options.browser });
-    const outDir = options.out ?? process.cwd();
-    mkdirSync(outDir, { recursive: true });
+    const slides = parseRange(options.range, total);
 
     return await driver.withPage(url, async (page) => {
       switch (options.format) {
-        case 'png':
-          return exportPng(page, {
-            slides: parseRange(options.range, total),
-            aspect,
-            scale,
-            outDir,
-          });
-        case 'pdf':
-          throw new Error('PDF export lands in Stage 3 Phase 3.');
+        case 'png': {
+          // PNG writes one file per slide, so `--out` names a directory.
+          const outDir = options.out ?? process.cwd();
+          mkdirSync(outDir, { recursive: true });
+          return exportPng(page, { slides, aspect, scale, outDir });
+        }
+        case 'pdf': {
+          // PDF is a single file; `--out` may name it or a directory.
+          const outFile = resolveFileOut(options.out, input, 'pdf');
+          mkdirSync(dirname(outFile), { recursive: true });
+          return exportPdf(page, { slides, outFile });
+        }
         case 'pptx':
           throw new Error('PPTX export lands in Stage 3 Phase 4.');
         default:

@@ -4,8 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { NoBrowserError, resolveBrowserPath } from '../src/export/browser.js';
+import {
+  NoBrowserError,
+  resolveBrowserPath,
+  type ExportPage,
+} from '../src/export/browser.js';
 import { exportDeck } from '../src/commands/export.js';
+import { exportPdf } from '../src/export/pdf.js';
+import { exportPng } from '../src/export/png.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 import { tryPlaywrightDriver } from './helpers/playwright-driver.js';
 
@@ -27,6 +33,76 @@ describe('resolveBrowserPath', () => {
       if (prev === undefined) delete process.env.EMILJS_BROWSER;
       else process.env.EMILJS_BROWSER = prev;
     }
+  });
+});
+
+// Browser-free: the exporters drive an `ExportPage` seam, so a fake page lets
+// us assert the print/DSR wiring without a real browser.
+const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46]; // "%PDF"
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47];
+
+describe('exportPdf (browser-free)', () => {
+  test('prints with CSS page size + backgrounds and writes one file', async () => {
+    const pdfCalls: Array<Record<string, unknown> | undefined> = [];
+    let pruned = false;
+    const page: ExportPage = {
+      setViewport: async () => {},
+      screenshot: async () => new Uint8Array(PNG_MAGIC),
+      pdf: async (o) => {
+        pdfCalls.push(o);
+        return new Uint8Array(PDF_MAGIC);
+      },
+      // The range-prune step runs its DOM fn in the browser; browser-free we
+      // only record that it fired (real pruning is covered by the smoke).
+      evaluate: async () => {
+        pruned = true;
+        return undefined as never;
+      },
+    };
+
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-pdf-'));
+    const file = join(out, 'deck.pdf');
+    const written = await exportPdf(page, { slides: [1, 2], outFile: file });
+
+    expect(written).toEqual([file]);
+    expect(pruned).toBe(true);
+    expect(pdfCalls).toEqual([
+      { printBackground: true, preferCSSPageSize: true },
+    ]);
+    expect([...readFileSync(file).subarray(0, 4)]).toEqual(PDF_MAGIC);
+  });
+});
+
+describe('exportPng (browser-free)', () => {
+  test('requests the output device pixel ratio from --scale', async () => {
+    const viewports: Array<{ deviceScaleFactor?: number }> = [];
+    let evalCall = 0;
+    const rect = { x: 0, y: 0, width: 1280, height: 720 };
+    const page: ExportPage = {
+      setViewport: async (v) => {
+        viewports.push(v);
+      },
+      screenshot: async () => new Uint8Array(PNG_MAGIC),
+      pdf: async () => new Uint8Array(PDF_MAGIC),
+      evaluate: async () => {
+        // First call reports the slide count, the second returns the rects.
+        evalCall += 1;
+        return (evalCall === 1 ? 2 : [rect, rect]) as never;
+      },
+    };
+
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-png-scale-'));
+    const written = await exportPng(page, {
+      slides: [1, 2],
+      aspect: 16 / 9,
+      scale: 2,
+      outDir: out,
+    });
+
+    expect(written).toHaveLength(2);
+    // Every viewport set for the capture carries the requested DSR.
+    expect(viewports.length).toBeGreaterThan(0);
+    for (const v of viewports) expect(v.deviceScaleFactor).toBe(2);
   });
 });
 
@@ -64,5 +140,38 @@ describe('exportDeck (png)', () => {
     }
     // …and each slide is distinct: no blank/duplicated captures past slide 1.
     expect(hashes.size).toBe(4);
+  }, 60_000);
+});
+
+/** Count page objects in a Chromium-produced (uncompressed) PDF. */
+function pdfPageCount(bytes: Buffer): number {
+  const text = bytes.toString('latin1');
+  const matches = text.match(/\/Type\s*\/Page(?![a-zA-Z])/g);
+  return matches ? matches.length : 0;
+}
+
+describe('exportDeck (pdf)', () => {
+  test('emits one page per slide, and honors --range', async () => {
+    if (!built || !existsSync(refDeck)) return;
+    const driver = await tryPlaywrightDriver();
+    if (!driver) return; // Playwright/Chromium not available; skip.
+
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-pdf-smoke-'));
+
+    const all = await exportDeck(refDeck, { format: 'pdf', out, driver });
+    expect(all).toHaveLength(1);
+    const allPdf = readFileSync(all[0]!);
+    expect([...allPdf.subarray(0, 4)]).toEqual([0x25, 0x50, 0x44, 0x46]);
+    // deck-custom has four slides → four pages.
+    expect(pdfPageCount(allPdf)).toBe(4);
+
+    const ranged = await exportDeck(refDeck, {
+      format: 'pdf',
+      out: join(out, 'range.pdf'),
+      range: '1-2',
+      driver,
+    });
+    expect(ranged).toEqual([join(out, 'range.pdf')]);
+    expect(pdfPageCount(readFileSync(ranged[0]!))).toBe(2);
   }, 60_000);
 });
