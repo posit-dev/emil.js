@@ -24,3 +24,13 @@ export {
   type ExportPage,
 } from './export/browser.js';
 export { parseRange } from './export/range.js';
+export {
+  EmiljsError,
+  ThemeNotFoundError,
+  InvalidRangeError,
+  InvalidOgImageError,
+  MissingFormatError,
+  toErrorPayload,
+  type ErrorLocation,
+  type ErrorPayload,
+} from './errors.js';
