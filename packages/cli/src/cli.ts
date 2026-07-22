@@ -15,9 +15,59 @@ import {
   type ExportOptions,
 } from './commands/export.js';
 import { resolveOgSlide } from './export/og.js';
+import { MissingFormatError, toErrorPayload } from './errors.js';
+
+/** Options shared by every command: the opt-in structured error output. */
+interface JsonOption {
+  json?: boolean;
+}
+
+/**
+ * Run a command body, honouring the opt-in `--json` contract. On success it
+ * either prints the human lines (default) or one `{ ok: true, ... }` object
+ * (`--json`). On failure with `--json` it prints one `{ ok: false, ... }` error
+ * object to stderr and sets a non-zero exit code; without `--json` it rethrows,
+ * so the human-readable output is exactly as before.
+ */
+async function run(
+  command: string,
+  options: JsonOption,
+  fn: () => Promise<CommandResult> | CommandResult,
+): Promise<void> {
+  try {
+    const result = await fn();
+    if (options.json) {
+      const payload: { ok: true; command: string; written?: string[] } = {
+        ok: true,
+        command,
+      };
+      if (result.written != null) payload.written = result.written;
+      process.stdout.write(`${JSON.stringify(payload)}\n`);
+    } else {
+      for (const line of result.lines ?? []) console.log(line);
+    }
+  } catch (err) {
+    if (options.json) {
+      process.stderr.write(`${JSON.stringify(toErrorPayload(command, err))}\n`);
+      process.exitCode = 1;
+      return;
+    }
+    throw err;
+  }
+}
+
+/** What a command body reports back to `run`: files written + human lines. */
+interface CommandResult {
+  /** Paths written, echoed under `--json` as `{ ok: true, written }`. */
+  written?: string[];
+  /** Human-readable lines printed when `--json` is off. */
+  lines?: string[];
+}
 
 export function createCli() {
   const cli = cac('emiljs');
+
+  cli.option('--json', 'Emit machine-readable JSON (errors, and results)');
 
   cli
     .command('build <input>', 'Build a deck to static HTML (md -> html)')
@@ -44,34 +94,44 @@ export function createCli() {
     )
     .option('--browser <path>', 'Browser executable for the social card')
     .action(
-      async (input: string, options: BuildOptions & { browser?: string }) => {
-        const outFile = build(input, options);
-        console.log(`Built ${input} -> ${outFile}`);
+      async (
+        input: string,
+        options: BuildOptions & JsonOption & { browser?: string },
+      ) =>
+        run('build', options, async () => {
+          const outFile = build(input, options);
+          const written = [outFile];
+          const lines = [`Built ${input} -> ${outFile}`];
 
-        // Render the linked social card, if one was requested (browser-bound).
-        const deck = parse(readFileSync(input, 'utf8'));
-        const fmOg = (deck.frontmatter as Record<string, unknown>).ogImage as
-          string | number | boolean | undefined;
-        const slide = resolveOgSlide(options.ogImage ?? fmOg);
-        if (slide != null) {
-          const card = await generateOgImage(outFile, {
-            slide,
-            browser: options.browser,
-          });
-          console.log(`Generated social card -> ${card}`);
-        }
-      },
+          // Render the linked social card, if one was requested (browser-bound).
+          const deck = parse(readFileSync(input, 'utf8'));
+          const fmOg = (deck.frontmatter as Record<string, unknown>)
+            .ogImage as string | number | boolean | undefined;
+          const slide = resolveOgSlide(options.ogImage ?? fmOg);
+          if (slide != null) {
+            const card = await generateOgImage(outFile, {
+              slide,
+              browser: options.browser,
+            });
+            written.push(card);
+            lines.push(`Generated social card -> ${card}`);
+          }
+          return { written, lines };
+        }),
     );
 
   cli
     .command('dev <input>', 'Serve a deck with live reload (HMR)')
     .option('--port <n>', 'Port to serve on', { default: 5173 })
     .option('--open', 'Open the deck in a browser')
-    .action(async (input: string, options: DevOptions) => {
-      const server = await createDevServer(input, options);
-      await server.listen();
-      server.printUrls();
-    });
+    .action(async (input: string, options: DevOptions & JsonOption) =>
+      run('dev', options, async () => {
+        const server = await createDevServer(input, options);
+        await server.listen();
+        server.printUrls();
+        return {};
+      }),
+    );
 
   cli
     .command(
@@ -90,17 +150,24 @@ export function createCli() {
     .option('--out <path>', 'Output directory')
     .option('--browser <path>', 'Browser executable to drive (else discovered)')
     .option('--theme <name>', 'Override the document theme')
-    .action(async (input: string, options: ExportOptions) => {
-      if (options.ogImage == null && !options.format) {
-        throw new Error('export requires --format pdf|png|pptx or --og-image');
-      }
-      if (options.format) {
-        options.format = options.format.toLowerCase() as ExportFormat;
-      }
-      const written = await exportDeck(input, options);
-      console.log(`Exported ${written.length} file(s):`);
-      for (const f of written) console.log(`  ${f}`);
-    });
+    .action(async (input: string, options: ExportOptions & JsonOption) =>
+      run('export', options, async () => {
+        if (options.ogImage == null && !options.format) {
+          throw new MissingFormatError(
+            'export requires --format pdf|png|pptx or --og-image',
+          );
+        }
+        if (options.format) {
+          options.format = options.format.toLowerCase() as ExportFormat;
+        }
+        const written = await exportDeck(input, options);
+        const lines = [
+          `Exported ${written.length} file(s):`,
+          ...written.map((f) => `  ${f}`),
+        ];
+        return { written, lines };
+      }),
+    );
 
   cli.help();
   cli.version('0.1.0');

@@ -29,6 +29,7 @@ import {
   type OgExportParams,
 } from '../export/og.js';
 import { parseRange } from '../export/range.js';
+import { InvalidOgImageError, MissingFormatError } from '../errors.js';
 
 export type ExportFormat = 'pdf' | 'png' | 'pptx';
 
@@ -94,7 +95,10 @@ export async function exportDeck(
       if (options.ogImage != null && options.ogImage !== false) {
         const slide = resolveOgSlide(options.ogImage);
         if (slide == null)
-          throw new Error(`Invalid --og-image: ${String(options.ogImage)}`);
+          throw new InvalidOgImageError(
+            `Invalid --og-image: ${String(options.ogImage)}`,
+            { input },
+          );
         const outFile = resolveOgOut(options.out);
         mkdirSync(dirname(outFile), { recursive: true });
         return exportOg(page, ogParams(slide, outFile));
@@ -119,7 +123,7 @@ export async function exportDeck(
           return exportPptx(page, { slides, aspect, outFile });
         }
         default:
-          throw new Error(
+          throw new MissingFormatError(
             `export requires --format pdf|png|pptx or --og-image (got ${String(
               options.format,
             )})`,
