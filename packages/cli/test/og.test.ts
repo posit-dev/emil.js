@@ -9,6 +9,11 @@ import { ogMetaTags, resolveOgSlide } from '../src/export/og.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 import { tryPlaywrightDriver } from './helpers/playwright-driver.js';
 
+// build() resolves the bundled theme + core/runtime from their dist, which
+// exist only after `pnpm -r build` (the gates CI job); skip pre-build.
+const built = existsSync(baseCssPath()) && existsSync(runtimeBundlePath());
+const ogDeck = fileURLToPath(new URL('./fixtures/og-deck.md', import.meta.url));
+
 // Browser-free: spec resolution and meta markup.
 describe('resolveOgSlide', () => {
   test('maps auto/true/slide-N/number, rejects the rest', () => {
@@ -24,10 +29,9 @@ describe('resolveOgSlide', () => {
   });
 });
 
-// Browser-free: build injects the card meta (the PNG render is a later step).
-const ogDeck = fileURLToPath(new URL('./fixtures/og-deck.md', import.meta.url));
-
-describe('build (ogImage meta)', () => {
+// build injects the card meta (the PNG render is a later step); needs the
+// built workspace for the bundled theme, so it rides the same guard.
+describe.skipIf(!built)('build (ogImage meta)', () => {
   test('injects og:image + twitter meta when frontmatter opts in', () => {
     const out = mkdtempSync(join(tmpdir(), 'emiljs-og-build-'));
     const file = build(ogDeck, { out, mode: 'scroll' });
@@ -52,8 +56,6 @@ function pngSize(bytes: Buffer): { width: number; height: number } {
 }
 
 // Browser-gated: the card render itself.
-const built = existsSync(baseCssPath()) && existsSync(runtimeBundlePath());
-
 describe('generateOgImage', () => {
   test('renders a 1200x630 card next to the build', async () => {
     if (!built || !existsSync(ogDeck)) return;
