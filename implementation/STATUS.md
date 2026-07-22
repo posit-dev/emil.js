@@ -20,9 +20,17 @@ Where the `emil.js` build stands. Update this as stages land.
 
 All stages' exit gates are enforced in CI (the `gates` job).
 
-## Next: nothing scheduled
+## In progress: Stage 4 — React renderer
 
-Stage 3 closes the author-side export surface. Deferred/parked (not blocking): the PPTX-fidelity work in [#40](https://github.com/EmilHvitfeldt/emil.js/issues/40), the PPTX-package boundary open question (ROADMAP §6, kept in-CLI for now), and the two Stage 2b variant questions in [#28](https://github.com/EmilHvitfeldt/emil.js/issues/28). See `ROADMAP.md` for the remaining stages.
+| Milestone | Scope | Packages |
+|---|---|---|
+| M4.a (done) | Static render parity + SSR/SSG | `@emiljs/react` (new); `@emiljs/core` (shared `render.ts`); `@emiljs/contract` (normalizer style canonicalization) |
+
+- **M4.a:** the official `@emiljs/react` renderer (`Deck`/`Slide`) produces the **identical contract DOM** as the vanilla emitter, proven by running the shared `@emiljs/contract` conformance oracle over `renderToStaticMarkup(<Deck/>)` for every fixture in every mode (40 assertions). Parsing and Markdown rendering are shared with `@emiljs/core` (only structural emission is React-native; the slide body reuses core's one CommonMark render via `dangerouslySetInnerHTML`), so the two renderers cannot drift. Enabling this required extracting core's structural mapping into `@emiljs/core/render.ts` (a single source of truth both renderers consume; `emit.ts` output stays byte-identical) and canonicalizing `style` attribute values in the contract normalizer (declaration spacing/order), so the string emitter's `--slide-bg: red` and React's style-object `--slide-bg:red` compare equal. Server-rendering to a string doubles as the SSR/SSG story (react.md §6). Next: M4.b (behavior + a11y parity via logic shared with `@emiljs/runtime`), then M4.c (live-edit reconciliation).
+
+## Next: Stage 4 M4.b/M4.c
+
+Stage 3 closed the author-side export surface. Deferred/parked (not blocking): the PPTX-fidelity work in [#40](https://github.com/EmilHvitfeldt/emil.js/issues/40), the PPTX-package boundary open question (ROADMAP §6, kept in-CLI for now), and the two Stage 2b variant questions in [#28](https://github.com/EmilHvitfeldt/emil.js/issues/28). See `ROADMAP.md` for the remaining stages.
 
 ## Loose ends (none blocking)
 

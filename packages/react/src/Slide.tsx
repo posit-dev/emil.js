@@ -1,0 +1,49 @@
+/**
+ * Renders a single parsed `Slide` to the contract `<section>` (SPEC A6/A7).
+ * Structural mapping (classes, variant, style entries, aria-label) comes from
+ * the shared `@emiljs/core` render helpers, so this cannot drift from the
+ * string emitter. Only the *shape* (JSX vs string) is React-native; the
+ * Markdown body reuses core's one CommonMark render, injected as inner HTML
+ * rather than reimplemented (react.md §3).
+ */
+import type { Slide as SlideModel } from '@emiljs/core';
+import {
+  renderMarkdown,
+  slideAriaLabel,
+  slideClasses,
+  slideStyleEntries,
+  slideVariant,
+} from '@emiljs/core';
+import { styleObject } from './style.js';
+
+export interface SlideProps {
+  slide: SlideModel;
+  /** 0-based position within the deck (drives the aria-label). */
+  index: number;
+  /** Total slide count in the deck (drives the aria-label). */
+  total: number;
+  /** Trusted (false, default) passes raw HTML; sanitizing applies an allowlist. */
+  sanitize?: boolean;
+}
+
+export function Slide({
+  slide,
+  index,
+  total,
+  sanitize = false,
+}: SlideProps): React.JSX.Element {
+  const variant = slideVariant(slide);
+  return (
+    <section
+      className={slideClasses(slide).join(' ')}
+      id={slide.id}
+      data-variant={variant ?? undefined}
+      style={styleObject(slideStyleEntries(slide))}
+      aria-roledescription="slide"
+      aria-label={slideAriaLabel(index, total)}
+      dangerouslySetInnerHTML={{
+        __html: renderMarkdown(slide.source, sanitize),
+      }}
+    />
+  );
+}

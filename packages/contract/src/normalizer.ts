@@ -9,6 +9,13 @@
  *
  * Rules:
  * - Attributes are sorted alphabetically by name.
+ * - `style` attribute values are canonicalized: declarations are trimmed, the
+ *   `property: value` gap is normalized to a single space, empty declarations
+ *   are dropped, and declarations are sorted. This lets two renderers agree on
+ *   inline styles without pinning declaration spacing or order (the string
+ *   emitter writes `--slide-bg: red`; React's style object serializes
+ *   `--slide-bg:red`). Only custom properties (`--*`) are emitted inline in the
+ *   contract, so declaration order is not semantically significant.
  * - Inside <pre> and <textarea>, text is left untouched (whitespace is
  *   significant).
  * - Elsewhere, whitespace-only text nodes are dropped, and whitespace runs
@@ -35,8 +42,22 @@ function hasChildNodes(node: Node): node is ParentNode {
   return 'childNodes' in node;
 }
 
+/** Canonicalize a `style` attribute value (see module rules). */
+function canonicalizeStyle(value: string): string {
+  return value
+    .split(';')
+    .map((decl) => decl.trim())
+    .filter(Boolean)
+    .map((decl) => decl.replace(/\s*:\s*/, ': '))
+    .sort()
+    .join('; ');
+}
+
 function normalizeNode(node: Node, preserveWhitespace: boolean): void {
   if (isElement(node)) {
+    for (const attr of node.attrs) {
+      if (attr.name === 'style') attr.value = canonicalizeStyle(attr.value);
+    }
     node.attrs = [...node.attrs].sort((a, b) => (a.name < b.name ? -1 : 1));
   }
 
