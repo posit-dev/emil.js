@@ -4,7 +4,7 @@
  * mode each format needs, resolves a `BrowserDriver`, and dispatches. Phase 2
  * lands the scaffold + PNG; PDF (Phase 3) and PPTX (Phase 4) follow.
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -54,6 +54,7 @@ export async function exportDeck(
     const driver =
       options.driver ?? puppeteerDriver({ browserPath: options.browser });
     const outDir = options.out ?? process.cwd();
+    mkdirSync(outDir, { recursive: true });
 
     return await driver.withPage(url, async (page) => {
       switch (options.format) {

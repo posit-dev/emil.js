@@ -47,7 +47,13 @@ export function puppeteerDriver(
               printBackground: o?.printBackground ?? true,
               preferCSSPageSize: o?.preferCSSPageSize ?? true,
             }) as Promise<Uint8Array>,
-          evaluate: <T>(f: () => T) => page.evaluate(f) as Promise<T>,
+          evaluate: <T, A>(f: (arg: A) => T, arg?: A) =>
+            // The generic seam is narrower than puppeteer's evaluate typing;
+            // cast at this adapter boundary.
+            (page.evaluate as (fn: unknown, arg: unknown) => Promise<T>)(
+              f,
+              arg,
+            ),
         };
         return await fn(adapter);
       } finally {

@@ -26,8 +26,8 @@ export interface ExportPage {
     printBackground?: boolean;
     preferCSSPageSize?: boolean;
   }): Promise<Uint8Array>;
-  /** Evaluate a function in the page and return its (serializable) result. */
-  evaluate<T>(fn: () => T): Promise<T>;
+  /** Evaluate a function in the page, with one serializable arg, and return its result. */
+  evaluate<T, A = undefined>(fn: (arg: A) => T, arg?: A): Promise<T>;
 }
 
 /** Opens a page at `url`, runs `fn`, and always tears the browser down. */

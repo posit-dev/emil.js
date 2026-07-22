@@ -1,9 +1,14 @@
 /**
- * PNG export (Stage 3, M3.b): a per-slide snapshot of the fixed canvas box. The
- * viewport is set to the canvas pixel size so the on-screen `zoom` resolves to
- * 1 (one slide fills the viewport at native size); each requested slide is
- * clipped by its measured box. `--scale` raises the device pixel ratio for
- * hi-dpi output without changing layout (scale-not-reflow, DESIGN 5.2).
+ * PNG export (Stage 3, M3.b): a per-slide snapshot of the fixed canvas box.
+ *
+ * In scroll mode `.emiljs` is itself the scroll container (`overflow-y: auto`
+ * + scroll-snap), so slides past the first sit outside the scrollport and
+ * scrolling to them races snap/smooth animation. Instead we neutralize the
+ * container (overflow visible, snap off) so every slide lays out in normal
+ * document flow, set the viewport tall enough to hold them all, and clip each
+ * slide by its measured box — fully deterministic, no scrolling. The canvas
+ * `zoom` stays 1 because it is driven by the viewport *width* (kept at the
+ * basis), so height does not rescale the slides (scale-not-reflow, DESIGN 5.2).
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,10 +40,24 @@ export async function exportPng(
   page: ExportPage,
   params: PngExportParams,
 ): Promise<string[]> {
-  const height = Math.round(CANVAS_BASIS / params.aspect);
+  const slideHeight = Math.round(CANVAS_BASIS / params.aspect);
+
+  // Neutralize the scroll container so slides stack in normal flow, then report
+  // how many there are so the viewport can be sized to hold them all.
+  const count = await page.evaluate<number>(() => {
+    const container = document.querySelector('.emiljs');
+    if (container instanceof HTMLElement) {
+      container.style.height = 'auto';
+      container.style.blockSize = 'auto';
+      container.style.overflow = 'visible';
+      container.style.scrollSnapType = 'none';
+    }
+    return document.querySelectorAll('.emiljs .slide').length;
+  });
+
   await page.setViewport({
     width: CANVAS_BASIS,
-    height,
+    height: Math.max(slideHeight, count * slideHeight),
     deviceScaleFactor: params.scale,
   });
 

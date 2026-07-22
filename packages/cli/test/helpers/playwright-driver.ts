@@ -29,7 +29,11 @@ export async function tryPlaywrightDriver(): Promise<BrowserDriver | null> {
               printBackground: o?.printBackground ?? true,
               preferCSSPageSize: o?.preferCSSPageSize ?? true,
             }),
-          evaluate: <T>(f: () => T) => page.evaluate(f),
+          evaluate: <T, A>(f: (arg: A) => T, arg?: A) =>
+            (page.evaluate as (fn: unknown, arg: unknown) => Promise<T>)(
+              f,
+              arg,
+            ),
         };
         return await fn(adapter);
       } finally {
