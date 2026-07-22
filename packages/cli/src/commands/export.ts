@@ -2,7 +2,7 @@
  * `emiljs export` — snapshot a built deck to PDF/PNG/PPTX via a user-provided
  * browser (Stage 3, M3.b/M3.c). The command builds a throwaway artifact in the
  * mode each format needs, resolves a `BrowserDriver`, and dispatches. Phase 2
- * landed the scaffold + PNG, Phase 3 adds PDF; PPTX (Phase 4) follows.
+ * landed the scaffold + PNG, Phase 3 PDF, Phase 4 PPTX.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,6 +21,7 @@ import { type BrowserDriver } from '../export/browser.js';
 import { puppeteerDriver } from '../export/driver-puppeteer.js';
 import { exportPdf } from '../export/pdf.js';
 import { exportPng } from '../export/png.js';
+import { exportPptx } from '../export/pptx.js';
 import { parseRange } from '../export/range.js';
 
 export type ExportFormat = 'pdf' | 'png' | 'pptx';
@@ -93,8 +94,12 @@ export async function exportDeck(
           mkdirSync(dirname(outFile), { recursive: true });
           return exportPdf(page, { slides, outFile });
         }
-        case 'pptx':
-          throw new Error('PPTX export lands in Stage 3 Phase 4.');
+        case 'pptx': {
+          // PPTX is a single file; `--out` may name it or a directory.
+          const outFile = resolveFileOut(options.out, input, 'pptx');
+          mkdirSync(dirname(outFile), { recursive: true });
+          return exportPptx(page, { slides, aspect, outFile });
+        }
         default:
           throw new Error(`Unknown export format: ${String(options.format)}`);
       }
