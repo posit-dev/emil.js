@@ -1,0 +1,116 @@
+/**
+ * A small typed error hierarchy for the CLI (issue #39). Every failure the CLI
+ * raises on its own carries a stable machine `code` (rather than only a
+ * free-text message) so a caller driving the CLI can branch on *what* failed,
+ * and an optional source `location`/`input` for the parse-and-resolve failures
+ * an editor integration most wants to point at.
+ *
+ * These back the opt-in `--json` error output: `toErrorPayload` renders any
+ * error (typed or not) into the single JSON object printed to stderr. Human
+ * output is untouched — without `--json` a failure still throws and surfaces
+ * exactly as before.
+ */
+
+/** A 1-based source position inside the deck `input`. */
+export interface ErrorLocation {
+  line: number;
+  column?: number;
+}
+
+export interface EmiljsErrorOptions {
+  /** The deck source path the failure relates to. */
+  input?: string;
+  /** Where in `input` the failure is, when known (parse/frontmatter/theme). */
+  location?: ErrorLocation;
+  /** Underlying cause, preserved for stack/debugging. */
+  cause?: unknown;
+}
+
+/** Base class for every failure the CLI raises with a stable machine `code`. */
+export class EmiljsError extends Error {
+  readonly code: string;
+  readonly input?: string;
+  readonly location?: ErrorLocation;
+
+  constructor(code: string, message: string, options: EmiljsErrorOptions = {}) {
+    super(message, options.cause != null ? { cause: options.cause } : undefined);
+    this.name = 'EmiljsError';
+    this.code = code;
+    this.input = options.input;
+    this.location = options.location;
+  }
+}
+
+/** A `theme:` source (bundled name, path, or package) could not be resolved. */
+export class ThemeNotFoundError extends EmiljsError {
+  constructor(message: string, options: EmiljsErrorOptions = {}) {
+    super('THEME_NOT_FOUND', message, options);
+    this.name = 'ThemeNotFoundError';
+  }
+}
+
+/** A `--range` spec had a token that isn't a number or `a-b` range. */
+export class InvalidRangeError extends EmiljsError {
+  constructor(message: string, options: EmiljsErrorOptions = {}) {
+    super('INVALID_RANGE', message, options);
+    this.name = 'InvalidRangeError';
+  }
+}
+
+/** `--og-image` was passed a spec that isn't `auto`/`slide-N`/a number. */
+export class InvalidOgImageError extends EmiljsError {
+  constructor(message: string, options: EmiljsErrorOptions = {}) {
+    super('INVALID_OG_IMAGE', message, options);
+    this.name = 'InvalidOgImageError';
+  }
+}
+
+/** `export` was invoked without a `--format` or `--og-image` to produce. */
+export class MissingFormatError extends EmiljsError {
+  constructor(message: string, options: EmiljsErrorOptions = {}) {
+    super('MISSING_FORMAT', message, options);
+    this.name = 'MissingFormatError';
+  }
+}
+
+/** The shape of the JSON object printed to stderr on failure under `--json`. */
+export interface ErrorPayload {
+  ok: false;
+  command: string;
+  error: {
+    code: string;
+    message: string;
+    input?: string;
+    location?: ErrorLocation;
+  };
+}
+
+/**
+ * Map any thrown value to a machine `code`. CLI-native failures carry their own
+ * code; `@emiljs/core` still throws plain `Error`s, so its two frontmatter
+ * validators are recognised by message and given stable codes here (an editor
+ * integration wants to branch on these). Everything else is `INTERNAL_ERROR`.
+ */
+function codeFor(err: unknown): string {
+  if (err instanceof EmiljsError) return err.code;
+  if (err instanceof Error) {
+    if (err.message.startsWith('Invalid document frontmatter')) {
+      return 'DOCUMENT_FRONTMATTER_INVALID';
+    }
+    if (err.message.startsWith('Invalid frontmatter on slide')) {
+      return 'SLIDE_FRONTMATTER_INVALID';
+    }
+  }
+  return 'INTERNAL_ERROR';
+}
+
+/** Render any error into the `--json` failure payload for `command`. */
+export function toErrorPayload(command: string, err: unknown): ErrorPayload {
+  const message = err instanceof Error ? err.message : String(err);
+  const error: ErrorPayload['error'] = { code: codeFor(err), message };
+  if (err instanceof EmiljsError) {
+    if (err.input != null) error.input = err.input;
+    if (err.location != null) error.location = err.location;
+  }
+  return { ok: false, command, error };
+}
