@@ -1,8 +1,9 @@
 /**
  * `@emiljs/core` — the environment-agnostic engine: preparser, Markdown parser,
  * contract-HTML emitter, and (shipped alongside) the baseline static CSS.
- * Static-first: the output renders, navigates, and prints with zero JS
- * (DESIGN 5.2). No framework dependency, no viewer-side runtime requirement.
+ * Static-first: slide content renders and prints as static HTML+CSS
+ * (DESIGN 5.2); interactive navigation is a runtime enhancement. No framework
+ * dependency, and the static content/print path needs no viewer-side runtime.
  */
 import { CONTRACT_VERSION } from '@emiljs/contract';
 

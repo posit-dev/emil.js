@@ -49,7 +49,7 @@ export interface RuntimeOptions {
 - The deck is one container with slide `div`s as children; at any moment a window around the current index is mounted/active.
 - **Invariant (floor, not cap):** always at least prev, current, next mounted. `viewDistance` widens it; it never drops below ±1.
 - Navigation is index-based: arrow advances index, new current appears, old disappears, window slides.
-- The scroll baseline and print path still hold every slide, so windowing never removes anything from the no-JS artifact or export (DESIGN 5.2).
+- The scroll baseline and print path still hold every slide, so windowing never removes anything from the static artifact or export (DESIGN 5.2).
 
 **Two decoupled horizons:**
 - *Slide-mounting window* (cheap structure): mount for correct measurement + transitions.
@@ -86,7 +86,7 @@ Everything here is a candidate to become an extension. Modules are built with is
 
 ### M1.e — Timed mode
 - [ ] Autoplay + loop; pause/stop controls (keyboard + UI); focus + reduced-motion behavior.
-- **Acceptance:** WCAG 2.2.2 checklist passes; manual nav overrides the timer; no-JS path ignores autoplay and stays a readable static artifact.
+- **Acceptance:** WCAG 2.2.2 checklist passes; manual nav overrides the timer; the static path (runtime absent) ignores autoplay and stays a readable static artifact.
 
 ## 7. Testing
 
@@ -97,4 +97,4 @@ Everything here is a candidate to become an extension. Modules are built with is
 ## 8. Open questions
 
 - Presenter view: in this package or its own package (DESIGN 5.9). Built as an isolated module here; extract if bundle data or ecosystem fit argues for it.
-- `:target`-based no-JS deep linking (DESIGN 5.2 follow-up): whether the runtime should sync the index to `:target`/hash for shareable deep links; prototype in M1.a.
+- `:target`-based CSS-native deep linking (DESIGN 5.2 follow-up): whether the runtime should sync the index to `:target`/hash for shareable deep links; prototype in M1.a.

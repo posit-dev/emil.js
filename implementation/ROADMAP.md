@@ -13,7 +13,7 @@ The monorepo is a packaging decision, not an architectural one. The component bo
 These are not up for re-litigation at implementation time. They are the invariants the whole build protects.
 
 - **The HTML contract is the product.** Standalone, Quarto, and framework front-ends are peers onto one contract, not layers stacked on each other (DESIGN 5.1). The contract is its own package (`@emiljs/contract`) and is versioned independently of any renderer, even inside the monorepo.
-- **Static-first, JS as progressive enhancement.** The zero-JS artifact is the accessible baseline; nothing load-bearing lives in JS (DESIGN 5.2). This dictates the build order: the static path ships and is conformance-tested before any runtime exists.
+- **Static-first, JS as progressive enhancement.** The static artifact is the accessible baseline (content renders and prints statically; interactive navigation is a JS enhancement); nothing load-bearing lives in JS (DESIGN 5.2). This dictates the build order: the static path ships and is conformance-tested before any runtime exists.
 - **The slide is a hard bounding box.** One coordinate system (the fixed-aspect canvas), no reflow, overflow clips (DESIGN 5.2, section 3). This is a pure-CSS property of the baseline and is locked in Stage 0.
 - **Accessibility + i18n is the wedge.** It is designed in, not retrofitted (DESIGN 1, section 3). Every stage carries a11y/i18n acceptance criteria; there is no "a11y pass" stage because there is no stage without it.
 - **Minimal emitted DOM.** A thin, semantic DOM with no wrapper soup (DESIGN 5.4, section 3). The emitter in `@emiljs/core` owns this and the contract package enforces it via conformance fixtures.
@@ -70,7 +70,7 @@ Each stage ends in a shippable, testable artifact. A stage is not "done" until i
 
 ### Stage 0 — Contract + static-first core
 Packages: `@emiljs/contract`, `@emiljs/core`.
-Deliverable: `md → static HTML` that renders, navigates (scroll), and prints with **zero JS**, honoring the bounding box and three render modes via CSS only.
+Deliverable: `md → static HTML` that renders content and prints **statically** (scroll navigation is CSS scroll-snap; stepping between slides is the runtime JS enhancement), honoring the bounding box and three render modes via CSS only.
 Gate: a reference deck passes contract conformance; PDF print output is one-slide-per-page and pixel-stable across viewport sizes; axe-core clean on the static artifact; `prefers-reduced-motion`/`prefers-color-scheme` respected in CSS.
 
 ### Stage 1 — Deck runtime + CLI

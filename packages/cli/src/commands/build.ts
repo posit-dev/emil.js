@@ -94,7 +94,7 @@ export function build(input: string, options: BuildOptions = {}): string {
   const headExtra = ogSlide != null ? ogMetaTags(OG_DEFAULTS.file) : undefined;
 
   // Deck and scroll modes both emit the scroll baseline DOM (data-mode="scroll",
-  // the no-JS artifact); deck additionally ships the runtime that upgrades it.
+  // the static artifact); deck additionally ships the runtime that upgrades it.
   const emittedMode: Mode = mode === 'print' ? 'print' : 'scroll';
   const includeRuntime = mode === 'deck';
 

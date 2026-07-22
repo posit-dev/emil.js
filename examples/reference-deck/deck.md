@@ -6,7 +6,7 @@ theme: default
 
 # emil.js
 
-The static-first slide contract, rendered with zero JavaScript.
+The static-first slide contract: static content and print, with interactive navigation as a JS enhancement.
 
 ***
 
@@ -31,7 +31,7 @@ A setext `h2` (a text line underlined with `---`) is unambiguous here because
 slides break on `***`, not `---`. The slide above uses ATX (`##`); this one is
 setext.
 
-Fragments are visible without JS and only stepped in deck mode:
+Fragments are visible in the static output and only stepped in deck mode:
 
 <ul>
   <li data-fragment>First point</li>

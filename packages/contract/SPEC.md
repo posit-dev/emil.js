@@ -42,7 +42,7 @@ The skeleton is illustrative; the assertions below are normative where they diff
 - `data-mode`, one of `scroll` | `deck` | `print` (A10);
 - `lang`, a BCP-47 language tag (default `en`);
 - `dir`, one of `ltr` | `rtl` (default `ltr`);
-- `tabindex="0"`, so the no-JS scroll baseline is keyboard-operable (a scrollable region must be focusable) and the deck root is a focus target for later keyboard nav. Present in every mode so the DOM stays identical across modes (A10).
+- `tabindex="0"`, so the static scroll baseline is keyboard-operable (a scrollable region must be focusable) and the deck root is a focus target for later keyboard nav. Present in every mode so the DOM stays identical across modes (A10).
 
 *Rationale: one DOM serves all modes (DESIGN §5.2); language, direction, and keyboard operability are in the static contract, not added by JS (DESIGN §1).*
 
@@ -79,7 +79,7 @@ The Markdown **authoring** sugar that produces `data-fragment` is a `@emiljs/cor
 ## E. Render modes
 
 **A10 — One DOM, three readings via `data-mode`.** The same element tree serves all three modes; the mode is a single attribute on the container, never a build-time fork.
-- `scroll` (default, no-JS baseline): every slide is present and laid out as a scroll-snap sequence.
+- `scroll` (default, static baseline): every slide is present and laid out as a scroll-snap sequence.
 - `deck`: the CSS shows one slide at a time; stepping between slides is the runtime's job (out of scope for the static contract), but the DOM is identical to `scroll`.
 - `print`: every slide is present, one per printed page.
 

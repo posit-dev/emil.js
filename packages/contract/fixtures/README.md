@@ -7,7 +7,7 @@ Each fixture is a directory that is the shared oracle for every renderer (`@emil
 ```
 NN-name/
   input.md              source deck
-  expected.scroll.html  expected DOM, scroll mode (no-JS default)
+  expected.scroll.html  expected DOM, scroll mode (static default)
   expected.deck.html    expected DOM, deck mode
   expected.print.html   expected DOM, print mode
   schema-results.json   expected frontmatter validation outcomes
