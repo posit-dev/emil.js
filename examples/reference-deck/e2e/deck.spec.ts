@@ -12,7 +12,7 @@ test.describe('non-load-bearing (JS disabled)', () => {
   }) => {
     await page.goto(deckUrl());
     expect(await page.getAttribute('.emiljs', 'data-mode')).toBe('scroll');
-    // Every slide is present and visible (no windowing without JS).
+    // Every slide is present and visible in the static output (no windowing).
     expect(await page.locator('section.slide').count()).toBe(5);
     await expect(page.locator('section.slide h1').first()).toBeVisible();
   });

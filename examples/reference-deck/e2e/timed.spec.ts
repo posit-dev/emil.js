@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { autoplayUrl, currentIndex } from './support.js';
 
 // Gate H6: timed auto-advance meets WCAG 2.2.2 — a pause control is present and
-// operable, manual nav overrides the timer, and the no-JS path ignores autoplay.
+// operable, manual nav overrides the timer, and the static path ignores autoplay.
 test.describe('timed mode (autoplay: 0.3s)', () => {
   test('auto-advances and exposes an operable pause control', async ({
     page,

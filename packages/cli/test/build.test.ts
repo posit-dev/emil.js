@@ -36,7 +36,7 @@ describe.skipIf(!ready)('build', () => {
 
     const html = readFileSync(outFile, 'utf8');
     expect(html).toContain('class="emiljs"');
-    expect(html).toContain('data-mode="scroll"'); // no-JS baseline
+    expect(html).toContain('data-mode="scroll"'); // static baseline
     expect(html).toContain('<link rel="stylesheet" href="emiljs.css">');
     expect(html).toContain('<script src="emiljs-runtime.js"></script>');
 
