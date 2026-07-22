@@ -6,6 +6,11 @@
 import { cac } from 'cac';
 import { build, type BuildOptions } from './commands/build.js';
 import { createDevServer, type DevOptions } from './commands/dev.js';
+import {
+  exportDeck,
+  type ExportFormat,
+  type ExportOptions,
+} from './commands/export.js';
 
 export function createCli() {
   const cli = cac('emiljs');
@@ -42,6 +47,29 @@ export function createCli() {
       const server = await createDevServer(input, options);
       await server.listen();
       server.printUrls();
+    });
+
+  cli
+    .command(
+      'export <input>',
+      'Export a deck to PDF/PNG/PPTX (needs a browser)',
+    )
+    .option('--format <fmt>', 'Export format: pdf | png | pptx')
+    .option('--range <spec>', 'Slides to export, e.g. "1-3,5" (default: all)')
+    .option('--scale <n>', 'Device pixel ratio for raster output', {
+      default: 1,
+    })
+    .option('--out <path>', 'Output directory')
+    .option('--browser <path>', 'Browser executable to drive (else discovered)')
+    .option('--theme <name>', 'Override the document theme')
+    .action(async (input: string, options: ExportOptions) => {
+      if (!options.format) {
+        throw new Error('export requires --format pdf|png|pptx');
+      }
+      options.format = options.format.toLowerCase() as ExportFormat;
+      const written = await exportDeck(input, options);
+      console.log(`Exported ${written.length} file(s):`);
+      for (const f of written) console.log(`  ${f}`);
     });
 
   cli.help();
