@@ -33,7 +33,8 @@ Some tests exercise built artifacts (the CLI copies `dist/base.css` + the runtim
 
 - **`sanitize-html`** (CJS) breaks bundlers/loaders when eagerly imported into a widely-consumed module. `core/emit.ts` loads it **lazily** (via `createRequire`) only on the sanitizing path.
 - **ajv's** 2020 default export needs the documented NodeNext interop: `const Ajv2020 = _Ajv2020 as unknown as typeof _Ajv2020.default`.
-- Old CJS-only libs with broken ESM (e.g. `pdf-lib`) can crash Playwright's loader — prefer lighter approaches (we count PDF pages via a byte regex instead).
+- **`pptxgenjs`'s** default export merges a `class` with a `namespace`, which drops its construct signature and instance type under NodeNext (`new PptxGenJS()` → "not constructable"; the binding is unusable as a type). `export/pptx.ts` describes the small surface it uses in a local interface and casts: `const PptxGenJS = PptxGenJSImport as unknown as new () => Pptx`.
+- **PDF assertions in tests** use `pdfjs-dist` (the `legacy/build/pdf.mjs` entry, which works in Node) to read page count + per-page text; avoid `pdf-lib` (its broken ESM can crash Playwright's loader). Reading a generated `.pptx` (a zip of OOXML) uses `fflate`'s `unzipSync`. Both are **root devDependencies** (test-only), never in `@emiljs/cli`'s runtime deps.
 
 ## Formatting / ignore rules
 
@@ -60,6 +61,16 @@ Some tests exercise built artifacts (the CLI copies `dist/base.css` + the runtim
 - **`theme:` resolves three forms** (`packages/cli/src/theme.ts`), disambiguated by shape with locked precedence **bundled name → path-shape → package**: a bare word in the reserved set (`default`|`dark`|`editorial`) → bundled CSS via `import.meta.resolve('@emiljs/themes/themes/<name>.css')`; a `.`/`/`-prefixed or `.scss`/`.css` path → compiled (sass for `.scss`) and injected; otherwise an npm specifier resolved from `node_modules`. `theme:` also accepts a **list** for layering — injected in written order, last wins, no implicit base prepended; a scalar normalizes to a one-element list. `sass` is a CLI **runtime** dep for the path-based compile.
 - A bare-word typo throws a **build-time** error naming the bundled set (the schema is `anyOf: [{enum: bundled}, {type: string}]`, so any string is permitted and the editor can't catch typos). The divergence lint only governs bundled themes; a user theme is on its own for 1:1 but still injected after `base.css`.
 - **`aspect`** threads to screen via core's `--emiljs-aspect` and to print via a generated `@page size` from the ratio (`aspectPrintCss`).
+
+## Exports (`@emiljs/cli`, Stage 3)
+
+- **Exports are a snapshot layer over the same contract artifact, not a second render path.** `export` builds a throwaway artifact (print mode for PDF, scroll otherwise) to a temp dir, then drives a browser over it. Self-contained is likewise a post-pass over the normal build (inline CSS/runtime/assets), so the DOM stays byte-identical.
+- **The browser must never reach shipped code.** All exporters talk only to a `BrowserDriver`/`ExportPage` seam (`src/export/browser.ts`). The shipped driver is `puppeteer-core` (a CDP connector, **no bundled Chromium**, resolves a user browser via `--browser` → `EMILJS_BROWSER`/`CHROME_PATH` → well-known paths, else an actionable `NoBrowserError` — never a silent download). The Playwright driver is a **test helper** (`test/helpers/playwright-driver.ts`, dynamic `import('playwright')`); `playwright` stays a root devDep and never enters `@emiljs/cli`'s runtime deps.
+- **The px→unit mapping is derived from the basis, not hardcoded.** The canvas is 1280px; PNG/measure pin the viewport **width to the basis so `zoom` computes to 1** and `getBoundingClientRect` returns plain canvas px (no zoom to divide out). PPTX converts px→inches as `px/96`, giving the exact 9525 EMU/px at 96 DPI; if the basis/aspect ever changes, the mapping tracks it.
+- **PPTX editability is the gate, fidelity is not (decision 9).** Never screenshot a slide into one picture — text→`addText`, images→`addImage`. The structure assertion (`test/pptx.test.ts`: native `<a:t>` text runs + `<p:pic>` picture, exact EMU slide size, no full-slide image) is the non-negotiable regression guard; imperfect positioning/inline formatting is a documented limitation ([#40](https://github.com/EmilHvitfeldt/emil.js/issues/40)).
+- **Keep browser-bound tests few; put correctness in browser-free units.** `inline.ts`, range parse, `resolveOgSlide`, and PPTX assembly against a **canned measurement fixture** run everywhere in plain Vitest; a handful of Playwright smokes cover the real-render gates (PDF page count/text, PNG dims, PPTX shapes, og-image size). The no-browser error path is a browser-free unit test.
+- **`build` stays browser-free unless `ogImage` is requested.** `build()` is synchronous and only injects the `og:image` meta; the card PNG is rendered by a lazy async post-step (`generateOgImage` in `export.ts`, imported only when a card was asked for).
+- **`ogImage` is a contract document key** (`document.schema.json` + `types.ts`); the self-contained inline knobs (`assetInlineLimit`/`noInline`) stay CLI-only options read loosely off frontmatter.
 
 ## Per-phase workflow that works
 

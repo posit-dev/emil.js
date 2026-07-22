@@ -47,17 +47,17 @@ Because the deck is static-first and the DOM is minimal, self-contained is a **b
 - [ ] Bundle `@emiljs/runtime` as the deck-mode enhancement; `--mode` selects default.
 - **Acceptance:** `build` output opens with no server and navigates by scroll with JS off; `dev` reflects a single-slide edit without a full reload.
 
-### M3.a — self-contained (Stage 3)
-- [ ] `--self-contained`; per-asset opt-out; external-above-threshold knob.
-- **Acceptance:** the single file renders identically from `file://` with the network disabled; scroll/deck/print all work.
+### M3.a — self-contained (Stage 3) ✅
+- [x] `--self-contained`; per-asset opt-out (`data-inline="false"` / `noInline`); external-above-threshold knob (`--asset-inline-limit` / `assetInlineLimit`, default 100 KB, over-limit assets reported).
+- **Acceptance (met):** the single file renders identically from `file://` with the network disabled; scroll/deck/print all work.
 
-### M3.b — PDF/PNG (Stage 3)
-- [ ] Bring-your-own-browser export via CDP + BiDi.
-- **Acceptance:** PDF is one-slide-per-page, pixel-stable vs. on-screen; PNG matches the slide box.
+### M3.b — PDF/PNG (Stage 3) ✅
+- [x] Bring-your-own-browser export through one `BrowserDriver` seam: `puppeteer-core` (CDP) shipped with no bundled Chromium; Playwright dev/CI-only. WebDriver BiDi is a future driver behind the same seam.
+- **Acceptance (met):** PDF is the print path, one-slide-per-page and pixel-stable vs. on-screen; PNG snapshots the fixed box per slide at `--scale`.
 
-### M3.c — PPTX + social cards (Stage 3)
-- [ ] EMU coordinate-mapping PPTX; `--og-image auto`.
-- **Acceptance:** the PPTX opens in PowerPoint with editable shapes (text is text, images are images), not one image per slide; the og-image is a valid social card.
+### M3.c — PPTX + social cards (Stage 3) ✅ (PPTX at the floor)
+- [x] EMU coordinate-mapping PPTX (1280px canvas → exact 9525 EMU/px; block-level text→text shapes, images→picture shapes, background mapped); `ogImage` (`auto`/`slide-N`, frontmatter or `--og-image`) → 1200×630 social card linked in the head.
+- **Acceptance (met):** the PPTX opens in PowerPoint with editable shapes (text is text, images are images), not one image per slide; the og-image is a valid social card. PPTX fidelity beyond block level (inline runs, CSS effects, tables/SVG/code, non-16:9) is deferred and tracked in [#40](https://github.com/EmilHvitfeldt/emil.js/issues/40).
 
 ## 5. Testing
 
@@ -69,4 +69,4 @@ Because the deck is static-first and the DOM is minimal, self-contained is a **b
 ## 6. Open questions
 
 - HMR granularity: how much of Slidev's per-slide virtual-module approach to adopt vs. a simpler whole-deck reload; start simple, optimize if authoring latency warrants.
-- Whether PPTX lives here or in its own package given its size/complexity; keep in-CLI for Stage 3, revisit against the core-surface question (DESIGN 5.9).
+- Whether PPTX lives here or in its own package given its size/complexity; **kept in-CLI for Stage 3** behind an internal module boundary (`src/export/pptx.ts` + `measure.ts`) so extraction is a directory move, revisit against the core-surface question (DESIGN 5.9). Deferred PPTX fidelity is tracked in [#40](https://github.com/EmilHvitfeldt/emil.js/issues/40).

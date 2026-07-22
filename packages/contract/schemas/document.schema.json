@@ -44,6 +44,14 @@
       "exclusiveMinimum": 0,
       "description": "Canvas aspect ratio (width / height). Emitted as the `--emiljs-aspect` custom property on the container; defaults to 16:9 (SPEC A3, DESIGN 5.2)."
     },
+    "ogImage": {
+      "description": "Generate a social card (Open Graph image) from one slide and link it in the document head. `auto`/`true` uses slide 1; `slide-N` or a number selects a slide. Rendering the card needs a browser at build time (DESIGN 5.2, M3.c).",
+      "anyOf": [
+        { "type": "boolean" },
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "pattern": "^(auto|slide-?\\d+|\\d+)$" }
+      ]
+    },
     "style": {
       "type": "object",
       "description": "Document-scope token overrides drawn from the theme vocabulary (authored under the `style:` key). Emitted as `--emiljs-*` inline declarations on the container. The theme-aware schema constrains the key set to the active theme's exposed tokens (DESIGN 5.6); open here in the base schema.",
