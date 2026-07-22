@@ -12,3 +12,15 @@ export {
   type InlineOptions,
   type SkippedAsset,
 } from './export/inline.js';
+export {
+  exportDeck,
+  type ExportFormat,
+  type ExportOptions,
+} from './commands/export.js';
+export {
+  resolveBrowserPath,
+  NoBrowserError,
+  type BrowserDriver,
+  type ExportPage,
+} from './export/browser.js';
+export { parseRange } from './export/range.js';
