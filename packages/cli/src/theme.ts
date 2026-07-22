@@ -21,6 +21,7 @@ import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile } from 'sass';
 import { BUNDLED_THEMES } from '@emiljs/themes';
+import { ThemeNotFoundError } from './errors.js';
 
 const BUNDLED = new Set<string>(BUNDLED_THEMES);
 
@@ -55,17 +56,25 @@ function resolveSource(source: string, deckDir: string): string {
   }
   if (isPathForm(source)) {
     const abs = isAbsolute(source) ? source : resolve(deckDir, source);
-    return readCss(abs);
+    try {
+      return readCss(abs);
+    } catch (cause) {
+      throw new ThemeNotFoundError(
+        `Theme "${source}" could not be resolved (${abs}).`,
+        { cause },
+      );
+    }
   }
   // npm package specifier: resolve relative to the deck, then read/compile.
   try {
     const url = import.meta.resolve(source, `file://${deckDir}/`);
     return readCss(fileURLToPath(url));
-  } catch {
-    throw new Error(
+  } catch (cause) {
+    throw new ThemeNotFoundError(
       `Cannot resolve theme "${source}". Expected a bundled name ` +
         `(${BUNDLED_THEMES.join(' | ')}), a local .scss/.css path, or an ` +
         `installed npm package.`,
+      { cause },
     );
   }
 }

@@ -3,6 +3,8 @@
  * 1-based slide numbers, clamped to `[1, total]`. An empty/undefined spec means
  * every slide. Shared by the PNG, PPTX, and social-card exporters.
  */
+import { InvalidRangeError } from '../errors.js';
+
 export function parseRange(spec: string | undefined, total: number): number[] {
   if (spec == null || spec.trim() === '') {
     return Array.from({ length: total }, (_v, i) => i + 1);
@@ -21,7 +23,7 @@ export function parseRange(spec: string | undefined, total: number): number[] {
       const n = Number(token);
       if (n >= 1 && n <= total) out.add(n);
     } else {
-      throw new Error(`Invalid --range token: "${token}"`);
+      throw new InvalidRangeError(`Invalid --range token: "${token}"`);
     }
   }
   return [...out].sort((a, b) => a - b);
