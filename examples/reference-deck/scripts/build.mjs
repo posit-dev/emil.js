@@ -64,4 +64,12 @@ build(join(root, 'deck-custom.md'), { out: join(root, 'dist-custom') });
 // bundled base then the local override, proving list order (last wins).
 build(join(root, 'deck-layered.md'), { out: join(root, 'dist-layered') });
 
+// A single-file build (CSS + runtime + assets inlined) for the Stage 3
+// self-contained gate: the e2e opens this over file:// with the network off
+// and asserts it renders identically to the linked build (M3.a).
+build(join(root, 'deck.md'), {
+  out: join(root, 'dist-selfcontained'),
+  selfContained: true,
+});
+
 console.log(`built reference deck (${deck.slides.length} slides) to ${dist}`);

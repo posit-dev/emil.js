@@ -22,6 +22,7 @@ import {
   inlineCss,
   type SkippedAsset,
 } from '../export/inline.js';
+import { ogMetaTags, OG_DEFAULTS, resolveOgSlide } from '../export/og.js';
 import { baseCssPath, runtimeBundlePath } from '../paths.js';
 import { aspectPrintCss, resolveThemeCss } from '../theme.js';
 
@@ -46,6 +47,8 @@ export interface BuildOptions {
   selfContained?: boolean;
   /** Max bytes to inline per asset; larger assets stay external. */
   assetInlineLimit?: number;
+  /** Generate + link a social card: `auto`/`true` (slide 1), `slide-N`, or a number. */
+  ogImage?: string | number | boolean;
 }
 
 /** Warn when self-contained left assets external, so the claim stays honest. */
@@ -82,6 +85,14 @@ export function build(input: string, options: BuildOptions = {}): string {
     DEFAULT_ASSET_INLINE_LIMIT;
   const noInline = Array.isArray(fm.noInline) ? (fm.noInline as string[]) : [];
 
+  // A social card is linked here (browser-free); the card PNG itself is
+  // rendered by a lazy post-build step (cli.ts) so a plain build needs no
+  // browser. CLI flag overrides frontmatter `ogImage`.
+  const ogSlide = resolveOgSlide(
+    options.ogImage ?? (fm.ogImage as string | number | boolean | undefined),
+  );
+  const headExtra = ogSlide != null ? ogMetaTags(OG_DEFAULTS.file) : undefined;
+
   // Deck and scroll modes both emit the scroll baseline DOM (data-mode="scroll",
   // the no-JS artifact); deck additionally ships the runtime that upgrades it.
   const emittedMode: Mode = mode === 'print' ? 'print' : 'scroll';
@@ -114,6 +125,7 @@ export function build(input: string, options: BuildOptions = {}): string {
         outDir,
         limit,
         noInline,
+        headExtra,
       })
     : renderLinked({
         deck,
@@ -122,6 +134,7 @@ export function build(input: string, options: BuildOptions = {}): string {
         includeRuntime,
         outDir,
         deckDir,
+        headExtra,
       });
 
   const outFile = join(outDir, 'index.html');
@@ -135,6 +148,8 @@ interface RenderContext {
   themeCssText: string;
   includeRuntime: boolean;
   deckDir: string;
+  /** Extra `<head>` markup (e.g. the social-card meta tags). */
+  headExtra?: string;
 }
 
 /** The default multi-file emit: linked CSS/JS + copied assets. */
@@ -158,6 +173,7 @@ function renderLinked(ctx: RenderContext & { outDir: string }): string {
     css,
     runtimeSrc: ctx.includeRuntime ? 'emiljs-runtime.js' : undefined,
     runtimeOptions: ctx.includeRuntime ? runtimeOptions(ctx.deck) : undefined,
+    headExtra: ctx.headExtra,
   });
 }
 
@@ -191,6 +207,7 @@ function renderSelfContained(
       ? readFileSync(runtimeBundlePath(), 'utf8')
       : undefined,
     runtimeOptions: ctx.includeRuntime ? runtimeOptions(ctx.deck) : undefined,
+    headExtra: ctx.headExtra,
   });
 
   const inlined = inlineAssets(doc, inlineOpts);

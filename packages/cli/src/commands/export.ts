@@ -22,15 +22,24 @@ import { puppeteerDriver } from '../export/driver-puppeteer.js';
 import { exportPdf } from '../export/pdf.js';
 import { exportPng } from '../export/png.js';
 import { exportPptx } from '../export/pptx.js';
+import {
+  exportOg,
+  OG_DEFAULTS,
+  resolveOgSlide,
+  type OgExportParams,
+} from '../export/og.js';
 import { parseRange } from '../export/range.js';
 
 export type ExportFormat = 'pdf' | 'png' | 'pptx';
 
 export interface ExportOptions {
-  format: ExportFormat;
+  /** Raster/vector format. Omitted when `ogImage` requests a social card. */
+  format?: ExportFormat;
   out?: string;
   range?: string;
   scale?: number;
+  /** Social card instead of a `--format` export: `auto`/`true`, `slide-N`, or a number. */
+  ogImage?: string | number | boolean;
   /** Explicit browser executable path (else discovered / from env). */
   browser?: string;
   theme?: string;
@@ -81,6 +90,15 @@ export async function exportDeck(
     const slides = parseRange(options.range, total);
 
     return await driver.withPage(url, async (page) => {
+      // A social card (`--og-image`) takes precedence over `--format`.
+      if (options.ogImage != null && options.ogImage !== false) {
+        const slide = resolveOgSlide(options.ogImage);
+        if (slide == null)
+          throw new Error(`Invalid --og-image: ${String(options.ogImage)}`);
+        const outFile = resolveOgOut(options.out);
+        mkdirSync(dirname(outFile), { recursive: true });
+        return exportOg(page, ogParams(slide, outFile));
+      }
       switch (options.format) {
         case 'png': {
           // PNG writes one file per slide, so `--out` names a directory.
@@ -101,10 +119,52 @@ export async function exportDeck(
           return exportPptx(page, { slides, aspect, outFile });
         }
         default:
-          throw new Error(`Unknown export format: ${String(options.format)}`);
+          throw new Error(
+            `export requires --format pdf|png|pptx or --og-image (got ${String(
+              options.format,
+            )})`,
+          );
       }
     });
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }
+}
+
+/** Card geometry for a chosen slide, at the default social dimensions. */
+function ogParams(slide: number, outFile: string): OgExportParams {
+  return {
+    slide,
+    width: OG_DEFAULTS.width,
+    height: OG_DEFAULTS.height,
+    outFile,
+  };
+}
+
+/** Resolve the social-card output path: a `.png` file, or a dir for `og-image.png`. */
+function resolveOgOut(out: string | undefined): string {
+  if (!out) return resolve(process.cwd(), OG_DEFAULTS.file);
+  const abs = isAbsolute(out) ? out : resolve(process.cwd(), out);
+  return extname(abs).toLowerCase() === '.png'
+    ? abs
+    : join(abs, OG_DEFAULTS.file);
+}
+
+/**
+ * Render the social card for an already-built artifact (used by `build` when
+ * `ogImage` is requested). The card lands next to the build as `og-image.png`,
+ * matching the `<meta og:image>` the build injected. Browser import is lazy —
+ * this is only reached when a card was asked for.
+ */
+export async function generateOgImage(
+  builtHtml: string,
+  opts: { slide: number; browser?: string; driver?: BrowserDriver },
+): Promise<string> {
+  const url = pathToFileURL(builtHtml).href;
+  const driver = opts.driver ?? puppeteerDriver({ browserPath: opts.browser });
+  const outFile = join(dirname(builtHtml), OG_DEFAULTS.file);
+  await driver.withPage(url, (page) =>
+    exportOg(page, ogParams(opts.slide, outFile)),
+  );
+  return outFile;
 }

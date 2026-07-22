@@ -42,6 +42,8 @@ export interface DocumentConfig {
   'self-contained'?: boolean;
   /** Canvas aspect ratio (width/height); emitted as `--emiljs-aspect` on the container. */
   aspect?: number;
+  /** Generate + link a social card from one slide: `auto`/`true` (slide 1), `slide-N`, or a number. */
+  ogImage?: boolean | number | string;
   /** Document-scope token overrides; emitted as `--emiljs-*` custom properties on the container. */
   style?: Record<string, unknown>;
   /** Per-slide keys applied to every slide unless overridden. */
