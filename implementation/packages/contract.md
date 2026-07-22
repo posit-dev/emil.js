@@ -36,8 +36,8 @@ Normative rules (each is a conformance assertion):
 - `class`/`variant` resolve to plain CSS classes / a `data-variant` attribute on the slide (DESIGN 5.6); no inline style is emitted for them.
 - `id` is a stable anchor per slide (and per addressable element), supporting `:target` deep linking (DESIGN 5.2) and write-back (DESIGN 5.8, 5.11). The id scheme is specified here because both the editor and AI skills depend on its stability.
 - ARIA: each slide is a labeled region; the deck carries a visually-hidden live region for nav announcements. The static artifact is a11y-complete (DESIGN 5.2): ARIA is in the contract, not added by JS.
-- `data-mode` is one of `scroll` | `deck` | `print`; the same DOM serves all three (DESIGN 5.2). `scroll` is the no-JS default.
-- Fragments are visible by default and only stepped in `deck` mode; nothing in the contract hides them without JS (DESIGN 5.2).
+- `data-mode` is one of `scroll` | `deck` | `print`; the same DOM serves all three (DESIGN 5.2). `scroll` is the static default (CSS scroll-snap, no runtime required).
+- Fragments are visible by default and only stepped in `deck` mode; nothing in the contract hides them in the static artifact; stepping/hiding is the runtime's job (DESIGN 5.2).
 
 The contract also specifies what is **not** allowed: no framework runtime attributes baked in, no per-element scaffolding, no wrapper soup (DESIGN 3). Conformance includes negative assertions.
 

@@ -2,7 +2,7 @@
 
 An accessible-by-default HTML slides library. Markdown in, static HTML out.
 
-- **Static-first.** The zero-JS output renders, navigates, and prints on its own. JS is enhancement, never load-bearing.
+- **Static-first.** Every slide's content and the print output are plain HTML+CSS: no build step or server needed to read or print a deck. Interactive navigation (keyboard stepping, deck mode) is a JavaScript enhancement layered on top.
 - **Print & PDF first-class.** Every deck prints to clean, one-slide-per-page PDF at the deck's aspect ratio, designed in from the start rather than bolted on as a broken afterthought.
 - **Accessible & international by default.** `KeyboardEvent.key` nav, ARIA, `prefers-reduced-motion`/`prefers-color-scheme`, RTL.
 - **Stable Canvas.** Fixed-aspect slide scaled with pure-CSS `zoom`, so there's no reflow at any window size.

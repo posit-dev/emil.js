@@ -1,6 +1,6 @@
 # @emiljs/contract
 
-The emil.js HTML/markup **contract**: the normative DOM spec ([`SPEC.md`](./SPEC.md)), the frontmatter JSON Schemas ([`schemas/`](./schemas)), and the shared **conformance fixtures** ([`fixtures/`](./fixtures)). No runtime beyond a DOM normalizer.
+The emil.js HTML/markup **contract**: the normative DOM spec ([`SPEC.md`](./SPEC.md)), the frontmatter JSON Schemas ([`schemas/`](./schemas)), and the shared **conformance fixtures** ([`fixtures/`](./fixtures)). This package is the static content contract; it ships no runtime beyond a DOM normalizer.
 
 Per DESIGN 5.1 the contract is the product: standalone, Quarto, and framework renderers are peers that each target it. This package is depended on by everyone and depends on nothing.
 

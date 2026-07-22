@@ -1,6 +1,6 @@
 # `@emiljs/core`
 
-The environment-agnostic engine: a preparser, a Markdown parser, an emitter that produces contract HTML, and the baseline static CSS that makes the zero-JS artifact render, navigate, and print. This is the static-first heart of the project (DESIGN 5.2). It has no framework dependency and no viewer-side runtime requirement.
+The environment-agnostic engine: a preparser, a Markdown parser, an emitter that produces contract HTML, and the baseline static CSS that makes the static artifact render content and print (scroll navigation is CSS scroll-snap; stepping between slides is the runtime JS enhancement). This is the static-first heart of the project (DESIGN 5.2). It has no framework dependency and no viewer-side runtime requirement.
 
 **Design basis:** DESIGN 5.1 (author-side build), 5.2 (static-first, three modes, bounding box), 5.3 (`***`/`---` syntax + preparser), 5.4 (minimal DOM, flat 1D), 3 (principles).
 
@@ -36,7 +36,7 @@ export interface Slide {
   background?: BackgroundSpec;
 }
 export interface EmitOptions {
-  mode?: 'scroll' | 'deck' | 'print'; // default 'scroll' (no-JS baseline)
+  mode?: 'scroll' | 'deck' | 'print'; // default 'scroll' (static baseline)
   sanitize?: boolean;                 // trusted (false) vs untrusted allowlist (true), DESIGN 5.7
   runtime?: 'none' | 'enhance';       // whether to reference @emiljs/runtime as enhancement
 }
@@ -64,11 +64,11 @@ Decisions:
 
 ## 4. Baseline CSS (the static-first substrate)
 
-Ships as `@emiljs/core/dist/base.css`. Pure CSS, no JS dependency. Implements:
+Ships as `@emiljs/core/dist/base.css`. Pure CSS, no JavaScript dependency. Implements:
 - **Fixed-aspect canvas** via `aspect-ratio` + container-query units (`cqw`/`cqh`), centered in the viewport; surrounding space is inert margin (DESIGN 5.2). No transform math, no polyfill.
 - **Hard bounding box:** the slide canvas is the outer boundary for all content and backgrounds; overflow clips (DESIGN 5.2, section 3). Container-query units resolve against the canvas so `1cqw` = 1% of the slide.
 - **Three modes off one DOM** (DESIGN 5.2):
-  - `scroll`: CSS scroll-snap, one slide per snap region (no-JS default).
+  - `scroll`: CSS scroll-snap, one slide per snap region (static default).
   - `deck`: one slide shown at a time (the CSS half; stepping is `@emiljs/runtime`).
   - `print`: `@media print`, one slide per page, page box set to the deck aspect ratio (DESIGN 5.2 export fidelity).
 - **Wedge defaults:** `@media (prefers-reduced-motion: reduce)` disables transitions/animation; `prefers-color-scheme` and `prefers-contrast` awareness as defaults (DESIGN 1, absent from all incumbents per RESEARCH).
