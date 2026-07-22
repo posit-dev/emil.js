@@ -1,6 +1,6 @@
 # `@emiljs/ai`
 
-AI-assisted authoring as a set of discrete, composable **skills** over the parser + vocabulary, not a monolithic "AI mode" (DESIGN 5.11). The bet: an AI is just another front-end onto the same source/HTML contract (DESIGN 5.1), so the properties that make the deck good for humans make it good for a model. Skills live above the core, so the static-first, zero-JS artifact never depends on any of them; the core owes them only the invariants it already provides (clean contract, stable ids, enumerable vocabulary).
+AI-assisted authoring as a set of discrete, composable **skills** over the parser + vocabulary, not a monolithic "AI mode" (DESIGN 5.11). The bet: an AI is just another front-end onto the same source/HTML contract (DESIGN 5.1), so the properties that make the deck good for humans make it good for a model. Skills live above the core, so the static-first artifact never depends on any of them; the core owes them only the invariants it already provides (clean contract, stable ids, enumerable vocabulary).
 
 **Design basis:** DESIGN 5.11 (clean contract + parser + skills; three pillars), 5.1 (AI as another client of the contract), 5.6 (enumerable vocabulary), 5.3 (JSON Schema constrains output), 5.8 (parser write-back = surgical edits), 1 (a11y + i18n are the highest-value skills).
 

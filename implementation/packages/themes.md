@@ -16,7 +16,7 @@ The theming system: the hierarchical token cascade, the bundled themes, the clas
 
 ## 2. The cascade (DESIGN 5.6)
 
-CSS custom properties are the substrate (they cascade for free, stay runtime-overridable, survive the no-JS baseline). Each scope narrows/overrides tokens:
+CSS custom properties are the substrate (they cascade for free, stay runtime-overridable, survive the static baseline). Each scope narrows/overrides tokens:
 - **built-in defaults:** declared by `@emiljs/core` base CSS (property names, safe fallbacks).
 - **theme:** document-only (`theme:` in global frontmatter); selects the whole template system.
 - **document:** top frontmatter token overrides.
@@ -34,7 +34,7 @@ The invariant: every SCSS variable a theme exposes maps *exactly* to a YAML sett
 
 ## 4. Milestones (Stage 2)
 
-### M2.a — Token cascade (no JS engine) ✅
+### M2.a — Token cascade (CSS-native, no JavaScript engine) ✅
 - [x] Expose the cascade as the per-slide/document `style:` key, emitted as inline `--emiljs-*` declarations that cascade natively over `base.css` + theme CSS. (Reframed from a JS "cascade engine": CSS custom properties cascade for free, so core only merges `defaults` and emits `style` tokens at the right scope — no `cascade.ts`.)
 - **Acceptance (met):** a per-slide/document `style` token override lands via the cascade with no raw CSS; the resolved value matches the documented precedence (per-slide over document over theme over `base.css` fallback). `variant` styling landed in Stage 2b (M2.e).
 

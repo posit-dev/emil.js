@@ -31,7 +31,7 @@ export interface Deck {
 }
 
 export interface EmitOptions {
-  /** Render mode; defaults to `scroll` (the no-JS baseline). */
+  /** Render mode; defaults to `scroll` (the static baseline). */
   mode?: Mode;
   /** Trusted (false, default) passes raw HTML; sanitizing (true) applies an allowlist. */
   sanitize?: boolean;

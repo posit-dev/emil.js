@@ -112,7 +112,7 @@
   height: auto;
 }
 
-/* ---- scroll mode: the no-JS baseline (CSS scroll-snap) ---- */
+/* ---- scroll mode: the static baseline (CSS scroll-snap) ---- */
 .emiljs[data-mode='scroll'] {
   display: block;
   block-size: 100dvh;

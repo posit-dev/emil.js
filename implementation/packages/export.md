@@ -30,7 +30,7 @@ The load-bearing decision: **PPTX is the target that justifies this package.** P
 ## 3. Architecture
 
 ```
-static deck artifact (@emiljs/core output, no JS)
+static deck artifact (@emiljs/core output, static HTML+CSS)
   → PDF/PNG:  bring-your-own-browser  → print/screenshot → (pdf-lib outline pass)
   → PPTX:     canvas geometry model   → EMU coordinate mapping → OOXML (pptxgenjs)
                     │

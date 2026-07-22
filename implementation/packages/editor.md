@@ -1,6 +1,6 @@
 # `@emiljs/editor`
 
-The direct-manipulation WYSIWYG layer: drag to reposition, resize/rotate handles, in-place text editing, per-element property tweaks. It is `quarto-revealjs-editable` in spirit but native and built against the contract rather than bolted onto a foreign runtime (DESIGN 5.8). It ships **above** the core so the static-first, zero-JS baseline is never compromised (DESIGN 5.2/5.8): a deck stays a portable static artifact and direct manipulation is an authoring-time enhancement, not a runtime dependency.
+The direct-manipulation WYSIWYG layer: drag to reposition, resize/rotate handles, in-place text editing, per-element property tweaks. It is `quarto-revealjs-editable` in spirit but native and built against the contract rather than bolted onto a foreign runtime (DESIGN 5.8). It ships **above** the core so the static-first baseline is never compromised (DESIGN 5.2/5.8): a deck stays a portable static artifact and direct manipulation is an authoring-time enhancement, not a runtime dependency.
 
 **Design basis:** DESIGN 5.8 (engineered-for-from-the-start, layered above core; parser write-back; vocabulary-targeted property edits), 5.2 (bounding box makes drag tractable), 5.5 (fits the React renderer), 3 (write-back principle).
 

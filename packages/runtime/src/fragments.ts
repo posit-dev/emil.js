@@ -1,7 +1,7 @@
 /**
  * Fragment stepping (SPEC A8). Fragments carry `data-fragment` and optionally
- * `data-fragment-index`; they are visible by default (no-JS) and only stepped
- * in deck mode. Ordering is by explicit index, then document order.
+ * `data-fragment-index`; they are visible by default in the static output and
+ * only stepped in deck mode. Ordering is by explicit index, then document order.
  */
 const HIDDEN_ATTR = 'data-emiljs-fragment-hidden';
 

@@ -6,7 +6,7 @@ The deck the Stage 0 gate runs against. It exercises the whole static-first path
 
 1. **Title** — a plain slide (document defaults, no per-slide config).
 2. **Centered + variant** — per-slide `class` and `variant` resolve to a class token and `data-variant`. Under the bundled `default` theme `data-variant="focus"` emits but nothing styles it; the custom-theme deck (`deck-custom.md`) shows the same variant styled.
-3. **Setext + fragments** — a setext `h2` (text underlined with `---`) stays ordinary content because slides break on `***`; the slide above uses ATX (`##`). Fragments are marked with `data-fragment`, fully visible with no JS, and a raw HTML block passes through the trusted path.
+3. **Setext + fragments** — a setext `h2` (text underlined with `---`) stays ordinary content because slides break on `***`; the slide above uses ATX (`##`). Fragments are marked with `data-fragment`, fully visible in the static output, and a raw HTML block passes through the trusted path.
 4. **Full-bleed background** — a per-slide `background` paints on the slide canvas (`--slide-bg`) and is clipped to the slide box, not the window.
 
 ## `variant` is a mechanism, not a bundled vocabulary
