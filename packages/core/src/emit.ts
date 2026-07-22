@@ -1,96 +1,35 @@
 /**
  * `emit` renders a parsed `Deck` to the minimal contract DOM (contract SPEC),
  * string-based and DOM-free so it runs in Node, the browser, and the Quarto
- * bundle. Author Markdown is rendered with markdown-it (CommonMark preset, raw
- * HTML passthrough). The same tree serves all three modes; the mode is a single
- * attribute on the container (SPEC A10).
+ * bundle. The same tree serves all three modes; the mode is a single attribute
+ * on the container (SPEC A10).
  *
- * Two modes of trust (DESIGN 5.7): trusted (default) passes raw HTML through;
- * sanitizing applies an allowlist to the rendered content.
+ * Structural mapping (which attributes/styles/content a slide produces) lives in
+ * `render.ts`, shared with the React renderer so the two cannot drift (DESIGN
+ * 5.5). This module owns only the string serialization of that structure.
  */
-import { createRequire } from 'node:module';
-import MarkdownIt from 'markdown-it';
-import type { IOptions } from 'sanitize-html';
+import {
+  containerStyleEntries,
+  renderMarkdown,
+  slideAriaLabel,
+  slideClasses,
+  slideStyleEntries,
+  slideVariant,
+  type StyleEntry,
+} from './render.js';
 import type { Deck, EmitOptions, EmitResult, Slide } from './types.js';
-
-const md = new MarkdownIt('commonmark', { html: true });
-
-// sanitize-html (a Node/CJS module) is loaded lazily, only when the sanitizing
-// (untrusted) path is used, so the common trusted path never pulls it in.
-type SanitizeFn = (html: string, opts: IOptions) => string;
-let _sanitize: SanitizeFn | undefined;
-function sanitize(html: string): string {
-  if (!_sanitize) {
-    _sanitize = createRequire(import.meta.url)('sanitize-html') as SanitizeFn;
-  }
-  return _sanitize(html, SANITIZE_OPTIONS);
-}
-
-const SANITIZE_OPTIONS: IOptions = {
-  allowedTags: [
-    'h1',
-    'h2',
-    'h3',
-    'h4',
-    'h5',
-    'h6',
-    'p',
-    'blockquote',
-    'ul',
-    'ol',
-    'li',
-    'hr',
-    'pre',
-    'code',
-    'em',
-    'strong',
-    'del',
-    'a',
-    'img',
-    'table',
-    'thead',
-    'tbody',
-    'tr',
-    'th',
-    'td',
-    'span',
-    'br',
-  ],
-  allowedAttributes: {
-    '*': ['class', 'id', 'data-fragment', 'data-fragment-index'],
-    a: ['href', 'title'],
-    img: ['src', 'alt', 'title'],
-  },
-  // Drop <script>/<style> content entirely rather than leaving the text behind.
-  nonTextTags: ['script', 'style', 'textarea', 'noscript'],
-};
-
-function renderContent(source: string, doSanitize: boolean): string {
-  const html = md.render(source);
-  return doSanitize ? sanitize(html) : html;
-}
 
 function escapeAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
-/**
- * Token overrides authored under the `style:` key become `--emiljs-<name>`
- * custom-property declarations (the cascade substrate, DESIGN 5.6). A YAML key
- * `header-color` maps to `--emiljs-header-color`; the theme, not core, supplies
- * the property's meaning.
- */
-function tokenDecls(style: Record<string, unknown> | undefined): string[] {
-  if (!style) return [];
-  return Object.entries(style).map(
-    ([key, value]) =>
-      `--emiljs-${escapeAttr(key)}: ${escapeAttr(String(value))}`,
-  );
-}
-
 /** Build a `style="..."` attribute from declarations, or "" when there are none. */
-function styleAttr(decls: string[]): string {
-  return decls.length ? ` style="${decls.join('; ')}"` : '';
+function styleAttr(entries: StyleEntry[]): string {
+  if (!entries.length) return '';
+  const decls = entries
+    .map(([prop, value]) => `${escapeAttr(prop)}: ${escapeAttr(value)}`)
+    .join('; ');
+  return ` style="${decls}"`;
 }
 
 function emitSlide(
@@ -99,24 +38,20 @@ function emitSlide(
   total: number,
   sanitize: boolean,
 ): string {
-  const classes = ['slide', ...slide.config.class].join(' ');
+  const classes = slideClasses(slide).join(' ');
   const attrs = [`class="${classes}"`, `id="${slide.id}"`];
-  if (slide.config.variant.length) {
-    attrs.push(`data-variant="${escapeAttr(slide.config.variant.join(' '))}"`);
+  const variant = slideVariant(slide);
+  if (variant) {
+    attrs.push(`data-variant="${escapeAttr(variant)}"`);
   }
   // The per-slide background (--slide-bg, SPEC A3) and `style:` token overrides
   // (--emiljs-*) share one inline style attribute; background comes first.
-  const slideDecls: string[] = [];
-  if (slide.config.background) {
-    slideDecls.push(`--slide-bg: ${escapeAttr(slide.config.background)}`);
-  }
-  slideDecls.push(...tokenDecls(slide.config.style));
-  const slideStyle = styleAttr(slideDecls);
+  const slideStyle = styleAttr(slideStyleEntries(slide));
   if (slideStyle) attrs.push(slideStyle.trimStart());
   attrs.push('aria-roledescription="slide"');
-  attrs.push(`aria-label="Slide ${index + 1} of ${total}"`);
+  attrs.push(`aria-label="${slideAriaLabel(index, total)}"`);
 
-  const content = renderContent(slide.source, sanitize);
+  const content = renderMarkdown(slide.source, sanitize);
   return `<section ${attrs.join(' ')}>\n${content}</section>`;
 }
 
@@ -133,14 +68,7 @@ export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
 
   // Document-scope canvas aspect + `style:` token overrides land on the
   // container as --emiljs-* declarations (the top of the cascade, DESIGN 5.6).
-  const containerDecls: string[] = [];
-  if (deck.frontmatter.aspect != null) {
-    containerDecls.push(
-      `--emiljs-aspect: ${escapeAttr(String(deck.frontmatter.aspect))}`,
-    );
-  }
-  containerDecls.push(...tokenDecls(deck.frontmatter.style));
-  const containerStyle = styleAttr(containerDecls);
+  const containerStyle = styleAttr(containerStyleEntries(deck));
 
   const html =
     `<div class="emiljs" data-mode="${mode}" lang="${escapeAttr(lang)}" dir="${dir}" tabindex="0"${containerStyle}>\n` +
