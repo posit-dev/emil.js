@@ -4,8 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { NoBrowserError, resolveBrowserPath } from '../src/export/browser.js';
+import {
+  NoBrowserError,
+  resolveBrowserPath,
+  type ExportPage,
+} from '../src/export/browser.js';
 import { exportDeck } from '../src/commands/export.js';
+import { exportPdf } from '../src/export/pdf.js';
+import { exportPng } from '../src/export/png.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 import { tryPlaywrightDriver } from './helpers/playwright-driver.js';
 
@@ -27,6 +33,76 @@ describe('resolveBrowserPath', () => {
       if (prev === undefined) delete process.env.EMILJS_BROWSER;
       else process.env.EMILJS_BROWSER = prev;
     }
+  });
+});
+
+// Browser-free: the exporters drive an `ExportPage` seam, so a fake page lets
+// us assert the print/DSR wiring without a real browser.
+const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46]; // "%PDF"
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47];
+
+describe('exportPdf (browser-free)', () => {
+  test('prints with CSS page size + backgrounds and writes one file', async () => {
+    const pdfCalls: Array<Record<string, unknown> | undefined> = [];
+    let pruned = false;
+    const page: ExportPage = {
+      setViewport: async () => {},
+      screenshot: async () => new Uint8Array(PNG_MAGIC),
+      pdf: async (o) => {
+        pdfCalls.push(o);
+        return new Uint8Array(PDF_MAGIC);
+      },
+      // The range-prune step runs its DOM fn in the browser; browser-free we
+      // only record that it fired (real pruning is covered by the smoke).
+      evaluate: async () => {
+        pruned = true;
+        return undefined as never;
+      },
+    };
+
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-pdf-'));
+    const file = join(out, 'deck.pdf');
+    const written = await exportPdf(page, { slides: [1, 2], outFile: file });
+
+    expect(written).toEqual([file]);
+    expect(pruned).toBe(true);
+    expect(pdfCalls).toEqual([
+      { printBackground: true, preferCSSPageSize: true },
+    ]);
+    expect([...readFileSync(file).subarray(0, 4)]).toEqual(PDF_MAGIC);
+  });
+});
+
+describe('exportPng (browser-free)', () => {
+  test('requests the output device pixel ratio from --scale', async () => {
+    const viewports: Array<{ deviceScaleFactor?: number }> = [];
+    let evalCall = 0;
+    const rect = { x: 0, y: 0, width: 1280, height: 720 };
+    const page: ExportPage = {
+      setViewport: async (v) => {
+        viewports.push(v);
+      },
+      screenshot: async () => new Uint8Array(PNG_MAGIC),
+      pdf: async () => new Uint8Array(PDF_MAGIC),
+      evaluate: async () => {
+        // First call reports the slide count, the second returns the rects.
+        evalCall += 1;
+        return (evalCall === 1 ? 2 : [rect, rect]) as never;
+      },
+    };
+
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-png-scale-'));
+    const written = await exportPng(page, {
+      slides: [1, 2],
+      aspect: 16 / 9,
+      scale: 2,
+      outDir: out,
+    });
+
+    expect(written).toHaveLength(2);
+    // Every viewport set for the capture carries the requested DSR.
+    expect(viewports.length).toBeGreaterThan(0);
+    for (const v of viewports) expect(v.deviceScaleFactor).toBe(2);
   });
 });
 
@@ -64,5 +140,74 @@ describe('exportDeck (png)', () => {
     }
     // …and each slide is distinct: no blank/duplicated captures past slide 1.
     expect(hashes.size).toBe(4);
+  }, 60_000);
+});
+
+/**
+ * Extract the text layer of each PDF page as a normalized (lowercased,
+ * whitespace-stripped) string. Text is only present when the exporter kept
+ * text as text (not a rasterized page image); kerning inserts stray spaces
+ * between glyphs, so stripping whitespace makes substring matching robust.
+ */
+async function pdfPageTexts(bytes: Buffer): Promise<string[]> {
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const doc = await getDocument({ data: new Uint8Array(bytes) }).promise;
+  const pages: string[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const content = await (await doc.getPage(i)).getTextContent();
+    const text = content.items
+      .map((it) => ('str' in it ? it.str : ''))
+      .join('');
+    pages.push(text.replace(/\s+/g, '').toLowerCase());
+  }
+  return pages;
+}
+
+// deck-custom's four slides, keyed by a distinctive heading token (normalized:
+// lowercased, whitespace removed) — proves the right slide lands on each page.
+const SLIDE_HEADINGS = [
+  "auser'sowntheme",
+  'layeringworkstoo',
+  'afocusslide',
+  'focus,butstylewins',
+];
+
+describe('exportDeck (pdf)', () => {
+  test('emits one text page per slide, in order, and honors --range', async () => {
+    if (!built || !existsSync(refDeck)) return;
+    const driver = await tryPlaywrightDriver();
+    if (!driver) return; // Playwright/Chromium not available; skip.
+
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-pdf-smoke-'));
+
+    const all = await exportDeck(refDeck, { format: 'pdf', out, driver });
+    expect(all).toHaveLength(1);
+    const allPdf = readFileSync(all[0]!);
+    expect([...allPdf.subarray(0, 4)]).toEqual([0x25, 0x50, 0x44, 0x46]);
+
+    const pages = await pdfPageTexts(allPdf);
+    // One page per slide…
+    expect(pages).toHaveLength(4);
+    // …each carrying a real text layer (text stayed text, not a page image)…
+    for (const p of pages) expect(p.length).toBeGreaterThan(0);
+    // …with the correct slide's heading on the correct page, in order.
+    pages.forEach((p, i) => expect(p).toContain(SLIDE_HEADINGS[i]));
+    // Body content also carried through, not just headings.
+    expect(pages[0]).toContain('./themes/brand.scss');
+    // No blank/duplicated pages.
+    expect(new Set(pages).size).toBe(4);
+
+    const ranged = await exportDeck(refDeck, {
+      format: 'pdf',
+      out: join(out, 'range.pdf'),
+      range: '1-2',
+      driver,
+    });
+    expect(ranged).toEqual([join(out, 'range.pdf')]);
+    const rangedPages = await pdfPageTexts(readFileSync(ranged[0]!));
+    // Only slides 1–2, still in order.
+    expect(rangedPages).toHaveLength(2);
+    expect(rangedPages[0]).toContain(SLIDE_HEADINGS[0]);
+    expect(rangedPages[1]).toContain(SLIDE_HEADINGS[1]);
   }, 60_000);
 });
