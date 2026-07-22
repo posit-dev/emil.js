@@ -15,6 +15,15 @@ export type { FrontmatterBlock, PreparseResult, RawSlide } from './preparse.js';
 export { parse } from './parse.js';
 export { serialize } from './serialize.js';
 export { emit } from './emit.js';
+export {
+  renderMarkdown,
+  slideStyleEntries,
+  containerStyleEntries,
+  slideClasses,
+  slideVariant,
+  slideAriaLabel,
+} from './render.js';
+export type { StyleEntry } from './render.js';
 export type {
   Deck,
   DocumentConfig,

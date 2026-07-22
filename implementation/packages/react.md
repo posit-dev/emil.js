@@ -33,9 +33,9 @@ The accepted cost of DESIGN 5.5 is two renderers that must stay behavior- and a1
 
 ## 4. Milestones (Stage 4)
 
-### M4.a — Static render parity
-- [ ] Render `Deck` to contract DOM; pass the `@emiljs/contract` fixture suite.
-- **Acceptance:** for every shared fixture, React DOM == vanilla DOM under the contract normalizer.
+### M4.a — Static render parity (done)
+- [x] Render `Deck` to contract DOM; pass the `@emiljs/contract` fixture suite.
+- **Acceptance (met):** for every shared fixture in every mode, React DOM == vanilla DOM under the contract normalizer (`packages/react/test/conformance.test.tsx`). Structural mapping is shared via `@emiljs/core/render.ts` (single source of truth); the normalizer canonicalizes `style` values so the string emitter and React's style-object serialization compare equal. SSR/SSG (react.md §6) is the same `renderToStaticMarkup` path.
 
 ### M4.b — Behavior parity
 - [ ] Deck-mode nav, fragments, transitions, timed via React state; reduced-motion gating.

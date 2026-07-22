@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@emiljs/contract": ["../contract/src/index.ts"],
+      "@emiljs/contract/conformance": ["../contract/src/conformance.ts"],
+      "@emiljs/contract/normalizer": ["../contract/src/normalizer.ts"],
+      "@emiljs/contract/fixtures": ["../contract/src/fixtures.ts"],
+      "@emiljs/core": ["../core/src/index.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}
