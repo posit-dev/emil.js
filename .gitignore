@@ -7,3 +7,9 @@ coverage
 test-results
 playwright-report
 .DS_Store
+
+# Stray export output written to the working dir (`emiljs export` defaults to cwd)
+/slide-*.png
+/*.pdf
+/*.pptx
+/og-image.png
