@@ -1,0 +1,69 @@
+# @emiljs/cli
+
+The Node command-line front-end for emil.js: build a Markdown deck to static HTML, serve it with live reload while authoring, and export it to PDF / PNG / PPTX or a social card. It is a thin front-end over the contract; the same artifact the browser renders is what the exporters snapshot.
+
+## Commands
+
+```
+emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--theme name]
+                      [--self-contained] [--asset-inline-limit <bytes>]
+                      [--og-image [auto|slide-N]] [--browser <path>]
+
+emiljs dev    <input> [--port n] [--open]
+
+emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2]
+                      [--out path] [--browser <path>] [--theme name]
+emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
+```
+
+Deck-level options also come from the document frontmatter (`self-contained: true`, `ogImage: auto`, `aspect`); **CLI flags override frontmatter**.
+
+## build
+
+`build` emits `index.html` plus linked `emiljs.css` (core base), `theme.css`, the deck runtime (for `--mode deck`), and a copied sibling `assets/`.
+
+### Self-contained
+
+`--self-contained` (or `self-contained: true`) emits **one portable `.html`** with CSS in `<style>`, the runtime inlined as `<script>`, and local assets as `data:` URIs. Scroll/deck/print all keep working because only where resources live changes, not the DOM.
+
+Two honesty knobs keep the claim real:
+
+- `--asset-inline-limit <bytes>` (frontmatter `assetInlineLimit`, default 100 KB): assets larger than the limit stay external and are copied as usual.
+- Per-asset opt-out: `data-inline="false"` on an `<img>`/`<video>`, or a frontmatter `noInline: [path, ...]` list.
+
+Any asset left external is listed on the console so a not-fully-portable file is never silently produced.
+
+## export — bring your own browser
+
+The exporters drive a real browser over CDP to snapshot the built artifact. **No browser is bundled and none is ever downloaded.** The shipped CLI uses `puppeteer-core` to connect to a browser you already have; resolution order:
+
+1. `--browser <path>`
+2. `EMILJS_BROWSER` / `CHROME_PATH`
+3. Well-known Chrome / Chromium / Edge install locations
+
+If none is found, `export` fails with an actionable message. (Tests and CI use Playwright behind the same driver seam; Playwright is never part of the published package.)
+
+| Format | What it does |
+|---|---|
+| `pdf` | The print path: builds in print mode and prints to PDF with the page's own `@page` CSS. One slide = one page at the deck aspect, pixel-stable vs. on-screen. |
+| `png` | Per-slide snapshot of the fixed canvas box, one `slide-N.png` per slide, at `--scale` device pixel ratio. |
+| `pptx` | Coordinate mapping (see below). |
+
+`--range 1-3,5` selects slides (default: all). For single-file formats (`pdf`, `pptx`) `--out` may name the file (`deck.pdf`) or a directory.
+
+### PPTX: editable shapes, not screenshots
+
+PPTX is **coordinate mapping, not a screenshot**. The fixed 1280px canvas maps 1:1 onto PowerPoint's absolutely-positioned-shapes-in-EMU model at the exact **9525 EMU/px** (96 DPI): each block-level text element becomes a native text shape (text stays text) and each image becomes a picture shape (image stays image). A slide is never flattened into one image.
+
+Coverage is the **floor**: block-level text, images, and solid slide backgrounds, roughly positioned. Not yet mapped (tracked in [#40](https://github.com/EmilHvitfeldt/emil.js/issues/40)):
+
+- inline-run formatting (bold/italic/links/code spans within a paragraph)
+- CSS effects (gradients, shadows, transforms, image backgrounds)
+- tables, embedded SVG, code-highlighting structure
+- non-16:9 precision and text-box overflow/wrap fidelity
+
+The exporter prints a one-time notice describing these limits so the gap stays visible.
+
+## Social cards (`ogImage`)
+
+`ogImage: auto` (frontmatter) or `--og-image [auto|slide-N]` renders one slide at 1200×630 to `og-image.png` and injects `<meta property="og:image">` + Twitter card tags into the head. On `build` this needs a browser only when a card is requested (the browser import is lazy, so a plain `build` stays browser-free). `export --og-image` writes the card without touching the head.
