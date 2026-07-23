@@ -24,3 +24,30 @@ export type {
   RuntimeOptions,
   TransitionName,
 } from './types.js';
+
+// Shared behavior primitives (DESIGN 5.5): the DOM-free navigation state
+// machine plus the DOM helpers and stylesheet the vanilla `Deck` uses, exposed
+// so `@emiljs/react` drives the identical behavior instead of reimplementing it.
+export {
+  go as navGo,
+  next as navNext,
+  prev as navPrev,
+  nextStep as navNextStep,
+  prevStep as navPrevStep,
+  INITIAL_NAV,
+} from './nav.js';
+export type { NavState, NavConfig } from './nav.js';
+export { resolveKey, DEFAULT_BINDINGS } from './keyboard.js';
+export type { KeyAction } from './keyboard.js';
+export { windowIndices, normalizeIndex } from './windowing.js';
+export {
+  getFragments,
+  applyFragmentStep,
+  revealAllFragments,
+  fragmentCount,
+} from './fragments.js';
+export { activateMedia, mediaHorizon } from './media.js';
+export { injectStyle, RUNTIME_STYLE_ID, RUNTIME_CSS } from './style.js';
+export { AutoTimer } from './timed.js';
+export { getSlides, getLiveRegion, prefersReducedMotion } from './dom.js';
+export { CURRENT_ATTR, TRANSITION_ATTR, CONTROL_CLASS } from './attrs.js';

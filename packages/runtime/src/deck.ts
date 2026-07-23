@@ -4,6 +4,7 @@
  * (DESIGN 5.2). Every mutation is tracked and reversed, so the runtime is
  * provably non-load-bearing.
  */
+import { CONTROL_CLASS, CURRENT_ATTR, TRANSITION_ATTR } from './attrs.js';
 import { getLiveRegion, getSlides, prefersReducedMotion } from './dom.js';
 import {
   applyFragmentStep,
@@ -12,6 +13,16 @@ import {
 } from './fragments.js';
 import { DEFAULT_BINDINGS, resolveKey } from './keyboard.js';
 import { activateMedia, mediaHorizon } from './media.js';
+import {
+  go as navGo,
+  next as navNext,
+  nextStep as navNextStep,
+  prev as navPrev,
+  prevStep as navPrevStep,
+  INITIAL_NAV,
+  type NavConfig,
+  type NavState,
+} from './nav.js';
 import { injectStyle, RUNTIME_STYLE_ID } from './style.js';
 import { AutoTimer } from './timed.js';
 import type {
@@ -21,11 +32,6 @@ import type {
   Handler,
   RuntimeOptions,
 } from './types.js';
-import { normalizeIndex } from './windowing.js';
-
-const CURRENT_ATTR = 'data-emiljs-current';
-const TRANSITION_ATTR = 'data-emiljs-transition';
-const CONTROL_CLASS = 'emiljs-autoplay-toggle';
 
 export class Deck implements EmilDeck {
   private readonly slides: HTMLElement[];
@@ -35,8 +41,7 @@ export class Deck implements EmilDeck {
   private readonly mediaDistance: number;
   private readonly loop: boolean;
 
-  private idx = 0;
-  private step = 0;
+  private state: NavState = INITIAL_NAV;
   private readonly handlers = new Map<DeckEvent, Set<Handler>>();
 
   // Captured for a byte-equal restore on destroy.
@@ -77,58 +82,61 @@ export class Deck implements EmilDeck {
   }
 
   get index(): number {
-    return this.idx;
+    return this.state.index;
   }
 
   get total(): number {
     return this.slides.length;
   }
 
+  private navConfig(): NavConfig {
+    return {
+      total: this.total,
+      loop: this.loop,
+      stepsAt: (i) => {
+        const slide = this.slides[i];
+        return slide ? fragmentCount(slide) : 0;
+      },
+    };
+  }
+
   private steps(): number {
-    const slide = this.slides[this.idx];
-    return slide ? fragmentCount(slide) : 0;
+    return this.navConfig().stepsAt(this.state.index);
   }
 
   go(index: number): void {
-    const next = normalizeIndex(index, this.total, this.loop);
-    if (next === this.idx) return;
-    this.idx = next;
-    this.step = 0;
-    this.timer?.reset(); // manual nav overrides the timer
-    this.render('slidechange');
+    this.commit(navGo(this.state, this.navConfig(), index));
   }
 
   next(): void {
-    if (!this.loop && this.idx === this.total - 1) return;
-    this.go(this.idx + 1);
+    this.commit(navNext(this.state, this.navConfig()));
   }
 
   prev(): void {
-    if (!this.loop && this.idx === 0) return;
-    this.go(this.idx - 1);
+    this.commit(navPrev(this.state, this.navConfig()));
   }
 
   nextStep(): void {
-    if (this.step < this.steps()) {
-      this.step += 1;
-      this.timer?.reset();
-      this.applyStep('stepchange');
-    } else {
-      this.next();
-    }
+    this.commit(navNextStep(this.state, this.navConfig()));
   }
 
   prevStep(): void {
-    if (this.step > 0) {
-      this.step -= 1;
-      this.timer?.reset();
-      this.applyStep('stepchange');
-    } else if (this.loop || this.idx > 0) {
-      this.go(this.idx - 1);
-      // Land on the previous slide with all its fragments revealed.
-      this.step = this.steps();
-      this.applyStep('stepchange');
-    }
+    this.commit(navPrevStep(this.state, this.navConfig()));
+  }
+
+  /**
+   * Apply a state produced by the shared navigation machine: no-op on an
+   * unchanged state (identity), otherwise reset the timer (manual nav overrides
+   * autoplay) and render, emitting `slidechange` when the slide moved and
+   * `stepchange` when only the fragment step did.
+   */
+  private commit(nextState: NavState): void {
+    if (nextState === this.state) return;
+    const slideChanged = nextState.index !== this.state.index;
+    this.state = nextState;
+    this.timer?.reset();
+    if (slideChanged) this.render('slidechange');
+    else this.applyStep('stepchange');
   }
 
   on(event: DeckEvent, cb: Handler): void {
@@ -172,7 +180,7 @@ export class Deck implements EmilDeck {
 
   private render(event: DeckEvent): void {
     this.slides.forEach((slide, i) => {
-      if (i === this.idx) slide.setAttribute(CURRENT_ATTR, '');
+      if (i === this.state.index) slide.setAttribute(CURRENT_ATTR, '');
       else {
         slide.removeAttribute(CURRENT_ATTR);
         revealAllFragments(slide);
@@ -185,13 +193,17 @@ export class Deck implements EmilDeck {
   }
 
   private applyStep(event: DeckEvent | null): void {
-    const slide = this.slides[this.idx];
-    if (slide) applyFragmentStep(slide, this.step);
+    const slide = this.slides[this.state.index];
+    if (slide) applyFragmentStep(slide, this.state.step);
     if (event) this.emit(event);
   }
 
   private loadMedia(): void {
-    for (const i of mediaHorizon(this.idx, this.total, this.mediaDistance)) {
+    for (const i of mediaHorizon(
+      this.state.index,
+      this.total,
+      this.mediaDistance,
+    )) {
       const slide = this.slides[i];
       if (slide) activateMedia(slide);
     }
@@ -199,7 +211,7 @@ export class Deck implements EmilDeck {
 
   private announce(): void {
     if (this.live) {
-      this.live.textContent = `Slide ${this.idx + 1} of ${this.total}`;
+      this.live.textContent = `Slide ${this.state.index + 1} of ${this.total}`;
     }
   }
 
@@ -260,9 +272,9 @@ export class Deck implements EmilDeck {
 
   private emit(event: DeckEvent): void {
     const payload: DeckEventPayload = {
-      index: this.idx,
+      index: this.state.index,
       total: this.total,
-      step: this.step,
+      step: this.state.step,
       steps: this.steps(),
     };
     for (const cb of this.handlers.get(event) ?? []) cb(payload);

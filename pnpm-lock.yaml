@@ -142,6 +142,9 @@ importers:
       '@emiljs/core':
         specifier: workspace:*
         version: link:../core
+      '@emiljs/runtime':
+        specifier: workspace:*
+        version: link:../runtime
     devDependencies:
       '@testing-library/react':
         specifier: ^16.1.0

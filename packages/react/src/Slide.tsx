@@ -5,7 +5,13 @@
  * string emitter. Only the *shape* (JSX vs string) is React-native; the
  * Markdown body reuses core's one CommonMark render, injected as inner HTML
  * rather than reimplemented (react.md §3).
+ *
+ * Memoized on its props: deck-mode navigation changes container state, not slide
+ * props, so a nav step re-renders no slide. That keeps the injected inner HTML
+ * (and the fragment/media attributes the deck controller applies imperatively
+ * over it) stable, and gives M4.c its subtree-isolation guarantee for free.
  */
+import { memo } from 'react';
 import type { Slide as SlideModel } from '@emiljs/core';
 import {
   renderMarkdown,
@@ -26,7 +32,7 @@ export interface SlideProps {
   sanitize?: boolean;
 }
 
-export function Slide({
+export const Slide = memo(function Slide({
   slide,
   index,
   total,
@@ -46,4 +52,4 @@ export function Slide({
       }}
     />
   );
-}
+});
