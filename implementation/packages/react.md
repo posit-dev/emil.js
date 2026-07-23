@@ -41,9 +41,9 @@ The accepted cost of DESIGN 5.5 is two renderers that must stay behavior- and a1
 - [x] Deck-mode nav, fragments, transitions, timed via React state; reduced-motion gating.
 - **Acceptance (met):** the deck-mode behavior suite (`packages/react/test/behavior.test.tsx`) mirrors `@emiljs/runtime`'s `deck.test.ts` against the React deck and passes identically (nav/clamp/loop, `KeyboardEvent.key`, fragment stepping, media horizon, live-region announce). The **DOM-free `nav.ts` state machine** is extracted from `@emiljs/runtime` and driven by both renderers (§6 resolved); React reuses runtime's DOM helpers/stylesheet/timer rather than reimplementing them. Reduced motion stays CSS-gated (assertion on the injected stylesheet); teardown restores the byte-exact static artifact and holds under React StrictMode's mount→unmount→mount double-invoke.
 
-### M4.c — Live-edit reconciliation
-- [ ] `onChange`/re-render path; reconcile a single-slide edit without remount.
-- **Acceptance:** editing one slide's content reconciles only that subtree; `onChange` yields a `Deck` that `@emiljs/core.serialize` round-trips.
+### M4.c — Live-edit reconciliation (done)
+- [x] `onChange`/re-render path; reconcile a single-slide edit without remount.
+- **Acceptance (met):** `editSlide(index, source)` (via `useEmilDeck()`) applies a structural update — only the edited slide is a new object — so the memoized `Slide`s keep identity and React reconciles just that slide's subtree in place; `packages/react/test/reconcile.test.tsx` proves sibling DOM nodes (and sentinels stamped on them) survive an edit elsewhere. `onChange` surfaces a `Deck` whose `serialize` output re-parses identically (`serialize∘parse` idempotent). Editor UI mounts via the `children` slot (inside the deck context, outside the `.emiljs` container).
 
 ## 5. Testing
 
