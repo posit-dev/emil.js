@@ -9,7 +9,8 @@
       "@emiljs/contract/conformance": ["../contract/src/conformance.ts"],
       "@emiljs/contract/normalizer": ["../contract/src/normalizer.ts"],
       "@emiljs/contract/fixtures": ["../contract/src/fixtures.ts"],
-      "@emiljs/core": ["../core/src/index.ts"]
+      "@emiljs/core": ["../core/src/index.ts"],
+      "@emiljs/runtime": ["../runtime/src/index.ts"]
     }
   },
   "include": ["src", "test"]

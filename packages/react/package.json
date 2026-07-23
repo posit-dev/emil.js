@@ -26,7 +26,8 @@
   },
   "dependencies": {
     "@emiljs/contract": "workspace:*",
-    "@emiljs/core": "workspace:*"
+    "@emiljs/core": "workspace:*",
+    "@emiljs/runtime": "workspace:*"
   },
   "devDependencies": {
     "@testing-library/react": "^16.1.0",

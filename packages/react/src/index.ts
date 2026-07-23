@@ -14,3 +14,5 @@ export { Deck } from './Deck.js';
 export type { DeckProps } from './Deck.js';
 export { Slide } from './Slide.js';
 export type { SlideProps } from './Slide.js';
+export { useEmilDeck } from './context.js';
+export type { EmilDeckContext } from './context.js';

@@ -20,8 +20,21 @@ import { Deck } from '@emiljs/react';
 
 The package's load-bearing guarantee is DOM parity with the vanilla emitter. `test/conformance.test.tsx` server-renders `<Deck>` and runs it through the shared `@emiljs/contract` conformance oracle: for every fixture in every mode, the React DOM equals the vanilla DOM under the contract normalizer.
 
+## Deck mode
+
+`<Deck mode="deck">` upgrades the container to an interactive deck, driving the **same** navigation state machine and DOM helpers as `@emiljs/runtime` (no reimplementation). `useEmilDeck()` exposes the current index/step/total and the nav controls to descendants:
+
+```tsx
+function Controls() {
+  const { index, total, next, prev } = useEmilDeck();
+  return <button onClick={next} disabled={index === total - 1}>Next</button>;
+}
+```
+
+`scroll`/`print` modes stay the static artifact. Keyboard nav uses `KeyboardEvent.key` (layout-safe), transitions are gated behind `prefers-reduced-motion`, autoplay is pausable (WCAG 2.2.2), and unmounting restores the byte-exact static DOM.
+
 ## Status
 
 - **M4.a (done):** static render parity + SSR/SSG (server render to the static artifact).
-- **M4.b:** deck-mode behavior + a11y parity (`useEmilDeck`, nav/fragments/transitions/timed) via logic shared with `@emiljs/runtime`.
+- **M4.b (done):** deck-mode behavior + a11y parity (`useEmilDeck`, nav/fragments/transitions/timed) via logic shared with `@emiljs/runtime`.
 - **M4.c:** live-edit reconciliation (`onChange`, single-slide subtree reconcile).
