@@ -12,5 +12,6 @@ export default defineConfig({
     'react/jsx-runtime',
     '@emiljs/contract',
     '@emiljs/core',
+    '@emiljs/runtime',
   ],
 });

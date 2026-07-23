@@ -37,9 +37,9 @@ The accepted cost of DESIGN 5.5 is two renderers that must stay behavior- and a1
 - [x] Render `Deck` to contract DOM; pass the `@emiljs/contract` fixture suite.
 - **Acceptance (met):** for every shared fixture in every mode, React DOM == vanilla DOM under the contract normalizer (`packages/react/test/conformance.test.tsx`). Structural mapping is shared via `@emiljs/core/render.ts` (single source of truth); the normalizer canonicalizes `style` values so the string emitter and React's style-object serialization compare equal. SSR/SSG (react.md §6) is the same `renderToStaticMarkup` path.
 
-### M4.b — Behavior parity
-- [ ] Deck-mode nav, fragments, transitions, timed via React state; reduced-motion gating.
-- **Acceptance:** the shared behavior + a11y test suites pass identically to `@emiljs/runtime`.
+### M4.b — Behavior parity (done)
+- [x] Deck-mode nav, fragments, transitions, timed via React state; reduced-motion gating.
+- **Acceptance (met):** the deck-mode behavior suite (`packages/react/test/behavior.test.tsx`) mirrors `@emiljs/runtime`'s `deck.test.ts` against the React deck and passes identically (nav/clamp/loop, `KeyboardEvent.key`, fragment stepping, media horizon, live-region announce). The **DOM-free `nav.ts` state machine** is extracted from `@emiljs/runtime` and driven by both renderers (§6 resolved); React reuses runtime's DOM helpers/stylesheet/timer rather than reimplementing them. Reduced motion stays CSS-gated (assertion on the injected stylesheet); teardown restores the byte-exact static artifact and holds under React StrictMode's mount→unmount→mount double-invoke.
 
 ### M4.c — Live-edit reconciliation
 - [ ] `onChange`/re-render path; reconcile a single-slide edit without remount.
@@ -53,5 +53,5 @@ The accepted cost of DESIGN 5.5 is two renderers that must stay behavior- and a1
 
 ## 6. Open questions
 
-- How much deck-mode behavior to share as framework-neutral logic vs. reimplement in React idiom: prefer extracting pure state logic from `@emiljs/runtime` into a shared, DOM-free module both consume, minimizing the two-renderer maintenance cost (DESIGN 5.5).
+- ~~How much deck-mode behavior to share as framework-neutral logic vs. reimplement in React idiom~~ **Resolved (M4.b):** the pure `{index, step}` state machine is extracted from `@emiljs/runtime` into a DOM-free `nav.ts` that both renderers drive; the vanilla `Deck` and React's `useDeckController` also share runtime's DOM helpers, stylesheet, and timer, so only the orchestration idiom (imperative class vs. React effects) differs.
 - SSR/SSG story for React output (static-first still applies): the React renderer should be able to emit the same static artifact at build time, not only hydrate. Prototype in M4.a.
