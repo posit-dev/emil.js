@@ -1,0 +1,112 @@
+/**
+ * Live-edit reconciliation (react.md §4 M4.c). Editing one slide's content must
+ * reconcile *only* that slide's subtree (no remount of siblings), and the
+ * `onChange` payload must be a `Deck` that `@emiljs/core.serialize` round-trips.
+ *
+ * Subtree isolation is proven structurally: we stamp a sentinel directly on an
+ * unedited slide's DOM node, trigger an edit elsewhere, and assert the node
+ * (and its sentinel) survive — i.e. React updated in place rather than
+ * recreating the subtree. The memoized `Slide` (M4.b) is what makes this hold:
+ * unchanged slides keep referential identity across a structural edit.
+ */
+import { parse, serialize } from '@emiljs/core';
+import type { Deck as DeckModel } from '@emiljs/core';
+import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { Deck, useEmilDeck } from '../src/index.js';
+
+afterEach(cleanup);
+
+const SRC = `# One\n\ntext one\n\n***\n\n# Two\n\ntext two\n\n***\n\n# Three\n\ntext three\n`;
+
+function sections(): HTMLElement[] {
+  const root = document.querySelector<HTMLElement>('.emiljs');
+  if (!root) throw new Error('no .emiljs container');
+  return Array.from(root.querySelectorAll<HTMLElement>('section.slide'));
+}
+
+/** A descendant that captures the deck context so a test can drive edits. */
+let ctx: ReturnType<typeof useEmilDeck> | null = null;
+function Capture(): null {
+  ctx = useEmilDeck();
+  return null;
+}
+
+describe('subtree isolation', () => {
+  test('editing one slide preserves the sibling DOM nodes (in-place reconcile)', () => {
+    render(
+      <Deck source={SRC}>
+        <Capture />
+      </Deck>,
+    );
+
+    const before = sections();
+    expect(before).toHaveLength(3);
+    // Stamp sentinels on the DOM nodes we expect to survive untouched.
+    before[1]!.dataset.sentinel = 'keep-1';
+    before[2]!.dataset.sentinel = 'keep-2';
+    const node0 = before[0]!;
+
+    act(() => ctx!.editSlide(0, '# One edited\n\nnew body'));
+
+    const after = sections();
+    // Siblings are the same DOM nodes, sentinels intact -> not remounted.
+    expect(after[1]).toBe(before[1]);
+    expect(after[2]).toBe(before[2]);
+    expect(after[1]!.dataset.sentinel).toBe('keep-1');
+    expect(after[2]!.dataset.sentinel).toBe('keep-2');
+    // The edited slide reconciled in place (same <section>, new content).
+    expect(after[0]).toBe(node0);
+    expect(after[0]!.querySelector('h1')!.textContent).toBe('One edited');
+    expect(after[0]!.textContent).toContain('new body');
+  });
+});
+
+describe('onChange round-trips through serialize', () => {
+  test('editSlide surfaces a Deck whose serialization re-parses identically', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.editSlide(1, '# Two edited\n\nrewritten'));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[1]!.source).toBe('# Two edited\n\nrewritten');
+    // Untouched slides keep identity in the payload (structural update).
+    expect(next.slides[0]!.source).toBe(parse(SRC).slides[0]!.source);
+
+    // The payload is valid source that round-trips (serialize∘parse idempotent).
+    const text = serialize(next);
+    expect(serialize(parse(text))).toBe(text);
+    expect(text).toContain('# Two edited');
+  });
+
+  test('a no-op edit (same source) does not fire onChange', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+    const original = parse(SRC).slides[0]!.source;
+    act(() => ctx!.editSlide(0, original));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('external source replacement', () => {
+  test('re-seeds when the source prop identity changes', () => {
+    const first = parse(SRC);
+    const { rerender } = render(<Deck source={first} />);
+    expect(sections()[0]!.querySelector('h1')!.textContent).toBe('One');
+
+    const second = parse('# Fresh\n\nbrand new');
+    rerender(<Deck source={second} />);
+    expect(sections()).toHaveLength(1);
+    expect(sections()[0]!.querySelector('h1')!.textContent).toBe('Fresh');
+  });
+});
