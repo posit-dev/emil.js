@@ -6,11 +6,18 @@
  * live region, then one `<section>` per slide (SPEC A1/A2/A7).
  *
  * In `mode="deck"` a controller (`useDeckController`) upgrades the container to
- * deck mode and drives navigation with the *same* logic `@emiljs/runtime` uses,
- * so a React-hosted deck behaves identically to a vanilla one; scroll/print stay
- * the static artifact. Live-edit reconciliation (`onChange`) lands in M4.c.
+ * deck mode and drives navigation with the *same* logic `@emiljs/runtime` uses;
+ * scroll/print stay the static artifact.
+ *
+ * Live edits (M4.c): the deck is held as state seeded from `source` and re-seeded
+ * only when the `source` prop identity changes. `editSlide` applies a *structural*
+ * update (a new `slides` array in which only the edited slide is a new object),
+ * so the memoized `Slide`s keep referential identity and React reconciles just
+ * the edited slide's subtree rather than remounting. `onChange` surfaces the new
+ * `Deck`, which round-trips through `@emiljs/core.serialize` (DESIGN 5.8).
  */
-import { useMemo, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { Deck as DeckModel, Mode } from '@emiljs/core';
 import { containerStyleEntries, parse } from '@emiljs/core';
 import { CONTROL_CLASS, type RuntimeOptions } from '@emiljs/runtime';
@@ -28,17 +35,52 @@ export interface DeckProps {
   options?: RuntimeOptions;
   /** Trusted (false, default) passes raw HTML; sanitizing applies an allowlist. */
   sanitize?: boolean;
+  /** Called with the updated `Deck` after a live edit (feeds the editor). */
+  onChange?: (deck: DeckModel) => void;
+  /**
+   * Optional descendants (e.g. editor UI) rendered *outside* the `.emiljs`
+   * contract container but *inside* the deck context, so they can consume
+   * `useEmilDeck()`. Kept out of the container to preserve the minimal DOM.
+   */
+  children?: ReactNode;
 }
+
+const resolve = (source: string | DeckModel): DeckModel =>
+  typeof source === 'string' ? parse(source) : source;
 
 export function Deck({
   source,
   mode = 'scroll',
   options = {},
   sanitize = false,
+  onChange,
+  children,
 }: DeckProps): React.JSX.Element {
-  const deck = useMemo(
-    () => (typeof source === 'string' ? parse(source) : source),
-    [source],
+  const [deck, setDeck] = useState<DeckModel>(() => resolve(source));
+
+  // Re-seed from the prop only when its identity actually changes (an external
+  // replacement), so in-component edits are not clobbered on every render.
+  const sourceRef = useRef(source);
+  useEffect(() => {
+    if (sourceRef.current !== source) {
+      sourceRef.current = source;
+      setDeck(resolve(source));
+    }
+  }, [source]);
+
+  const editSlide = useCallback(
+    (index: number, nextSource: string) => {
+      const slide = deck.slides[index];
+      if (!slide || slide.source === nextSource) return;
+      const slides = deck.slides.slice();
+      slides[index] = { ...slide, source: nextSource };
+      const next: DeckModel = { ...deck, slides };
+      setDeck(next);
+      // Fired outside the state updater so StrictMode's double-invoke of the
+      // updater cannot emit a duplicate onChange.
+      onChange?.(next);
+    },
+    [deck, onChange],
   );
 
   const lang = deck.frontmatter.lang ?? 'en';
@@ -59,6 +101,7 @@ export function Deck({
     prev: controller.prev,
     nextStep: controller.nextStep,
     prevStep: controller.prevStep,
+    editSlide,
   };
 
   return (
@@ -95,6 +138,7 @@ export function Deck({
           </button>
         )}
       </div>
+      {children}
     </DeckContext.Provider>
   );
 }

@@ -33,8 +33,27 @@ function Controls() {
 
 `scroll`/`print` modes stay the static artifact. Keyboard nav uses `KeyboardEvent.key` (layout-safe), transitions are gated behind `prefers-reduced-motion`, autoplay is pausable (WCAG 2.2.2), and unmounting restores the byte-exact static DOM.
 
+## Live edits
+
+Editing one slide reconciles only that slide's subtree (siblings are not remounted), because the edit is a structural update that keeps unchanged slides referentially stable across the memoized `Slide` boundary. `editSlide` is exposed on the context; `onChange` surfaces the updated `Deck`, which round-trips through `@emiljs/core.serialize`:
+
+```tsx
+function Editor() {
+  const { index, editSlide } = useEmilDeck();
+  return <textarea onChange={(e) => editSlide(index, e.target.value)} />;
+}
+
+<Deck source={md} onChange={(deck) => save(serialize(deck))}>
+  <Editor />
+</Deck>;
+```
+
+Descendants passed as `children` render inside the deck context but outside the `.emiljs` contract container, so editor UI never pollutes the emitted DOM.
+
 ## Status
 
 - **M4.a (done):** static render parity + SSR/SSG (server render to the static artifact).
 - **M4.b (done):** deck-mode behavior + a11y parity (`useEmilDeck`, nav/fragments/transitions/timed) via logic shared with `@emiljs/runtime`.
-- **M4.c:** live-edit reconciliation (`onChange`, single-slide subtree reconcile).
+- **M4.c (done):** live-edit reconciliation (`onChange`, single-slide subtree reconcile via `editSlide`).
+
+Stage 4 is complete. The direct-manipulation editor (Stage 7) builds on this renderer.
