@@ -4,6 +4,12 @@ project:
   pre-render: node scripts/build-example-decks.mjs
   resources:
     - examples/decks/
+  render:
+    - '*.qmd'
+    - guide/
+    - frontends/
+    - reference/
+    - examples/*.qmd
 
 website:
   title: "emil.js"
