@@ -8,6 +8,10 @@ test-results
 playwright-report
 .DS_Store
 
+# Quarto docs site build output
+docs/_site
+docs/.quarto
+
 # Stray export output written to the working dir (`emiljs export` defaults to cwd)
 /slide-*.png
 /*.pdf

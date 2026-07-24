@@ -1,0 +1,7 @@
+---
+title: "CLI"
+---
+
+::: {.callout-note}
+This page is a stub. Content lands in the Phase 2 content pass.
+:::
