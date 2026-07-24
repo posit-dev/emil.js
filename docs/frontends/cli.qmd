@@ -2,6 +2,61 @@
 title: "CLI"
 ---
 
-::: {.callout-note}
-This page is a stub. Content lands in the Phase 2 content pass.
-:::
+`@emiljs/cli` is the command-line front-end. It exposes the `emiljs` binary with three commands: `build`, `dev`, and `export`.
+
+## `emiljs build`
+
+Build a deck to static HTML (`md -> html`).
+
+```sh
+emiljs build deck.md --out dist
+```
+
+| Option                        | Description                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `--out <dir>`                 | Output directory (default: `dist`).                                            |
+| `--mode <mode>`               | Render mode: `scroll`, `deck`, or `print` (default: `deck`).                   |
+| `--sanitize`                  | Sanitize raw HTML, for untrusted input.                                        |
+| `--theme <name>`              | Override the document theme (bundled name, `.scss`/`.css` path, or npm package). |
+| `--self-contained`            | Emit one portable HTML file with CSS/JS/assets inlined.                        |
+| `--asset-inline-limit <bytes>`| Max bytes to inline per asset; larger assets stay external.                    |
+| `--og-image [spec]`           | Generate and link a social card: `auto` (slide 1) or `slide-N` (needs a browser). |
+| `--browser <path>`            | Browser executable for the social card.                                        |
+
+The three render modes come off one DOM: `scroll` (CSS scroll-snap reading view), `deck` (windowed, stepped presentation), and `print` (one slide per page).
+
+## `emiljs dev`
+
+Serve a deck with live reload (HMR): a Vite dev server that swaps the deck on edit without a full page reload.
+
+```sh
+emiljs dev deck.md --open
+```
+
+| Option        | Description                          |
+| ------------- | ------------------------------------ |
+| `--port <n>`  | Port to serve on (default: `5173`).  |
+| `--open`      | Open the deck in a browser.          |
+
+## `emiljs export`
+
+Export a deck to PDF, PNG, or PPTX. See [Printing & PDF](../guide/printing-pdf.qmd) for the fidelity model.
+
+```sh
+emiljs export deck.md --format pdf
+```
+
+| Option             | Description                                              |
+| ------------------ | -------------------------------------------------------- |
+| `--format <fmt>`   | Export format: `pdf`, `png`, or `pptx`.                  |
+| `--range <spec>`   | Slides to export, e.g. `"1-3,5"` (default: all).         |
+| `--scale <n>`      | Device pixel ratio for raster output.                    |
+| `--out <path>`     | Output directory.                                        |
+| `--browser <path>` | Browser executable to drive (else discovered).           |
+| `--theme <name>`   | Override the document theme.                             |
+
+Export uses a bring-your-own-browser model via `puppeteer-core`; no Chromium is bundled.
+
+## JSON output
+
+Every command accepts `--json` to emit machine-readable JSON for errors and results.

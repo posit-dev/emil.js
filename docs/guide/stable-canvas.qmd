@@ -2,6 +2,18 @@
 title: "The Stable Canvas"
 ---
 
-::: {.callout-note}
-This page is a stub. Content lands in the Phase 2 content pass.
-:::
+What you lay out is exactly what every viewer sees. Slides scale to fit any window or screen without ever reflowing or shifting: text stays put, nothing rewraps, and a deck looks the same on a laptop, a projector, or in a PDF.
+
+## How it works
+
+Each slide is a fixed-aspect bounding box (the canvas). Rather than re-flowing content at each viewport width the way responsive web pages do, emil.js scales the whole canvas with pure-CSS `zoom` to fit the available space. Because the layout is computed once at the canvas's native size, there are no breakpoints and no surprises when the window changes size.
+
+## Why it matters
+
+- **No reflow.** Line breaks, spacing, and element positions are stable across every screen and in print.
+- **No breakpoint fiddling.** You design at one size and it holds everywhere.
+- **Predictable styling.** The class vocabulary (location grid, edge-clipping, image-fit helpers) is correct precisely *because* the bounding box is fixed. See [Class vocabulary](../reference/classes.qmd).
+
+## Aspect ratio
+
+The deck's aspect ratio threads through both the on-screen canvas and the print `@page`, so the PDF matches the screen exactly, one slide per page. See [Printing & PDF](printing-pdf.qmd).

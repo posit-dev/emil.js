@@ -2,6 +2,23 @@
 title: "Examples"
 ---
 
+The repository ships a reference deck under `examples/reference-deck/` that exercises the contract end to end, along with several variants that each focus on a feature.
+
+| Deck                   | Focus                                            |
+| ---------------------- | ------------------------------------------------ |
+| `deck.md`              | The baseline reference deck.                     |
+| `deck-dark.md`         | The bundled `dark` theme.                        |
+| `deck-editorial.md`    | The bundled `editorial` theme.                   |
+| `deck-custom.md`       | A custom author theme (defines a `focus` variant). |
+| `deck-layered.md`      | Layered themes.                                  |
+| `deck-autoplay.md`     | WCAG-2.2.2 timed autoplay.                        |
+
+Build any of them with the CLI:
+
+```sh
+emiljs build examples/reference-deck/deck.md --out dist
+```
+
 ::: {.callout-note}
-This page is a stub. Content lands in the Phase 2 content pass.
+Live, embedded decks land in Phase 3 of the docs build: a pre-render step will run the CLI over these decks and embed the self-contained output here.
 :::

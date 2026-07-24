@@ -2,6 +2,26 @@
 title: "React renderer"
 ---
 
-::: {.callout-note}
-This page is a stub. Content lands in the Phase 2 content pass.
-:::
+`@emiljs/react` is an official React renderer that targets the same HTML contract as the CLI. It is a peer front-end, not a layer on top: nothing in the core assumes React, and the React package renders the identical contract.
+
+## Why a React renderer
+
+It serves front-ends that own the DOM and need incremental reconciliation on live edits rather than page reloads (for example, a collaborative writer or a fast-preview surface). In that context the renderer gets DOM reconciliation for free while still emitting the same static-parity output.
+
+## Components and hook
+
+```tsx
+import { Deck, Slide, useEmilDeck } from '@emiljs/react';
+```
+
+- `Deck` (with `DeckProps`): the deck container/controller.
+- `Slide` (with `SlideProps`): a single slide.
+- `useEmilDeck` (returning `EmilDeckContext`): access deck-mode state and controls from within the tree.
+
+## What it guarantees
+
+- **Static render parity** with SSR/SSG: server-rendered output matches the contract.
+- **Behavior and a11y parity** with the vanilla runtime, sharing the DOM-free navigation logic (`nav.ts`) extracted into `@emiljs/runtime`.
+- **Live-edit reconciliation** via `onChange` and structural `editSlide`, so edits reconcile the DOM instead of reloading.
+
+The renderer exposes `SUPPORTED_CONTRACT_VERSION` so consumers can check contract compatibility.

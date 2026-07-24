@@ -2,6 +2,57 @@
 title: "Class vocabulary"
 ---
 
-::: {.callout-note}
-This page is a stub. Content lands in the Phase 2 content pass.
-:::
+`@emiljs/themes` bundles a small, theme-independent class vocabulary. These helpers are correct *because* the slide is a fixed bounding box (see [The Stable Canvas](../guide/stable-canvas.qmd)): positioning and clipping are unambiguous when the canvas never reflows.
+
+Apply them with the per-slide `class` key (space-separated for more than one):
+
+```md
+---
+class: center
+---
+
+## A centered slide
+```
+
+## Location grid
+
+Place content on a 3x3 grid over the canvas:
+
+| Class          | Position          |
+| -------------- | ----------------- |
+| `top-left`     | Top left          |
+| `top`          | Top center        |
+| `top-right`    | Top right         |
+| `left`         | Middle left       |
+| `center`       | Center            |
+| `right`        | Middle right      |
+| `bottom-left`  | Bottom left       |
+| `bottom`       | Bottom center     |
+| `bottom-right` | Bottom right      |
+
+## Edge clipping and bleed
+
+| Class          | Effect                                        |
+| -------------- | --------------------------------------------- |
+| `full-bleed`   | Content fills the whole canvas, past the margin. |
+| `bleed-top`    | Bleed to the top edge.                        |
+| `bleed-bottom` | Bleed to the bottom edge.                     |
+| `bleed-left`   | Bleed to the left edge.                       |
+| `bleed-right`  | Bleed to the right edge.                      |
+
+## Image fit
+
+| Class         | Effect                                          |
+| ------------- | ----------------------------------------------- |
+| `fit-slide`   | Fit the element to the slide box.               |
+| `fit-contain` | Scale to fit while preserving aspect ratio.     |
+| `fit-cover`   | Scale to cover, cropping overflow.              |
+
+## Overflow
+
+| Class            | Effect                                        |
+| ---------------- | --------------------------------------------- |
+| `allow-overflow` | Permit content to overflow the bounding box.  |
+| `pin-slide`      | Pin an element to the slide box.              |
+
+The vocabulary is bundled and does not depend on the active theme. For theme-supplied styling axes, see [Variants](variants.qmd).

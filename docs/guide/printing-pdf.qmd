@@ -2,6 +2,32 @@
 title: "Printing & PDF"
 ---
 
-::: {.callout-note}
-This page is a stub. Content lands in the Phase 2 content pass.
-:::
+Printing is a first-class path in emil.js, designed in from the start rather than bolted on. Every deck prints to a clean, one-slide-per-page PDF at the deck's aspect ratio.
+
+## Print straight from the browser
+
+Because the static output is plain HTML+CSS, you can open a built deck and print it. The print stylesheet lays out exactly one slide per page, and the deck's aspect ratio is threaded into the `@page` size so pages match the on-screen [Stable Canvas](stable-canvas.qmd).
+
+## PDF via the CLI
+
+For scripted, high-fidelity output, use the export command. PDF export is the print path driven through a browser with `preferCSSPageSize`, so one slide maps to exactly one page:
+
+```sh
+emiljs export deck.md --format pdf
+```
+
+The exporters use a bring-your-own-browser model: the published CLI drives `puppeteer-core` and does not bundle Chromium. Point it at a browser with `--browser <path>` if one is not discovered automatically.
+
+## Other export formats
+
+The same export command produces PNG and PPTX:
+
+```sh
+emiljs export deck.md --format png --scale 2
+emiljs export deck.md --format pptx
+```
+
+- **PNG** snapshots the fixed canvas per slide.
+- **PPTX** maps the canvas coordinates to PowerPoint EMUs (block-level text becomes text shapes, images become picture shapes). It ships at an editability floor; richer fidelity is tracked upstream.
+
+See the [CLI reference](../frontends/cli.qmd) for all export options.

@@ -2,6 +2,46 @@
 title: "Themes"
 ---
 
-::: {.callout-note}
-This page is a stub. Content lands in the Phase 2 content pass.
-:::
+A theme supplies the *values* behind the [style tokens](tokens.qmd) and any additional CSS rules (typography, spacing, decorative styling, [variant](variants.qmd) treatments). emil.js bundles three themes and lets you bring your own.
+
+## Bundled themes
+
+| Theme       | Description                        |
+| ----------- | ---------------------------------- |
+| `default`   | The neutral baseline theme.        |
+| `dark`      | A dark colorway.                   |
+| `editorial` | A more expressive editorial style. |
+
+## Selecting a theme
+
+Set `theme` in the deck frontmatter:
+
+```md
+---
+theme: dark
+---
+```
+
+`theme` accepts:
+
+- a **bundled name** (`default`, `dark`, `editorial`),
+- a **local path** to a `.scss` or `.css` file,
+- an **npm package**, or
+- a **list** to layer several, applied in order.
+
+You can also override at build time:
+
+```sh
+emiljs build deck.md --theme ./my-theme.scss
+```
+
+## Authoring a theme
+
+A theme is tokens + rules:
+
+- **Tokens** follow the 1:1 bridge (`$emiljs-<stem>` in SCSS → `--emiljs-<stem>` in CSS). Author `$emiljs-*` variables, collect them into a `$emiljs-tokens` map, and `@include emit-tokens(...)` from `_bridge.scss`. These are the overridable, enumerated vocabulary.
+- **Rules** are any other CSS. A theme freely targets selectors like `.emiljs .slide h1` or `[data-variant~="focus"]`.
+
+Consume tokens via `var()` so author `style:` overrides take effect, and remember the one hard limit: theme CSS may restyle the canvas and margin but cannot let content escape the bounding box.
+
+The compiled theme CSS is injected after `base.css`, so it cascades natively on top of the base layer.

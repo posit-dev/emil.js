@@ -2,6 +2,29 @@
 title: "Quarto format"
 ---
 
-::: {.callout-note}
-This page is a stub. Content lands in the Phase 2 content pass.
+::: {.callout-important}
+The Quarto output format is a planned, optional workstream. It ships independently of the core library and is not a launch requirement. This page describes the intended design.
 :::
+
+emil.js is a standalone library first; Quarto is an optional way in, not the foundation. The Quarto path is a **new Quarto output format** built against the emil.js HTML contract: a custom format/extension that renders `.qmd` to emil.js HTML, sitting alongside `format: revealjs` rather than layering on top of it.
+
+## The idea
+
+Quarto authors stay in the `.qmd` pipeline, a real adoption path for the R/Quarto ecosystem, without the core library depending on Quarto in any way. The format maps Pandoc's heading/`---` structure onto the emil.js contract in its template/Lua layer, rather than sharing the native `***` separator glyph. That divergence is deliberate: native authoring stays unambiguous, and the Quarto path adapts to it.
+
+## What it ships as
+
+A standard Quarto extension:
+
+- `_extension.yml`
+- a template
+- likely Lua filters
+- a bundled emil.js runtime
+
+## Why it composes well
+
+The accessibility + i18n wedge fixes gaps the Quarto `revealjs` format currently inherits from reveal.js, a concrete, demonstrable reason for a Quarto user to reach for the emil.js format. The [React renderer](react.qmd) is the direct integration point for the React-based Quarto collaborative-writer / fast-preview infrastructure.
+
+## Status
+
+Tracked as a separate workstream. Follow the repository roadmap for progress.

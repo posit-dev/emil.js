@@ -2,6 +2,48 @@
 title: "Variants"
 ---
 
-::: {.callout-note}
-This page is a stub. Content lands in the Phase 2 content pass.
-:::
+`variant` is a first-class, list-valued per-slide styling axis. Unlike the [class vocabulary](classes.qmd), the library bundles **no** variant vocabulary: `data-variant` is a styling hook whose meaning the active theme supplies.
+
+## Authoring
+
+Author `variant` as a string or a list (mirroring `class`). It is normalized, merged through the `defaults` cascade, and emitted as a single space-separated `data-variant` attribute.
+
+```md
+---
+variant: focus
+---
+
+## A focused slide
+```
+
+```md
+---
+variant: [focus, inverse]
+---
+
+## Two variants at once
+```
+
+## Meaning comes from the theme
+
+A theme defines each variant's treatment via an attribute selector:
+
+```scss
+[data-variant~="focus"] {
+  // recolor, center, enlarge, etc.
+}
+```
+
+If the active theme defines no treatment for a variant, `data-variant="focus"` still emits but nothing styles it: an unstyled variant is a visual no-op. `variant` is a mechanism; the theme provides the meaning.
+
+## Precedence
+
+Because a variant sets `--emiljs-*` custom properties on the slide's `section`, a per-slide `style:` override of the same token still wins: inline declarations beat the theme rule. See [Style tokens](tokens.qmd).
+
+## Schema autocomplete
+
+The schema generator constrains `variant` to a theme's declared names only when the theme declares them; otherwise it leaves the field open.
+
+## `layout` is folded in
+
+There is no separate `layout` key. Layout was folded into `variant`, so a layout is just another variant name a theme can define.
