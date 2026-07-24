@@ -1,0 +1,52 @@
+# emil.js
+
+An accessible-by-default HTML slides library: Markdown in, static HTML out. Static-first (content and print are plain HTML+CSS; deck-mode JS is progressive enhancement), print/PDF first-class, accessible and international by default, with one HTML contract behind many front-ends (CLI, React, and a planned Quarto format).
+
+## Toolchain
+
+- **pnpm 11.3.0, Node ≥24, TypeScript `^5.9`** (deliberately not TS 7.x: `typescript-eslint` and tsup's dts plugin crash on the native compiler).
+- Vitest (unit), tsup (library builds), eslint flat + prettier, Playwright (browser gates).
+- Do not touch the `allowBuilds` / `minimumReleaseAgeExclude` entries in `pnpm-workspace.yaml`.
+
+## Common commands
+
+```sh
+pnpm install
+pnpm -r build        # build all packages (dependency order)
+pnpm -r test         # unit tests (runs BEFORE build, so deps resolve from source)
+pnpm -r lint
+pnpm -r typecheck
+pnpm format          # prettier --write
+pnpm format:check
+```
+
+Keep `pnpm -r {typecheck,test,lint,build}` + `pnpm format:check` green before pushing.
+
+## Packages (`packages/*`)
+
+| Package            | Purpose                                             |
+| ------------------ | --------------------------------------------------- |
+| `@emiljs/contract` | Markup contract, JSON Schemas, conformance fixtures |
+| `@emiljs/core`     | Markdown parser + emitter + base CSS                |
+| `@emiljs/runtime`  | Deck-mode JS enhancement (ships an ESM API + standalone IIFE) |
+| `@emiljs/cli`      | Build + dev server + export; `emiljs` binary        |
+| `@emiljs/themes`   | Token cascade, bundled themes, class vocabulary     |
+| `@emiljs/react`    | React renderer onto the same contract               |
+
+## Gotchas (see `implementation/CONVENTIONS.md` for the full list)
+
+- **Tests run before build**, so each package aliases its `@emiljs/*` deps to source in `vitest.config.ts` and `tsconfig.json` `paths` (subpath aliases before the bare specifier). Tests that need built `dist` guard with `describe.skipIf(...)` and run in the post-build `gates` CI job.
+- **`@emiljs/runtime`** must contain no `@emiljs/core` runtime code (core is `import type` only), enforced by eslint + a post-build bundle-content test.
+- **Do not rely on the `emiljs` bin inside a workspace build script** (not on `PATH` under `pnpm -r build` in CI) — call `@emiljs/cli`'s `build()` API directly.
+- **Do not hand-edit generated output**: `packages/contract/fixtures/**` (regenerate via its generator) is prettier-ignored; theme schema JSON is generated too.
+- The theme token bridge is a load-bearing 1:1 rule (`$emiljs-<stem>` ↔ `style:` key `<stem>` ↔ `--emiljs-<stem>`); a divergence lint enforces it. `src/tokens.ts` in `@emiljs/themes` is the source of truth.
+
+## Docs site (`docs/`)
+
+Built with **Quarto** (a separate install, not a pnpm dependency). Build the workspace first, since the pre-render step runs the CLI over the reference decks. `quarto preview docs/` to develop; see `docs/README.md`. Output (`_site/`, `.quarto/`) and generated decks (`examples/decks/`) are git-ignored. Publishes to GitHub Pages via `.github/workflows/docs.yml`.
+
+## Workflow & conventions
+
+- Branch off `main`, implement one phase, keep checks green, verify a clean `pnpm install --frozen-lockfile`, push, open a PR. The maintainer merges between phases.
+- **Commit messages** use conventional-commit prefixes matching the existing history (e.g. `feat(react): ...`, `docs: ...`).
+- Design rationale lives in `DESIGN-emil-js.md`; the normative contract in `packages/contract/SPEC.md`; build status in `implementation/STATUS.md`; the roadmap in `implementation/ROADMAP.md`.
