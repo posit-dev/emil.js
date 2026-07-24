@@ -1,0 +1,28 @@
+---
+title: "Development"
+---
+
+emil.js is a pnpm/TypeScript monorepo. To work on the library itself:
+
+```sh
+pnpm install
+pnpm -r build
+pnpm -r test
+```
+
+Requires Node ≥24 and pnpm.
+
+## Working on the docs
+
+The documentation site lives under `docs/` and is built with [Quarto](https://quarto.org/), which is a separate install (not a pnpm dependency). Build the workspace first, since the docs pre-render step runs the emil.js CLI over the reference decks:
+
+```sh
+pnpm -r build
+quarto preview docs/
+```
+
+See `docs/README.md` for details.
+
+## License
+
+emil.js is released under the [MIT License](https://github.com/EmilHvitfeldt/emil.js/blob/main/LICENSE).

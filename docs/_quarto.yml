@@ -1,0 +1,42 @@
+project:
+  type: website
+  output-dir: _site
+  pre-render: node scripts/build-example-decks.mjs
+  resources:
+    - examples/decks/
+  render:
+    - '*.qmd'
+    - guide/
+    - frontends/
+    - reference/
+    - examples/*.qmd
+
+website:
+  title: "emil.js"
+  description: "Accessible-by-default HTML slides. Markdown in, static HTML out."
+  repo-url: https://github.com/EmilHvitfeldt/emil.js
+  repo-actions: [edit, issue]
+  navbar:
+    left:
+      - text: Guide
+        href: guide/getting-started.qmd
+      - text: Front-ends
+        href: frontends/cli.qmd
+      - text: Reference
+        href: reference/classes.qmd
+      - text: Examples
+        href: examples/index.qmd
+    right:
+      - icon: github
+        href: https://github.com/EmilHvitfeldt/emil.js
+  sidebar:
+    style: floating
+    contents: auto
+
+format:
+  html:
+    theme:
+      light: [cosmo, styles.scss]
+      dark: [darkly, styles.scss]
+    toc: true
+    code-copy: true
