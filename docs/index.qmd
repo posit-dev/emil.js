@@ -42,3 +42,15 @@ emiljs build deck.md --out dist
 ```
 
 Head to the [Guide](guide/getting-started.qmd) to go deeper.
+
+## Develop
+
+emil.js is a pnpm/TypeScript monorepo (Node ≥24 and pnpm):
+
+```sh
+pnpm install
+pnpm -r build
+pnpm -r test
+```
+
+See [Development](guide/development.qmd) for the full workflow, including the docs site. emil.js is released under the [MIT License](https://github.com/EmilHvitfeldt/emil.js/blob/main/LICENSE).
