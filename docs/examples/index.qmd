@@ -2,23 +2,46 @@
 title: "Examples"
 ---
 
-The repository ships a reference deck under `examples/reference-deck/` that exercises the contract end to end, along with several variants that each focus on a feature.
+The repository ships a reference deck under `examples/reference-deck/` that exercises the contract end to end, along with several variants that each focus on a feature. Each deck below is the real self-contained build, produced by running the CLI at docs-build time and embedded live. Click into a frame and use the arrow keys to step through it.
 
-| Deck                   | Focus                                            |
-| ---------------------- | ------------------------------------------------ |
-| `deck.md`              | The baseline reference deck.                     |
-| `deck-dark.md`         | The bundled `dark` theme.                        |
-| `deck-editorial.md`    | The bundled `editorial` theme.                   |
-| `deck-custom.md`       | A custom author theme (defines a `focus` variant). |
-| `deck-layered.md`      | Layered themes.                                  |
-| `deck-autoplay.md`     | WCAG-2.2.2 timed autoplay.                        |
-
-Build any of them with the CLI:
+Build any of them yourself with the CLI:
 
 ```sh
 emiljs build examples/reference-deck/deck.md --out dist
 ```
 
-::: {.callout-note}
-Live, embedded decks land in Phase 3 of the docs build: a pre-render step will run the CLI over these decks and embed the self-contained output here.
-:::
+## Reference deck
+
+The baseline deck that exercises the full contract.
+
+<iframe class="deck-embed" src="decks/reference/index.html" title="emil.js reference deck"></iframe>
+
+## Dark theme
+
+The bundled `dark` theme (`deck-dark.md`).
+
+<iframe class="deck-embed" src="decks/dark/index.html" title="emil.js dark-theme deck"></iframe>
+
+## Editorial theme
+
+The bundled `editorial` theme (`deck-editorial.md`).
+
+<iframe class="deck-embed" src="decks/editorial/index.html" title="emil.js editorial-theme deck"></iframe>
+
+## Custom theme
+
+A custom author theme defining a `focus` variant (`deck-custom.md`).
+
+<iframe class="deck-embed" src="decks/custom/index.html" title="emil.js custom-theme deck"></iframe>
+
+## Layered themes
+
+Multiple themes layered in order (`deck-layered.md`).
+
+<iframe class="deck-embed" src="decks/layered/index.html" title="emil.js layered-themes deck"></iframe>
+
+## Timed autoplay
+
+WCAG-2.2.2 pausable timed autoplay (`deck-autoplay.md`).
+
+<iframe class="deck-embed" src="decks/autoplay/index.html" title="emil.js autoplay deck"></iframe>

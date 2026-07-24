@@ -1,6 +1,9 @@
 project:
   type: website
   output-dir: _site
+  pre-render: node scripts/build-example-decks.mjs
+  resources:
+    - examples/decks/
 
 website:
   title: "emil.js"
