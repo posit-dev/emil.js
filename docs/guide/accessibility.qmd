@@ -1,0 +1,24 @@
+---
+title: "Accessibility & i18n"
+---
+
+Accessibility and internationalization are defaults in emil.js, not opt-in extras. This is the core of what sets it apart: it fixes gaps that existing slide frameworks leave open.
+
+## Accessible by default
+
+- **Keyboard navigation** uses `KeyboardEvent.key`, so it works correctly across keyboard layouts rather than assuming a physical key position.
+- **ARIA** roles and state are emitted so assistive technology can follow the deck.
+- **`prefers-reduced-motion`** is respected: transitions and autoplay back off when a viewer asks for reduced motion.
+- **`prefers-color-scheme`** is honored so decks can adapt to light/dark preferences.
+- **Timed autoplay** follows WCAG 2.2.2: it is pausable and under the viewer's control.
+
+The static output is axe-clean, and accessibility is enforced through Playwright + axe gates in CI.
+
+## International by default
+
+- **`lang`** flows from the deck frontmatter into the document.
+- **RTL** (right-to-left) layout is supported so decks work in languages that read right-to-left.
+
+## Static-first is an accessibility property
+
+Because the content and print output are plain semantic HTML with no runtime requirement, a deck is readable and navigable even before (or without) the JavaScript enhancement. Deck-mode stepping is progressive enhancement on top of an already-accessible artifact.

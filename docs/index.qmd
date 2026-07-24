@@ -1,0 +1,56 @@
+---
+title: "emil.js"
+subtitle: "An accessible-by-default HTML slides library. Markdown in, static HTML out."
+toc: false
+---
+
+emil.js turns a Markdown file into a slide deck that is a plain, portable HTML artifact: no build step or server is needed to read or print it. Interactive navigation is a JavaScript enhancement layered on top, never a requirement.
+
+## Why emil.js
+
+- **Static-first.** Every slide's content and the print output are plain HTML+CSS. Deck-mode navigation (keyboard stepping, windowing) is progressive enhancement.
+- **Print & PDF first-class.** Every deck prints to a clean, one-slide-per-page PDF at the deck's aspect ratio, designed in from the start.
+- **Accessible & international by default.** `KeyboardEvent.key` navigation, ARIA, `prefers-reduced-motion`, `prefers-color-scheme`, and RTL.
+- **Stable Canvas.** A fixed-aspect slide scaled with pure-CSS `zoom`, so there is no reflow at any window size.
+- **One contract, many front-ends.** The standalone CLI, Quarto, and React are peers onto a single HTML contract.
+
+## Quickstart
+
+A deck is a Markdown file. Deck-wide options go in the top frontmatter; slides are separated by `***`.
+
+```md
+---
+title: My deck
+lang: en
+---
+
+# First slide
+
+Some content.
+
+***
+
+## Second slide
+
+More content.
+```
+
+Build it with the CLI:
+
+```sh
+emiljs build deck.md --out dist
+```
+
+Head to the [Guide](guide/getting-started.qmd) to go deeper.
+
+## Develop
+
+emil.js is a pnpm/TypeScript monorepo (Node ≥24 and pnpm):
+
+```sh
+pnpm install
+pnpm -r build
+pnpm -r test
+```
+
+See [Development](guide/development.qmd) for the full workflow, including the docs site. emil.js is released under the [MIT License](https://github.com/EmilHvitfeldt/emil.js/blob/main/LICENSE).

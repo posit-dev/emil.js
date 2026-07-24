@@ -1,0 +1,71 @@
+---
+title: "Writing a deck"
+---
+
+A deck is a single Markdown file. It has two levels of frontmatter: one for the whole deck, and one per slide.
+
+## Deck frontmatter
+
+The frontmatter block at the very top of the file carries deck-wide options.
+
+```md
+---
+title: My deck
+lang: en
+theme: default
+---
+```
+
+Common keys:
+
+- `title`: the document title (used for the page `<title>` and metadata).
+- `lang`: the document language, driving `lang=` and directionality.
+- `theme`: a bundled theme name, a local `.scss`/`.css` path, an npm package, or a list to layer several. See [Themes](../reference/themes.qmd).
+- `ogImage`: request a social card rendered from a slide.
+
+## Splitting slides
+
+Slides are separated by `***` on its own line. This is deliberately **not** `---`, so a setext heading (a line underlined with `---`) stays ordinary content and never accidentally starts a new slide.
+
+```md
+# First slide
+
+***
+
+## Second slide
+```
+
+## Per-slide frontmatter
+
+Each slide can open with its own frontmatter block to carry per-slide options:
+
+```md
+---
+class: center
+variant: inverse
+---
+
+## A centered, inverse slide
+```
+
+Per-slide keys:
+
+- `class`: one or more space-separated class names from the bundled [class vocabulary](../reference/classes.qmd) (e.g. `center`).
+- `variant`: a theme-defined styling axis, authored as a string or list. See [Variants](../reference/variants.qmd).
+- `background`: a background for the slide canvas, e.g. `url(assets/city.svg)`. It is clipped to the slide box, not the window.
+- `style`: a flat map of [style tokens](../reference/tokens.qmd) emitted as `--emiljs-*` inline declarations, e.g. `header-color: "#2563eb"`.
+
+## Fragments
+
+Fragments are visible in the static output and only stepped through in deck mode. Mark elements with `data-fragment`:
+
+```html
+<ul>
+  <li data-fragment>First point</li>
+  <li data-fragment data-fragment-index="2">Second point</li>
+</ul>
+```
+
+## Raw HTML
+
+Raw HTML passes through in the trusted authoring path, so you can drop in `<figure>`, `<blockquote>`, and other markup directly. When building from untrusted input, use `--sanitize` (see the [CLI](../frontends/cli.qmd)).

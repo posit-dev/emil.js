@@ -1,0 +1,60 @@
+---
+title: "Getting started"
+---
+
+emil.js turns a Markdown file into a slide deck. The output is plain HTML+CSS that reads and prints with no build step or server. Interactive deck-mode navigation is a JavaScript enhancement layered on top.
+
+## Install
+
+emil.js is a pnpm/TypeScript monorepo. The pieces you author against are published under the `@emiljs` scope:
+
+| Package            | Purpose                                             |
+| ------------------ | --------------------------------------------------- |
+| `@emiljs/contract` | Markup contract, JSON Schemas, conformance fixtures |
+| `@emiljs/core`     | Markdown parser + emitter + base CSS                |
+| `@emiljs/runtime`  | Deck-mode JS enhancement                            |
+| `@emiljs/cli`      | Build + dev server                                  |
+| `@emiljs/themes`   | Bundled themes + class/token vocabulary             |
+| `@emiljs/react`    | React renderer onto the same contract               |
+
+For the command-line workflow you only need the CLI, which pulls the rest in as dependencies.
+
+## Your first deck
+
+Create `deck.md`:
+
+```md
+---
+title: My deck
+lang: en
+---
+
+# First slide
+
+Some content.
+
+***
+
+## Second slide
+
+More content.
+```
+
+Build it to static HTML:
+
+```sh
+emiljs build deck.md --out dist
+```
+
+Or serve it with live reload while you write:
+
+```sh
+emiljs dev deck.md --open
+```
+
+## Where to go next
+
+- [Writing a deck](writing-a-deck.qmd): frontmatter, slide separators, and per-slide options.
+- [The Stable Canvas](stable-canvas.qmd): why nothing ever reflows.
+- [Printing & PDF](printing-pdf.qmd): the first-class print path.
+- [Accessibility & i18n](accessibility.qmd): what you get by default.

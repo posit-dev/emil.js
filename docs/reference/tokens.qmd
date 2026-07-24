@@ -1,0 +1,56 @@
+---
+title: "Style tokens"
+---
+
+Style tokens are the overridable styling vocabulary. You set them per-slide (or per-document) with the `style:` key, and they cascade natively over the base and theme CSS as `--emiljs-*` custom properties, no JavaScript style engine involved.
+
+```md
+---
+style:
+  header-color: "#2563eb"
+  h2-color: "#e11d48"
+---
+
+# Blue heading
+
+## But this h2 is crimson
+```
+
+Here `header-color` colors every heading; `h2-color` peels h2 off the shared treatment. One flat `style:` map, no raw CSS.
+
+## The 1:1 vocabulary rule
+
+Every token has one spelling across three surfaces, differing only by sigil:
+
+```
+style: key (YAML)   SCSS variable          CSS custom property
+bg              ↔   $emiljs-bg         ↔   --emiljs-bg
+accent          ↔   $emiljs-accent     ↔   --emiljs-accent
+header-color    ↔   $emiljs-header-color ↔ --emiljs-header-color
+```
+
+A divergence lint fails the build if the three sets ever stop being derivable from one another. The token registry in `@emiljs/themes` is the single source of truth, and it drives both the lint and the theme-aware JSON Schema used for frontmatter autocomplete.
+
+## Token vocabulary
+
+The bundled token vocabulary includes:
+
+**Color**: `bg`, `fg`, `accent`, `color`, `link`, `muted`, `code-bg`, `margin-bg`, `header-color`, `h1-color`…`h6-color`.
+
+**Typography**: `font-family`, `header-font-family`, `mono-font-family`, `font-size`, `header-weight`, `line-height`, `scale-ratio`.
+
+**Layout**: `padding`, `gap`, `spacing`, `radius`.
+
+## Tokens vs. rules
+
+A theme is tokens plus rules. Tokens are the overridable seam with authors; everything else a theme writes (selectors, typography, decorative styling, variant treatments) is ordinary CSS that is not enumerated and not overridable via `style:`. By convention a theme consumes tokens through `var()` so author overrides take effect:
+
+```scss
+h1 { color: var(--emiljs-header-color); }
+```
+
+Because a `style:` override emits an inline custom property on the slide, it beats both theme rules and variant treatments of the same token.
+
+## The one hard limit
+
+Theme CSS may restyle the canvas and the margin, but it cannot let content escape the bounding box. The box is upstream of themes.
