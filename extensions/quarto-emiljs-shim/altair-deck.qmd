@@ -1,0 +1,30 @@
+---
+title: Interactive Altair in emil.js
+lang: en
+theme: default
+---
+
+# Interactive Altair
+
+The reveal.js pointer-offset bug (quarto-dev/quarto-cli#2891) comes from
+reveal.js scaling slides with `transform: scale`. emil.js scales with `zoom`,
+so the brush should track the pointer.
+
+***
+
+## emil.js + Vega
+
+```{python}
+#| echo: false
+import altair as alt
+from vega_datasets import data
+
+source = data.cars()
+brush = alt.selection_interval()
+
+alt.Chart(source).mark_point().encode(
+    x="Horsepower:Q",
+    y="Miles_per_Gallon:Q",
+    color=alt.condition(brush, "Origin:N", alt.value("lightgray")),
+).add_params(brush).properties(width=500, height=300)
+```
