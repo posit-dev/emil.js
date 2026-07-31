@@ -1,0 +1,34 @@
+---
+title: Python plot demo
+lang: en
+theme: default
+---
+
+# Plots from Python
+
+A deck whose slides are computed by Quarto, then built with `@emiljs/cli`.
+
+***
+
+## A sine wave
+
+```{python}
+#| echo: false
+import matplotlib.pyplot as plt
+import numpy as np
+
+x = np.linspace(0, 2 * np.pi, 200)
+plt.figure(figsize=(6, 3))
+plt.plot(x, np.sin(x))
+plt.title("sin(x)")
+plt.show()
+```
+
+***
+
+## A computed value
+
+```{python}
+#| echo: false
+2 + 2
+```
