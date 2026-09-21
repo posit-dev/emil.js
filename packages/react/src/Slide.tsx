@@ -48,7 +48,7 @@ export const Slide = memo(function Slide({
       aria-roledescription="slide"
       aria-label={slideAriaLabel(index, total)}
       dangerouslySetInnerHTML={{
-        __html: renderMarkdown(slide.source, sanitize),
+        __html: renderMarkdown(slide.source, sanitize, slide.config.positions),
       }}
     />
   );
