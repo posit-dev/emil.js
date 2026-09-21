@@ -16,8 +16,15 @@ function fence(obj: Record<string, unknown>): string {
 export function serialize(deck: Deck): string {
   const parts: string[] = [];
 
-  if (Object.keys(deck.frontmatter).length > 0) {
+  const hasDocumentFrontmatter = Object.keys(deck.frontmatter).length > 0;
+  if (hasDocumentFrontmatter) {
     parts.push(fence(deck.frontmatter as Record<string, unknown>));
+  } else if (deck.slides[0]?.frontmatter) {
+    // Without this, slide 1's leading fence would sit at position zero and
+    // `parse` (via `preparse`'s `extractLeadingFrontmatter`) would read it as
+    // document frontmatter instead — the two are positionally indistinguishable
+    // otherwise. An explicit empty fence disambiguates.
+    parts.push(fence({}));
   }
 
   const slideBlocks = deck.slides.map((slide) => {

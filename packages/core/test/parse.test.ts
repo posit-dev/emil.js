@@ -77,4 +77,23 @@ describe('serialize round-trips', () => {
       expect(twice).toBe(once);
     },
   );
+
+  test('slide 1 frontmatter is not swallowed as document frontmatter on re-serialize', () => {
+    // Authored with an explicit empty document fence ahead of slide 1's own
+    // fence, so the parser attributes each fence correctly.
+    const deck = parse(`---\n---\n\n---\nclass: draft\n---\n\n# One\n`);
+    expect(deck.frontmatter).toEqual({});
+    expect(deck.slides[0]!.config.class).toEqual(['draft']);
+
+    // Without an explicit empty document fence on re-emit, slide 1's leading
+    // `---` fence would sit at position zero in the text, which `parse` would
+    // then read as document frontmatter instead (the two are otherwise
+    // positionally indistinguishable) and reject (`class` is not a valid
+    // document key).
+    const text = serialize(deck);
+    const reparsed = parse(text);
+    expect(reparsed.frontmatter).toEqual({});
+    expect(reparsed.slides[0]!.config.class).toEqual(['draft']);
+    expect(serialize(reparsed)).toBe(text);
+  });
 });
