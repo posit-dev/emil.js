@@ -60,7 +60,9 @@ The skeleton is illustrative; the assertions below are normative where they diff
 
 A YAML key `header-color` maps to `--emiljs-header-color`; the theme, not the contract, gives the property meaning. Element-scoped keys use the same hyphenated form (`h2-color` → `--emiljs-h2-color`), so authoring stays a flat map while the theme's `var()` fallback chains resolve the specific-over-general grain. `class`/`variant` still emit **no** inline style (A5); only these data-carrying custom properties do (A3). *Rationale: token cascade over CSS custom properties, one authored vocabulary, no raw CSS (DESIGN §5.6).*
 
-**A6 — Stable per-slide id.** Every slide has an `id`. The v0 scheme is positional: `s{n}` where `n` is the 1-based slide index (`s1`, `s2`, …). Ids are stable anchors for `:target` deep linking, editor write-back, and AI edits. A per-addressable-element id scheme is reserved for a later version and is opt-in; v0 requires only the per-slide id. *Rationale: deep linking (DESIGN §5.2); write-back and AI depend on id stability (DESIGN §5.8, §5.11).*
+**A6 — Stable per-slide id.** Every slide has an `id`. The v0 scheme is positional: `s{n}` where `n` is the 1-based slide index (`s1`, `s2`, …). Ids are stable anchors for `:target` deep linking, editor write-back, and AI edits. Block-level content anchors (A12) provide a coarser, positional per-element id; a stable, edit-surviving element id scheme remains reserved for a later version. *Rationale: deep linking (DESIGN §5.2); write-back and AI depend on id stability (DESIGN §5.8, §5.11).*
+
+**A12 — Block-level content anchors.** Each top-level block-level element directly inside a slide's content (A4) carries a `data-emiljs-anchor` attribute: a positional id scoped to the slide (`b0`, `b1`, …, in source order). Like A6's `s{n}`, the anchor is stable only as long as the block's position in the slide's block sequence doesn't change; it exists so a renderer or editor can map a rendered element back to its source node for write-back, and is not part of any author-facing vocabulary (nothing is authored to produce it). *Rationale: direct-manipulation write-back needs a stable target below slide granularity (DESIGN §5.8); reuses A6's positional-id pattern rather than introducing a new identity mechanism.*
 
 ## C. Accessibility
 
@@ -105,6 +107,7 @@ In all three modes the full set of slides and all fragment content are present i
 | A5 | `class`→classes, `variant`→space-separated `data-variant` | §5.6 |
 | A11 | `style`/`aspect`→`--emiljs-*` custom properties | §5.6 |
 | A6 | stable per-slide id (`s{n}`) | §5.2, §5.8, §5.11 |
+| A12 | block-level content anchors (`data-emiljs-anchor`) | §5.8 |
 | A7 | slide regions + deck live region | §5.2, §1 |
 | A8 | fragments visible + marked, unwrapped | §5.2 |
 | A9 | no scaffolding / framework / bg layer (negative) | §3, §5.4, §5.5 |
