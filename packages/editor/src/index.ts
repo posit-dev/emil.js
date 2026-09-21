@@ -1,0 +1,14 @@
+/**
+ * `@emiljs/editor` — the direct-manipulation WYSIWYG layer above `@emiljs/react`
+ * (DESIGN 5.8, ROADMAP Stage 7). Ships above the core so the static-first
+ * baseline is never compromised: every edit writes back through
+ * `@emiljs/core.parse`/`serialize`, never regex-patching the source.
+ */
+import { CONTRACT_VERSION } from '@emiljs/contract';
+
+/** The contract version this build of the editor targets. */
+export const SUPPORTED_CONTRACT_VERSION = CONTRACT_VERSION;
+
+export { SlidePropertyEditor } from './SlidePropertyEditor.js';
+export type { SlidePropertyEditorProps } from './SlidePropertyEditor.js';
+export { formatTokenField, parseTokenField } from './tokens.js';
