@@ -159,6 +159,23 @@
   overflow: visible;
 }
 
+/* ==== Element position/size (Stage 7 Prereq B, editor write-back) ==== */
+/* Author-set via a slide's `positions:` map (contract SPEC A13), keyed by
+ * block anchor (SPEC A12). `@emiljs/core` emits the anchored block's
+ * `--emiljs-pos-*` custom properties only for the axes the author set; the
+ * `var(…, auto)` fallback here lets an omitted axis keep its normal in-flow
+ * value. Percentages resolve against the slide box (`position: relative`,
+ * base.css), so placement is size-independent like the rest of the bounding-
+ * box canvas (DESIGN 5.2) — the same expression this file's location grid
+ * above already relies on. */
+.emiljs .slide [data-emiljs-positioned='true'] {
+  position: absolute;
+  left: var(--emiljs-pos-x, auto);
+  top: var(--emiljs-pos-y, auto);
+  width: var(--emiljs-pos-w, auto);
+  height: var(--emiljs-pos-h, auto);
+}
+
 /* ==== Image sizing ==== */
 /* Default stays intrinsic (base.css: max-width:100%; height:auto). Opt-in fits
  * make an image fill a region; `fit-cover`/`fit-contain` fill the whole slide
