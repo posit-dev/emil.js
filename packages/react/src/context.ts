@@ -1,14 +1,20 @@
 /**
  * The deck context (react.md §2). `<Deck>` provides it; children read the
  * current index/step/total, drive navigation via `useEmilDeck()`, and write
- * back slide edits via `editSlide` (the seam the direct-manipulation editor
- * builds on, DESIGN 5.8). A write-back produces a structurally-updated `Deck`
- * (only the edited slide is a new object) so React reconciles just that slide's
- * subtree, and surfaces it through `<Deck onChange>`.
+ * back slide edits via `editSlide`/`editSlideConfig` (the seam the
+ * direct-manipulation editor builds on, DESIGN 5.8). A body write-back
+ * (`editSlide`) produces a structurally-updated `Deck` (only the edited slide
+ * is a new object) so React reconciles just that slide's subtree. A
+ * frontmatter write-back (`editSlideConfig`) goes through `serialize`/`parse`
+ * so the cascade re-resolves exactly as a fresh parse would, and surfaces
+ * either way through `<Deck onChange>`.
  */
 import { createContext, useContext } from 'react';
+import type { Deck as DeckModel, SlideConfig } from '@emiljs/core';
 
 export interface EmilDeckContext {
+  /** The current parsed deck (read-only; write back via `editSlide`/`editSlideConfig`). */
+  deck: DeckModel;
   index: number;
   step: number;
   total: number;
@@ -21,6 +27,12 @@ export interface EmilDeckContext {
   prevStep(): void;
   /** Replace the Markdown body of one slide, reconciling only its subtree. */
   editSlide(index: number, source: string): void;
+  /**
+   * Merge a patch into one slide's authored frontmatter (`class`/`variant`/
+   * `background`/`style`) and re-resolve the whole deck through
+   * `serialize`/`parse`. A key set to `undefined` removes it.
+   */
+  editSlideConfig(index: number, patch: Partial<SlideConfig>): void;
 }
 
 export const DeckContext = createContext<EmilDeckContext | null>(null);

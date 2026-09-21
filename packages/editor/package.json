@@ -1,0 +1,42 @@
+{
+  "name": "@emiljs/editor",
+  "version": "0.1.0",
+  "description": "Direct-manipulation WYSIWYG layer above the emil.js React renderer: selection, property edits, drag/resize, and in-place text editing, all writing back through the parser to clean .md diffs.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "dependencies": {
+    "@emiljs/contract": "workspace:*",
+    "@emiljs/core": "workspace:*",
+    "@emiljs/react": "workspace:*"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

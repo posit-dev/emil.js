@@ -98,6 +98,57 @@ describe('onChange round-trips through serialize', () => {
   });
 });
 
+describe('editSlideConfig write-back', () => {
+  test('a property edit writes a class/variant/token edit and produces a minimal source diff', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() =>
+      ctx!.editSlideConfig(1, { class: 'highlight', variant: 'focus' }),
+    );
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[1]!.config.class).toEqual(['highlight']);
+    expect(next.slides[1]!.config.variant).toEqual(['focus']);
+    // Unedited slides are untouched content-wise.
+    expect(next.slides[0]!.source).toBe(parse(SRC).slides[0]!.source);
+    expect(next.slides[2]!.source).toBe(parse(SRC).slides[2]!.source);
+
+    // Write-back is a class/variant edit, not ad-hoc inline CSS.
+    const text = serialize(next);
+    expect(text).toContain('class: highlight');
+    expect(text).toContain('variant: focus');
+    expect(text).not.toContain('style:');
+    // The diff touches only slide 2's frontmatter block, and it round-trips.
+    expect(serialize(parse(text))).toBe(text);
+
+    // The rendered DOM reflects the edit.
+    expect(sections()[1]!.className).toContain('highlight');
+    expect(sections()[1]!.dataset.variant).toBe('focus');
+  });
+
+  test('a patch key set to undefined removes it from frontmatter', () => {
+    const withClass = `---\n---\n\n---\nclass: draft\n---\n\n# One\n\ntext\n`;
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={withClass} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.editSlideConfig(0, { class: undefined }));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0]!.frontmatter).toBeNull();
+    expect(next.slides[0]!.config.class).toEqual([]);
+  });
+});
+
 describe('external source replacement', () => {
   test('re-seeds when the source prop identity changes', () => {
     const first = parse(SRC);

@@ -50,10 +50,23 @@ function Editor() {
 
 Descendants passed as `children` render inside the deck context but outside the `.emiljs` contract container, so editor UI never pollutes the emitted DOM.
 
+`editSlideConfig(index, patch)` writes a per-slide property (`class`/`variant`/`background`/`style`) instead of the body: it merges `patch` into the slide's authored frontmatter (a key set to `undefined` removes it) and re-resolves the whole deck through `serialize`/`parse`, so the cascade (normalization, `defaults` merge) re-runs exactly as a fresh parse would:
+
+```tsx
+function ClassEditor() {
+  const { index, editSlideConfig } = useEmilDeck();
+  return (
+    <input onBlur={(e) => editSlideConfig(index, { class: e.target.value })} />
+  );
+}
+```
+
+This is the seam `@emiljs/editor`'s slide-level property editing (Stage 7, M7.a) writes back through.
+
 ## Status
 
 - **M4.a (done):** static render parity + SSR/SSG (server render to the static artifact).
 - **M4.b (done):** deck-mode behavior + a11y parity (`useEmilDeck`, nav/fragments/transitions/timed) via logic shared with `@emiljs/runtime`.
 - **M4.c (done):** live-edit reconciliation (`onChange`, single-slide subtree reconcile via `editSlide`).
 
-Stage 4 is complete. The direct-manipulation editor (Stage 7) builds on this renderer.
+Stage 4 is complete. The direct-manipulation editor (Stage 7) builds on this renderer, currently via `editSlide` (body) and `editSlideConfig` (per-slide properties).
