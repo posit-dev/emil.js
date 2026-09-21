@@ -64,6 +64,8 @@ A YAML key `header-color` maps to `--emiljs-header-color`; the theme, not the co
 
 **A12 — Block-level content anchors.** Each top-level block-level element directly inside a slide's content (A4) carries a `data-emiljs-anchor` attribute: a positional id scoped to the slide (`b0`, `b1`, …, in source order). Like A6's `s{n}`, the anchor is stable only as long as the block's position in the slide's block sequence doesn't change; it exists so a renderer or editor can map a rendered element back to its source node for write-back, and is not part of any author-facing vocabulary (nothing is authored to produce it). *Rationale: direct-manipulation write-back needs a stable target below slide granularity (DESIGN §5.8); reuses A6's positional-id pattern rather than introducing a new identity mechanism.*
 
+**A13 — Authorable per-block position/size.** A slide's `positions:` frontmatter key is a map from block anchor (A12, `b0`/`b1`/…) to a canvas-relative percentage box `{x?, y?, w?, h?}` (0-100, percent of the slide canvas). A block named in the map carries `data-emiljs-positioned="true"` and a `style` attribute with the given axes as `--emiljs-pos-x`/`--emiljs-pos-y`/`--emiljs-pos-w`/`--emiljs-pos-h` custom properties (only the axes present in that anchor's entry are emitted); the bundled vocabulary (`@emiljs/themes`) resolves these into an absolute placement, sized and positioned against the fixed canvas basis (DESIGN §5.2) so it is viewport-independent. `positions:` is entirely opt-in per anchor: a slide with no `positions:` key, or an anchor absent from the map, is unaffected and keeps normal in-flow layout — this is an additive authoring surface, not a replacement for the default flow. *Rationale: direct-manipulation drag/resize (Stage 7 M7.b) needs an authorable, source-round-tripping coordinate model to write to, in the same canvas-unit space the fixed bounding box already establishes (DESIGN §5.2, §5.8).*
+
 ## C. Accessibility
 
 **A7 — Each slide is a labeled region; the deck has a live region.**
@@ -108,6 +110,7 @@ In all three modes the full set of slides and all fragment content are present i
 | A11 | `style`/`aspect`→`--emiljs-*` custom properties | §5.6 |
 | A6 | stable per-slide id (`s{n}`) | §5.2, §5.8, §5.11 |
 | A12 | block-level content anchors (`data-emiljs-anchor`) | §5.8 |
+| A13 | authorable per-block position/size (`positions:` → `data-emiljs-positioned` + `--emiljs-pos-*`) | §5.2, §5.8 |
 | A7 | slide regions + deck live region | §5.2, §1 |
 | A8 | fragments visible + marked, unwrapped | §5.2 |
 | A9 | no scaffolding / framework / bg layer (negative) | §3, §5.4, §5.5 |

@@ -22,6 +22,22 @@ describe('emit trust boundary', () => {
   });
 });
 
+describe('emit positions (SPEC A13)', () => {
+  test('emits the marker + custom properties on the named anchor', () => {
+    const html = render(
+      `---\ndefaults:\n  positions:\n    b0:\n      x: 10\n      w: 40\n---\n\n# Title\n`,
+    );
+    expect(html).toContain(
+      '<h1 data-emiljs-anchor="b0" data-emiljs-positioned="true" style="--emiljs-pos-x: 10%; --emiljs-pos-w: 40%">Title</h1>',
+    );
+  });
+
+  test('a deck with no positions key is unaffected', () => {
+    const html = render('# Title\n');
+    expect(html).not.toContain('data-emiljs-positioned');
+  });
+});
+
 describe('emit modes', () => {
   test('the same DOM serves all three modes, differing only by data-mode', () => {
     const deck = parse('# One\n\n***\n\n# Two\n');

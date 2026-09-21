@@ -28,6 +28,7 @@ export type { StyleEntry, BlockAnchor } from './render.js';
 export type {
   Deck,
   DocumentConfig,
+  ElementPosition,
   EmitOptions,
   EmitResult,
   Mode,
