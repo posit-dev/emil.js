@@ -12,3 +12,6 @@ export const SUPPORTED_CONTRACT_VERSION = CONTRACT_VERSION;
 export { SlidePropertyEditor } from './SlidePropertyEditor.js';
 export type { SlidePropertyEditorProps } from './SlidePropertyEditor.js';
 export { formatTokenField, parseTokenField } from './tokens.js';
+export { BlockTextEditor } from './BlockTextEditor.js';
+export type { BlockTextEditorProps } from './BlockTextEditor.js';
+export { blockText, replaceBlockText } from './blocks.js';
