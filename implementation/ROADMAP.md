@@ -98,20 +98,22 @@ Package: `@emiljs/react`.
 Deliverable: an official React renderer producing the identical contract DOM, with reconciliation on live edits.
 Gate: rendered DOM is byte-comparable (modulo framework-inert attributes) to the vanilla emitter for a shared fixture set; a11y parity with vanilla.
 
-### Stage 5 — Quarto format
+### Stage 5 — Quarto format (paused)
 Package: `quarto-emiljs` (`extensions/`).
 Deliverable: `format: emiljs` mapping Pandoc's heading/`---` structure onto the contract via template + Lua, bundling the prebuilt runtime.
 Gate: a `.qmd` renders to a conformant deck; the a11y gaps the Quarto `revealjs` format inherits are demonstrably absent here; the bundled runtime matches the `@emiljs/runtime` version recorded in the extension manifest.
+Status: started (the Quarto → emil.js shim, #73); paused mid-stream to pull Stage 7 forward (see note below). No dependency forces this order — resume when convenient.
 
 ### Stage 6 — Converters
 Package: `@emiljs/convert`.
 Deliverable: best-effort reveal/Slidev/Marp → `emil.js` source, unmapped features emitted as flagged TODOs.
 Gate: a representative deck from each source converts to human-editable, conformant `emil.js` source.
 
-### Stage 7 — Direct manipulation
+### Stage 7 — Direct manipulation (next up, pulled forward)
 Package: `@emiljs/editor`.
 Deliverable: drag/resize/property edits that write back through the parser to clean `.md` diffs (never regex patching), on the React renderer.
 Gate: an edit made by dragging produces a minimal, reviewable source diff and re-renders identically.
+Sequencing note: per the dependency graph (§3), `@emiljs/editor` depends only on `@emiljs/react` (Stage 4, done), `@emiljs/core`, `@emiljs/themes`, and `@emiljs/contract` — not on `quarto-emiljs` or `@emiljs/convert`. The 5 → 6 → 7 order above was an authoring choice, not a dependency requirement, so Stage 7 is being started ahead of 5/6.
 
 ### Stage 8 — AI skills
 Package: `@emiljs/ai`.
