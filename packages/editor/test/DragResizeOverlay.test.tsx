@@ -1,0 +1,120 @@
+/**
+ * M7.b acceptance (ROADMAP Stage 7, editor.md §3, the stage gate): dragging
+ * an element yields a clean, reviewable diff and writes back via `positions:`
+ * (SPEC A13) -- commit happens on pointerup, never on every pointermove.
+ *
+ * happy-dom does not run real layout, so `getBoundingClientRect` is stubbed
+ * per-element (keyed by id/anchor) to stand in for a real rendered box; the
+ * component itself never reads layout more than once per gesture regardless.
+ */
+import { parse, serialize } from '@emiljs/core';
+import { Deck } from '@emiljs/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { DragResizeOverlay } from '../src/index.js';
+
+afterEach(cleanup);
+
+const SRC = `# One\n\ntext one\n\n***\n\n# Two\n\ntext two\n`;
+
+const SLIDE_RECT = {
+  left: 0,
+  top: 0,
+  width: 1280,
+  height: 720,
+  right: 1280,
+  bottom: 720,
+};
+const BLOCK_RECT = {
+  left: 0,
+  top: 0,
+  width: 1280,
+  height: 72,
+  right: 1280,
+  bottom: 72,
+};
+
+function stubRects(): void {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: Element) {
+      const rect = this.id === 's1' ? SLIDE_RECT : BLOCK_RECT;
+      return {
+        ...rect,
+        x: rect.left,
+        y: rect.top,
+        toJSON: () => rect,
+      } as DOMRect;
+    },
+  );
+}
+
+beforeEach(() => {
+  stubRects();
+});
+
+describe('DragResizeOverlay', () => {
+  test('a drag gesture commits once, on pointerup, via editSlideConfig', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    const position = next.slides[0].config.positions.b0;
+    expect(position.x).toBeCloseTo(10);
+    expect(position.y).toBeCloseTo(10);
+  });
+
+  test("write-back only touches the dragged slide's frontmatter", () => {
+    let latest = parse(SRC);
+    render(
+      <Deck source={SRC} onChange={(d) => (latest = d)}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 0, pointerId: 1 });
+
+    const text = serialize(latest);
+    expect(text).toContain('positions:');
+    expect(text).toContain('text one');
+    expect(text).toContain('text two');
+    expect(latest.slides[1]!.source).toBe(parse(SRC).slides[1]!.source);
+    // Round-trips losslessly.
+    expect(serialize(parse(text))).toBe(text);
+  });
+
+  test('a resize handle adjusts width/height without moving the opposite corner', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Resize b0 se');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 72, pointerId: 2 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 72, pointerId: 2 });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const position = onChange.mock.calls[0]![0].slides[0].config.positions.b0;
+    expect(position.x).toBeCloseTo(0);
+    expect(position.y).toBeCloseTo(0);
+    expect(position.w).toBeGreaterThan(0);
+    expect(position.h).toBeGreaterThan(0);
+  });
+});

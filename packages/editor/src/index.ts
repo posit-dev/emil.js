@@ -15,3 +15,7 @@ export { formatTokenField, parseTokenField } from './tokens.js';
 export { BlockTextEditor } from './BlockTextEditor.js';
 export type { BlockTextEditorProps } from './BlockTextEditor.js';
 export { blockText, replaceBlockText } from './blocks.js';
+export { DragResizeOverlay } from './DragResizeOverlay.js';
+export type { DragResizeOverlayProps } from './DragResizeOverlay.js';
+export { boxToRect, dragBox, rectToBox, resizeBox } from './geometry.js';
+export type { Box, Rect, ResizeHandle } from './geometry.js';
