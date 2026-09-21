@@ -10,7 +10,7 @@
  * is exactly one CommonMark implementation across renderers rather than reveal's
  * reimplemented-marked drift (RESEARCH; react.md §3).
  */
-import { createRequire } from 'node:module';
+import * as nodeModule from 'node:module';
 import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
@@ -19,12 +19,22 @@ import type { Deck, Slide } from './types.js';
 const md = new MarkdownIt('commonmark', { html: true });
 
 // sanitize-html (a Node/CJS module) is loaded lazily, only when the sanitizing
-// (untrusted) path is used, so the common trusted path never pulls it in.
+// (untrusted) path is used, so the common trusted path never pulls it in. The
+// `node:module` import above is a namespace import, not `{ createRequire }`:
+// browser bundlers (Vite, webpack) externalize Node builtins as a stub that
+// throws on property access, and a named import gets destructured eagerly at
+// module-load time by their CJS interop, defeating the laziness and breaking
+// module load entirely for any client-side consumer (e.g. @emiljs/react in a
+// browser app) even when sanitize() is never called. Reading the property off
+// the namespace object defers the access to inside this function, so it's
+// only ever touched on the sanitizing path, matching the comment above.
 type SanitizeFn = (html: string, opts: IOptions) => string;
 let _sanitize: SanitizeFn | undefined;
 function sanitize(html: string): string {
   if (!_sanitize) {
-    _sanitize = createRequire(import.meta.url)('sanitize-html') as SanitizeFn;
+    _sanitize = nodeModule.createRequire(import.meta.url)(
+      'sanitize-html',
+    ) as SanitizeFn;
   }
   return _sanitize(html, SANITIZE_OPTIONS);
 }
