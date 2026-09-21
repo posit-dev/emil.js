@@ -44,6 +44,15 @@ export interface EmitOptions {
 
 `parse` and `serialize` are inverses through the parsed representation, never regex (DESIGN 3, 5.8): this is what the editor and AI skills write back through.
 
+### Folder-deck support
+
+```ts
+export const DECK_FILENAME: string;                      // 'deck.md' — the folder-deck convention
+export function extractAssetRefs(deck: Deck): string[];   // relative asset paths the deck references
+```
+
+A deck can also be authored as a folder (a primary `deck.md` plus sibling asset files) rather than a single flat `.md` file. Core stays fs-free (no Node/browser split): `extractAssetRefs` scans the *parsed* structure (per-slide `background`, `style:` token overrides, each slide's raw Markdown/HTML body — Markdown images, `<img>`/`<video>`/`<audio>` `src`/`href`/`poster`/`srcset`, CSS `url(...)` — and a local `theme:` path) and returns the relative, in-folder paths referenced, excluding anything external (a URL scheme, `//`, root-relative `/`, or a `#` fragment). A `theme:` source only counts when it is local-path-form (`.`/`/`-prefixed or `.scss`/`.css`-suffixed, the same disambiguation `@emiljs/cli`'s `theme.ts` uses); a bundled name or npm package specifier is not a folder-relative path. A caller with actual storage access (the CLI's multi-file build, or an editor's storage adapter) resolves those paths against the deck's folder to read, write, or copy the referenced files; core itself never touches a filesystem.
+
 ## 3. Internal architecture
 
 Pipeline, each stage independently testable:
