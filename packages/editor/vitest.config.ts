@@ -5,6 +5,8 @@ const contractSrc = (file: string) =>
   fileURLToPath(new URL(`../contract/src/${file}`, import.meta.url));
 const coreSrc = (file: string) =>
   fileURLToPath(new URL(`../core/src/${file}`, import.meta.url));
+const runtimeSrc = (file: string) =>
+  fileURLToPath(new URL(`../runtime/src/${file}`, import.meta.url));
 const reactSrc = (file: string) =>
   fileURLToPath(new URL(`../react/src/${file}`, import.meta.url));
 
@@ -31,6 +33,7 @@ export default defineConfig({
       },
       { find: '@emiljs/contract', replacement: contractSrc('index.ts') },
       { find: '@emiljs/core', replacement: coreSrc('index.ts') },
+      { find: '@emiljs/runtime', replacement: runtimeSrc('index.ts') },
       { find: '@emiljs/react', replacement: reactSrc('index.ts') },
     ],
   },
