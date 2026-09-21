@@ -9,6 +9,18 @@ export type Dir = 'ltr' | 'rtl';
 /** Auto-advance: false = off, number = per-slide seconds, true = theme default. */
 export type Autoplay = boolean | number;
 
+/**
+ * A block's absolute placement on the slide canvas, in canvas-relative
+ * percentages (0-100). Each axis is independently optional: an omitted axis
+ * keeps the block's normal in-flow position/size on that axis (SPEC A13).
+ */
+export interface ElementPosition {
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+}
+
 /** Per-slide configuration (per-slide frontmatter, or document `defaults`). */
 export interface SlideConfig {
   /** Individual style classes. Authored as a string or list; normalized to a list by the parser. */
@@ -25,6 +37,14 @@ export interface SlideConfig {
   background?: string;
   /** Per-slide token overrides drawn from the theme vocabulary. Authored as the `style:` key; emitted as `--emiljs-*` custom properties (the underlying tokens). */
   style?: Record<string, unknown>;
+  /**
+   * Absolute placement overrides for the slide's top-level blocks, keyed by
+   * block anchor (SPEC A12, `b0`/`b1`/…). Authored as the `positions:` key;
+   * emitted as `--emiljs-pos-*` custom properties on the anchored block
+   * (SPEC A13). Only anchors present in the map are absolutely placed; all
+   * others keep normal in-flow layout.
+   */
+  positions?: Record<string, ElementPosition>;
 }
 
 /** Document-wide configuration (top-of-deck frontmatter). */
