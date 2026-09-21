@@ -14,7 +14,7 @@ import * as nodeModule from 'node:module';
 import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
-import type { Deck, Slide } from './types.js';
+import type { Deck, ElementPosition, Slide } from './types.js';
 
 const md = new MarkdownIt('commonmark', { html: true });
 
@@ -76,9 +76,25 @@ const SANITIZE_OPTIONS: IOptions = {
       'data-fragment',
       'data-fragment-index',
       'data-emiljs-anchor',
+      'data-emiljs-positioned',
+      'style',
     ],
     a: ['href', 'title'],
     img: ['src', 'alt', 'title'],
+  },
+  // `style` above is allowed only insofar as it matches these four properties
+  // (SPEC A13): a percentage-only allowlist, not a general style escape hatch.
+  // The values themselves are always ours (formatted from `positions:` numbers
+  // by attachBlockAnchors below), never author-authored raw CSS passed through
+  // verbatim, but the regex keeps the sanitizing path's guarantee intact even
+  // if that ever changes.
+  allowedStyles: {
+    '*': {
+      '--emiljs-pos-x': [/^-?\d+(\.\d+)?%$/],
+      '--emiljs-pos-y': [/^-?\d+(\.\d+)?%$/],
+      '--emiljs-pos-w': [/^-?\d+(\.\d+)?%$/],
+      '--emiljs-pos-h': [/^-?\d+(\.\d+)?%$/],
+    },
   },
   // Drop <script>/<style> content entirely rather than leaving the text behind.
   nonTextTags: ['script', 'style', 'textarea', 'noscript'],
@@ -93,14 +109,38 @@ export interface BlockAnchor {
   endLine: number;
 }
 
+/** Format a `positions:` percentage (SPEC A13) as a CSS percentage value. */
+function pct(n: number): string {
+  return `${n}%`;
+}
+
+/**
+ * Build the `--emiljs-pos-*` inline declaration for a block's position entry
+ * (SPEC A13), omitting axes the author didn't set so each keeps its normal
+ * in-flow value via the vocabulary CSS's `var(…, auto)` fallback.
+ */
+function positionStyle(position: ElementPosition): string {
+  const decls: string[] = [];
+  if (position.x != null) decls.push(`--emiljs-pos-x: ${pct(position.x)}`);
+  if (position.y != null) decls.push(`--emiljs-pos-y: ${pct(position.y)}`);
+  if (position.w != null) decls.push(`--emiljs-pos-w: ${pct(position.w)}`);
+  if (position.h != null) decls.push(`--emiljs-pos-h: ${pct(position.h)}`);
+  return decls.join('; ');
+}
+
 /**
  * Tag each top-level block token with `data-emiljs-anchor` (SPEC A12) and
  * return the anchor/line-range map, so the DOM (via the attribute) and the
  * parsed model (via this return value) agree on the same positional ids.
  * "Top-level" is markdown-it's `level === 0`: a block directly inside the
- * slide body, not nested in a list/blockquote/table.
+ * slide body, not nested in a list/blockquote/table. When `positions` names an
+ * anchor (SPEC A13), the same token also gets `data-emiljs-positioned` and the
+ * `--emiljs-pos-*` custom properties the bundled vocabulary CSS consumes.
  */
-function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
+function attachBlockAnchors(
+  tokens: Token[],
+  positions?: Record<string, ElementPosition>,
+): BlockAnchor[] {
   const blocks: BlockAnchor[] = [];
   for (const token of tokens) {
     // Raw HTML blocks (the DESIGN §5.7 trust-boundary escape hatch) render
@@ -109,6 +149,11 @@ function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
     if (token.level === 0 && token.nesting !== -1 && token.map) {
       const anchor = `b${blocks.length}`;
       token.attrSet('data-emiljs-anchor', anchor);
+      const position = positions?.[anchor];
+      if (position) {
+        token.attrSet('data-emiljs-positioned', 'true');
+        token.attrSet('style', positionStyle(position));
+      }
       blocks.push({ anchor, startLine: token.map[0], endLine: token.map[1] });
     }
   }
@@ -116,9 +161,13 @@ function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
 }
 
 /** Render a slide's Markdown body to a contract-content HTML string. */
-export function renderMarkdown(source: string, doSanitize: boolean): string {
+export function renderMarkdown(
+  source: string,
+  doSanitize: boolean,
+  positions?: Record<string, ElementPosition>,
+): string {
   const tokens = md.parse(source, {});
-  attachBlockAnchors(tokens);
+  attachBlockAnchors(tokens, positions);
   const html = md.renderer.render(tokens, md.options, {});
   return doSanitize ? sanitize(html) : html;
 }

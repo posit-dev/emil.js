@@ -11,6 +11,7 @@ export type {
   Autoplay,
   Dir,
   DocumentConfig,
+  ElementPosition,
   Mode,
   SlideConfig,
 } from './types.js';
