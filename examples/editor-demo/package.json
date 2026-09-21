@@ -1,0 +1,23 @@
+{
+  "name": "@emiljs-examples/editor-demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A local playground for trying @emiljs/editor's SlidePropertyEditor and BlockTextEditor against a live @emiljs/react deck. Not published, not part of any CI gate -- run `pnpm dev` and open the printed URL.",
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@emiljs/core": "workspace:*",
+    "@emiljs/editor": "workspace:*",
+    "@emiljs/react": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "vite": "^8.1.5"
+  }
+}
