@@ -18,8 +18,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Deck as DeckModel, Mode } from '@emiljs/core';
-import { containerStyleEntries, parse } from '@emiljs/core';
+import type { Deck as DeckModel, Mode, SlideConfig } from '@emiljs/core';
+import { containerStyleEntries, parse, serialize } from '@emiljs/core';
 import { CONTROL_CLASS, type RuntimeOptions } from '@emiljs/runtime';
 import { DeckContext, type EmilDeckContext } from './context.js';
 import { Slide } from './Slide.js';
@@ -83,6 +83,31 @@ export function Deck({
     [deck, onChange],
   );
 
+  const editSlideConfig = useCallback(
+    (index: number, patch: Partial<SlideConfig>) => {
+      const slide = deck.slides[index];
+      if (!slide) return;
+      const merged: Record<string, unknown> = {
+        ...slide.frontmatter,
+        ...patch,
+      };
+      for (const [key, value] of Object.entries(merged)) {
+        if (value === undefined) delete merged[key];
+      }
+      const nextFrontmatter = Object.keys(merged).length > 0 ? merged : null;
+      const slides = deck.slides.slice();
+      slides[index] = { ...slide, frontmatter: nextFrontmatter };
+      const draft: DeckModel = { ...deck, slides };
+      // Round-trip through serialize/parse so the cascade re-resolves
+      // (class/variant normalization, `defaults` merge) exactly as a fresh
+      // parse would, rather than duplicating that logic here.
+      const next = parse(serialize(draft));
+      setDeck(next);
+      onChange?.(next);
+    },
+    [deck, onChange],
+  );
+
   const lang = deck.frontmatter.lang ?? 'en';
   const dir = deck.frontmatter.dir ?? 'ltr';
   const total = deck.slides.length;
@@ -92,6 +117,7 @@ export function Deck({
   const controller = useDeckController(rootRef, total, deckMode, options);
 
   const ctx: EmilDeckContext = {
+    deck,
     index: controller.state.index,
     step: controller.state.step,
     total: controller.total,
@@ -102,6 +128,7 @@ export function Deck({
     nextStep: controller.nextStep,
     prevStep: controller.prevStep,
     editSlide,
+    editSlideConfig,
   };
 
   return (
