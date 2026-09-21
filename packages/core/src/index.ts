@@ -17,13 +17,14 @@ export { serialize } from './serialize.js';
 export { emit } from './emit.js';
 export {
   renderMarkdown,
+  blockAnchors,
   slideStyleEntries,
   containerStyleEntries,
   slideClasses,
   slideVariant,
   slideAriaLabel,
 } from './render.js';
-export type { StyleEntry } from './render.js';
+export type { StyleEntry, BlockAnchor } from './render.js';
 export type {
   Deck,
   DocumentConfig,

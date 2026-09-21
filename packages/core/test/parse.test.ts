@@ -26,6 +26,13 @@ describe('parse', () => {
     expect(deck.slides[0]!.config.variant).toEqual([]);
   });
 
+  test('attaches block anchors (SPEC A12) scoped to each slide', () => {
+    const deck = parse(`# One\n\ntext\n\n***\n\n# Two\n`);
+    expect(deck.slides[0]!.blocks.map((b) => b.anchor)).toEqual(['b0', 'b1']);
+    // Numbering resets per slide, not deck-wide.
+    expect(deck.slides[1]!.blocks.map((b) => b.anchor)).toEqual(['b0']);
+  });
+
   test('applies the document defaults cascade', () => {
     const deck = parse(
       `---\ndefaults:\n  class: base\n  variant: light\n---\n\n# One\n\n***\n\n---\nvariant: focus\n---\n\n# Two\n`,
