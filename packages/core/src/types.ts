@@ -3,10 +3,15 @@
  * and adds the structural types the emitter, serializer, editor, and AI skills
  * share (DESIGN 5.1).
  */
-import type { DocumentConfig, Mode, SlideConfig } from '@emiljs/contract';
+import type {
+  DocumentConfig,
+  ElementPosition,
+  Mode,
+  SlideConfig,
+} from '@emiljs/contract';
 import type { BlockAnchor } from './render.js';
 
-export type { DocumentConfig, Mode, SlideConfig };
+export type { DocumentConfig, ElementPosition, Mode, SlideConfig };
 export type { BlockAnchor };
 
 /** A slide's resolved configuration: class + variant normalized to lists, cascade applied. */
@@ -15,6 +20,8 @@ export interface ResolvedSlideConfig {
   variant: string[];
   background?: string;
   style?: Record<string, unknown>;
+  /** Per-block placement overrides, keyed by block anchor (SPEC A12/A13). */
+  positions?: Record<string, ElementPosition>;
 }
 
 export interface Slide {
