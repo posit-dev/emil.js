@@ -39,12 +39,13 @@ All stages' exit gates are enforced in CI (the `gates` job).
 |---|---|---|
 | M7.a | Slide-level selection + property edits | Done (`@emiljs/editor`'s `SlidePropertyEditor`, #104) |
 | Prereq A | Element anchor scheme (contract + core) | Done (SPEC A12, `data-emiljs-anchor`) |
-| M7.c | In-place text editing | Next (unblocked) |
-| Prereq B | Canvas-unit position/size model (contract + core + themes) | Not started |
+| M7.c | In-place text editing | Done (`@emiljs/editor`'s `BlockTextEditor`) |
+| Prereq B | Canvas-unit position/size model (contract + core + themes) | Next |
 | M7.b | Drag/resize | Blocked on Prereq B |
 
 - **M7.a (done, #104):** the new `@emiljs/editor` package ships `SlidePropertyEditor`, which selects a slide by its stable `s{n}` id and edits `class`/`variant`/`background` via a new `@emiljs/react` seam, `editSlideConfig(index, patch)` — it merges the patch into the slide's authored frontmatter and re-resolves the whole deck through `serialize`/`parse`, so the cascade re-runs exactly as a fresh parse would. Building this surfaced and fixed a real `@emiljs/core` bug: `serialize` could emit text `parse` would misread when the document has no frontmatter and slide 1 has its own (the leading fence was positionally ambiguous); `serialize` now emits an explicit empty document fence to disambiguate.
 - **Prereq A (done):** contract SPEC A12 adds `data-emiljs-anchor`, a positional id (`b0`, `b1`, …) on each top-level block element in a slide's rendered content, computed from markdown-it's block tokens (raw HTML blocks are excluded — they render verbatim, with no element to attach an attribute to). `@emiljs/core.parse` attaches the identical computation to each `Slide` as `blocks` (anchor + source line range) via the new `blockAnchors` export, so the DOM and the parsed model agree on the same ids for the same source. Both renderers pick this up for free through the shared `renderMarkdown`. Conformance fixtures regenerated to include the attribute.
+- **M7.c (done):** `BlockTextEditor` renders one text field per block anchor and writes an edit back by splicing the block's source line range (via new `blockText`/`replaceBlockText` helpers) and handing the spliced source to the existing `editSlide` body write-back (M4.c) — no new write-back path was needed below the whole-slide body, since Prereq A's line ranges are all a text edit needs.
 
 Stages 0–4 are complete. Stage 5 (Quarto format) was started (the Quarto → emil.js shim, #73) and is now paused: `@emiljs/editor` (Stage 7) depends only on `@emiljs/react` (done), `@emiljs/core`, `@emiljs/themes`, and `@emiljs/contract` per the ROADMAP §3 dependency graph, not on the Quarto extension or the converters, so there's no dependency reason to finish 5/6 first. Stage 5 resumes when convenient.
 
