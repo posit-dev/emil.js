@@ -13,18 +13,18 @@ const fixtures = {
   '01-single-slide': {
     input: `# Hello\n\nWelcome to emil.js.\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
-<h1>Hello</h1>
-<p>Welcome to emil.js.</p>
+<h1 data-emiljs-anchor="b0">Hello</h1>
+<p data-emiljs-anchor="b1">Welcome to emil.js.</p>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
   '02-two-slides': {
     input: `# One\n\n***\n\n# Two\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
-<h1>One</h1>
+<h1 data-emiljs-anchor="b0">One</h1>
 </section>
 <section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
-<h1>Two</h1>
+<h1 data-emiljs-anchor="b0">Two</h1>
 </section>`,
     schema: {
       document: { valid: true },
@@ -34,10 +34,10 @@ const fixtures = {
   '03-per-slide-frontmatter': {
     input: `# Title slide\n\n***\n\n---\nclass: center, bold\nvariant: inverse\n---\n\n# Second\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
-<h1>Title slide</h1>
+<h1 data-emiljs-anchor="b0">Title slide</h1>
 </section>
 <section class="slide center bold" id="s2" data-variant="inverse" aria-roledescription="slide" aria-label="Slide 2 of 2">
-<h1>Second</h1>
+<h1 data-emiljs-anchor="b0">Second</h1>
 </section>`,
     schema: {
       document: { valid: true },
@@ -47,7 +47,7 @@ const fixtures = {
   '04-fragments': {
     input: `# Fragments\n\n<ul>\n<li data-fragment>First</li>\n<li data-fragment data-fragment-index="2">Second</li>\n</ul>\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
-<h1>Fragments</h1>
+<h1 data-emiljs-anchor="b0">Fragments</h1>
 <ul>
 <li data-fragment>First</li>
 <li data-fragment data-fragment-index="2">Second</li>
@@ -58,10 +58,10 @@ const fixtures = {
   '05-per-slide-background': {
     input: `# Intro\n\n***\n\n---\nbackground: url(assets/city.jpg)\n---\n\n# Cover\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
-<h1>Intro</h1>
+<h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" style="--slide-bg: url(assets/city.jpg)" aria-roledescription="slide" aria-label="Slide 2 of 2">
-<h1>Cover</h1>
+<h1 data-emiljs-anchor="b0">Cover</h1>
 </section>`,
     schema: {
       document: { valid: true },
@@ -71,10 +71,10 @@ const fixtures = {
   '06-per-slide-style': {
     input: `# Intro\n\n***\n\n---\nstyle:\n  header-color: "#e11d48"\n---\n\n# Styled\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
-<h1>Intro</h1>
+<h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" style="--emiljs-header-color: #e11d48" aria-roledescription="slide" aria-label="Slide 2 of 2">
-<h1>Styled</h1>
+<h1 data-emiljs-anchor="b0">Styled</h1>
 </section>`,
     schema: {
       document: { valid: true },
@@ -84,10 +84,10 @@ const fixtures = {
   '07-background-and-style': {
     input: `# Intro\n\n***\n\n---\nbackground: "#111"\nstyle:\n  header-color: "#fff"\n---\n\n# Cover\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
-<h1>Intro</h1>
+<h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" style="--slide-bg: #111; --emiljs-header-color: #fff" aria-roledescription="slide" aria-label="Slide 2 of 2">
-<h1>Cover</h1>
+<h1 data-emiljs-anchor="b0">Cover</h1>
 </section>`,
     schema: {
       document: { valid: true },
@@ -98,17 +98,17 @@ const fixtures = {
     input: `---\naspect: 1.3333\nstyle:\n  accent: "#3b82f6"\n---\n\n# Wide\n`,
     containerStyle: '--emiljs-aspect: 1.3333; --emiljs-accent: #3b82f6',
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
-<h1>Wide</h1>
+<h1 data-emiljs-anchor="b0">Wide</h1>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
   '10-variant-list': {
     input: `# Intro\n\n***\n\n---\nvariant: [focus, wide]\n---\n\n# Treated\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
-<h1>Intro</h1>
+<h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" data-variant="focus wide" aria-roledescription="slide" aria-label="Slide 2 of 2">
-<h1>Treated</h1>
+<h1 data-emiljs-anchor="b0">Treated</h1>
 </section>`,
     schema: {
       document: { valid: true },
@@ -118,11 +118,11 @@ const fixtures = {
   '09-element-scoped-style': {
     input: `# Intro\n\n***\n\n---\nstyle:\n  header-color: "#2563eb"\n  h2-color: "#e11d48"\n---\n\n# Blue heading\n\n## Crimson h2\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
-<h1>Intro</h1>
+<h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" style="--emiljs-header-color: #2563eb; --emiljs-h2-color: #e11d48" aria-roledescription="slide" aria-label="Slide 2 of 2">
-<h1>Blue heading</h1>
-<h2>Crimson h2</h2>
+<h1 data-emiljs-anchor="b0">Blue heading</h1>
+<h2 data-emiljs-anchor="b1">Crimson h2</h2>
 </section>`,
     schema: {
       document: { valid: true },
