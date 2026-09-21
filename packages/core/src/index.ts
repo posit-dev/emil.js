@@ -10,6 +10,7 @@ import { CONTRACT_VERSION } from '@emiljs/contract';
 /** The contract version this build of core targets. */
 export const SUPPORTED_CONTRACT_VERSION = CONTRACT_VERSION;
 
+export { DECK_FILENAME, extractAssetRefs } from './folder.js';
 export { preparse } from './preparse.js';
 export type { FrontmatterBlock, PreparseResult, RawSlide } from './preparse.js';
 export { parse } from './parse.js';
