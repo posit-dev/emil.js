@@ -7,6 +7,7 @@
  */
 import type { DocumentConfig, SlideConfig } from '@emiljs/contract';
 import { preparse } from './preparse.js';
+import { blockAnchors } from './render.js';
 import type { Deck, ResolvedSlideConfig, Slide } from './types.js';
 import { assertValidDocument, assertValidSlide } from './validate.js';
 
@@ -61,6 +62,7 @@ export function parse(src: string): Deck {
       config,
       source: raw.body,
       frontmatter: raw.frontmatter,
+      blocks: blockAnchors(raw.body),
     };
   });
 

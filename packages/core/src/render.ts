@@ -12,6 +12,7 @@
  */
 import { createRequire } from 'node:module';
 import MarkdownIt from 'markdown-it';
+import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
 import type { Deck, Slide } from './types.js';
 
@@ -59,7 +60,13 @@ const SANITIZE_OPTIONS: IOptions = {
     'br',
   ],
   allowedAttributes: {
-    '*': ['class', 'id', 'data-fragment', 'data-fragment-index'],
+    '*': [
+      'class',
+      'id',
+      'data-fragment',
+      'data-fragment-index',
+      'data-emiljs-anchor',
+    ],
     a: ['href', 'title'],
     img: ['src', 'alt', 'title'],
   },
@@ -67,10 +74,48 @@ const SANITIZE_OPTIONS: IOptions = {
   nonTextTags: ['script', 'style', 'textarea', 'noscript'],
 };
 
+/** A slide's top-level block, anchored by source line range (contract SPEC A12). */
+export interface BlockAnchor {
+  /** Positional, slide-scoped id (`b0`, `b1`, …), in source order. */
+  anchor: string;
+  /** 0-based, inclusive-exclusive source line range within the slide body. */
+  startLine: number;
+  endLine: number;
+}
+
+/**
+ * Tag each top-level block token with `data-emiljs-anchor` (SPEC A12) and
+ * return the anchor/line-range map, so the DOM (via the attribute) and the
+ * parsed model (via this return value) agree on the same positional ids.
+ * "Top-level" is markdown-it's `level === 0`: a block directly inside the
+ * slide body, not nested in a list/blockquote/table.
+ */
+function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
+  const blocks: BlockAnchor[] = [];
+  for (const token of tokens) {
+    // Raw HTML blocks (the DESIGN §5.7 trust-boundary escape hatch) render
+    // their content verbatim, with no element to attach an attribute to.
+    if (token.type === 'html_block') continue;
+    if (token.level === 0 && token.nesting !== -1 && token.map) {
+      const anchor = `b${blocks.length}`;
+      token.attrSet('data-emiljs-anchor', anchor);
+      blocks.push({ anchor, startLine: token.map[0], endLine: token.map[1] });
+    }
+  }
+  return blocks;
+}
+
 /** Render a slide's Markdown body to a contract-content HTML string. */
 export function renderMarkdown(source: string, doSanitize: boolean): string {
-  const html = md.render(source);
+  const tokens = md.parse(source, {});
+  attachBlockAnchors(tokens);
+  const html = md.renderer.render(tokens, md.options, {});
   return doSanitize ? sanitize(html) : html;
+}
+
+/** The block anchor/line-range map for a slide body (contract SPEC A12). */
+export function blockAnchors(source: string): BlockAnchor[] {
+  return attachBlockAnchors(md.parse(source, {}));
 }
 
 /** One inline custom-property declaration as an ordered [property, value] pair. */

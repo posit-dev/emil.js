@@ -18,7 +18,7 @@ describe('emit trust boundary', () => {
     const html = render(xss, true);
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('onerror');
-    expect(html).toContain('<h1>Title</h1>'); // benign content survives
+    expect(html).toContain('<h1 data-emiljs-anchor="b0">Title</h1>'); // benign content survives
   });
 });
 

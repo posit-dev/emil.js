@@ -4,8 +4,10 @@
  * share (DESIGN 5.1).
  */
 import type { DocumentConfig, Mode, SlideConfig } from '@emiljs/contract';
+import type { BlockAnchor } from './render.js';
 
 export type { DocumentConfig, Mode, SlideConfig };
+export type { BlockAnchor };
 
 /** A slide's resolved configuration: class + variant normalized to lists, cascade applied. */
 export interface ResolvedSlideConfig {
@@ -23,6 +25,12 @@ export interface Slide {
   source: string;
   /** The per-slide frontmatter as authored, or null (for serialize). */
   frontmatter: Record<string, unknown> | null;
+  /**
+   * The slide body's top-level block anchors (contract SPEC A12), in source
+   * order. Maps a `data-emiljs-anchor` in the emitted DOM back to a source
+   * line range in `source`, for element-level editor write-back.
+   */
+  blocks: BlockAnchor[];
 }
 
 export interface Deck {
