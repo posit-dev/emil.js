@@ -1,0 +1,62 @@
+/**
+ * Phase 3 acceptance (plan Layer 3/4): a deck folder round-trips through
+ * loadDeckFolder -> serialize -> saveDeckFolder -> loadDeckFolder losslessly,
+ * and the asset refs an editor would need to carry alongside the `.md` are
+ * surfaced on load. Uses the in-memory adapter double since a real Tauri IPC
+ * bridge can't run headless; the adapter interface is exactly what
+ * TauriStorageAdapter implements against the native fs.
+ */
+import { serialize } from '@emiljs/core';
+import { describe, expect, test } from 'vitest';
+import { DECK_FILENAME } from '@emiljs/core';
+import {
+  loadDeckFolder,
+  saveDeckFolder,
+} from '../../src/storage/deckFolder.js';
+import { MemoryStorageAdapter } from './memoryAdapter.js';
+
+const SRC = `# Intro\n\n***\n\n---\nbackground: url(assets/bg.png)\n---\n\n# One\n\n![a cat](images/cat.png)\n`;
+
+describe('loadDeckFolder', () => {
+  test('reads DECK_FILENAME and surfaces its asset refs', async () => {
+    const adapter = new MemoryStorageAdapter({ [DECK_FILENAME]: SRC });
+
+    const { deck, assetRefs } = await loadDeckFolder(adapter);
+
+    expect(deck.slides).toHaveLength(2);
+    expect(assetRefs).toEqual(['assets/bg.png', 'images/cat.png']);
+  });
+});
+
+describe('saveDeckFolder', () => {
+  test('writes DECK_FILENAME such that loading it back round-trips losslessly', async () => {
+    const adapter = new MemoryStorageAdapter({ [DECK_FILENAME]: SRC });
+    const { deck } = await loadDeckFolder(adapter);
+
+    await saveDeckFolder(adapter, deck);
+    const roundTripped = await loadDeckFolder(adapter);
+
+    expect(serialize(roundTripped.deck)).toBe(serialize(deck));
+    expect(roundTripped.assetRefs).toEqual(['assets/bg.png', 'images/cat.png']);
+  });
+
+  test('an edited deck writes back a changed, still-parseable source', async () => {
+    const adapter = new MemoryStorageAdapter({ [DECK_FILENAME]: SRC });
+    const { deck } = await loadDeckFolder(adapter);
+
+    const slides = deck.slides.slice();
+    slides[0] = { ...slides[0]!, source: '# Intro edited' };
+    const edited = { ...deck, slides };
+    await saveDeckFolder(adapter, edited);
+
+    const text = new TextDecoder().decode(
+      await adapter.readFile(DECK_FILENAME),
+    );
+    expect(text).toContain('# Intro edited');
+    expect(text).toContain('![a cat](images/cat.png)'); // slide 2 untouched
+
+    const reloaded = await loadDeckFolder(adapter);
+    expect(reloaded.deck.slides[0]!.source).toBe('# Intro edited');
+    expect(reloaded.deck.slides).toHaveLength(2);
+  });
+});
