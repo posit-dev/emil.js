@@ -42,6 +42,21 @@ export function EditorCanvas({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // A block's own handle reports its anchor via DragResizeOverlay's
+  // onSelect/beginDrag; anywhere else (the rest of the slide, or the
+  // letterboxed background around it) has no such handle, so a pointerdown
+  // that doesn't land on one means the user clicked outside every element.
+  useEffect(() => {
+    function onPointerDown(e: PointerEvent): void {
+      const target = e.target as Element | null;
+      if (target?.closest('[aria-label^="Position "]')) return;
+      setSelected(null);
+      setEditing(false);
+    }
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, []);
+
   return (
     <>
       {navBarEl &&

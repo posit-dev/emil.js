@@ -204,6 +204,9 @@ importers:
       '@emiljs/react':
         specifier: workspace:*
         version: link:../react
+      '@emiljs/themes':
+        specifier: workspace:*
+        version: link:../themes
       '@tauri-apps/api':
         specifier: ^2
         version: 2.11.1

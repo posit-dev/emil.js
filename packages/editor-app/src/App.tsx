@@ -9,7 +9,7 @@
  */
 import { useState } from 'react';
 import type { Deck as DeckModel } from '@emiljs/core';
-import { parse } from '@emiljs/core';
+import { parse, serialize } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
 import './deck-embed.css';
 import { EditorCanvas } from './EditorCanvas.js';
@@ -27,11 +27,6 @@ Click a block, drag or resize it, or double-click to edit its text.
 
 ***
 
----
-class: highlight
-background: url(assets/cover.jpg)
----
-
 # Second slide
 
 - Try dragging this list
@@ -43,6 +38,7 @@ export function App(): React.JSX.Element {
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
+  const [showSource, setShowSource] = useState(false);
 
   async function handleOpenFolder(): Promise<void> {
     const picked = await pickFolder();
@@ -70,6 +66,10 @@ export function App(): React.JSX.Element {
       }}
     >
       <MenuBar navBarRef={setNavBarEl}>
+        <button type="button" onClick={() => setShowSource(true)}>
+          View source
+        </button>
+
         {isTauriRuntime() && (
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
             <button type="button" onClick={() => void handleOpenFolder()}>
@@ -104,6 +104,63 @@ export function App(): React.JSX.Element {
           </div>
         </div>
       </div>
+
+      {showSource && (
+        <div
+          role="dialog"
+          aria-label="Deck source"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          onClick={() => setShowSource(false)}
+        >
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: '8px',
+              padding: '1.5rem',
+              width: 'min(720px, 90vw)',
+              maxHeight: '80vh',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <h2 style={{ fontSize: '1rem', margin: 0 }}>Deck source</h2>
+              <button type="button" onClick={() => setShowSource(false)}>
+                Close
+              </button>
+            </div>
+            <pre
+              style={{
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+                background: '#f5f5f5',
+                padding: '1rem',
+                borderRadius: '8px',
+                fontSize: '0.8rem',
+                margin: 0,
+                overflow: 'auto',
+              }}
+            >
+              {serialize(deck)}
+            </pre>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
