@@ -48,42 +48,55 @@ describe('renderMarkdown anchor attributes', () => {
   });
 });
 
-describe('renderMarkdown positions (contract SPEC A13)', () => {
-  const src = '# Title\n\ntext\n';
-
-  test('an anchor named in positions gets the marker + custom properties', () => {
-    const html = renderMarkdown(src, false, { b0: { x: 10, y: 5, w: 40 } });
+describe('renderMarkdown position attributes (contract SPEC A13)', () => {
+  test('left/top/width attrs get the marker + custom properties', () => {
+    const html = renderMarkdown(
+      '# Title {left=10 top=5 width=40}\n\ntext\n',
+      false,
+    );
     expect(html).toContain('data-emiljs-positioned="true"');
     expect(html).toContain(
       'style="--emiljs-pos-x: 10%; --emiljs-pos-y: 5%; --emiljs-pos-w: 40%"',
     );
-    // b1 (the paragraph) isn't in the map, so it's unaffected.
+    // The paragraph has no position attrs, so it's unaffected.
     const [, paragraphHtml] = html.split('</h1>');
     expect(paragraphHtml).not.toContain('data-emiljs-positioned');
   });
 
   test('omits axes the author did not set', () => {
-    const html = renderMarkdown(src, false, { b0: { h: 20 } });
+    const html = renderMarkdown('# Title {height=20}\n\ntext\n', false);
     expect(html).toContain('style="--emiljs-pos-h: 20%"');
     expect(html).not.toContain('--emiljs-pos-x');
   });
 
-  test('no positions argument leaves blocks unaffected (backward compatible)', () => {
-    const html = renderMarkdown(src, false);
+  test('no position attrs leaves blocks unaffected', () => {
+    const html = renderMarkdown('# Title\n\ntext\n', false);
     expect(html).not.toContain('data-emiljs-positioned');
     expect(html).not.toContain('--emiljs-pos-');
   });
 
-  test('an anchor not present in positions is unaffected', () => {
-    const html = renderMarkdown(src, false, { b5: { x: 1 } });
-    expect(html).not.toContain('data-emiljs-positioned');
+  test('the position attrs themselves do not pass through as literal attributes', () => {
+    const html = renderMarkdown('# Title {left=10}\n', false);
+    expect(html).not.toContain('left=');
   });
 
   test('the position style survives sanitizing mode', () => {
-    const html = renderMarkdown(src, true, { b0: { x: 10 } });
+    const html = renderMarkdown('# Title {left=10}\n', true);
     expect(html).toContain('data-emiljs-positioned="true"');
     // sanitize-html re-serializes the style attribute without the space after ':'.
     expect(html).toContain('--emiljs-pos-x:10%');
+  });
+
+  test('a non-numeric value throws at build time', () => {
+    expect(() => renderMarkdown('# Title {left=abc}\n', false)).toThrow(
+      /left must be a number 0-100/,
+    );
+  });
+
+  test('an out-of-range value throws at build time', () => {
+    expect(() => renderMarkdown('# Title {width=150}\n', false)).toThrow(
+      /width must be a number 0-100/,
+    );
   });
 });
 
@@ -199,10 +212,10 @@ describe('.fragment authoring sugar (issue #82)', () => {
   });
 });
 
-describe('style via attribute syntax takes priority over positions (issue #82, decision 5)', () => {
+describe('style via attribute syntax takes priority over position attrs (issue #82, decision 5)', () => {
   test('an author-set style on a positioned block wins on overlapping properties', () => {
-    const src = 'text {style="--emiljs-pos-x: 99%"}\n';
-    const html = renderMarkdown(src, false, { b0: { x: 10, y: 5 } });
+    const src = 'text {left=10 top=5 style="--emiljs-pos-x: 99%"}\n';
+    const html = renderMarkdown(src, false);
     // Author's --emiljs-pos-x (99%) comes after (and so overrides) the
     // position-derived one (10%); --emiljs-pos-y (not overridden) still applies.
     expect(html).toMatch(
@@ -211,7 +224,7 @@ describe('style via attribute syntax takes priority over positions (issue #82, d
   });
 
   test('a positioned block with no author-set style is unaffected by the merge change', () => {
-    const html = renderMarkdown('text\n', false, { b0: { x: 10 } });
+    const html = renderMarkdown('text {left=10}\n', false);
     expect(html).toContain('style="--emiljs-pos-x: 10%"');
   });
 
@@ -220,15 +233,15 @@ describe('style via attribute syntax takes priority over positions (issue #82, d
     expect(html).not.toContain('color');
   });
 
-  test('an author-set style with no positions entry at all passes through untouched', () => {
+  test('an author-set style with no position attrs at all passes through untouched', () => {
     const html = renderMarkdown('text {style="color:red"}\n', false);
     expect(html).toContain('style="color:red"');
     expect(html).not.toContain('--emiljs-pos-');
   });
 
-  test('an author-set style survives on a block anchored but not named in positions', () => {
-    const src = 'text {style="color:red"}\n\nother\n';
-    const html = renderMarkdown(src, false, { b1: { x: 5 } });
+  test('an author-set style survives on a block with no position attrs of its own', () => {
+    const src = 'text {style="color:red"}\n\nother {left=5}\n';
+    const html = renderMarkdown(src, false);
     expect(html).toContain('style="color:red"');
   });
 });
