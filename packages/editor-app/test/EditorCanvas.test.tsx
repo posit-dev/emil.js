@@ -7,6 +7,7 @@
  * (matching @emiljs/editor's own DragResizeOverlay tests) to stand in for a
  * real rendered box.
  */
+import { useState } from 'react';
 import { Deck } from '@emiljs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -15,6 +16,18 @@ import { EditorCanvas } from '../src/EditorCanvas.js';
 afterEach(cleanup);
 
 const SRC = `# One\n\ntext one\n\n***\n\n# Two\n\ntext two\n`;
+
+function Harness({ source }: { source: string }): React.JSX.Element {
+  const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
+  return (
+    <>
+      <div ref={setNavBarEl} />
+      <Deck source={source}>
+        <EditorCanvas navBarEl={navBarEl} />
+      </Deck>
+    </>
+  );
+}
 
 const RECT = {
   left: 0,
@@ -33,11 +46,7 @@ beforeEach(() => {
 
 describe('EditorCanvas', () => {
   test('clicking a block selects it and shows resize handles', () => {
-    render(
-      <Deck source={SRC}>
-        <EditorCanvas />
-      </Deck>,
-    );
+    render(<Harness source={SRC} />);
 
     expect(screen.queryByLabelText('Resize b0 se')).toBeNull();
     fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
@@ -49,11 +58,7 @@ describe('EditorCanvas', () => {
   });
 
   test('double-clicking a selected block swaps in a single-block text editor', () => {
-    render(
-      <Deck source={SRC}>
-        <EditorCanvas />
-      </Deck>,
-    );
+    render(<Harness source={SRC} />);
 
     fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
       clientX: 0,
@@ -66,11 +71,7 @@ describe('EditorCanvas', () => {
   });
 
   test('navigating to the next slide drops the current selection', () => {
-    render(
-      <Deck source={SRC}>
-        <EditorCanvas />
-      </Deck>,
-    );
+    render(<Harness source={SRC} />);
 
     fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
       clientX: 0,
