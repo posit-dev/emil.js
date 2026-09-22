@@ -30,6 +30,9 @@ export function replaceBlockText(
 /** A trailing `{...}` Markdown attribute block on a line, captured without the braces. */
 const ATTR_BLOCK = /\{([^{}]*)\}\s*$/;
 
+/** A fenced-div (issue #117) opening line: three or more colons. */
+const CONTAINER_FENCE_OPEN = /^\s*:{3,}/;
+
 /** The reserved position attribute keys (SPEC A13). */
 const POSITION_KEYS = ['left', 'top', 'width', 'height'] as const;
 
@@ -55,13 +58,22 @@ function positionTokens(box: Box): string[] {
  * `left`/`top`/`width`/`height` tokens; appends a new `{...}` block if the
  * line doesn't have one yet. A drag/resize gesture always establishes the
  * full box, so all four axes are always written together.
+ *
+ * Exception: a fenced div's (issue #117) attribute string lives on its
+ * *opening* fence line, not its last line -- its last line is the closing
+ * `:::`, and `markdown-it-container` only recognizes a closing fence when the
+ * line's tail (after the colons) is spaces-only, so appending `{...}` there
+ * would stop it from closing the fence at all (it would silently auto-close
+ * at the end of the slide instead, corrupting the wrapper).
  */
 export function setPositionAttrs(text: string, box: Box): string {
   const lines = text.split('\n');
-  const lastIndex = lines.length - 1;
-  const last = lines[lastIndex]!;
+  const targetIndex = CONTAINER_FENCE_OPEN.test(lines[0]!)
+    ? 0
+    : lines.length - 1;
+  const target = lines[targetIndex]!;
   const tokens = positionTokens(box);
-  const match = last.match(ATTR_BLOCK);
+  const match = target.match(ATTR_BLOCK);
   if (match) {
     const kept = match[1]!
       .split(/\s+/)
@@ -69,10 +81,10 @@ export function setPositionAttrs(text: string, box: Box): string {
         (token) =>
           token && !POSITION_KEYS.some((key) => token.startsWith(`${key}=`)),
       );
-    lines[lastIndex] =
-      last.slice(0, match.index) + `{${[...kept, ...tokens].join(' ')}}`;
+    lines[targetIndex] =
+      target.slice(0, match.index) + `{${[...kept, ...tokens].join(' ')}}`;
   } else {
-    lines[lastIndex] = `${last} {${tokens.join(' ')}}`;
+    lines[targetIndex] = `${target} {${tokens.join(' ')}}`;
   }
   return lines.join('\n');
 }

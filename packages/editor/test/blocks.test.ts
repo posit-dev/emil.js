@@ -1,6 +1,10 @@
 import { blockAnchors } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
-import { blockText, replaceBlockText } from '../src/blocks.js';
+import {
+  blockText,
+  replaceBlockText,
+  setPositionAttrs,
+} from '../src/blocks.js';
 
 describe('blockText', () => {
   test('extracts a single-line block', () => {
@@ -35,5 +39,47 @@ describe('replaceBlockText', () => {
     // the new source (as parse/editSlide's consumers do) finds it correctly.
     const [, , thirdAfter] = blockAnchors(next);
     expect(blockText(next, thirdAfter!)).toBe('text two');
+  });
+});
+
+describe('setPositionAttrs', () => {
+  const box = { x: 10, y: 5, w: 40, h: 20 };
+
+  test('appends a new {...} block to a single-line block', () => {
+    expect(setPositionAttrs('# Title', box)).toBe(
+      '# Title {left=10 top=5 width=40 height=20}',
+    );
+  });
+
+  test('merges into an existing {...} block, keeping other attrs', () => {
+    expect(setPositionAttrs('# Title {.style-me}', box)).toBe(
+      '# Title {.style-me left=10 top=5 width=40 height=20}',
+    );
+  });
+
+  test('replaces stale position tokens rather than duplicating them', () => {
+    const text = '# Title {left=1 top=2 width=3 height=4 .kept}';
+    expect(setPositionAttrs(text, box)).toBe(
+      '# Title {.kept left=10 top=5 width=40 height=20}',
+    );
+  });
+
+  test('a fenced div (issue #117) gets its attrs on the opening fence line, not the closing one', () => {
+    const text = '::: {.panes}\ntext\n:::';
+    expect(setPositionAttrs(text, box)).toBe(
+      '::: {.panes left=10 top=5 width=40 height=20}\ntext\n:::',
+    );
+  });
+
+  test('a bare fenced div with no existing attribute block still gets attrs on the opening line', () => {
+    const text = ':::\ntext\n:::';
+    const expected = ':::' + ' {left=10 top=5 width=40 height=20}\ntext\n:::';
+    expect(setPositionAttrs(text, box)).toBe(expected);
+  });
+
+  test('the closing fence line is left untouched, so the div still closes', () => {
+    const text = '::: {.panes}\ntext\n:::';
+    const next = setPositionAttrs(text, box);
+    expect(next.split('\n').at(-1)).toBe(':::');
   });
 });
