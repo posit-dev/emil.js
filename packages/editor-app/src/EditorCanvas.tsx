@@ -11,10 +11,15 @@
  * deck via `useEmilDeck` alongside the components it renders.
  */
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useEmilDeck } from '@emiljs/react';
 import { BlockTextEditor, DragResizeOverlay } from '@emiljs/editor';
 
-export function EditorCanvas(): React.JSX.Element {
+export function EditorCanvas({
+  navBarEl,
+}: {
+  navBarEl: HTMLDivElement | null;
+}): React.JSX.Element {
   const { index, total, next, prev } = useEmilDeck();
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -39,34 +44,31 @@ export function EditorCanvas(): React.JSX.Element {
 
   return (
     <>
-      <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          alignItems: 'center',
-          padding: '0.5rem 0',
-        }}
-      >
-        <button type="button" onClick={prev} disabled={index === 0}>
-          Prev slide
-        </button>
-        <span>
-          Slide {index + 1} / {total}
-        </span>
-        <button type="button" onClick={next} disabled={index === total - 1}>
-          Next slide
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setSelected(null);
-            setEditing(false);
-          }}
-          disabled={selected == null}
-        >
-          Deselect
-        </button>
-      </div>
+      {navBarEl &&
+        createPortal(
+          <>
+            <button type="button" onClick={prev} disabled={index === 0}>
+              Prev slide
+            </button>
+            <span>
+              Slide {index + 1} / {total}
+            </span>
+            <button type="button" onClick={next} disabled={index === total - 1}>
+              Next slide
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelected(null);
+                setEditing(false);
+              }}
+              disabled={selected == null}
+            >
+              Deselect
+            </button>
+          </>,
+          navBarEl,
+        )}
 
       <DragResizeOverlay
         index={index}
