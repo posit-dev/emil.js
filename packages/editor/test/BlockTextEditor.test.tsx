@@ -82,4 +82,30 @@ describe('BlockTextEditor', () => {
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[0].source).toBe('Line one\nLine two\n\ntext one');
   });
+
+  test('an anchor prop restricts the editor to a single block field', () => {
+    render(
+      <Deck source={SRC}>
+        <BlockTextEditor index={0} anchor="b0" />
+      </Deck>,
+    );
+
+    expect(screen.queryByLabelText('Block b0')).not.toBeNull();
+    expect(screen.queryByLabelText('Block b1')).toBeNull();
+  });
+
+  test('onDone fires after the field blurs and writes back', () => {
+    const onDone = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <BlockTextEditor index={0} anchor="b0" onDone={onDone} />
+      </Deck>,
+    );
+
+    const field = screen.getByLabelText('Block b0');
+    fireEvent.change(field, { target: { value: 'edited' } });
+    fireEvent.blur(field);
+
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
 });

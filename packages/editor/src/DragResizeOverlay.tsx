@@ -17,6 +17,14 @@
  * into the slide's `positions:` map via `editSlideConfig` -- only on
  * pointerup, matching `SlidePropertyEditor`/`BlockTextEditor`'s
  * commit-on-finish discipline (no write-back spam mid-gesture).
+ *
+ * Selection is opt-in and controlled by the caller (`selected`/`onSelect`):
+ * when omitted, every block shows its handles at once (the original,
+ * always-on behavior); when `selected` is passed (even `null`), only the
+ * selected block gets resize handles, other blocks become click targets that
+ * report their anchor via `onSelect` instead of starting a drag, and
+ * double-clicking the selected block reports `onEditRequest` so a caller can
+ * swap in `BlockTextEditor`'s single-block mode.
  */
 import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { useEmilDeck } from '@emiljs/react';
@@ -34,6 +42,12 @@ import {
 export interface DragResizeOverlayProps {
   /** Slide index to overlay; defaults to the deck's current nav index. */
   index?: number;
+  /** Controlled selected block anchor; omit to show every block's handles at once. */
+  selected?: string | null;
+  /** Called when a block is clicked while selection is controlled. */
+  onSelect?: (anchor: string | null) => void;
+  /** Called when the selected block is double-clicked. */
+  onEditRequest?: (anchor: string) => void;
 }
 
 interface DragState {
@@ -58,7 +72,11 @@ const HANDLES: ResizeHandle[] = ['nw', 'ne', 'sw', 'se'];
 
 export function DragResizeOverlay({
   index,
+  selected,
+  onSelect,
+  onEditRequest,
 }: DragResizeOverlayProps): React.JSX.Element | null {
+  const selectionControlled = selected !== undefined;
   const { deck, index: navIndex, editSlideConfig } = useEmilDeck();
   const activeIndex = index ?? navIndex;
   const slide = deck.slides[activeIndex];
@@ -211,12 +229,22 @@ export function DragResizeOverlay({
           live?.anchor === block.anchor ? live.box : boxes[block.anchor];
         if (!box) return null;
         const px = boxToRect(slideRect, box);
+        const isSelected = !selectionControlled || selected === block.anchor;
         return (
           <div
             key={`${activeSlide.id}-${block.anchor}`}
             role="group"
             aria-label={`Position ${block.anchor}`}
-            onPointerDown={(e) => beginDrag(e, block.anchor, 'move')}
+            onPointerDown={(e) => {
+              if (selectionControlled && !isSelected) {
+                onSelect?.(block.anchor);
+                return;
+              }
+              beginDrag(e, block.anchor, 'move');
+            }}
+            onDoubleClick={() => {
+              if (isSelected) onEditRequest?.(block.anchor);
+            }}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
@@ -227,34 +255,37 @@ export function DragResizeOverlay({
               width: px.width,
               height: px.height,
               boxSizing: 'border-box',
-              border: '1px dashed #3b82f6',
-              cursor: 'move',
+              border: isSelected
+                ? '1px dashed #3b82f6'
+                : '1px dashed transparent',
+              cursor: isSelected ? 'move' : 'pointer',
               touchAction: 'none',
             }}
           >
-            {HANDLES.map((handle) => (
-              <div
-                key={handle}
-                role="button"
-                aria-label={`Resize ${block.anchor} ${handle}`}
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  beginDrag(e, block.anchor, 'resize', handle);
-                }}
-                onPointerMove={onPointerMove}
-                onPointerUp={endDrag}
-                onPointerCancel={endDrag}
-                style={{
-                  position: 'absolute',
-                  width: 10,
-                  height: 10,
-                  background: '#3b82f6',
-                  touchAction: 'none',
-                  cursor: `${handle}-resize`,
-                  ...HANDLE_OFFSETS[handle],
-                }}
-              />
-            ))}
+            {isSelected &&
+              HANDLES.map((handle) => (
+                <div
+                  key={handle}
+                  role="button"
+                  aria-label={`Resize ${block.anchor} ${handle}`}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    beginDrag(e, block.anchor, 'resize', handle);
+                  }}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={endDrag}
+                  onPointerCancel={endDrag}
+                  style={{
+                    position: 'absolute',
+                    width: 10,
+                    height: 10,
+                    background: '#3b82f6',
+                    touchAction: 'none',
+                    cursor: `${handle}-resize`,
+                    ...HANDLE_OFFSETS[handle],
+                  }}
+                />
+              ))}
           </div>
         );
       })}

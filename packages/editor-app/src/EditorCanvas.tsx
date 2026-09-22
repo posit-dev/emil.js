@@ -1,0 +1,102 @@
+/**
+ * Assembles @emiljs/editor's building blocks into one selection-driven
+ * canvas: clicking a block selects it (DragResizeOverlay's controlled
+ * `selected`/`onSelect`), double-clicking a selected block swaps in
+ * BlockTextEditor for just that block (`onEditRequest`), and Escape or the
+ * Deselect button clears the selection. Slide navigation uses
+ * `useEmilDeck`'s `next`/`prev`, the same nav state `@emiljs/runtime` drives
+ * in deck mode.
+ *
+ * Renders as `children` of `<Deck>` (react.md §2), so it can read/write the
+ * deck via `useEmilDeck` alongside the components it renders.
+ */
+import { useEffect, useState } from 'react';
+import { useEmilDeck } from '@emiljs/react';
+import { BlockTextEditor, DragResizeOverlay } from '@emiljs/editor';
+
+export function EditorCanvas(): React.JSX.Element {
+  const { index, total, next, prev } = useEmilDeck();
+  const [selected, setSelected] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+
+  // A different slide's block anchors aren't this slide's; drop a stale
+  // selection rather than risk editing/dragging the wrong block.
+  useEffect(() => {
+    setSelected(null);
+    setEditing(false);
+  }, [index]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent): void {
+      if (e.key === 'Escape') {
+        setSelected(null);
+        setEditing(false);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <>
+      <div
+        style={{
+          display: 'flex',
+          gap: '0.5rem',
+          alignItems: 'center',
+          padding: '0.5rem 0',
+        }}
+      >
+        <button type="button" onClick={prev} disabled={index === 0}>
+          Prev slide
+        </button>
+        <span>
+          Slide {index + 1} / {total}
+        </span>
+        <button type="button" onClick={next} disabled={index === total - 1}>
+          Next slide
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSelected(null);
+            setEditing(false);
+          }}
+          disabled={selected == null}
+        >
+          Deselect
+        </button>
+      </div>
+
+      <DragResizeOverlay
+        index={index}
+        selected={selected}
+        onSelect={setSelected}
+        onEditRequest={(anchor) => {
+          setSelected(anchor);
+          setEditing(true);
+        }}
+      />
+
+      {editing && selected != null && (
+        <div
+          style={{
+            marginTop: '0.5rem',
+            padding: '0.75rem',
+            border: '1px solid #3b82f6',
+            borderRadius: '6px',
+          }}
+        >
+          <p style={{ margin: '0 0 0.5rem', color: '#555' }}>
+            {`Editing block ${selected} (Escape or blur to finish)`}
+          </p>
+          <BlockTextEditor
+            index={index}
+            anchor={selected}
+            onDone={() => setEditing(false)}
+          />
+        </div>
+      )}
+    </>
+  );
+}
