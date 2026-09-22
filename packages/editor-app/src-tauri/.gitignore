@@ -1,0 +1,6 @@
+# Rust build output
+target
+
+# Capability schemas Tauri regenerates from the installed plugins' permission
+# sets at build time (not authored, and reconstructable from Cargo.toml/capabilities/*.json)
+gen/schemas

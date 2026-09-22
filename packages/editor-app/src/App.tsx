@@ -1,11 +1,14 @@
 /**
- * The canvas editor app (plan Phase 2): a live @emiljs/react deck with the
+ * The canvas editor app (plan Phase 2/3): a live @emiljs/react deck with the
  * selection-driven canvas (EditorCanvas) plus a side panel for slide-level
  * properties (SlidePropertyEditor) and the folder-deck asset scan
  * (@emiljs/core.extractAssetRefs) so the paths a save would need to carry
- * alongside the deck's `.md` are visible while editing. Storage (reading a
- * folder into this source, writing it back out) is Phase 3's job; this app
- * only holds the in-memory document model.
+ * alongside the deck's `.md` are visible while editing.
+ *
+ * Open folder/Save (Phase 3) only appear under the Tauri desktop shell
+ * (`isTauriRuntime`): a plain browser tab has no folder-scoped storage
+ * adapter yet (that's a later phase's File System Access API/OPFS work), so
+ * the source stays the hardcoded starter deck there, same as before Phase 3.
  */
 import { useState } from 'react';
 import type { Deck as DeckModel } from '@emiljs/core';
@@ -13,6 +16,12 @@ import { extractAssetRefs, parse, serialize } from '@emiljs/core';
 import { SlidePropertyEditor } from '@emiljs/editor';
 import { Deck } from '@emiljs/react';
 import { EditorCanvas } from './EditorCanvas.js';
+import { loadDeckFolder, saveDeckFolder } from './storage/deckFolder.js';
+import {
+  isTauriRuntime,
+  pickFolder,
+  type TauriStorageAdapter,
+} from './storage/tauriAdapter.js';
 
 const INITIAL_SOURCE = `# Welcome to the emil.js canvas editor
 
@@ -32,7 +41,26 @@ background: url(assets/cover.jpg)
 `;
 
 export function App(): React.JSX.Element {
+  const [source, setSource] = useState<string | DeckModel>(INITIAL_SOURCE);
   const [deck, setDeck] = useState<DeckModel>(() => parse(INITIAL_SOURCE));
+  const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+
+  async function handleOpenFolder(): Promise<void> {
+    const picked = await pickFolder();
+    if (!picked) return;
+    const { deck: loaded } = await loadDeckFolder(picked);
+    setAdapter(picked);
+    setSource(loaded);
+    setDeck(loaded);
+    setStatus(`Opened ${picked.root}`);
+  }
+
+  async function handleSave(): Promise<void> {
+    if (!adapter) return;
+    await saveDeckFolder(adapter, deck);
+    setStatus(`Saved to ${adapter.root}`);
+  }
 
   return (
     <div
@@ -47,11 +75,31 @@ export function App(): React.JSX.Element {
     >
       <div>
         <h1 style={{ fontSize: '1.1rem' }}>emil.js editor</h1>
-        <Deck
-          source={INITIAL_SOURCE}
-          mode="scroll"
-          onChange={(next) => setDeck(next)}
-        >
+
+        {isTauriRuntime() && (
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.5rem',
+              alignItems: 'center',
+              padding: '0.5rem 0',
+            }}
+          >
+            <button type="button" onClick={() => void handleOpenFolder()}>
+              Open folder
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={!adapter}
+            >
+              Save
+            </button>
+            {status && <span style={{ color: '#555' }}>{status}</span>}
+          </div>
+        )}
+
+        <Deck source={source} mode="scroll" onChange={(next) => setDeck(next)}>
           <EditorCanvas />
         </Deck>
       </div>
