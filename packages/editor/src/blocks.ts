@@ -30,6 +30,9 @@ export function replaceBlockText(
 /** A trailing `{...}` Markdown attribute block on a line, captured without the braces. */
 const ATTR_BLOCK = /\{([^{}]*)\}\s*$/;
 
+/** A fenced-div (issue #117) opening line: three or more colons. */
+const CONTAINER_FENCE_OPEN = /^\s*:{3,}/;
+
 /** The reserved position attribute keys (SPEC A13). */
 const POSITION_KEYS = ['left', 'top', 'width', 'height'] as const;
 
@@ -47,32 +50,71 @@ function positionTokens(box: Box): string[] {
 }
 
 /**
- * Set a block's position attributes (SPEC A13) by patching its trailing
- * `{...}` Markdown attribute block, on the block's own last line -- the same
- * write-back surface `class`/`id`/`.fragment` already use, rather than a
- * separate `positions:` frontmatter map. Merges with whatever attributes are
- * already there (preserving `.class`/`#id`/others), replacing only the
- * `left`/`top`/`width`/`height` tokens; appends a new `{...}` block if the
- * line doesn't have one yet. A drag/resize gesture always establishes the
- * full box, so all four axes are always written together.
+ * Merge `tokens` into `line`'s trailing `{...}` attribute block, replacing
+ * only the position tokens among whatever is already there (preserving
+ * `.class`/`#id`/others); appends a new `{...}` block if the line doesn't
+ * have one yet.
+ */
+function mergePositionTokens(line: string, tokens: string[]): string {
+  const match = line.match(ATTR_BLOCK);
+  if (!match) return `${line} {${tokens.join(' ')}}`;
+  const kept = match[1]!
+    .split(/\s+/)
+    .filter(
+      (token) =>
+        token && !POSITION_KEYS.some((key) => token.startsWith(`${key}=`)),
+    );
+  return line.slice(0, match.index) + `{${[...kept, ...tokens].join(' ')}}`;
+}
+
+/**
+ * Strip any position tokens from `line`'s trailing `{...}` attribute block,
+ * leaving other attributes (`.class`/`#id`) untouched; drops the block
+ * entirely once it's emptied out. A no-op when the line has no `{...}` or no
+ * position tokens in it.
+ */
+function stripPositionTokens(line: string): string {
+  const match = line.match(ATTR_BLOCK);
+  if (!match) return line;
+  const kept = match[1]!
+    .split(/\s+/)
+    .filter(
+      (token) =>
+        token && !POSITION_KEYS.some((key) => token.startsWith(`${key}=`)),
+    );
+  const before = line.slice(0, match.index);
+  return kept.length ? `${before}{${kept.join(' ')}}` : before.trimEnd();
+}
+
+/**
+ * Set a block's position attributes (SPEC A13) by wrapping it in a fenced
+ * div (issue #117) carrying `left`/`top`/`width`/`height` on the div's own
+ * opening fence line, rather than appending `{...}` onto the block's own
+ * last line: that would plant positioning metadata inside the author's
+ * content line, and for a multi-line block it would land on an arbitrary
+ * line that has nothing to do with the position. Wrapping keeps the
+ * content untouched and puts the position where it conceptually belongs --
+ * on the box, not the text. A drag/resize gesture always establishes the
+ * full box, so all four axes are always written together. Any position
+ * tokens already on the block's own last line (from a legacy directly-
+ * positioned block, before this wrapping behavior existed) are stripped so
+ * the block doesn't end up positioned twice, once by itself and once by its
+ * new wrapper.
+ *
+ * A block that's already a fenced div (whether from a previous drag/resize
+ * or authored directly) is not re-wrapped: its existing wrapper's opening
+ * line is patched in place instead, the same as any other repeat drag.
  */
 export function setPositionAttrs(text: string, box: Box): string {
   const lines = text.split('\n');
-  const lastIndex = lines.length - 1;
-  const last = lines[lastIndex]!;
   const tokens = positionTokens(box);
-  const match = last.match(ATTR_BLOCK);
-  if (match) {
-    const kept = match[1]!
-      .split(/\s+/)
-      .filter(
-        (token) =>
-          token && !POSITION_KEYS.some((key) => token.startsWith(`${key}=`)),
-      );
-    lines[lastIndex] =
-      last.slice(0, match.index) + `{${[...kept, ...tokens].join(' ')}}`;
-  } else {
-    lines[lastIndex] = `${last} {${tokens.join(' ')}}`;
+
+  if (CONTAINER_FENCE_OPEN.test(lines[0]!)) {
+    lines[0] = mergePositionTokens(lines[0]!, tokens);
+    return lines.join('\n');
   }
-  return lines.join('\n');
+
+  const lastIndex = lines.length - 1;
+  lines[lastIndex] = stripPositionTokens(lines[lastIndex]!);
+  return `::: {${tokens.join(' ')}}\n${lines.join('\n')}\n:::`;
 }

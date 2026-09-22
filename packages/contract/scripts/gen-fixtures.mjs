@@ -143,6 +143,31 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  '12-fenced-div': {
+    input: `# Panes\n\n::: {.panes}\nLeft content\n\nRight content\n:::\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Panes</h1>
+<div class="panes" data-emiljs-anchor="b1">
+<p>Left content</p>
+<p>Right content</p>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '13-nested-fenced-div': {
+    input: `# Nested\n\n:::: {.outer}\nBefore\n\n::: {.inner}\nInside\n:::\n\nAfter\n::::\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Nested</h1>
+<div class="outer" data-emiljs-anchor="b1">
+<p>Before</p>
+<div class="inner">
+<p>Inside</p>
+</div>
+<p>After</p>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 function container(mode, body, containerStyle) {

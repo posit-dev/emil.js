@@ -25,7 +25,7 @@ import { SlidePropertyEditor } from '@emiljs/editor';
 </Deck>;
 ```
 
-`<DragResizeOverlay>` renders a drag handle and four corner resize handles over each block of a slide, in canvas units. Dragging moves a block, resizing a corner handle resizes it; both commit once, on pointer release, by patching the block's inline `left`/`top`/`width`/`height` attributes (contract SPEC A13, Prereq B) via `setPositionAttrs` and writing back through `editSlide` — never on every pointer move:
+`<DragResizeOverlay>` renders a drag handle and four corner resize handles over each block of a slide, in canvas units. Dragging moves a block, resizing a corner handle resizes it; both commit once, on pointer release, via `setPositionAttrs`, which wraps the block in a fenced div (issue #117) carrying `left`/`top`/`width`/`height` (contract SPEC A13, Prereq B) on its own opening fence line — rather than planting them inside the block's own content — and writes back through `editSlide`, never on every pointer move. An already-fenced block (from a previous drag or authored directly) is not re-wrapped; its wrapper's own attributes are patched in place instead:
 
 ```tsx
 <Deck source={markdown} onChange={(deck) => save(serialize(deck))}>

@@ -91,4 +91,47 @@ class: center
     expect(slides).toHaveLength(1);
     expect(slides[0]!.body).toContain('***');
   });
+
+  test('*** inside a fenced div (issue #117) is not a slide break', () => {
+    const src = `::: {.panes}
+Left
+
+***
+
+Right
+:::
+`;
+    const { slides } = preparse(src);
+    expect(slides).toHaveLength(1);
+    expect(slides[0]!.body).toContain('***');
+  });
+
+  test('*** inside a nested fenced div is still not a slide break', () => {
+    const src = `:::: {.outer}
+::: {.inner}
+A
+:::
+
+***
+
+B
+::::
+`;
+    const { slides } = preparse(src);
+    expect(slides).toHaveLength(1);
+  });
+
+  test('a real *** break right after a fenced div closes still splits', () => {
+    const src = `::: {.panes}
+text
+:::
+
+***
+
+# Two
+`;
+    const { slides } = preparse(src);
+    expect(slides).toHaveLength(2);
+    expect(slides[1]!.body).toBe('# Two');
+  });
 });

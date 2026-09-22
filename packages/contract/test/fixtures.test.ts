@@ -16,6 +16,8 @@ describe('fixtures are consumable by an external runner', () => {
       '09-element-scoped-style',
       '10-variant-list',
       '11-element-position',
+      '12-fenced-div',
+      '13-nested-fenced-div',
     ]);
   });
 
