@@ -8,6 +8,7 @@
  * the whole-slide body.
  */
 import type { BlockAnchor } from '@emiljs/core';
+import type { Box } from './geometry.js';
 
 /** The block's current raw source text (its line range, joined). */
 export function blockText(source: string, block: BlockAnchor): string {
@@ -24,4 +25,54 @@ export function replaceBlockText(
   const before = lines.slice(0, block.startLine);
   const after = lines.slice(block.endLine);
   return [...before, ...text.split('\n'), ...after].join('\n');
+}
+
+/** A trailing `{...}` Markdown attribute block on a line, captured without the braces. */
+const ATTR_BLOCK = /\{([^{}]*)\}\s*$/;
+
+/** The reserved position attribute keys (SPEC A13). */
+const POSITION_KEYS = ['left', 'top', 'width', 'height'] as const;
+
+function round(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function positionTokens(box: Box): string[] {
+  return [
+    `left=${round(box.x)}`,
+    `top=${round(box.y)}`,
+    `width=${round(box.w)}`,
+    `height=${round(box.h)}`,
+  ];
+}
+
+/**
+ * Set a block's position attributes (SPEC A13) by patching its trailing
+ * `{...}` Markdown attribute block, on the block's own last line -- the same
+ * write-back surface `class`/`id`/`.fragment` already use, rather than a
+ * separate `positions:` frontmatter map. Merges with whatever attributes are
+ * already there (preserving `.class`/`#id`/others), replacing only the
+ * `left`/`top`/`width`/`height` tokens; appends a new `{...}` block if the
+ * line doesn't have one yet. A drag/resize gesture always establishes the
+ * full box, so all four axes are always written together.
+ */
+export function setPositionAttrs(text: string, box: Box): string {
+  const lines = text.split('\n');
+  const lastIndex = lines.length - 1;
+  const last = lines[lastIndex]!;
+  const tokens = positionTokens(box);
+  const match = last.match(ATTR_BLOCK);
+  if (match) {
+    const kept = match[1]!
+      .split(/\s+/)
+      .filter(
+        (token) =>
+          token && !POSITION_KEYS.some((key) => token.startsWith(`${key}=`)),
+      );
+    lines[lastIndex] =
+      last.slice(0, match.index) + `{${[...kept, ...tokens].join(' ')}}`;
+  } else {
+    lines[lastIndex] = `${last} {${tokens.join(' ')}}`;
+  }
+  return lines.join('\n');
 }

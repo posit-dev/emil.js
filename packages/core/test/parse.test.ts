@@ -62,21 +62,6 @@ describe('parse', () => {
     expect(deck.frontmatter.style).toEqual({ accent: '#3b82f6' });
   });
 
-  test('parses a positions map (SPEC A13), merging defaults with per-slide overrides', () => {
-    const deck = parse(
-      `---\ndefaults:\n  positions:\n    b0:\n      x: 0\n---\n\n---\npositions:\n  b0:\n    y: 5\n  b1:\n    w: 40\n---\n\n# One\n\ntext\n`,
-    );
-    expect(deck.slides[0]!.config.positions).toEqual({
-      b0: { y: 5 },
-      b1: { w: 40 },
-    });
-  });
-
-  test('leaves positions undefined when unset (backward compatible)', () => {
-    const deck = parse('# One\n');
-    expect(deck.slides[0]!.config.positions).toBeUndefined();
-  });
-
   test('rejects invalid frontmatter', () => {
     expect(() => parse(`---\ndir: sideways\n---\n\n# x\n`)).toThrow(
       /document frontmatter/,

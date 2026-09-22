@@ -130,12 +130,12 @@ const fixtures = {
     },
   },
   '11-element-position': {
-    input: `# Intro\n\n***\n\n---\npositions:\n  b0:\n    x: 10\n    y: 5\n    w: 40\n    h: 20\n---\n\n# Positioned\n\nIn flow.\n`,
+    input: `# Intro\n\n***\n\n# Positioned {left=10 top=5 width=40 height=20}\n\nIn flow.\n`,
     body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
-<h1 data-emiljs-anchor="b0" data-emiljs-positioned="true" style="--emiljs-pos-x: 10%; --emiljs-pos-y: 5%; --emiljs-pos-w: 40%; --emiljs-pos-h: 20%">Positioned</h1>
+<h1 data-emiljs-positioned="true" style="--emiljs-pos-x: 10%; --emiljs-pos-y: 5%; --emiljs-pos-w: 40%; --emiljs-pos-h: 20%" data-emiljs-anchor="b0">Positioned</h1>
 <p data-emiljs-anchor="b1">In flow.</p>
 </section>`,
     schema: {
