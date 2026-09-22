@@ -1,9 +1,10 @@
 /**
  * M7.b — drag/resize (editor.md §3, ROADMAP Stage 7), the stage gate itself:
- * dragging or resizing a block writes back canvas-unit position/size via
- * `positions:` (contract SPEC A13, Prereq B) and re-renders identically at
- * every viewport size, because percentages are relative to the slide's fixed
- * `--emiljs-basis` canvas (DESIGN 5.2), not the viewport.
+ * dragging or resizing a block writes back canvas-unit position/size as
+ * inline `left`/`top`/`width`/`height` attributes on the block (contract
+ * SPEC A13) and re-renders identically at every viewport size, because
+ * percentages are relative to the slide's fixed `--emiljs-basis` canvas
+ * (DESIGN 5.2), not the viewport.
  *
  * Renders as `children` of `<Deck>` (react.md §2): inside the deck context,
  * outside the `.emiljs` contract container. Each block gets a `position:
@@ -17,12 +18,13 @@
  * that box straight onto the real block's DOM node (`applyLiveStyle`), via
  * the same `--emiljs-pos-*`/`data-emiljs-positioned` contract the committed
  * render produces (SPEC A13) -- so the block visibly tracks the drag --
- * without touching React state for the model. The box is committed -- merged
- * into the slide's `positions:` map via `editSlideConfig` -- only on
- * pointerup, matching `SlidePropertyEditor`/`BlockTextEditor`'s
- * commit-on-finish discipline (no write-back spam mid-gesture); because the
- * live DOM write already matches what that commit will render, the handoff
- * is visually seamless.
+ * without touching React state for the model. The box is committed -- patched
+ * into the block's own trailing `{...}` attribute block via `setPositionAttrs`
+ * and written back through `editSlide` (the same body write-back
+ * `BlockTextEditor` uses) -- only on pointerup, matching
+ * `SlidePropertyEditor`/`BlockTextEditor`'s commit-on-finish discipline (no
+ * write-back spam mid-gesture); because the live DOM write already matches
+ * what that commit will render, the handoff is visually seamless.
  *
  * Selection is opt-in and controlled by the caller (`selected`/`onSelect`):
  * when omitted, every block shows its handles at once (the original,
@@ -34,7 +36,7 @@
  */
 import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { useEmilDeck } from '@emiljs/react';
-import type { ElementPosition } from '@emiljs/core';
+import { blockText, replaceBlockText, setPositionAttrs } from './blocks.js';
 import {
   boxToRect,
   dragBox,
@@ -79,6 +81,24 @@ const HANDLE_OFFSETS: Record<ResizeHandle, React.CSSProperties> = {
 
 const HANDLES: ResizeHandle[] = ['nw', 'ne', 'sw', 'se'];
 
+/**
+ * Read a positioned block's own `--emiljs-pos-*` inline custom properties
+ * (SPEC A13) back off the live DOM node, when it carries all four -- the
+ * counterpart to `applyLiveStyle` below, and to the `data-emiljs-positioned`
+ * contract the committed render produces. Returns `null` for a block that
+ * isn't (yet) absolutely positioned, so the caller falls back to its natural
+ * in-flow rect.
+ */
+function readPositionStyle(el: HTMLElement): Box | null {
+  if (el.getAttribute('data-emiljs-positioned') !== 'true') return null;
+  const x = parseFloat(el.style.getPropertyValue('--emiljs-pos-x'));
+  const y = parseFloat(el.style.getPropertyValue('--emiljs-pos-y'));
+  const w = parseFloat(el.style.getPropertyValue('--emiljs-pos-w'));
+  const h = parseFloat(el.style.getPropertyValue('--emiljs-pos-h'));
+  if ([x, y, w, h].some(Number.isNaN)) return null;
+  return { x, y, w, h };
+}
+
 export function DragResizeOverlay({
   index,
   selected,
@@ -86,7 +106,7 @@ export function DragResizeOverlay({
   onEditRequest,
 }: DragResizeOverlayProps): React.JSX.Element | null {
   const selectionControlled = selected !== undefined;
-  const { deck, index: navIndex, editSlideConfig } = useEmilDeck();
+  const { deck, index: navIndex, editSlide } = useEmilDeck();
   const activeIndex = index ?? navIndex;
   const slide = deck.slides[activeIndex];
 
@@ -111,10 +131,11 @@ export function DragResizeOverlay({
     };
   }, []);
 
-  // Measure the slide's viewport rect and each block's current box (authored
-  // `positions:`, or its natural in-flow rect converted to canvas percent)
-  // once per slide, plus whenever the slide's own layout changes -- never on
-  // every pointermove.
+  // Measure the slide's viewport rect and each block's current box (an
+  // already-positioned block's own `--emiljs-pos-*` inline custom properties,
+  // or its natural in-flow rect converted to canvas percent) once per slide,
+  // plus whenever the slide's own layout changes -- never on every
+  // pointermove.
   useLayoutEffect(() => {
     const sectionEl = document.getElementById(activeSlide.id);
     if (!sectionEl) {
@@ -133,25 +154,15 @@ export function DragResizeOverlay({
       };
       const next: Record<string, Box> = {};
       for (const block of activeSlide.blocks) {
-        const authored = activeSlide.config.positions?.[block.anchor];
-        if (
-          authored?.x != null &&
-          authored.y != null &&
-          authored.w != null &&
-          authored.h != null
-        ) {
-          next[block.anchor] = {
-            x: authored.x,
-            y: authored.y,
-            w: authored.w,
-            h: authored.h,
-          };
-          continue;
-        }
-        const el = sectionEl!.querySelector(
+        const el = sectionEl!.querySelector<HTMLElement>(
           `[data-emiljs-anchor="${block.anchor}"]`,
         );
         if (!el) continue;
+        const authored = readPositionStyle(el);
+        if (authored) {
+          next[block.anchor] = authored;
+          continue;
+        }
         next[block.anchor] = rectToBox(
           slideRectRef.current!,
           el.getBoundingClientRect(),
@@ -276,17 +287,16 @@ export function DragResizeOverlay({
     setLive(null);
     setBoxes((prev) => ({ ...prev, [drag.anchor]: box }));
 
-    const position: ElementPosition = {
-      x: box.x,
-      y: box.y,
-      w: box.w,
-      h: box.h,
-    };
-    const positions = {
-      ...activeSlide.config.positions,
-      [drag.anchor]: position,
-    };
-    editSlideConfig(activeIndex, { positions });
+    const block = activeSlide.blocks.find((b) => b.anchor === drag.anchor);
+    if (!block) return;
+    const text = blockText(activeSlide.source, block);
+    const nextText = setPositionAttrs(text, box);
+    if (nextText !== text) {
+      editSlide(
+        activeIndex,
+        replaceBlockText(activeSlide.source, block, nextText),
+      );
+    }
   }
 
   const slideRect = slideRectRef.current;

@@ -1,13 +1,14 @@
 /**
  * M7.b acceptance (ROADMAP Stage 7, editor.md §3, the stage gate): dragging
- * an element yields a clean, reviewable diff and writes back via `positions:`
- * (SPEC A13) -- commit happens on pointerup, never on every pointermove.
+ * an element yields a clean, reviewable diff and writes back as inline
+ * `left`/`top`/`width`/`height` attributes (SPEC A13) on the block's own
+ * source line -- commit happens on pointerup, never on every pointermove.
  *
  * happy-dom does not run real layout, so `getBoundingClientRect` is stubbed
  * per-element (keyed by id/anchor) to stand in for a real rendered box; the
  * component itself never reads layout more than once per gesture regardless.
  */
-import { parse, serialize } from '@emiljs/core';
+import { blockAnchors, parse } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -52,8 +53,15 @@ beforeEach(() => {
   stubRects();
 });
 
+/** Pull a position attribute's numeric value out of a block's source text. */
+function positionAttr(source: string, key: string): number {
+  const match = source.match(new RegExp(`${key}=([-\\d.]+)`));
+  expect(match).not.toBeNull();
+  return Number(match![1]);
+}
+
 describe('DragResizeOverlay', () => {
-  test('a drag gesture commits once, on pointerup, via editSlideConfig', () => {
+  test('a drag gesture commits once, on pointerup, writing inline position attributes', () => {
     const onChange = vi.fn();
     render(
       <Deck source={SRC} onChange={onChange}>
@@ -70,12 +78,12 @@ describe('DragResizeOverlay', () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
-    const position = next.slides[0].config.positions.b0;
-    expect(position.x).toBeCloseTo(10);
-    expect(position.y).toBeCloseTo(10);
+    const source = next.slides[0].source as string;
+    expect(positionAttr(source, 'left')).toBeCloseTo(10);
+    expect(positionAttr(source, 'top')).toBeCloseTo(10);
   });
 
-  test("write-back only touches the dragged slide's frontmatter", () => {
+  test("write-back only touches the dragged block's own source line", () => {
     let latest = parse(SRC);
     render(
       <Deck source={SRC} onChange={(d) => (latest = d)}>
@@ -88,13 +96,13 @@ describe('DragResizeOverlay', () => {
     fireEvent.pointerMove(handle, { clientX: 128, clientY: 0, pointerId: 1 });
     fireEvent.pointerUp(handle, { clientX: 128, clientY: 0, pointerId: 1 });
 
-    const text = serialize(latest);
-    expect(text).toContain('positions:');
-    expect(text).toContain('text one');
-    expect(text).toContain('text two');
+    const source = latest.slides[0]!.source;
+    expect(source).toContain('left=');
+    expect(source).toContain('text one');
+    // The other slide is untouched.
     expect(latest.slides[1]!.source).toBe(parse(SRC).slides[1]!.source);
-    // Round-trips losslessly.
-    expect(serialize(parse(text))).toBe(text);
+    // Re-parsing the edited source finds the same block anchors.
+    expect(blockAnchors(source).map((b) => b.anchor)).toEqual(['b0', 'b1']);
   });
 
   test('a resize handle adjusts width/height without moving the opposite corner', () => {
@@ -111,11 +119,11 @@ describe('DragResizeOverlay', () => {
     fireEvent.pointerUp(handle, { clientX: 128, clientY: 72, pointerId: 2 });
 
     expect(onChange).toHaveBeenCalledTimes(1);
-    const position = onChange.mock.calls[0]![0].slides[0].config.positions.b0;
-    expect(position.x).toBeCloseTo(0);
-    expect(position.y).toBeCloseTo(0);
-    expect(position.w).toBeGreaterThan(0);
-    expect(position.h).toBeGreaterThan(0);
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'left')).toBeCloseTo(0);
+    expect(positionAttr(source, 'top')).toBeCloseTo(0);
+    expect(positionAttr(source, 'width')).toBeGreaterThan(0);
+    expect(positionAttr(source, 'height')).toBeGreaterThan(0);
   });
 
   test('a controlled selection hides handles on unselected blocks and reports clicks via onSelect', () => {
