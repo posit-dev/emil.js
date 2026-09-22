@@ -117,4 +117,49 @@ describe('DragResizeOverlay', () => {
     expect(position.w).toBeGreaterThan(0);
     expect(position.h).toBeGreaterThan(0);
   });
+
+  test('a controlled selection hides handles on unselected blocks and reports clicks via onSelect', () => {
+    const onSelect = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay index={0} selected={null} onSelect={onSelect} />
+      </Deck>,
+    );
+
+    // Only b0 exists in slide 1; resize handles are absent until it's selected.
+    expect(screen.queryByLabelText('Resize b0 se')).toBeNull();
+
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+    expect(onSelect).toHaveBeenCalledWith('b0');
+  });
+
+  test('handles appear once the block is the controlled selection', () => {
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay index={0} selected="b0" />
+      </Deck>,
+    );
+
+    expect(screen.queryByLabelText('Resize b0 se')).not.toBeNull();
+  });
+
+  test('double-clicking the selected block reports onEditRequest', () => {
+    const onEditRequest = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay
+          index={0}
+          selected="b0"
+          onEditRequest={onEditRequest}
+        />
+      </Deck>,
+    );
+
+    fireEvent.doubleClick(screen.getByLabelText('Position b0'));
+    expect(onEditRequest).toHaveBeenCalledWith('b0');
+  });
 });
