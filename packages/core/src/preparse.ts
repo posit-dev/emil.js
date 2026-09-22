@@ -26,6 +26,7 @@ export interface PreparseResult {
 const FENCE = /^-{3,}\s*$/;
 const SLIDE_BREAK = /^\*{3,}\s*$/;
 const CODE_FENCE = /^\s*(```|~~~)/;
+const CONTAINER_FENCE = /^\s*(:{3,})/;
 const BLANK = /^\s*$/;
 
 /**
@@ -68,11 +69,20 @@ function extractLeadingFrontmatter(text: string): {
   return { frontmatter, rest };
 }
 
-/** Split source into slide chunks on `***`, ignoring breaks inside code fences. */
+/**
+ * Split source into slide chunks on `***`, ignoring breaks inside code fences
+ * or fenced divs (issue #117's `::: ... :::`, `@emiljs/core/render.ts`'s
+ * `markdown-it-container` registration). The colon-fence stack mirrors that
+ * plugin's own nesting rule (a fence line closes the innermost open fence
+ * only if its colon count is >= the count that opened it, otherwise it opens
+ * a new nested one) so a `***` or `---` written as ordinary content inside a
+ * fenced div isn't mistaken for a slide break or frontmatter fence.
+ */
 function splitSlides(text: string): string[] {
   const lines = text.split('\n');
   const chunks: string[][] = [[]];
   let inCode = false;
+  const containerStack: number[] = [];
 
   for (const line of lines) {
     if (CODE_FENCE.test(line)) {
@@ -80,7 +90,19 @@ function splitSlides(text: string): string[] {
       chunks[chunks.length - 1]!.push(line);
       continue;
     }
-    if (!inCode && SLIDE_BREAK.test(line)) {
+    if (!inCode) {
+      const fenceMatch = CONTAINER_FENCE.exec(line);
+      if (fenceMatch) {
+        const count = fenceMatch[1]!.length;
+        const top = containerStack[containerStack.length - 1];
+        if (top != null && count >= top) {
+          containerStack.pop();
+        } else {
+          containerStack.push(count);
+        }
+      }
+    }
+    if (!inCode && containerStack.length === 0 && SLIDE_BREAK.test(line)) {
       chunks.push([]);
       continue;
     }
