@@ -86,3 +86,149 @@ describe('renderMarkdown positions (contract SPEC A13)', () => {
     expect(html).toContain('--emiljs-pos-x:10%');
   });
 });
+
+describe('attribute syntax (issue #82)', () => {
+  test('a heading gets a trailing {.class} on itself', () => {
+    const html = renderMarkdown('# Header {.style-me}\n', false);
+    expect(html).toContain(
+      '<h1 class="style-me" data-emiljs-anchor="b0">Header</h1>',
+    );
+  });
+
+  test('a bare paragraph with no preceding inline markup gets the class on the whole paragraph', () => {
+    const html = renderMarkdown('Some text {.caption}\n', false);
+    expect(html).toContain(
+      '<p class="caption" data-emiljs-anchor="b0">Some text</p>',
+    );
+  });
+
+  test('inline markup right before the brace gets the class instead of the paragraph', () => {
+    const html = renderMarkdown(
+      'paragraph *style me*{.red} more text\n',
+      false,
+    );
+    expect(html).toContain('<em class="red">style me</em>');
+    expect(html).not.toContain('<p class="red">');
+  });
+
+  test('an image gets attribute syntax attached directly', () => {
+    const html = renderMarkdown('![alt](img.png){.fit-cover}\n', false);
+    expect(html).toContain('<img src="img.png" alt="alt" class="fit-cover" />');
+  });
+
+  test('#id follows the same attachment rule and combines with .class', () => {
+    const html = renderMarkdown('## Heading {.style-me #toc-1}\n', false);
+    expect(html).toContain(
+      '<h2 class="style-me" id="toc-1" data-emiljs-anchor="b0">Heading</h2>',
+    );
+  });
+
+  test('markdown-it-attrs is unrestricted: an out-of-allowlist attribute passes through on the trusted path', () => {
+    const html = renderMarkdown(`paragraph {onclick="alert('hi')"}\n`, false);
+    expect(html).toContain('onclick="alert');
+  });
+
+  test('and is stripped under --sanitize, same as the equivalent raw HTML would be', () => {
+    const html = renderMarkdown(`paragraph {onclick="alert('hi')"}\n`, true);
+    expect(html).not.toContain('onclick');
+  });
+
+  test('id survives sanitizing mode, same as class', () => {
+    const html = renderMarkdown('paragraph {#custom-id}\n', true);
+    expect(html).toContain('id="custom-id"');
+  });
+});
+
+describe('.fragment authoring sugar (issue #82)', () => {
+  test('{.fragment} translates to data-fragment="true", not a literal class', () => {
+    const html = renderMarkdown('- First {.fragment}\n', false);
+    expect(html).toContain('<li data-fragment="true">First</li>');
+    expect(html).not.toContain('class="fragment"');
+  });
+
+  test('other classes alongside .fragment survive as real classes', () => {
+    const html = renderMarkdown('- First {.fragment .foo}\n', false);
+    expect(html).toContain('class="foo"');
+    expect(html).toContain('data-fragment="true"');
+  });
+
+  test('an explicit data-fragment-index reorders alongside the shorthand', () => {
+    const html = renderMarkdown(
+      '- First {.fragment data-fragment-index=2}\n',
+      false,
+    );
+    expect(html).toContain(
+      '<li data-fragment-index="2" data-fragment="true">First</li>',
+    );
+  });
+
+  test('a non-integer data-fragment-index throws at build time', () => {
+    expect(() =>
+      renderMarkdown('- First {data-fragment-index=abc}\n', false),
+    ).toThrow(/non-negative integer/);
+  });
+
+  test('a negative data-fragment-index throws at build time', () => {
+    expect(() =>
+      renderMarkdown('- First {data-fragment-index=-1}\n', false),
+    ).toThrow(/non-negative integer/);
+  });
+
+  test('data-fragment survives sanitizing mode, same as class/id', () => {
+    const html = renderMarkdown('- First {.fragment}\n', true);
+    expect(html).toContain('data-fragment="true"');
+  });
+
+  test('.fragment combines with #id, leaving no empty class attribute behind', () => {
+    const html = renderMarkdown('- First {.fragment #frag1}\n', false);
+    expect(html).toContain('data-fragment="true"');
+    expect(html).toContain('id="frag1"');
+    expect(html).not.toContain('class=');
+  });
+
+  test('.fragment in the middle of a class list preserves the order of the rest', () => {
+    const html = renderMarkdown('- First {.foo .fragment .bar}\n', false);
+    expect(html).toContain('class="foo bar"');
+    expect(html).toContain('data-fragment="true"');
+  });
+
+  test('a class merely containing "fragment" as a substring is left alone (exact-token match only)', () => {
+    const html = renderMarkdown('- First {.fragmented}\n', false);
+    expect(html).toContain('class="fragmented"');
+    expect(html).not.toContain('data-fragment');
+  });
+});
+
+describe('style via attribute syntax takes priority over positions (issue #82, decision 5)', () => {
+  test('an author-set style on a positioned block wins on overlapping properties', () => {
+    const src = 'text {style="--emiljs-pos-x: 99%"}\n';
+    const html = renderMarkdown(src, false, { b0: { x: 10, y: 5 } });
+    // Author's --emiljs-pos-x (99%) comes after (and so overrides) the
+    // position-derived one (10%); --emiljs-pos-y (not overridden) still applies.
+    expect(html).toMatch(
+      /style="--emiljs-pos-x: 10%; --emiljs-pos-y: 5%; --emiljs-pos-x: 99%"/,
+    );
+  });
+
+  test('a positioned block with no author-set style is unaffected by the merge change', () => {
+    const html = renderMarkdown('text\n', false, { b0: { x: 10 } });
+    expect(html).toContain('style="--emiljs-pos-x: 10%"');
+  });
+
+  test('a non--emiljs-pos-* author style is stripped under --sanitize, same as any other style value', () => {
+    const html = renderMarkdown('text {style="color:red"}\n', true);
+    expect(html).not.toContain('color');
+  });
+
+  test('an author-set style with no positions entry at all passes through untouched', () => {
+    const html = renderMarkdown('text {style="color:red"}\n', false);
+    expect(html).toContain('style="color:red"');
+    expect(html).not.toContain('--emiljs-pos-');
+  });
+
+  test('an author-set style survives on a block anchored but not named in positions', () => {
+    const src = 'text {style="color:red"}\n\nother\n';
+    const html = renderMarkdown(src, false, { b1: { x: 5 } });
+    expect(html).toContain('style="color:red"');
+  });
+});

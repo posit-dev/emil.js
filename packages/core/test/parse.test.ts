@@ -118,4 +118,18 @@ describe('serialize round-trips', () => {
     expect(reparsed.slides[0]!.config.class).toEqual(['draft']);
     expect(serialize(reparsed)).toBe(text);
   });
+
+  test('an invalid data-fragment-index throws through parse(), not just renderMarkdown (issue #82)', () => {
+    expect(() => parse('- First {data-fragment-index=abc}\n')).toThrow(
+      /non-negative integer/,
+    );
+  });
+
+  test('attribute syntax round-trips losslessly (issue #82): source is untouched', () => {
+    const text =
+      '# Header {.style-me #toc-1}\n\nSome text {.caption}\n\n- First {.fragment data-fragment-index=2}\n';
+    const deck = parse(text);
+    expect(serialize(deck)).toBe(text);
+    expect(serialize(parse(serialize(deck)))).toBe(serialize(deck));
+  });
 });
