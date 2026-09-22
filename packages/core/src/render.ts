@@ -12,11 +12,18 @@
  */
 import * as nodeModule from 'node:module';
 import MarkdownIt from 'markdown-it';
+import markdownItAttrs from 'markdown-it-attrs';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
 import type { Deck, ElementPosition, Slide } from './types.js';
 
 const md = new MarkdownIt('commonmark', { html: true });
+// Unrestricted config, matching the only real-world precedent found (Quarto's
+// `apps/vscode-markdownit` registers it the same way): `markdown-it-attrs` is
+// not the attribute-key trust boundary, `sanitize()` below is. The one
+// exception, `style`, is handled by `attachBlockAnchors` merging with rather
+// than overwriting an author-set value (issue #82 plan, decision 5).
+md.use(markdownItAttrs, {});
 
 // sanitize-html (a Node/CJS module) is loaded lazily, only when the sanitizing
 // (untrusted) path is used, so the common trusted path never pulls it in. The
@@ -100,6 +107,46 @@ const SANITIZE_OPTIONS: IOptions = {
   nonTextTags: ['script', 'style', 'textarea', 'noscript'],
 };
 
+/**
+ * `markdown-it-attrs` only assigns literal attributes; it has no concept of a
+ * magic class. This walks every token after parse and:
+ * - translates the `.fragment` shorthand class into `data-fragment="true"`
+ *   (issue #82 plan: fragment authoring sugar), rather than passing `fragment`
+ *   through as a real CSS class;
+ * - validates `data-fragment-index`, when present, is a non-negative integer.
+ */
+function processAttributeTokens(tokens: Token[]): void {
+  for (const token of tokens) {
+    const classAttr = token.attrGet('class');
+    if (classAttr) {
+      const classes = classAttr.split(/\s+/).filter(Boolean);
+      const fragmentIndex = classes.indexOf('fragment');
+      if (fragmentIndex !== -1) {
+        classes.splice(fragmentIndex, 1);
+        token.attrSet('data-fragment', 'true');
+        if (classes.length) {
+          token.attrSet('class', classes.join(' '));
+        } else {
+          // `classAttr` was truthy, so `token.attrs` is known to exist and
+          // contain a `class` entry to remove.
+          const attrs = token.attrs!;
+          attrs.splice(
+            attrs.findIndex(([name]) => name === 'class'),
+            1,
+          );
+        }
+      }
+    }
+
+    const fragmentIndexAttr = token.attrGet('data-fragment-index');
+    if (fragmentIndexAttr != null && !/^\d+$/.test(fragmentIndexAttr)) {
+      throw new Error(
+        `data-fragment-index must be a non-negative integer, got "${fragmentIndexAttr}"`,
+      );
+    }
+  }
+}
+
 /** A slide's top-level block, anchored by source line range (contract SPEC A12). */
 export interface BlockAnchor {
   /** Positional, slide-scoped id (`b0`, `b1`, …), in source order. */
@@ -152,7 +199,15 @@ function attachBlockAnchors(
       const position = positions?.[anchor];
       if (position) {
         token.attrSet('data-emiljs-positioned', 'true');
-        token.attrSet('style', positionStyle(position));
+        // Merge, don't overwrite: an author-set `{style=...}` (issue #82 plan,
+        // decision 5) is appended after the position declarations, so it wins
+        // on any overlapping property while positions still applies otherwise.
+        const posStyle = positionStyle(position);
+        const authorStyle = token.attrGet('style');
+        token.attrSet(
+          'style',
+          authorStyle ? `${posStyle}; ${authorStyle}` : posStyle,
+        );
       }
       blocks.push({ anchor, startLine: token.map[0], endLine: token.map[1] });
     }
@@ -167,6 +222,7 @@ export function renderMarkdown(
   positions?: Record<string, ElementPosition>,
 ): string {
   const tokens = md.parse(source, {});
+  processAttributeTokens(tokens);
   attachBlockAnchors(tokens, positions);
   const html = md.renderer.render(tokens, md.options, {});
   return doSanitize ? sanitize(html) : html;
@@ -174,7 +230,9 @@ export function renderMarkdown(
 
 /** The block anchor/line-range map for a slide body (contract SPEC A12). */
 export function blockAnchors(source: string): BlockAnchor[] {
-  return attachBlockAnchors(md.parse(source, {}));
+  const tokens = md.parse(source, {});
+  processAttributeTokens(tokens);
+  return attachBlockAnchors(tokens);
 }
 
 /** One inline custom-property declaration as an ordered [property, value] pair. */
