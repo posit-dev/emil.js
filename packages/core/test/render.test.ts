@@ -212,6 +212,80 @@ describe('.fragment authoring sugar (issue #82)', () => {
   });
 });
 
+describe('fenced divs (issue #117)', () => {
+  test('a bare fence wraps its content in a plain div', () => {
+    const html = renderMarkdown(':::\ntext\n:::\n', false);
+    expect(html).toContain('<div data-emiljs-anchor="b0">');
+    expect(html).toContain('<p>text</p>');
+    expect(html).toContain('</div>');
+  });
+
+  test('a braced {.class} attribute sets the class', () => {
+    const html = renderMarkdown('::: {.panes}\nLeft\n\nRight\n:::\n', false);
+    expect(html).toContain('<div class="panes" data-emiljs-anchor="b0">');
+    expect(html).toContain('<p>Left</p>');
+    expect(html).toContain('<p>Right</p>');
+  });
+
+  test('#id follows the same attachment rule and combines with .class', () => {
+    const html = renderMarkdown('::: {.panes #main}\ntext\n:::\n', false);
+    expect(html).toContain(
+      '<div class="panes" id="main" data-emiljs-anchor="b0">',
+    );
+  });
+
+  test('markdown-it-attrs is unrestricted here too: an out-of-allowlist attribute passes through on the trusted path', () => {
+    const html = renderMarkdown('::: {onclick="alert(1)"}\ntext\n:::\n', false);
+    expect(html).toContain('onclick="alert(1)"');
+  });
+
+  test('and is stripped under --sanitize, same as the equivalent raw HTML would be', () => {
+    const html = renderMarkdown('::: {onclick="alert(1)"}\ntext\n:::\n', true);
+    expect(html).not.toContain('onclick');
+  });
+
+  test('nested fences match by colon count, Pandoc-style', () => {
+    const html = renderMarkdown(
+      ':::::  {.outer}\nBefore\n\n::: {.inner}\nInside\n:::\n\nAfter\n:::::\n',
+      false,
+    );
+    expect(html).toContain('<div class="outer" data-emiljs-anchor="b0">');
+    expect(html).toContain('<div class="inner">');
+    expect(html).toContain('<p>Before</p>');
+    expect(html).toContain('<p>Inside</p>');
+    expect(html).toContain('<p>After</p>');
+    // The inner div closes before the outer one.
+    expect(html.indexOf('</div>')).toBeLessThan(html.lastIndexOf('</div>'));
+  });
+
+  test('an unterminated fence auto-closes at the end of the enclosing block, rather than failing', () => {
+    const html = renderMarkdown('::: {.panes}\ntext\n', false);
+    expect(html).toContain('<div class="panes" data-emiljs-anchor="b0">');
+    expect(html).toContain('<p>text</p>');
+    expect(html).toContain('</div>');
+  });
+
+  test('inner content is not itself anchored (nested content, like list items, is not anchored)', () => {
+    const blocks = blockAnchors('::: {.panes}\nOne\n\nTwo\n:::\n');
+    expect(blocks.map((b) => b.anchor)).toEqual(['b0']);
+  });
+
+  test('the wrapper survives sanitizing mode', () => {
+    const html = renderMarkdown('::: {.panes}\ntext\n:::\n', true);
+    expect(html).toContain('<div class="panes"');
+    expect(html).toContain('</div>');
+  });
+
+  test('a positioned fenced div gets the same data-emiljs-positioned + style treatment as any other block', () => {
+    const html = renderMarkdown(
+      '::: {.panes left=10 top=5}\ntext\n:::\n',
+      false,
+    );
+    expect(html).toContain('data-emiljs-positioned="true"');
+    expect(html).toContain('style="--emiljs-pos-x: 10%; --emiljs-pos-y: 5%"');
+  });
+});
+
 describe('style via attribute syntax takes priority over position attrs (issue #82, decision 5)', () => {
   test('an author-set style on a positioned block wins on overlapping properties', () => {
     const src = 'text {left=10 top=5 style="--emiljs-pos-x: 99%"}\n';

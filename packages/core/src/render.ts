@@ -13,6 +13,8 @@
 import * as nodeModule from 'node:module';
 import MarkdownIt from 'markdown-it';
 import markdownItAttrs from 'markdown-it-attrs';
+import markdownItContainer from 'markdown-it-container';
+import type { RenderRule } from 'markdown-it/lib/renderer.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
 import type { Deck, ElementPosition, Slide } from './types.js';
@@ -24,6 +26,31 @@ const md = new MarkdownIt('commonmark', { html: true });
 // exception, `style`, is handled by `attachBlockAnchors` merging with rather
 // than overwriting an author-set value (issue #82 plan, decision 5).
 md.use(markdownItAttrs, {});
+
+// Fenced-div wrapper syntax (issue #117): `::: {.panes}` … `:::` opens/closes
+// a `<div>`, colon-count-nested Pandoc-style. `markdown-it-container`'s own
+// closing-line scan already requires the close marker's colon count to be >=
+// the open's, so nested fences (`:::::` outer, `:::` inner) resolve correctly
+// with no extra bookkeeping on our side. `validate` accepts any fence line
+// (including a bare `:::` with no attributes) since this is a single generic
+// wrapper, not Quarto's named-container-per-type model; `render` skips the
+// plugin's default behavior of stamping the registered name on as a literal
+// class (would otherwise put `class="div"` on every wrapper) and just renders
+// the token normally. The fence line's trailing `{.class #id}` string needs
+// no bespoke parsing: `markdown-it-container` sets `block: true` plus `info`
+// on the opening token exactly like markdown-it's own `fence` rule does for
+// code fences, and markdown-it-attrs's "fenced code blocks" pattern matches
+// on that shape generically (`block: true` + a `{...}`-terminated `info`),
+// not on the `fence` token type specifically — so it already applies here,
+// for free, with the same unrestricted-on-the-trusted-path behavior as every
+// other element (issue #82's decision; sanitize() below is the real trust
+// boundary, not markdown-it-attrs).
+const renderContainerDiv: RenderRule = (tokens, idx, options, _env, slf) =>
+  slf.renderToken(tokens, idx, options);
+md.use(markdownItContainer, 'div', {
+  validate: () => true,
+  render: renderContainerDiv,
+});
 
 // sanitize-html (a Node/CJS module) is loaded lazily, only when the sanitizing
 // (untrusted) path is used, so the common trusted path never pulls it in. The
@@ -75,6 +102,11 @@ const SANITIZE_OPTIONS: IOptions = {
     'td',
     'span',
     'br',
+    // `div` (issue #117's fenced-div wrapper) needs `class`/`id` from the
+    // existing `'*'` allowedAttributes entry below to survive `--sanitize`.
+    // `figure`/`figcaption` are a separate, still-open ask (issue #83) and
+    // out of scope here.
+    'div',
   ],
   allowedAttributes: {
     '*': [
