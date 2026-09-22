@@ -18,13 +18,15 @@
  * that box straight onto the real block's DOM node (`applyLiveStyle`), via
  * the same `--emiljs-pos-*`/`data-emiljs-positioned` contract the committed
  * render produces (SPEC A13) -- so the block visibly tracks the drag --
- * without touching React state for the model. The box is committed -- patched
- * into the block's own trailing `{...}` attribute block via `setPositionAttrs`
- * and written back through `editSlide` (the same body write-back
- * `BlockTextEditor` uses) -- only on pointerup, matching
- * `SlidePropertyEditor`/`BlockTextEditor`'s commit-on-finish discipline (no
- * write-back spam mid-gesture); because the live DOM write already matches
- * what that commit will render, the handoff is visually seamless.
+ * without touching React state for the model. The box is committed -- via
+ * `setPositionAttrs`, which wraps the block in a fenced div (issue #117)
+ * carrying the position on its own opening fence line, rather than planting
+ * it inside the block's own content line -- and written back through
+ * `editSlide` (the same body write-back `BlockTextEditor` uses) -- only on
+ * pointerup, matching `SlidePropertyEditor`/`BlockTextEditor`'s
+ * commit-on-finish discipline (no write-back spam mid-gesture); because the
+ * live DOM write already matches what that commit will render, the handoff
+ * is visually seamless.
  *
  * Selection is opt-in and controlled by the caller (`selected`/`onSelect`):
  * when omitted, every block shows its handles at once (the original,

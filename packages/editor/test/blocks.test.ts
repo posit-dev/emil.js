@@ -45,26 +45,34 @@ describe('replaceBlockText', () => {
 describe('setPositionAttrs', () => {
   const box = { x: 10, y: 5, w: 40, h: 20 };
 
-  test('appends a new {...} block to a single-line block', () => {
+  test('wraps a single-line block in a fenced div carrying the position, leaving the content untouched', () => {
     expect(setPositionAttrs('# Title', box)).toBe(
-      '# Title {left=10 top=5 width=40 height=20}',
+      '::: {left=10 top=5 width=40 height=20}\n# Title\n:::',
     );
   });
 
-  test('merges into an existing {...} block, keeping other attrs', () => {
-    expect(setPositionAttrs('# Title {.style-me}', box)).toBe(
-      '# Title {.style-me left=10 top=5 width=40 height=20}',
+  test('wraps a multi-line block, leaving its own attribute block untouched', () => {
+    const text = '- a\n- b {.kept}';
+    expect(setPositionAttrs(text, box)).toBe(
+      '::: {left=10 top=5 width=40 height=20}\n- a\n- b {.kept}\n:::',
     );
   });
 
-  test('replaces stale position tokens rather than duplicating them', () => {
+  test('strips stale position tokens from a legacy directly-positioned block, so it is not positioned twice', () => {
     const text = '# Title {left=1 top=2 width=3 height=4 .kept}';
     expect(setPositionAttrs(text, box)).toBe(
-      '# Title {.kept left=10 top=5 width=40 height=20}',
+      '::: {left=10 top=5 width=40 height=20}\n# Title {.kept}\n:::',
     );
   });
 
-  test('a fenced div (issue #117) gets its attrs on the opening fence line, not the closing one', () => {
+  test('drops an emptied attribute block entirely, rather than leaving stray braces', () => {
+    const text = '# Title {left=1 top=2 width=3 height=4}';
+    expect(setPositionAttrs(text, box)).toBe(
+      '::: {left=10 top=5 width=40 height=20}\n# Title\n:::',
+    );
+  });
+
+  test('an already-fenced div (issue #117) is not re-wrapped: its opening line is patched in place', () => {
     const text = '::: {.panes}\ntext\n:::';
     expect(setPositionAttrs(text, box)).toBe(
       '::: {.panes left=10 top=5 width=40 height=20}\ntext\n:::',
@@ -77,7 +85,14 @@ describe('setPositionAttrs', () => {
     expect(setPositionAttrs(text, box)).toBe(expected);
   });
 
-  test('the closing fence line is left untouched, so the div still closes', () => {
+  test('re-dragging an already-positioned fenced div replaces its tokens rather than duplicating them', () => {
+    const text = '::: {left=1 top=2 width=3 height=4}\ntext\n:::';
+    expect(setPositionAttrs(text, box)).toBe(
+      '::: {left=10 top=5 width=40 height=20}\ntext\n:::',
+    );
+  });
+
+  test("an already-fenced div's closing line is left untouched, so the div still closes", () => {
     const text = '::: {.panes}\ntext\n:::';
     const next = setPositionAttrs(text, box);
     expect(next.split('\n').at(-1)).toBe(':::');
