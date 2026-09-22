@@ -80,6 +80,13 @@ export function dragBox(
 /**
  * Apply a corner resize: `nw`/`ne`/`sw`/`se` grow/shrink width and height from
  * that corner, moving `x`/`y` only for the edges the corner touches.
+ *
+ * `minSize` floors the result so a block never shrinks past a caller-supplied
+ * content minimum (e.g. the text's own unwrapped size) instead of the flat
+ * `MIN_SIZE` fallback; when the corner being dragged would also move `x`/`y`
+ * (`nw`/`ne`/`sw`), clamping `w`/`h` up to the floor re-derives that edge from
+ * the *other* corner staying fixed, so the box still floors at the right
+ * position instead of just growing past the pointer.
  */
 export function resizeBox(
   rect: Rect,
@@ -87,6 +94,7 @@ export function resizeBox(
   handle: ResizeHandle,
   dxPx: number,
   dyPx: number,
+  minSize: { w: number; h: number } = { w: MIN_SIZE, h: MIN_SIZE },
 ): Box {
   const dxPct = (dxPx / rect.width) * 100;
   const dyPct = (dyPx / rect.height) * 100;
@@ -105,8 +113,16 @@ export function resizeBox(
     y = start.y + dyPct;
   }
 
-  w = Math.max(MIN_SIZE, w);
-  h = Math.max(MIN_SIZE, h);
+  const minW = Math.max(MIN_SIZE, minSize.w);
+  const minH = Math.max(MIN_SIZE, minSize.h);
+  if (w < minW) {
+    if (handle === 'nw' || handle === 'sw') x -= minW - w;
+    w = minW;
+  }
+  if (h < minH) {
+    if (handle === 'nw' || handle === 'ne') y -= minH - h;
+    h = minH;
+  }
   return {
     x: clampPercent(x),
     y: clampPercent(y),

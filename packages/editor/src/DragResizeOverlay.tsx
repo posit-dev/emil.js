@@ -13,10 +13,16 @@
  * force a synchronous reflow per frame. During a drag/resize gesture the
  * slide's rect is measured exactly once, at pointerdown, and cached; every
  * subsequent pointermove computes the next box via pure arithmetic
- * (`geometry.ts`) against that cached rect. The box is committed -- merged
+ * (`geometry.ts`) against that cached rect. Every pointermove also writes
+ * that box straight onto the real block's DOM node (`applyLiveStyle`), via
+ * the same `--emiljs-pos-*`/`data-emiljs-positioned` contract the committed
+ * render produces (SPEC A13) -- so the block visibly tracks the drag --
+ * without touching React state for the model. The box is committed -- merged
  * into the slide's `positions:` map via `editSlideConfig` -- only on
  * pointerup, matching `SlidePropertyEditor`/`BlockTextEditor`'s
- * commit-on-finish discipline (no write-back spam mid-gesture).
+ * commit-on-finish discipline (no write-back spam mid-gesture); because the
+ * live DOM write already matches what that commit will render, the handoff
+ * is visually seamless.
  *
  * Selection is opt-in and controlled by the caller (`selected`/`onSelect`):
  * when omitted, every block shows its handles at once (the original,
@@ -59,6 +65,9 @@ interface DragState {
   startClientX: number;
   startClientY: number;
   pointerId: number;
+  /** A resize's floor, in canvas percent -- the block's own unconstrained
+   * content size at gesture start, so a resize can't clip the text it holds. */
+  minSize?: { w: number; h: number };
 }
 
 const HANDLE_OFFSETS: Record<ResizeHandle, React.CSSProperties> = {
@@ -91,6 +100,16 @@ export function DragResizeOverlay({
   const [boxes, setBoxes] = useState<Record<string, Box>>({});
   const [live, setLive] = useState<{ anchor: string; box: Box } | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  const dragElRef = useRef<HTMLElement | null>(null);
+
+  // Safety net for a drag interrupted without a pointerup/pointercancel
+  // (e.g. the overlay unmounts mid-gesture): don't leave text selection
+  // disabled on the whole page.
+  useLayoutEffect(() => {
+    return () => {
+      document.body.style.userSelect = '';
+    };
+  }, []);
 
   // Measure the slide's viewport rect and each block's current box (authored
   // `positions:`, or its natural in-flow rect converted to canvas percent)
@@ -157,6 +176,20 @@ export function DragResizeOverlay({
     return () => listeners.forEach((stop) => stop());
   }, [activeSlide]);
 
+  // Move/resize the real block in the live DOM on every pointermove, using
+  // the exact same custom properties and attribute the committed render
+  // would eventually produce (render.ts's `positionStyle`/A13), so the
+  // handoff to the post-commit re-render at pointerup is pixel-identical --
+  // no visible jump -- while still deferring the model update (and its
+  // parse/serialize cost) until the gesture ends.
+  function applyLiveStyle(el: HTMLElement, box: Box): void {
+    el.style.setProperty('--emiljs-pos-x', `${box.x}%`);
+    el.style.setProperty('--emiljs-pos-y', `${box.y}%`);
+    el.style.setProperty('--emiljs-pos-w', `${box.w}%`);
+    el.style.setProperty('--emiljs-pos-h', `${box.h}%`);
+    el.setAttribute('data-emiljs-positioned', 'true');
+  }
+
   function beginDrag(
     e: React.PointerEvent<HTMLDivElement>,
     anchor: string,
@@ -167,7 +200,40 @@ export function DragResizeOverlay({
     const start = boxes[anchor];
     if (!sectionEl || !start) return;
     const r = sectionEl.getBoundingClientRect();
+    // Dragging over text otherwise starts a native text selection (the
+    // pointerdown lands on the overlay, but the browser can still select
+    // whatever's under the cursor as it moves): suppress selection for the
+    // gesture's duration, restored on pointerup/cancel in endDrag.
+    e.preventDefault();
+    document.body.style.userSelect = 'none';
     e.currentTarget.setPointerCapture(e.pointerId);
+    const blockEl = sectionEl.querySelector<HTMLElement>(
+      `[data-emiljs-anchor="${anchor}"]`,
+    );
+    // A resize's floor is the block's own content minimum -- measured once,
+    // like the slide rect, rather than re-measured per pointermove (see file
+    // header), so it won't track re-wrapping as width changes mid-gesture.
+    // The *height* floor is just the current rendered height: a normal
+    // block already wraps to fit whatever width it has right now, so that's
+    // a reasonable stand-in for "tall enough for this text, at this width".
+    // Width is different: an in-flow block renders at its full container
+    // width by default, which is NOT a usable floor (it would forbid any
+    // narrowing at all) -- `min-content` is the actual minimum, i.e. the
+    // width of the longest word/run the text can't wrap any narrower than.
+    const minSize =
+      mode === 'resize' && blockEl
+        ? (() => {
+            const height = blockEl.getBoundingClientRect().height;
+            const prevWidth = blockEl.style.width;
+            blockEl.style.width = 'min-content';
+            const minContentWidth = blockEl.getBoundingClientRect().width;
+            blockEl.style.width = prevWidth;
+            return {
+              w: (minContentWidth / r.width) * 100,
+              h: (height / r.height) * 100,
+            };
+          })()
+        : undefined;
     dragRef.current = {
       anchor,
       mode,
@@ -177,7 +243,9 @@ export function DragResizeOverlay({
       startClientX: e.clientX,
       startClientY: e.clientY,
       pointerId: e.pointerId,
+      minSize,
     };
+    dragElRef.current = blockEl;
     setLive({ anchor, box: start });
   }
 
@@ -186,23 +254,25 @@ export function DragResizeOverlay({
     const dy = clientY - drag.startClientY;
     return drag.mode === 'move'
       ? dragBox(drag.rect, drag.start, dx, dy)
-      : resizeBox(drag.rect, drag.start, drag.handle!, dx, dy);
+      : resizeBox(drag.rect, drag.start, drag.handle!, dx, dy, drag.minSize);
   }
 
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>): void {
     const drag = dragRef.current;
     if (!drag || e.pointerId !== drag.pointerId) return;
-    setLive({
-      anchor: drag.anchor,
-      box: currentBox(drag, e.clientX, e.clientY),
-    });
+    const box = currentBox(drag, e.clientX, e.clientY);
+    setLive({ anchor: drag.anchor, box });
+    if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
   }
 
   function endDrag(e: React.PointerEvent<HTMLDivElement>): void {
     const drag = dragRef.current;
     if (!drag || e.pointerId !== drag.pointerId) return;
     const box = currentBox(drag, e.clientX, e.clientY);
+    if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
+    document.body.style.userSelect = '';
     dragRef.current = null;
+    dragElRef.current = null;
     setLive(null);
     setBoxes((prev) => ({ ...prev, [drag.anchor]: box }));
 
@@ -255,9 +325,10 @@ export function DragResizeOverlay({
               width: px.width,
               height: px.height,
               boxSizing: 'border-box',
-              border: isSelected
+              outline: isSelected
                 ? '1px dashed #3b82f6'
                 : '1px dashed transparent',
+              outlineOffset: '4px',
               cursor: isSelected ? 'move' : 'pointer',
               touchAction: 'none',
             }}
