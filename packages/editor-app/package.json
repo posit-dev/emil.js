@@ -1,0 +1,28 @@
+{
+  "name": "@emiljs/editor-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A canvas-based slide editor app assembling @emiljs/editor's building blocks (SlidePropertyEditor, BlockTextEditor, DragResizeOverlay) into a selection-driven editing UI, plus slide navigation and a live view of @emiljs/core's folder-deck asset scan.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@emiljs/core": "workspace:*",
+    "@emiljs/editor": "workspace:*",
+    "@emiljs/react": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "vite": "^8.1.5"
+  }
+}
