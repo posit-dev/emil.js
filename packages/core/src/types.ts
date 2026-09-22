@@ -20,8 +20,6 @@ export interface ResolvedSlideConfig {
   variant: string[];
   background?: string;
   style?: Record<string, unknown>;
-  /** Per-block placement overrides, keyed by block anchor (SPEC A12/A13). */
-  positions?: Record<string, ElementPosition>;
 }
 
 export interface Slide {

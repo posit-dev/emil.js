@@ -51,11 +51,7 @@ function emitSlide(
   attrs.push('aria-roledescription="slide"');
   attrs.push(`aria-label="${slideAriaLabel(index, total)}"`);
 
-  const content = renderMarkdown(
-    slide.source,
-    sanitize,
-    slide.config.positions,
-  );
+  const content = renderMarkdown(slide.source, sanitize);
   return `<section ${attrs.join(' ')}>\n${content}</section>`;
 }
 

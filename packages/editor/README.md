@@ -25,7 +25,7 @@ import { SlidePropertyEditor } from '@emiljs/editor';
 </Deck>;
 ```
 
-`<DragResizeOverlay>` renders a drag handle and four corner resize handles over each block of a slide, in canvas units. Dragging moves a block, resizing a corner handle resizes it; both commit once, on pointer release, via `editSlideConfig` writing to the block's `positions:` entry (contract SPEC A13, Prereq B) — never on every pointer move:
+`<DragResizeOverlay>` renders a drag handle and four corner resize handles over each block of a slide, in canvas units. Dragging moves a block, resizing a corner handle resizes it; both commit once, on pointer release, by patching the block's inline `left`/`top`/`width`/`height` attributes (contract SPEC A13, Prereq B) via `setPositionAttrs` and writing back through `editSlide` — never on every pointer move:
 
 ```tsx
 <Deck source={markdown} onChange={(deck) => save(serialize(deck))}>
@@ -33,14 +33,14 @@ import { SlidePropertyEditor } from '@emiljs/editor';
 </Deck>;
 ```
 
-A block with no prior `positions:` entry gets one established from its current in-flow rendered position on first drag/resize. The slide's viewport rect is measured once per gesture (cached for its whole duration) and again on layout changes (`ResizeObserver`, window resize/scroll) — never per pointer-move frame, since that would force a synchronous reflow.
+A block with no prior position attributes gets them established from its current in-flow rendered position on first drag/resize. The slide's viewport rect is measured once per gesture (cached for its whole duration) and again on layout changes (`ResizeObserver`, window resize/scroll) — never per pointer-move frame, since that would force a synchronous reflow.
 
 ## Status (Stage 7)
 
 - **M7.a — slide-level selection + property edits (done):** `SlidePropertyEditor` covers `class`/`variant`/`background` at slide granularity.
 - **Prereq A — element anchor scheme (done):** contract SPEC A12 (`data-emiljs-anchor`), `@emiljs/core.blockAnchors`.
 - **M7.c — in-place text editing (done):** `BlockTextEditor`, at block granularity via the Prereq A anchor scheme.
-- **Prereq B — canvas-unit position/size model (done):** contract SPEC A13 (`positions:`), `@emiljs/core`/`@emiljs/themes` emission.
-- **M7.b — drag/resize (done):** `DragResizeOverlay`, writing back through the Prereq B `positions:` map.
+- **Prereq B — canvas-unit position/size model (done):** contract SPEC A13 (inline `left`/`top`/`width`/`height` attributes), `@emiljs/core`/`@emiljs/themes` emission.
+- **M7.b — drag/resize (done):** `DragResizeOverlay`, writing back through `setPositionAttrs`/`editSlide`.
 
 See `implementation/packages/editor.md` and `implementation/ROADMAP.md` §Stage 7 for the full milestone plan.

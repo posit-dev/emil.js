@@ -9,7 +9,7 @@
  *
  * `Box` mirrors `@emiljs/core`'s `ElementPosition` (SPEC A13) but with all
  * four axes required: a drag/resize gesture always establishes (or replaces)
- * the full box, even for a block with no prior `positions:` entry.
+ * the full box, even for a block with no prior position attributes.
  */
 
 /** A viewport rect in CSS pixels, as `Element.getBoundingClientRect()` returns. */

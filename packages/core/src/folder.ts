@@ -87,8 +87,8 @@ function scanTheme(theme: string | string[] | undefined, out: Set<string>) {
 
 /**
  * The relative asset paths a parsed `Deck` references: per-slide `background`
- * values, `style:` token overrides, `positions:`-anchored content, each
- * slide's raw Markdown/HTML body (Markdown images, `<img>`/`<video>`/`<audio>`
+ * values, `style:` token overrides, each slide's raw Markdown/HTML body
+ * (Markdown images, `<img>`/`<video>`/`<audio>`
  * `src`/`href`/`poster`/`srcset`, and CSS `url(...)`), and a local `theme:`
  * path (`.scss`/`.css`, not a bundled name or npm package). External
  * references (a URL scheme, `//`, a root-relative `/`, or a `#` fragment) are

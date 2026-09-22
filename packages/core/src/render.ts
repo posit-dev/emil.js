@@ -91,10 +91,10 @@ const SANITIZE_OPTIONS: IOptions = {
   },
   // `style` above is allowed only insofar as it matches these four properties
   // (SPEC A13): a percentage-only allowlist, not a general style escape hatch.
-  // The values themselves are always ours (formatted from `positions:` numbers
-  // by attachBlockAnchors below), never author-authored raw CSS passed through
-  // verbatim, but the regex keeps the sanitizing path's guarantee intact even
-  // if that ever changes.
+  // The values themselves are always ours (validated and formatted from the
+  // author's left/top/width/height attribute values by processAttributeTokens
+  // below), never raw CSS passed through verbatim, but the regex keeps the
+  // sanitizing path's guarantee intact even if that ever changes.
   allowedStyles: {
     '*': {
       '--emiljs-pos-x': [/^-?\d+(\.\d+)?%$/],
@@ -107,13 +107,52 @@ const SANITIZE_OPTIONS: IOptions = {
   nonTextTags: ['script', 'style', 'textarea', 'noscript'],
 };
 
+/** Format a position percentage (SPEC A13) as a CSS percentage value. */
+function pct(n: number): string {
+  return `${n}%`;
+}
+
+/**
+ * Build the `--emiljs-pos-*` inline declaration for a block's parsed position
+ * (SPEC A13), omitting axes the author didn't set so each keeps its normal
+ * in-flow value via the vocabulary CSS's `var(…, auto)` fallback.
+ */
+function positionStyle(position: ElementPosition): string {
+  const decls: string[] = [];
+  if (position.x != null) decls.push(`--emiljs-pos-x: ${pct(position.x)}`);
+  if (position.y != null) decls.push(`--emiljs-pos-y: ${pct(position.y)}`);
+  if (position.w != null) decls.push(`--emiljs-pos-w: ${pct(position.w)}`);
+  if (position.h != null) decls.push(`--emiljs-pos-h: ${pct(position.h)}`);
+  return decls.join('; ');
+}
+
+/**
+ * The Markdown attribute names authors set (SPEC A13) and the `ElementPosition`
+ * field each maps to. Named for readability in source (`left`/`top`/`width`/
+ * `height`) rather than matching the internal short field names or the
+ * `--emiljs-pos-*` custom-property suffixes 1:1.
+ */
+const POSITION_ATTRS = {
+  left: 'x',
+  top: 'y',
+  width: 'w',
+  height: 'h',
+} as const satisfies Record<string, keyof ElementPosition>;
+
 /**
  * `markdown-it-attrs` only assigns literal attributes; it has no concept of a
- * magic class. This walks every token after parse and:
+ * magic class or reserved key. This walks every token after parse and:
  * - translates the `.fragment` shorthand class into `data-fragment="true"`
  *   (issue #82 plan: fragment authoring sugar), rather than passing `fragment`
  *   through as a real CSS class;
- * - validates `data-fragment-index`, when present, is a non-negative integer.
+ * - validates `data-fragment-index`, when present, is a non-negative integer;
+ * - translates `left`/`top`/`width`/`height` (SPEC A13) into
+ *   `data-emiljs-positioned="true"` plus the corresponding `--emiljs-pos-*`
+ *   style declarations, rather than passing them through as literal
+ *   attributes. Merges with (doesn't overwrite) an author-set `style=` attr:
+ *   the author's value is appended after the position declarations, so it
+ *   wins on any overlapping property while the rest of the position still
+ *   applies (issue #82 plan, decision 5).
  */
 function processAttributeTokens(tokens: Token[]): void {
   for (const token of tokens) {
@@ -144,6 +183,33 @@ function processAttributeTokens(tokens: Token[]): void {
         `data-fragment-index must be a non-negative integer, got "${fragmentIndexAttr}"`,
       );
     }
+
+    const position: ElementPosition = {};
+    let hasPosition = false;
+    for (const [attr, field] of Object.entries(POSITION_ATTRS)) {
+      const raw = token.attrGet(attr);
+      if (raw == null) continue;
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        throw new Error(`${attr} must be a number 0-100, got "${raw}"`);
+      }
+      position[field] = n;
+      hasPosition = true;
+      const attrs = token.attrs!;
+      attrs.splice(
+        attrs.findIndex(([name]) => name === attr),
+        1,
+      );
+    }
+    if (hasPosition) {
+      token.attrSet('data-emiljs-positioned', 'true');
+      const posStyle = positionStyle(position);
+      const authorStyle = token.attrGet('style');
+      token.attrSet(
+        'style',
+        authorStyle ? `${posStyle}; ${authorStyle}` : posStyle,
+      );
+    }
   }
 }
 
@@ -156,38 +222,16 @@ export interface BlockAnchor {
   endLine: number;
 }
 
-/** Format a `positions:` percentage (SPEC A13) as a CSS percentage value. */
-function pct(n: number): string {
-  return `${n}%`;
-}
-
-/**
- * Build the `--emiljs-pos-*` inline declaration for a block's position entry
- * (SPEC A13), omitting axes the author didn't set so each keeps its normal
- * in-flow value via the vocabulary CSS's `var(…, auto)` fallback.
- */
-function positionStyle(position: ElementPosition): string {
-  const decls: string[] = [];
-  if (position.x != null) decls.push(`--emiljs-pos-x: ${pct(position.x)}`);
-  if (position.y != null) decls.push(`--emiljs-pos-y: ${pct(position.y)}`);
-  if (position.w != null) decls.push(`--emiljs-pos-w: ${pct(position.w)}`);
-  if (position.h != null) decls.push(`--emiljs-pos-h: ${pct(position.h)}`);
-  return decls.join('; ');
-}
-
 /**
  * Tag each top-level block token with `data-emiljs-anchor` (SPEC A12) and
  * return the anchor/line-range map, so the DOM (via the attribute) and the
  * parsed model (via this return value) agree on the same positional ids.
  * "Top-level" is markdown-it's `level === 0`: a block directly inside the
- * slide body, not nested in a list/blockquote/table. When `positions` names an
- * anchor (SPEC A13), the same token also gets `data-emiljs-positioned` and the
- * `--emiljs-pos-*` custom properties the bundled vocabulary CSS consumes.
+ * slide body, not nested in a list/blockquote/table. Position attributes
+ * (SPEC A13) are handled earlier, in `processAttributeTokens`, since they're
+ * authored inline on the token itself rather than looked up by anchor.
  */
-function attachBlockAnchors(
-  tokens: Token[],
-  positions?: Record<string, ElementPosition>,
-): BlockAnchor[] {
+function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
   const blocks: BlockAnchor[] = [];
   for (const token of tokens) {
     // Raw HTML blocks (the DESIGN §5.7 trust-boundary escape hatch) render
@@ -196,19 +240,6 @@ function attachBlockAnchors(
     if (token.level === 0 && token.nesting !== -1 && token.map) {
       const anchor = `b${blocks.length}`;
       token.attrSet('data-emiljs-anchor', anchor);
-      const position = positions?.[anchor];
-      if (position) {
-        token.attrSet('data-emiljs-positioned', 'true');
-        // Merge, don't overwrite: an author-set `{style=...}` (issue #82 plan,
-        // decision 5) is appended after the position declarations, so it wins
-        // on any overlapping property while positions still applies otherwise.
-        const posStyle = positionStyle(position);
-        const authorStyle = token.attrGet('style');
-        token.attrSet(
-          'style',
-          authorStyle ? `${posStyle}; ${authorStyle}` : posStyle,
-        );
-      }
       blocks.push({ anchor, startLine: token.map[0], endLine: token.map[1] });
     }
   }
@@ -216,14 +247,10 @@ function attachBlockAnchors(
 }
 
 /** Render a slide's Markdown body to a contract-content HTML string. */
-export function renderMarkdown(
-  source: string,
-  doSanitize: boolean,
-  positions?: Record<string, ElementPosition>,
-): string {
+export function renderMarkdown(source: string, doSanitize: boolean): string {
   const tokens = md.parse(source, {});
   processAttributeTokens(tokens);
-  attachBlockAnchors(tokens, positions);
+  attachBlockAnchors(tokens);
   const html = md.renderer.render(tokens, md.options, {});
   return doSanitize ? sanitize(html) : html;
 }

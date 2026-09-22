@@ -42,10 +42,6 @@ function resolveConfig(
     variant: [...new Set(variants)],
     background: s.background ?? d.background,
     style: d.style || s.style ? { ...d.style, ...s.style } : undefined,
-    positions:
-      d.positions || s.positions
-        ? { ...d.positions, ...s.positions }
-        : undefined,
   };
 }
 
