@@ -9,8 +9,15 @@
  * (`isTauriRuntime`): a plain browser tab has no folder-scoped storage
  * adapter yet (that's a later phase's File System Access API/OPFS work), so
  * the source stays the hardcoded starter deck there, same as before Phase 3.
+ *
+ * `SlidePropertyEditor` calls `useEmilDeck()`, so it must render as a
+ * descendant of `<Deck>` (react.md §2) even though it's visually placed in
+ * the sidebar, outside `<Deck>`'s own left-column position: it's rendered as
+ * one of `<Deck>`'s `children` (giving it context) and portaled into a
+ * sidebar mount point via `createPortal` (giving it the right DOM position).
  */
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { extractAssetRefs, parse, serialize } from '@emiljs/core';
 import { SlidePropertyEditor } from '@emiljs/editor';
@@ -45,6 +52,7 @@ export function App(): React.JSX.Element {
   const [deck, setDeck] = useState<DeckModel>(() => parse(INITIAL_SOURCE));
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
 
   async function handleOpenFolder(): Promise<void> {
     const picked = await pickFolder();
@@ -101,13 +109,14 @@ export function App(): React.JSX.Element {
 
         <Deck source={source} mode="scroll" onChange={(next) => setDeck(next)}>
           <EditorCanvas />
+          {sidebarEl && createPortal(<SlidePropertyEditor />, sidebarEl)}
         </Deck>
       </div>
 
       <div style={{ display: 'grid', gap: '1rem' }}>
         <section>
           <h2 style={{ fontSize: '1rem' }}>Slide properties</h2>
-          <SlidePropertyEditor />
+          <div ref={setSidebarEl} />
         </section>
 
         <section>
