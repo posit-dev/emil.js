@@ -1,0 +1,16 @@
+[package]
+name = "emiljs-editor-app"
+version = "0.0.0"
+description = "Desktop shell for @emiljs/editor-app (slides-editor-app-architecture plan, Phase 3): a Tauri window around the Vite/React canvas app, with native filesystem access via tauri-plugin-fs/tauri-plugin-dialog standing in for Layer 4's local-FS storage adapter."
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-fs = "2"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
