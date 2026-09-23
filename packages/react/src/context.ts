@@ -43,6 +43,16 @@ export interface EmilDeckContext {
    * `serialize`/`parse`. A key set to `undefined` removes it.
    */
   editSlideConfig(index: number, patch: Partial<SlideConfig>): void;
+  /**
+   * Move the slide at `from` to `to`, shifting the slides between them, then
+   * re-resolve the whole deck through `serialize`/`parse` (@emiljs/core's
+   * `moveSlide`, SPEC A15 `uid` assignment included). A no-op for equal,
+   * negative, or out-of-range indices. `index` is adjusted (via
+   * `mapIndexAfterMove`) so the currently displayed slide stays in view: the
+   * viewer keeps looking at the same slide even when it's the one whose
+   * position changed underneath the old index.
+   */
+  moveSlide(from: number, to: number): void;
 }
 
 export const DeckContext = createContext<EmilDeckContext | null>(null);
