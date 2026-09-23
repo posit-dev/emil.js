@@ -13,14 +13,18 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useEmilDeck } from '@emiljs/react';
-import { BlockTextEditor, DragResizeOverlay } from '@emiljs/editor';
+import {
+  BlockTextEditor,
+  DragResizeOverlay,
+  resetPositionAttrs,
+} from '@emiljs/editor';
 
 export function EditorCanvas({
   navBarEl,
 }: {
   navBarEl: HTMLDivElement | null;
 }): React.JSX.Element {
-  const { index, total, next, prev } = useEmilDeck();
+  const { deck, index, total, next, prev, editSlide } = useEmilDeck();
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
@@ -59,6 +63,7 @@ export function EditorCanvas({
   useEffect(() => {
     function onPointerDown(e: PointerEvent): void {
       const target = e.target as Element | null;
+      if (navBarEl && target && navBarEl.contains(target)) return;
       if (target?.closest('[aria-label^="Position "]')) return;
       if (editing && selected != null) {
         if (target?.closest(`[data-emiljs-anchor="${selected}"]`)) return;
@@ -69,7 +74,7 @@ export function EditorCanvas({
     }
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
-  }, [editing, selected]);
+  }, [editing, selected, navBarEl]);
 
   return (
     <>
@@ -95,6 +100,21 @@ export function EditorCanvas({
               disabled={selected == null}
             >
               Deselect
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const block = deck.slides[index]?.blocks.find(
+                  (b) => b.anchor === selected,
+                );
+                if (!block) return;
+                const slide = deck.slides[index]!;
+                const next = resetPositionAttrs(slide.source, block);
+                if (next !== slide.source) editSlide(index, next);
+              }}
+              disabled={selected == null}
+            >
+              Reset position
             </button>
           </>,
           navBarEl,
