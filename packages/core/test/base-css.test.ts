@@ -28,6 +28,18 @@ describe('base.css substrate', () => {
     expect(css).toMatch(/overflow:\s*clip/);
   });
 
+  // Regression: `.emiljs .slide` establishes the container-query context
+  // (`container-type: size`, asserted above), so it can never size itself
+  // with `cqw`/`cqh`/`cqi`/`cqb` — a container can't query its own
+  // containment context, so the unit silently falls back to the viewport
+  // instead of the fixed `--emiljs-basis` canvas, making text grow with the
+  // window instead of staying fixed and geometrically zoomed (DESIGN 5.2).
+  test('slide box never sizes itself with container-query units', () => {
+    const selfSizedByContainerQuery =
+      /\.emiljs\s+\.slide\s*\{[^}]*\d(?:\.\d+)?(cqw|cqh|cqi|cqb)\b/;
+    expect(selfSizedByContainerQuery.test(css)).toBe(false);
+  });
+
   test('per-slide background paints via --slide-bg', () => {
     expect(css).toContain('--slide-bg');
   });

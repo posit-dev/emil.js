@@ -29,7 +29,7 @@ $emiljs-margin-bg: #000000 !default;
 $emiljs-font-family: (system-ui, sans-serif) !default;
 $emiljs-header-font-family: (system-ui, sans-serif) !default;
 $emiljs-mono-font-family: (ui-monospace, monospace) !default;
-$emiljs-font-size: 3.2cqw !default;
+$emiljs-font-size: calc(var(--emiljs-basis) * 0.032) !default;
 $emiljs-line-height: 1.4 !default;
 $emiljs-scale-ratio: 1.25 !default;
 $emiljs-header-weight: 700 !default;
