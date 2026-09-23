@@ -15,6 +15,16 @@ import type { Deck as DeckModel, SlideConfig } from '@emiljs/core';
 export interface EmilDeckContext {
   /** The current parsed deck (read-only; write back via `editSlide`/`editSlideConfig`). */
   deck: DeckModel;
+  /**
+   * The `.emiljs` root DOM node this `<Deck>` rendered, or `null` before the
+   * first paint. A slide's `id` is only unique *within* one `<Deck>` — a page
+   * with more than one `<Deck>` instance (e.g. a live canvas next to preview
+   * thumbnails) can have the same `id` on multiple `<section>`s, so any
+   * DOM lookup by slide `id` (or by `data-emiljs-anchor` within a slide) must
+   * be scoped to this root, never a bare `document.getElementById`/
+   * `document.querySelector`.
+   */
+  rootEl: HTMLElement | null;
   index: number;
   step: number;
   total: number;

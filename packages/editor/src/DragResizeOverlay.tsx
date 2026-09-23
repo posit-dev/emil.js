@@ -91,6 +91,19 @@ const HANDLES: ResizeHandle[] = ['nw', 'ne', 'sw', 'se'];
  * isn't (yet) absolutely positioned, so the caller falls back to its natural
  * in-flow rect.
  */
+/**
+ * A slide's `id` is only unique within its own `<Deck>` — a page with more
+ * than one `<Deck>` instance (e.g. this editor's filmstrip previews sitting
+ * alongside the live canvas) can render the same `id` more than once, so
+ * this must never fall back to `document.getElementById`/`querySelector`.
+ */
+function findSlideEl(
+  rootEl: HTMLElement | null,
+  id: string,
+): HTMLElement | null {
+  return rootEl?.querySelector<HTMLElement>(`[id="${id}"]`) ?? null;
+}
+
 function readPositionStyle(el: HTMLElement): Box | null {
   if (el.getAttribute('data-emiljs-positioned') !== 'true') return null;
   const x = parseFloat(el.style.getPropertyValue('--emiljs-pos-x'));
@@ -108,7 +121,7 @@ export function DragResizeOverlay({
   onEditRequest,
 }: DragResizeOverlayProps): React.JSX.Element | null {
   const selectionControlled = selected !== undefined;
-  const { deck, index: navIndex, editSlide } = useEmilDeck();
+  const { deck, rootEl, index: navIndex, editSlide } = useEmilDeck();
   const activeIndex = index ?? navIndex;
   const slide = deck.slides[activeIndex];
 
@@ -139,7 +152,7 @@ export function DragResizeOverlay({
   // plus whenever the slide's own layout changes -- never on every
   // pointermove.
   useLayoutEffect(() => {
-    const sectionEl = document.getElementById(activeSlide.id);
+    const sectionEl = findSlideEl(rootEl, activeSlide.id);
     if (!sectionEl) {
       slideRectRef.current = null;
       setBoxes({});
@@ -187,7 +200,7 @@ export function DragResizeOverlay({
     listeners.push(() => window.removeEventListener('resize', measure));
     listeners.push(() => window.removeEventListener('scroll', measure, true));
     return () => listeners.forEach((stop) => stop());
-  }, [activeSlide]);
+  }, [activeSlide, rootEl]);
 
   // Move/resize the real block in the live DOM on every pointermove, using
   // the exact same custom properties and attribute the committed render
@@ -209,7 +222,7 @@ export function DragResizeOverlay({
     mode: 'move' | 'resize',
     handle?: ResizeHandle,
   ): void {
-    const sectionEl = document.getElementById(activeSlide.id);
+    const sectionEl = findSlideEl(rootEl, activeSlide.id);
     const start = boxes[anchor];
     if (!sectionEl || !start) return;
     const r = sectionEl.getBoundingClientRect();
