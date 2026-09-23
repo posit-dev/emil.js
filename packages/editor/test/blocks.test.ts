@@ -4,6 +4,7 @@ import {
   blockText,
   isFencedWrapper,
   replaceBlockText,
+  resetPositionAttrs,
   setPositionAttrs,
   wrapBlockText,
 } from '../src/blocks.js';
@@ -142,5 +143,42 @@ describe('setPositionAttrs', () => {
     const text = '::: {.panes}\ntext\n:::';
     const next = setPositionAttrs(text, box);
     expect(next.split('\n').at(-1)).toBe(':::');
+  });
+});
+
+describe('resetPositionAttrs', () => {
+  test('unwraps a position-only wrapper back to the plain block', () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext one\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(resetPositionAttrs(source, block!)).toBe('text one\n');
+  });
+
+  test('strips position tokens but keeps the wrapper when other attrs remain', () => {
+    const source = '::: {.panes left=10 top=5 width=40 height=20}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(resetPositionAttrs(source, block!)).toBe(
+      '::: {.panes}\ntext\n:::\n',
+    );
+  });
+
+  test('is a no-op on a plain (non-fenced) block', () => {
+    const source = '# Title\n\ntext one\n';
+    const [heading] = blockAnchors(source);
+    expect(resetPositionAttrs(source, heading!)).toBe(source);
+  });
+
+  test('is a no-op on a fenced div with no position tokens', () => {
+    const source = '::: {.panes}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(resetPositionAttrs(source, block!)).toBe(source);
+  });
+
+  test('preserves surrounding blocks in the source', () => {
+    const source =
+      '# Title\n\n::: {left=10 top=5 width=40 height=20}\ntext\n:::\n\nfooter\n';
+    const [, block] = blockAnchors(source);
+    expect(resetPositionAttrs(source, block!)).toBe(
+      '# Title\n\ntext\n\nfooter\n',
+    );
   });
 });

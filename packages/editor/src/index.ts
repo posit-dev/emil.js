@@ -18,6 +18,7 @@ export {
   blockText,
   isFencedWrapper,
   replaceBlockText,
+  resetPositionAttrs,
   wrapBlockText,
 } from './blocks.js';
 export { elementToMarkdown } from './richText.js';

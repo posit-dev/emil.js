@@ -8,6 +8,7 @@
  * real rendered box.
  */
 import { useState } from 'react';
+import type { Deck as DeckModel } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -17,12 +18,21 @@ afterEach(cleanup);
 
 const SRC = `# One\n\ntext one\n\n***\n\n# Two\n\ntext two\n`;
 
-function Harness({ source }: { source: string }): React.JSX.Element {
+const POSITIONED_SRC =
+  '::: {left=10 top=5 width=40 height=20}\ntext one\n:::\n\n***\n\n# Two\n\ntext two\n';
+
+function Harness({
+  source,
+  onChange,
+}: {
+  source: string;
+  onChange?: (deck: DeckModel) => void;
+}): React.JSX.Element {
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
   return (
     <>
       <div ref={setNavBarEl} />
-      <Deck source={source}>
+      <Deck source={source} onChange={onChange}>
         <EditorCanvas navBarEl={navBarEl} />
       </Deck>
     </>
@@ -109,5 +119,63 @@ describe('EditorCanvas', () => {
     fireEvent.click(screen.getByText('Next slide'));
 
     expect(screen.queryByLabelText('Resize b0 se')).toBeNull();
+  });
+
+  test('"Reset position" is disabled until a block is selected', () => {
+    render(<Harness source={POSITIONED_SRC} />);
+
+    const resetBtn = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Reset position',
+    });
+    expect(resetBtn.disabled).toBe(true);
+
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+
+    expect(resetBtn.disabled).toBe(false);
+  });
+
+  test('clicking "Reset position" strips the fenced-div wrapper from the source', () => {
+    const onChange = vi.fn();
+    render(<Harness source={POSITIONED_SRC} onChange={onChange} />);
+
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset position' }));
+
+    expect(onChange).toHaveBeenCalled();
+    const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+    expect(next.slides[0]!.source).toBe('text one');
+  });
+
+  // Regression: a real click is `pointerdown` then `click`, and EditorCanvas
+  // also listens for `pointerdown` on `window` to deselect on a click
+  // outside every block. That listener didn't used to exclude the nav bar,
+  // so it deselected the block (and disabled this very button) before the
+  // button's own `click` handler ran, making "Reset position" silently do
+  // nothing but deselect.
+  test('a full pointerdown+click on "Reset position" still resets, not just deselects', () => {
+    const onChange = vi.fn();
+    render(<Harness source={POSITIONED_SRC} onChange={onChange} />);
+
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+
+    const resetBtn = screen.getByRole('button', { name: 'Reset position' });
+    fireEvent.pointerDown(resetBtn);
+    fireEvent.click(resetBtn);
+
+    expect(onChange).toHaveBeenCalled();
+    const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+    expect(next.slides[0]!.source).toBe('text one');
   });
 });

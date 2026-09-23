@@ -119,6 +119,39 @@ export function setPositionAttrs(text: string, box: Box): string {
   return `::: {${tokens.join(' ')}}\n${lines.join('\n')}\n:::`;
 }
 
+/** A fenced-div opening line stripped down to just the fence marker, no attrs left. */
+const BARE_FENCE = /^\s*:{3,}\s*$/;
+
+/**
+ * Undo `setPositionAttrs`: strip `left`/`top`/`width`/`height` from a block's
+ * fenced-div wrapper (the wrapper's opening line, at `block.startLine`). If
+ * other attrs (`.class`/`#id`) remain on the fence, it's kept, patched in
+ * place, the same as `setPositionAttrs` patches an existing wrapper. If
+ * nothing but the position attrs was there, the wrapper is removed entirely
+ * -- both its opening line and its matching closing `:::` line -- unwrapping
+ * back to the plain block, since `replaceBlockText`'s line range never
+ * reaches that closing line (see `isFencedWrapper`). A no-op, returning
+ * `source` unchanged, when the block isn't a fenced wrapper or its opening
+ * line carries no position tokens to strip.
+ */
+export function resetPositionAttrs(source: string, block: BlockAnchor): string {
+  const lines = source.split('\n');
+  const openLine = lines[block.startLine]!;
+  if (!CONTAINER_FENCE_OPEN.test(openLine)) return source;
+
+  const stripped = stripPositionTokens(openLine);
+  if (stripped === openLine) return source;
+
+  const before = lines.slice(0, block.startLine);
+  const inner = lines.slice(block.startLine + 1, block.endLine);
+  const after = lines.slice(block.endLine);
+
+  if (BARE_FENCE.test(stripped)) {
+    return [...before, ...inner, ...after.slice(1)].join('\n');
+  }
+  return [...before, stripped, ...inner, ...after].join('\n');
+}
+
 /**
  * True when `block`'s raw text (as `blockText` returns it) opens with a
  * fenced-div line (issue #117: `::: {...}`) -- i.e. the element the DOM
