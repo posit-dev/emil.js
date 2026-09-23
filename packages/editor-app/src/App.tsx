@@ -13,6 +13,7 @@ import { parse, serialize } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
 import './deck-embed.css';
 import { EditorCanvas } from './EditorCanvas.js';
+import { FilmStrip } from './FilmStrip.js';
 import { MenuBar } from './MenuBar.js';
 import { loadDeckFolder, saveDeckFolder } from './storage/deckFolder.js';
 import {
@@ -38,6 +39,7 @@ export function App(): React.JSX.Element {
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
+  const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
 
   async function handleOpenFolder(): Promise<void> {
@@ -88,7 +90,15 @@ export function App(): React.JSX.Element {
       </MenuBar>
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        <div style={{ width: '56px', borderRight: '1px solid #ddd' }} />
+        <div
+          ref={setSidebarEl}
+          style={{
+            width: '160px',
+            borderRight: '1px solid #ddd',
+            padding: '0.5rem',
+            overflowY: 'auto',
+          }}
+        />
 
         <div
           style={{
@@ -98,8 +108,13 @@ export function App(): React.JSX.Element {
           }}
         >
           <div className="deck-embed">
-            <Deck source={source} mode="deck" onChange={(next) => setDeck(next)}>
+            <Deck
+              source={source}
+              mode="deck"
+              onChange={(next) => setDeck(next)}
+            >
               <EditorCanvas navBarEl={navBarEl} />
+              <FilmStrip sidebarEl={sidebarEl} />
             </Deck>
           </div>
         </div>
