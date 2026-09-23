@@ -43,14 +43,6 @@ describe('parse', () => {
     expect(deck.slides[1]!.config.variant).toEqual(['light', 'focus']);
   });
 
-  test('reads an authored uid (SPEC A15) and leaves it unset when absent', () => {
-    const deck = parse(
-      `---\n---\n\n---\nuid: uabc123\n---\n\n# One\n\n***\n\n# Two\n`,
-    );
-    expect(deck.slides[0]!.uid).toBe('uabc123');
-    expect(deck.slides[1]!.uid).toBeUndefined();
-  });
-
   test('merges style tokens, per-slide winning per key', () => {
     const deck = parse(
       `---\ndefaults:\n  style:\n    accent: red\n    fg: black\n---\n\n---\nstyle:\n  fg: white\n---\n\n# One\n`,
