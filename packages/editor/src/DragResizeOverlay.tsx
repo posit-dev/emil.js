@@ -35,19 +35,30 @@
  * report their anchor via `onSelect` instead of starting a drag, and
  * double-clicking the selected block reports `onEditRequest` so a caller can
  * swap in `BlockTextEditor`'s single-block mode.
+ *
+ * Two things matter for that hand-off to `BlockTextEditor` (issue #129):
+ * `editingAnchor` marks whichever block is currently text-editing so its
+ * handle becomes click-through (`pointer-events: none`) and hides its resize
+ * handles -- otherwise this overlay, which sits on top of the real slide
+ * content, would swallow every click meant to place a cursor/select text in
+ * the now-`contentEditable` element underneath. And a pointerdown+pointerup
+ * with zero net movement (e.g. the stationary first half of a double-click
+ * on an already-selected block) is not a real drag and must not commit a
+ * position wrapper just because the block was clicked -- see the box-unchanged
+ * guard in `endDrag`.
  */
-import { useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useEmilDeck } from '@emiljs/react';
 import { blockText, replaceBlockText, setPositionAttrs } from './blocks.js';
 import {
   boxToRect,
   dragBox,
-  rectToBox,
   resizeBox,
   type Box,
   type Rect,
   type ResizeHandle,
 } from './geometry.js';
+import { findSlideEl, useBlockBoxes } from './useBlockBoxes.js';
 
 export interface DragResizeOverlayProps {
   /** Slide index to overlay; defaults to the deck's current nav index. */
@@ -58,6 +69,14 @@ export interface DragResizeOverlayProps {
   onSelect?: (anchor: string | null) => void;
   /** Called when the selected block is double-clicked. */
   onEditRequest?: (anchor: string) => void;
+  /**
+   * The anchor currently in text-edit mode (e.g. via `BlockTextEditor`), if
+   * any: that block's handle becomes click-through (`pointer-events: none`)
+   * so pointer/click events reach the real, now-`contentEditable` element
+   * underneath instead of starting a drag, and its resize handles hide
+   * (dragging and typing at once makes no sense).
+   */
+  editingAnchor?: string | null;
 }
 
 interface DragState {
@@ -83,42 +102,12 @@ const HANDLE_OFFSETS: Record<ResizeHandle, React.CSSProperties> = {
 
 const HANDLES: ResizeHandle[] = ['nw', 'ne', 'sw', 'se'];
 
-/**
- * Read a positioned block's own `--emiljs-pos-*` inline custom properties
- * (SPEC A13) back off the live DOM node, when it carries all four -- the
- * counterpart to `applyLiveStyle` below, and to the `data-emiljs-positioned`
- * contract the committed render produces. Returns `null` for a block that
- * isn't (yet) absolutely positioned, so the caller falls back to its natural
- * in-flow rect.
- */
-/**
- * A slide's `id` is only unique within its own `<Deck>` — a page with more
- * than one `<Deck>` instance (e.g. this editor's filmstrip previews sitting
- * alongside the live canvas) can render the same `id` more than once, so
- * this must never fall back to `document.getElementById`/`querySelector`.
- */
-function findSlideEl(
-  rootEl: HTMLElement | null,
-  id: string,
-): HTMLElement | null {
-  return rootEl?.querySelector<HTMLElement>(`[id="${id}"]`) ?? null;
-}
-
-function readPositionStyle(el: HTMLElement): Box | null {
-  if (el.getAttribute('data-emiljs-positioned') !== 'true') return null;
-  const x = parseFloat(el.style.getPropertyValue('--emiljs-pos-x'));
-  const y = parseFloat(el.style.getPropertyValue('--emiljs-pos-y'));
-  const w = parseFloat(el.style.getPropertyValue('--emiljs-pos-w'));
-  const h = parseFloat(el.style.getPropertyValue('--emiljs-pos-h'));
-  if ([x, y, w, h].some(Number.isNaN)) return null;
-  return { x, y, w, h };
-}
-
 export function DragResizeOverlay({
   index,
   selected,
   onSelect,
   onEditRequest,
+  editingAnchor,
 }: DragResizeOverlayProps): React.JSX.Element | null {
   const selectionControlled = selected !== undefined;
   const { deck, rootEl, index: navIndex, editSlide } = useEmilDeck();
@@ -130,9 +119,7 @@ export function DragResizeOverlay({
   }
   const activeSlide = slide;
 
-  const slideRectRef = useRef<Rect | null>(null);
-  const [, forceRerender] = useReducer((c: number) => c + 1, 0);
-  const [boxes, setBoxes] = useState<Record<string, Box>>({});
+  const { slideRect, boxes, setBox } = useBlockBoxes(rootEl, activeSlide);
   const [live, setLive] = useState<{ anchor: string; box: Box } | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const dragElRef = useRef<HTMLElement | null>(null);
@@ -145,62 +132,6 @@ export function DragResizeOverlay({
       document.body.style.userSelect = '';
     };
   }, []);
-
-  // Measure the slide's viewport rect and each block's current box (an
-  // already-positioned block's own `--emiljs-pos-*` inline custom properties,
-  // or its natural in-flow rect converted to canvas percent) once per slide,
-  // plus whenever the slide's own layout changes -- never on every
-  // pointermove.
-  useLayoutEffect(() => {
-    const sectionEl = findSlideEl(rootEl, activeSlide.id);
-    if (!sectionEl) {
-      slideRectRef.current = null;
-      setBoxes({});
-      return;
-    }
-
-    function measure(): void {
-      const r = sectionEl!.getBoundingClientRect();
-      slideRectRef.current = {
-        left: r.left,
-        top: r.top,
-        width: r.width,
-        height: r.height,
-      };
-      const next: Record<string, Box> = {};
-      for (const block of activeSlide.blocks) {
-        const el = sectionEl!.querySelector<HTMLElement>(
-          `[data-emiljs-anchor="${block.anchor}"]`,
-        );
-        if (!el) continue;
-        const authored = readPositionStyle(el);
-        if (authored) {
-          next[block.anchor] = authored;
-          continue;
-        }
-        next[block.anchor] = rectToBox(
-          slideRectRef.current!,
-          el.getBoundingClientRect(),
-        );
-      }
-      setBoxes(next);
-      forceRerender();
-    }
-
-    measure();
-
-    const listeners: Array<() => void> = [];
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(measure);
-      ro.observe(sectionEl);
-      listeners.push(() => ro.disconnect());
-    }
-    window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
-    listeners.push(() => window.removeEventListener('resize', measure));
-    listeners.push(() => window.removeEventListener('scroll', measure, true));
-    return () => listeners.forEach((stop) => stop());
-  }, [activeSlide, rootEl]);
 
   // Move/resize the real block in the live DOM on every pointermove, using
   // the exact same custom properties and attribute the committed render
@@ -283,9 +214,35 @@ export function DragResizeOverlay({
       : resizeBox(drag.rect, drag.start, drag.handle!, dx, dy, drag.minSize);
   }
 
+  /**
+   * Raw pointer displacement (viewport px) from the gesture's start, ignoring
+   * the current box math entirely -- a plain click (or the stationary first
+   * half of a double-click on an already-selected block) always has *some*
+   * sub-pixel jitter between its pointerdown and pointerup coordinates (mice
+   * and especially trackpads rarely report the exact same point twice), so
+   * comparing the resulting *box* for exact equality (as an earlier version
+   * of this fix did) doesn't reliably catch it. A small px threshold does.
+   */
+  function pointerDistance(
+    drag: DragState,
+    clientX: number,
+    clientY: number,
+  ): number {
+    return Math.hypot(clientX - drag.startClientX, clientY - drag.startClientY);
+  }
+
+  /** Below this many px of movement, a gesture is a click, not a drag. */
+  const CLICK_THRESHOLD_PX = 3;
+
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>): void {
     const drag = dragRef.current;
     if (!drag || e.pointerId !== drag.pointerId) return;
+    // Don't move anything for sub-threshold jitter: applying live style here
+    // would visibly (if briefly) nudge the block for what is, from the
+    // user's perspective, just a click (#129).
+    if (pointerDistance(drag, e.clientX, e.clientY) < CLICK_THRESHOLD_PX) {
+      return;
+    }
     const box = currentBox(drag, e.clientX, e.clientY);
     setLive({ anchor: drag.anchor, box });
     if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
@@ -294,13 +251,26 @@ export function DragResizeOverlay({
   function endDrag(e: React.PointerEvent<HTMLDivElement>): void {
     const drag = dragRef.current;
     if (!drag || e.pointerId !== drag.pointerId) return;
-    const box = currentBox(drag, e.clientX, e.clientY);
-    if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
     document.body.style.userSelect = '';
     dragRef.current = null;
     dragElRef.current = null;
+
+    // A gesture that never moved past the click threshold (e.g. the
+    // stationary first half of a double-click on an already-selected block)
+    // is a click, not a drag: leave the block exactly as it was, entirely
+    // uncommitted, so a click never wraps/repositions an otherwise-untouched
+    // block (#129 -- committing here would also replace the slide's DOM
+    // mid-double-click, which can disrupt the browser's dblclick delivery to
+    // BlockTextEditor).
+    if (pointerDistance(drag, e.clientX, e.clientY) < CLICK_THRESHOLD_PX) {
+      setLive(null);
+      return;
+    }
+
+    const box = currentBox(drag, e.clientX, e.clientY);
+    if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
     setLive(null);
-    setBoxes((prev) => ({ ...prev, [drag.anchor]: box }));
+    setBox(drag.anchor, box);
 
     const block = activeSlide.blocks.find((b) => b.anchor === drag.anchor);
     if (!block) return;
@@ -314,7 +284,6 @@ export function DragResizeOverlay({
     }
   }
 
-  const slideRect = slideRectRef.current;
   if (!slideRect) return null;
 
   return (
@@ -325,12 +294,14 @@ export function DragResizeOverlay({
         if (!box) return null;
         const px = boxToRect(slideRect, box);
         const isSelected = !selectionControlled || selected === block.anchor;
+        const isEditing = editingAnchor === block.anchor;
         return (
           <div
             key={`${activeSlide.id}-${block.anchor}`}
             role="group"
             aria-label={`Position ${block.anchor}`}
             onPointerDown={(e) => {
+              if (isEditing) return;
               if (selectionControlled && !isSelected) {
                 onSelect?.(block.anchor);
                 return;
@@ -338,7 +309,7 @@ export function DragResizeOverlay({
               beginDrag(e, block.anchor, 'move');
             }}
             onDoubleClick={() => {
-              if (isSelected) onEditRequest?.(block.anchor);
+              if (isSelected && !isEditing) onEditRequest?.(block.anchor);
             }}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
@@ -356,9 +327,13 @@ export function DragResizeOverlay({
               outlineOffset: '4px',
               cursor: isSelected ? 'move' : 'pointer',
               touchAction: 'none',
+              // Let clicks fall through to the real, now-contentEditable
+              // element underneath instead of starting a drag (#129).
+              pointerEvents: isEditing ? 'none' : undefined,
             }}
           >
             {isSelected &&
+              !isEditing &&
               HANDLES.map((handle) => (
                 <div
                   key={handle}

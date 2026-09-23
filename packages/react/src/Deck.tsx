@@ -19,7 +19,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Deck as DeckModel, Mode, SlideConfig } from '@emiljs/core';
-import { containerStyleEntries, parse, serialize } from '@emiljs/core';
+import {
+  blockAnchors,
+  containerStyleEntries,
+  parse,
+  serialize,
+} from '@emiljs/core';
 import { CONTROL_CLASS, type RuntimeOptions } from '@emiljs/runtime';
 import { DeckContext, type EmilDeckContext } from './context.js';
 import { Slide } from './Slide.js';
@@ -73,7 +78,15 @@ export function Deck({
       const slide = deck.slides[index];
       if (!slide || slide.source === nextSource) return;
       const slides = deck.slides.slice();
-      slides[index] = { ...slide, source: nextSource };
+      // `blocks` (SPEC A12) is a line-range map into `source`: it must be
+      // recomputed for the new source, or a second edit to this slide (a
+      // repeat drag, or an in-place text edit after one) would splice
+      // against stale line ranges from before this edit.
+      slides[index] = {
+        ...slide,
+        source: nextSource,
+        blocks: blockAnchors(nextSource),
+      };
       const next: DeckModel = { ...deck, slides };
       setDeck(next);
       // Fired outside the state updater so StrictMode's double-invoke of the

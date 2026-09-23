@@ -57,7 +57,7 @@ describe('EditorCanvas', () => {
     expect(screen.queryByLabelText('Resize b0 se')).not.toBeNull();
   });
 
-  test('double-clicking a selected block swaps in a single-block text editor', () => {
+  test('double-clicking a selected block makes it directly contentEditable, in place', () => {
     render(<Harness source={SRC} />);
 
     fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
@@ -67,7 +67,33 @@ describe('EditorCanvas', () => {
     });
     fireEvent.doubleClick(screen.getByLabelText('Position b0'));
 
-    expect(screen.queryByLabelText('Block b0')).not.toBeNull();
+    const el = document.querySelector<HTMLElement>(
+      '[data-emiljs-anchor="b0"]',
+    )!;
+    expect(el.contentEditable).toBe('true');
+    // Its drag handle becomes click-through rather than intercepting clicks
+    // meant to place a cursor/select text in the now-editable element.
+    expect(screen.getByLabelText('Position b0').style.pointerEvents).toBe(
+      'none',
+    );
+  });
+
+  test('clicking inside the block being edited does not exit edit mode (#129)', () => {
+    render(<Harness source={SRC} />);
+
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+    fireEvent.doubleClick(screen.getByLabelText('Position b0'));
+
+    const el = document.querySelector<HTMLElement>(
+      '[data-emiljs-anchor="b0"]',
+    )!;
+    fireEvent.pointerDown(el, { clientX: 5, clientY: 5, pointerId: 2 });
+
+    expect(el.contentEditable).toBe('true');
   });
 
   test('navigating to the next slide drops the current selection', () => {

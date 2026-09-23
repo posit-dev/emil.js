@@ -14,7 +14,13 @@ export type { SlidePropertyEditorProps } from './SlidePropertyEditor.js';
 export { formatTokenField, parseTokenField } from './tokens.js';
 export { BlockTextEditor } from './BlockTextEditor.js';
 export type { BlockTextEditorProps } from './BlockTextEditor.js';
-export { blockText, replaceBlockText } from './blocks.js';
+export {
+  blockText,
+  isFencedWrapper,
+  replaceBlockText,
+  wrapBlockText,
+} from './blocks.js';
+export { elementToMarkdown } from './richText.js';
 export { DragResizeOverlay } from './DragResizeOverlay.js';
 export type { DragResizeOverlayProps } from './DragResizeOverlay.js';
 export { boxToRect, dragBox, rectToBox, resizeBox } from './geometry.js';

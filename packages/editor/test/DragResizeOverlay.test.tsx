@@ -117,6 +117,45 @@ describe('DragResizeOverlay', () => {
     expect(positionAttr(source, 'top')).toBeCloseTo(10);
   });
 
+  test('a stationary pointerdown+pointerup (zero movement) does not wrap the block in a position container (#129)', () => {
+    // Regression: a plain click on an already-selected block -- e.g. the
+    // first half of a double-click that enters text-edit mode -- must not
+    // silently wrap an untouched block in `::: {left=...}` just because it
+    // was clicked with no actual drag.
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('sub-threshold pointer jitter (a click, not a real drag) also does not wrap the block (#129)', () => {
+    // Regression: a real mouse/trackpad click virtually never reports the
+    // exact same coordinate twice -- a couple of px of jitter between
+    // pointerdown and pointerup must still be treated as a click, not a
+    // drag, or double-clicking to edit a block would visibly nudge it.
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 11, clientY: 11, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 11, clientY: 9, pointerId: 1 });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   test("write-back only touches the dragged block's own source line", () => {
     let latest = parse(SRC);
     render(

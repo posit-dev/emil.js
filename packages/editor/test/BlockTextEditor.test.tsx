@@ -1,6 +1,8 @@
 /**
- * M7.c acceptance (ROADMAP Stage 7, editor.md §3): edited text round-trips
- * through parse/serialize with a minimal diff.
+ * M7.c acceptance (ROADMAP Stage 7, editor.md §3, issues #57/#129): in anchor
+ * mode, the block's own already-rendered DOM element becomes directly
+ * contentEditable, in place -- no separate overlay field -- and the edited
+ * HTML round-trips through Markdown/`editSlide` with a minimal diff.
  */
 import { parse, serialize } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
@@ -12,41 +14,65 @@ afterEach(cleanup);
 
 const SRC = `# One\n\ntext one\n\n***\n\n# Two\n\ntext two\n`;
 
-describe('BlockTextEditor', () => {
-  test('editing a block field writes back via editSlide and re-renders', () => {
+/** A slide `id` is only unique within its own `<Deck>`, and this project's
+ * two-slide test fixture reuses anchors ("b0", …) per slide, so lookups
+ * must be scoped to the slide's own `<section>`, not document-wide. */
+function blockEl(anchor: string, slideIndex = 0): HTMLElement {
+  const section = document.querySelectorAll('section.slide')[slideIndex];
+  const el = section?.querySelector<HTMLElement>(
+    `[data-emiljs-anchor="${anchor}"]`,
+  );
+  if (!el) throw new Error(`no element for anchor ${anchor}`);
+  return el;
+}
+
+describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
+  test('makes the real rendered block element contentEditable, in place -- not a separate field (#129)', () => {
+    render(
+      <Deck source={SRC}>
+        <BlockTextEditor index={0} anchor="b0" />
+      </Deck>,
+    );
+
+    const el = blockEl('b0');
+    expect(el.tagName).toBe('H1');
+    expect(el.contentEditable).toBe('true');
+    // No separate overlay/field element was added anywhere in the document.
+    expect(
+      document.querySelectorAll('textarea, [aria-label^="Block "]'),
+    ).toHaveLength(0);
+  });
+
+  test('editing the real element and blurring converts its HTML to Markdown and writes back via editSlide', () => {
     const onChange = vi.fn();
     render(
       <Deck source={SRC} onChange={onChange}>
-        <BlockTextEditor index={0} />
+        <BlockTextEditor index={0} anchor="b0" />
       </Deck>,
     );
 
-    const field = screen.getByLabelText('Block b1');
-    fireEvent.change(field, { target: { value: 'edited text' } });
-    fireEvent.blur(field);
+    const el = blockEl('b0');
+    el.innerHTML = 'One <strong>edited</strong>';
+    fireEvent.blur(el);
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
-    expect(next.slides[0].source).toBe('# One\n\nedited text');
-    // Slide 2's content is untouched.
+    expect(next.slides[0].source).toBe('# One **edited**\n\ntext one');
+    // Slide 2 is untouched.
     expect(next.slides[1].source).toBe(parse(SRC).slides[1]!.source);
-
-    const section = document.querySelectorAll('section.slide')[0]!;
-    expect(section.textContent).toContain('edited text');
   });
 
-  test('write-back is a minimal, reviewable diff that round-trips', () => {
+  test('write-back round-trips through parse/serialize with a minimal diff', () => {
     let latest = parse(SRC);
     render(
       <Deck source={SRC} onChange={(d) => (latest = d)}>
-        <BlockTextEditor index={1} />
+        <BlockTextEditor index={1} anchor="b0" />
       </Deck>,
     );
 
-    fireEvent.change(screen.getByLabelText('Block b0'), {
-      target: { value: '# Two edited' },
-    });
-    fireEvent.blur(screen.getByLabelText('Block b0'));
+    const el = blockEl('b0', 1);
+    el.textContent = 'Two edited';
+    fireEvent.blur(el);
 
     const text = serialize(latest);
     expect(text).toContain('# Two edited');
@@ -54,47 +80,58 @@ describe('BlockTextEditor', () => {
     expect(serialize(parse(text))).toBe(text);
   });
 
-  test('a no-op edit (same text) does not fire onChange', () => {
+  test('a no-op edit (same content) does not fire onChange', () => {
     const onChange = vi.fn();
     render(
       <Deck source={SRC} onChange={onChange}>
-        <BlockTextEditor index={0} />
+        <BlockTextEditor index={0} anchor="b0" />
       </Deck>,
     );
 
-    const field = screen.getByLabelText('Block b0');
-    fireEvent.blur(field);
+    fireEvent.blur(blockEl('b0'));
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  test('a multi-line replacement splices correctly and re-renders', () => {
-    const onChange = vi.fn();
-    render(
-      <Deck source={SRC} onChange={onChange}>
-        <BlockTextEditor index={0} />
-      </Deck>,
-    );
-
-    const field = screen.getByLabelText('Block b0');
-    fireEvent.change(field, { target: { value: 'Line one\nLine two' } });
-    fireEvent.blur(field);
-
-    const next = onChange.mock.calls[0]![0];
-    expect(next.slides[0].source).toBe('Line one\nLine two\n\ntext one');
-  });
-
-  test('an anchor prop restricts the editor to a single block field', () => {
+  test('Enter inside a heading commits instead of inserting a line break', () => {
     render(
       <Deck source={SRC}>
         <BlockTextEditor index={0} anchor="b0" />
       </Deck>,
     );
 
-    expect(screen.queryByLabelText('Block b0')).not.toBeNull();
-    expect(screen.queryByLabelText('Block b1')).toBeNull();
+    const el = blockEl('b0');
+    const blurSpy = vi.spyOn(el, 'blur');
+    fireEvent.keyDown(el, { key: 'Enter' });
+    expect(blurSpy).toHaveBeenCalled();
   });
 
-  test('onDone fires after the field blurs and writes back', () => {
+  test('a dragged/resized (positioned) block edits just its content child, restoring the wrapper on commit (#129)', () => {
+    const POSITIONED_SRC = `# One\n\n::: {left=10 top=20 width=50 height=30}\ntext one\n:::\n`;
+    const onChange = vi.fn();
+    render(
+      <Deck source={POSITIONED_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    // The contentEditable target is the wrapper's single content child, not
+    // the fenced-div wrapper itself (Turndown has no rule for it).
+    const wrapper = blockEl('b1');
+    expect(wrapper.tagName).toBe('DIV');
+    expect(wrapper.contentEditable).not.toBe('true');
+    const child = wrapper.firstElementChild as HTMLElement;
+    expect(child.contentEditable).toBe('true');
+
+    child.textContent = 'edited text';
+    fireEvent.blur(child);
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe(
+      '# One\n\n::: {left=10 top=20 width=50 height=30}\nedited text\n:::',
+    );
+  });
+
+  test('onDone fires once the edit commits', () => {
     const onDone = vi.fn();
     render(
       <Deck source={SRC}>
@@ -102,10 +139,34 @@ describe('BlockTextEditor', () => {
       </Deck>,
     );
 
-    const field = screen.getByLabelText('Block b0');
-    fireEvent.change(field, { target: { value: 'edited' } });
-    fireEvent.blur(field);
-
+    const el = blockEl('b0');
+    el.textContent = 'edited';
+    fireEvent.blur(el);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  test('unmounting without a blur (e.g. Escape) still commits rather than silently discarding the edit', () => {
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <Deck source={SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b0" />
+      </Deck>,
+    );
+
+    const el = blockEl('b0');
+    el.textContent = 'edited without blur';
+    unmount();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  test('the no-anchor mode still lists every block as a plain raw-text field', () => {
+    render(
+      <Deck source={SRC}>
+        <BlockTextEditor index={0} />
+      </Deck>,
+    );
+
+    expect(screen.queryByLabelText('Block b0')).not.toBeNull();
+    expect(screen.queryByLabelText('Block b1')).not.toBeNull();
   });
 });
