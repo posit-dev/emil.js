@@ -96,6 +96,25 @@ describe('onChange round-trips through serialize', () => {
     act(() => ctx!.editSlide(0, original));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  test("editSlide recomputes the edited slide's block anchors, not just its source", () => {
+    // Regression: a stale `blocks` line-range map after one edit would make
+    // a *second* edit to the same slide (e.g. @emiljs/editor's
+    // DragResizeOverlay/BlockTextEditor splicing against `slide.blocks`)
+    // corrupt the source, since it'd slice against pre-edit line numbers.
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.editSlide(0, '# One\n\nline one\nline two'));
+    const afterFirstEdit = onChange.mock.calls[0]![0];
+    expect(afterFirstEdit.slides[0]!.blocks).toEqual(
+      parse(afterFirstEdit.slides[0]!.source).slides[0]!.blocks,
+    );
+  });
 });
 
 describe('editSlideConfig write-back', () => {
