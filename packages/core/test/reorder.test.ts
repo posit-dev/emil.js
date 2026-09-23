@@ -31,32 +31,13 @@ describe('moveSlide', () => {
     expect(moveSlide(deck, 0, 5)).toBe(deck);
   });
 
-  test('assigns a uid (SPEC A15) to slides that lack one, preserving an existing uid', () => {
-    const deck = parse(
-      `---\n---\n\n---\nuid: ufirst\n---\n\n# One\n\n***\n\n# Two\n\n***\n\n# Three\n`,
-    );
+  test('a reorder does not write any frontmatter into slides that had none', () => {
+    const deck = parse(`# One\n\n***\n\n# Two\n\n***\n\n# Three\n`);
     const next = moveSlide(deck, 0, 2);
+    expect(next.slides.every((s) => s.frontmatter === null)).toBe(true);
 
-    // Every slide now has a uid.
-    expect(next.slides.every((s) => typeof s.uid === 'string')).toBe(true);
-    // The pre-existing uid is preserved verbatim and travels with its slide.
-    const moved = next.slides.find((s) => s.source.trim() === '# One');
-    expect(moved!.uid).toBe('ufirst');
-  });
-
-  test('uid survives a serialize/parse round-trip after a reorder', () => {
-    const deck = parse(`# One\n\n***\n\n# Two\n`);
-    const moved = moveSlide(deck, 0, 1);
-    const reparsed = parse(serialize(moved));
-
-    expect(reparsed.slides.map((s) => s.source.trim())).toEqual([
-      '# Two',
-      '# One',
-    ]);
-    const uids = moved.slides.map((s) => s.uid);
-    expect(reparsed.slides.map((s) => s.uid)).toEqual(uids);
-    // Positional ids reflect the new order, independent of uid.
-    expect(reparsed.slides.map((s) => s.id)).toEqual(['s1', 's2']);
+    const reparsed = parse(serialize(next));
+    expect(serialize(reparsed)).toBe(serialize(next));
   });
 });
 

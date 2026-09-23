@@ -40,12 +40,6 @@ export interface SlideConfig {
   background?: string;
   /** Per-slide token overrides drawn from the theme vocabulary. Authored as the `style:` key; emitted as `--emiljs-*` custom properties (the underlying tokens). */
   style?: Record<string, unknown>;
-  /**
-   * Opaque, editor-assigned stable identifier, independent of slide position
-   * (SPEC A15). Not authored by hand, not part of the rendered DOM; never set
-   * in `defaults` (identity does not cascade).
-   */
-  uid?: string;
 }
 
 /** Document-wide configuration (top-of-deck frontmatter). */

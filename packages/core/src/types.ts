@@ -25,12 +25,6 @@ export interface ResolvedSlideConfig {
 export interface Slide {
   /** Stable positional anchor, `s{n}` (contract SPEC A6). */
   id: string;
-  /**
-   * Opaque, editor-assigned identifier that survives reordering (contract SPEC
-   * A15), read verbatim from `frontmatter.uid` if present. `undefined` until
-   * an editor assigns one (e.g. `moveSlide`); never resolved from `defaults`.
-   */
-  uid?: string;
   config: ResolvedSlideConfig;
   /** The slide's raw Markdown body (kept verbatim for lossless write-back). */
   source: string;

@@ -4,25 +4,11 @@
  * No React/editor dependency, so an MCP tool, the CLI, or a test can call the
  * same primitive the editor's write-back layer uses.
  */
-import type { Deck, Slide } from './types.js';
-import { generateUid } from './uid.js';
-
-/** Assigns a `uid` (SPEC A15) to a slide that doesn't have one yet, writing it into frontmatter so it round-trips through `serialize`. */
-function ensureUid(slide: Slide): Slide {
-  if (slide.uid) return slide;
-  const uid = generateUid();
-  return {
-    ...slide,
-    uid,
-    frontmatter: { ...(slide.frontmatter ?? {}), uid },
-  };
-}
+import type { Deck } from './types.js';
 
 /**
  * Moves the slide at `from` to `to`, shifting the slides between them.
- * Out-of-range or no-op indices return `deck` unchanged. Every slide gets a
- * stable `uid` (assigning one if missing) so the move, and any later
- * reference to "this slide," survives the position change.
+ * Out-of-range or no-op indices return `deck` unchanged.
  */
 export function moveSlide(deck: Deck, from: number, to: number): Deck {
   const { slides } = deck;
@@ -36,7 +22,7 @@ export function moveSlide(deck: Deck, from: number, to: number): Deck {
     return deck;
   }
 
-  const next = slides.map(ensureUid);
+  const next = slides.slice();
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved!);
 
