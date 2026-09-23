@@ -22,6 +22,8 @@ import {
   type TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
 
+// Five slides (rather than #121/#125's original two) so the filmstrip has
+// enough thumbnails to meaningfully drag-reorder.
 const INITIAL_SOURCE = `# Welcome to the emil.js canvas editor
 
 Click a block, drag or resize it, or double-click to edit its text.
@@ -31,6 +33,25 @@ Click a block, drag or resize it, or double-click to edit its text.
 # Second slide
 
 - Try dragging this list
+
+***
+
+# Third slide
+
+Drag a thumbnail in the filmstrip to reorder slides.
+
+***
+
+# Fourth slide
+
+- Reordering writes back through the parser
+- The deck's Markdown source updates to match
+
+***
+
+# Fifth slide
+
+Thanks for trying the editor.
 `;
 
 export function App(): React.JSX.Element {

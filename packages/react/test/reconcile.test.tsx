@@ -168,6 +168,93 @@ describe('editSlideConfig write-back', () => {
   });
 });
 
+describe('moveSlide write-back', () => {
+  test('reorders slides, writes back through serialize, and assigns uids', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.moveSlide(0, 2));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides.map((s) => s.source)).toEqual([
+      parse(SRC).slides[1]!.source,
+      parse(SRC).slides[2]!.source,
+      parse(SRC).slides[0]!.source,
+    ]);
+    // Positional ids reflect the new order.
+    expect(next.slides.map((s) => s.id)).toEqual(['s1', 's2', 's3']);
+    // Every slide is assigned a stable uid (SPEC A15) that survives the move.
+    expect(next.slides.every((s) => typeof s.uid === 'string')).toBe(true);
+
+    // The DOM reflects the new order too.
+    expect(sections()[0]!.querySelector('h1')!.textContent).toBe('Two');
+    expect(sections()[2]!.querySelector('h1')!.textContent).toBe('One');
+
+    const text = serialize(next);
+    expect(serialize(parse(text))).toBe(text);
+  });
+
+  test('keeps focus on the same slide, not the same position, when it is displaced by the move', () => {
+    // Regression: focused on the last slide (Three) and swapping the two
+    // slides above it (Two/Three) used to leave `index` at 2, which after the
+    // reorder now points at whatever slide landed there -- the viewer ended
+    // up looking at a different slide than the one they were on.
+    render(
+      <Deck source={SRC}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.go(2)); // Focus "Three".
+    expect(ctx!.index).toBe(2);
+
+    act(() => ctx!.moveSlide(1, 2)); // Swap Two and Three.
+
+    // "Three" moved to index 1; focus follows it there, not stays at 2.
+    expect(ctx!.index).toBe(1);
+    expect(ctx!.deck.slides[ctx!.index]!.source.trim()).toContain('# Three');
+    expect(sections()[ctx!.index]!.querySelector('h1')!.textContent).toBe(
+      'Three',
+    );
+  });
+
+  test('a no-op move (equal or out-of-range indices) does not fire onChange', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.moveSlide(1, 1));
+    act(() => ctx!.moveSlide(0, 99));
+    act(() => ctx!.moveSlide(-1, 0));
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('a uid set on one slide is preserved verbatim across a move', () => {
+    const withUid = `---\n---\n\n---\nuid: ukeep\n---\n\n# One\n\n***\n\n# Two\n`;
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={withUid} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.moveSlide(0, 1));
+
+    const next = onChange.mock.calls[0]![0];
+    const moved = next.slides.find((s) => s.source.trim() === '# One');
+    expect(moved!.uid).toBe('ukeep');
+  });
+});
+
 describe('external source replacement', () => {
   test('re-seeds when the source prop identity changes', () => {
     const first = parse(SRC);

@@ -59,6 +59,7 @@ export function parse(src: string): Deck {
     );
     return {
       id: `s${i + 1}`,
+      uid: (raw.frontmatter as SlideConfig | null)?.uid,
       config,
       source: raw.body,
       frontmatter: raw.frontmatter,
