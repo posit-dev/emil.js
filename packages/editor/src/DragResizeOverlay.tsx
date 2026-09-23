@@ -67,8 +67,13 @@ export interface DragResizeOverlayProps {
   selected?: string | null;
   /** Called when a block is clicked while selection is controlled. */
   onSelect?: (anchor: string | null) => void;
-  /** Called when the selected block is double-clicked. */
-  onEditRequest?: (anchor: string) => void;
+  /**
+   * Called when the selected block is double-clicked, with the double-click's
+   * own viewport coordinates so the caller can place the caret where the
+   * user actually clicked (issue #57/#129) rather than defaulting to the end
+   * of the text.
+   */
+  onEditRequest?: (anchor: string, point: { x: number; y: number }) => void;
   /**
    * The anchor currently in text-edit mode (e.g. via `BlockTextEditor`), if
    * any: that block's handle becomes click-through (`pointer-events: none`)
@@ -308,8 +313,10 @@ export function DragResizeOverlay({
               }
               beginDrag(e, block.anchor, 'move');
             }}
-            onDoubleClick={() => {
-              if (isSelected && !isEditing) onEditRequest?.(block.anchor);
+            onDoubleClick={(e) => {
+              if (isSelected && !isEditing) {
+                onEditRequest?.(block.anchor, { x: e.clientX, y: e.clientY });
+              }
             }}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}

@@ -23,12 +23,16 @@ export function EditorCanvas({
   const { index, total, next, prev } = useEmilDeck();
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
+    null,
+  );
 
   // A different slide's block anchors aren't this slide's; drop a stale
   // selection rather than risk editing/dragging the wrong block.
   useEffect(() => {
     setSelected(null);
     setEditing(false);
+    setEditPoint(null);
   }, [index]);
 
   useEffect(() => {
@@ -36,6 +40,7 @@ export function EditorCanvas({
       if (e.key === 'Escape') {
         setSelected(null);
         setEditing(false);
+        setEditPoint(null);
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -60,6 +65,7 @@ export function EditorCanvas({
       }
       setSelected(null);
       setEditing(false);
+      setEditPoint(null);
     }
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
@@ -84,6 +90,7 @@ export function EditorCanvas({
               onClick={() => {
                 setSelected(null);
                 setEditing(false);
+                setEditPoint(null);
               }}
               disabled={selected == null}
             >
@@ -97,9 +104,10 @@ export function EditorCanvas({
         index={index}
         selected={selected}
         onSelect={setSelected}
-        onEditRequest={(anchor) => {
+        onEditRequest={(anchor, point) => {
           setSelected(anchor);
           setEditing(true);
+          setEditPoint(point);
         }}
         editingAnchor={editing ? selected : null}
       />
@@ -108,6 +116,7 @@ export function EditorCanvas({
         <BlockTextEditor
           index={index}
           anchor={selected}
+          caretPoint={editPoint}
           onDone={() => setEditing(false)}
         />
       )}

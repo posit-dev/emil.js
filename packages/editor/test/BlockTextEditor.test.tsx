@@ -159,6 +159,58 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  test('caretPoint places the caret at the resolved position, not the end of the text (#57/#129)', () => {
+    // happy-dom implements neither caretRangeFromPoint (WebKit/Blink) nor
+    // caretPositionFromPoint (the standard, Firefox/newer Chromium), so this
+    // stubs the WebKit/Blink API to prove placeCaretAt calls it with the
+    // caretPoint prop's coordinates and applies whatever range it returns
+    // (here, the very start of the text) instead of the end-of-text fallback.
+    const caretRangeFromPoint = vi.fn((): Range => {
+      const el = blockEl('b0');
+      const range = document.createRange();
+      range.setStart(el.firstChild!, 0);
+      range.collapse(true);
+      return range;
+    });
+    (document as unknown as Record<string, unknown>).caretRangeFromPoint =
+      caretRangeFromPoint;
+
+    try {
+      render(
+        <Deck source={SRC}>
+          <BlockTextEditor
+            index={0}
+            anchor="b0"
+            caretPoint={{ x: 42, y: 24 }}
+          />
+        </Deck>,
+      );
+
+      expect(caretRangeFromPoint).toHaveBeenCalledWith(42, 24);
+      const selection = window.getSelection();
+      expect(selection?.getRangeAt(0).startOffset).toBe(0);
+    } finally {
+      delete (document as unknown as Record<string, unknown>)
+        .caretRangeFromPoint;
+    }
+  });
+
+  test('falls back to the end of the text when there is no caretPoint', () => {
+    render(
+      <Deck source={SRC}>
+        <BlockTextEditor index={0} anchor="b0" />
+      </Deck>,
+    );
+
+    const el = blockEl('b0');
+    const selection = window.getSelection();
+    const range = selection?.getRangeAt(0);
+    // selectNodeContents + collapse(false): the container is `el` itself,
+    // with the offset at the end (childNodes.length) -- the end of the text.
+    expect(range?.startContainer).toBe(el);
+    expect(range?.startOffset).toBe(el.childNodes.length);
+  });
+
   test('the no-anchor mode still lists every block as a plain raw-text field', () => {
     render(
       <Deck source={SRC}>

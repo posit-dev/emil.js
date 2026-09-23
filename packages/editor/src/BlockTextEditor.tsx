@@ -37,6 +37,12 @@
  * renders nothing of its own (`null`) -- all the work is an imperative
  * effect over the real slide DOM (`rootEl`, via `useEmilDeck`), the same
  * pattern `DragResizeOverlay` uses for its live drag styling.
+ *
+ * `caretPoint` (the double-click's own viewport coordinates, threaded
+ * through from `DragResizeOverlay`'s `onEditRequest`) places the caret
+ * where the user actually clicked (`placeCaretAt`, via
+ * `caretRangeFromPoint`/`caretPositionFromPoint`) instead of always
+ * jumping to the end of the text.
  */
 import { useLayoutEffect } from 'react';
 import type { BlockAnchor } from '@emiljs/core';
@@ -55,23 +61,66 @@ export interface BlockTextEditorProps {
   index?: number;
   /** Restrict editing to a single block anchor instead of every block in the slide. */
   anchor?: string;
+  /**
+   * The double-click's own viewport coordinates (e.g. from
+   * `DragResizeOverlay`'s `onEditRequest`), so the caret lands where the
+   * user actually clicked instead of jumping to the end of the text.
+   */
+  caretPoint?: { x: number; y: number } | null;
   /** Called once the edit has committed (on blur, or any other exit). */
   onDone?: () => void;
 }
 
-/** Places the caret at the end of `el`'s content once it becomes editable. */
-function placeCaretAtEnd(el: HTMLElement): void {
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  range.collapse(false);
+/**
+ * Places the caret at `point` (viewport coordinates) if it resolves to a
+ * position inside `el`, falling back to the end of `el`'s content
+ * otherwise -- no `point`, a point outside `el` (e.g. clicking a resize
+ * handle rather than the text itself), or an engine that supports neither
+ * `caretRangeFromPoint` (WebKit/Blink) nor `caretPositionFromPoint`
+ * (the standard, Firefox/newer Chromium) offline.
+ */
+function placeCaretAt(
+  el: HTMLElement,
+  point: { x: number; y: number } | null | undefined,
+): void {
   const selection = window.getSelection();
-  selection?.removeAllRanges();
-  selection?.addRange(range);
+  if (!selection) return;
+
+  const docWithCaretApis = document as Document & {
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+    caretPositionFromPoint?: (
+      x: number,
+      y: number,
+    ) => { offsetNode: Node; offset: number } | null;
+  };
+
+  let range: Range | null = null;
+  if (point) {
+    if (docWithCaretApis.caretRangeFromPoint) {
+      range = docWithCaretApis.caretRangeFromPoint(point.x, point.y);
+    } else if (docWithCaretApis.caretPositionFromPoint) {
+      const pos = docWithCaretApis.caretPositionFromPoint(point.x, point.y);
+      if (pos) {
+        range = document.createRange();
+        range.setStart(pos.offsetNode, pos.offset);
+        range.collapse(true);
+      }
+    }
+  }
+  if (!range || !el.contains(range.startContainer)) {
+    range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+  }
+
+  selection.removeAllRanges();
+  selection.addRange(range);
 }
 
 export function BlockTextEditor({
   index,
   anchor,
+  caretPoint,
   onDone,
 }: BlockTextEditorProps): React.JSX.Element | null {
   const { deck, rootEl, index: navIndex, editSlide } = useEmilDeck();
@@ -111,7 +160,7 @@ export function BlockTextEditor({
     }
 
     editEl.focus();
-    placeCaretAtEnd(editEl);
+    placeCaretAt(editEl, caretPoint);
 
     // Writes back whatever is currently in `editEl`, but never calls
     // `onDone` -- this also runs from the effect's cleanup (below), which

@@ -228,7 +228,7 @@ describe('DragResizeOverlay', () => {
     expect(screen.queryByLabelText('Resize b0 se')).not.toBeNull();
   });
 
-  test('double-clicking the selected block reports onEditRequest', () => {
+  test('double-clicking the selected block reports onEditRequest with the click point', () => {
     const onEditRequest = vi.fn();
     render(
       <Deck source={SRC}>
@@ -240,7 +240,10 @@ describe('DragResizeOverlay', () => {
       </Deck>,
     );
 
-    fireEvent.doubleClick(screen.getByLabelText('Position b0'));
-    expect(onEditRequest).toHaveBeenCalledWith('b0');
+    fireEvent.doubleClick(screen.getByLabelText('Position b0'), {
+      clientX: 42,
+      clientY: 24,
+    });
+    expect(onEditRequest).toHaveBeenCalledWith('b0', { x: 42, y: 24 });
   });
 });
