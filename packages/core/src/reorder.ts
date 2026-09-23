@@ -42,3 +42,17 @@ export function moveSlide(deck: Deck, from: number, to: number): Deck {
 
   return { ...deck, slides: next };
 }
+
+/**
+ * Where index `p` in the pre-move slide order ends up after a
+ * `moveSlide(deck, from, to)` call with the same `from`/`to`. Lets a caller
+ * that's tracking a slide by position (e.g. the currently displayed index)
+ * follow the same slide across the move instead of landing on whatever slide
+ * now occupies its old position.
+ */
+export function mapIndexAfterMove(p: number, from: number, to: number): number {
+  if (from === to) return p;
+  if (p === from) return to;
+  if (from < to) return p > from && p <= to ? p - 1 : p;
+  return p >= to && p < from ? p + 1 : p;
+}

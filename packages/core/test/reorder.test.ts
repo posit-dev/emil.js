@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parse } from '../src/parse.js';
-import { moveSlide } from '../src/reorder.js';
+import { mapIndexAfterMove, moveSlide } from '../src/reorder.js';
 import { serialize } from '../src/serialize.js';
 
 describe('moveSlide', () => {
@@ -57,5 +57,48 @@ describe('moveSlide', () => {
     expect(reparsed.slides.map((s) => s.uid)).toEqual(uids);
     // Positional ids reflect the new order, independent of uid.
     expect(reparsed.slides.map((s) => s.id)).toEqual(['s1', 's2']);
+  });
+});
+
+describe('mapIndexAfterMove', () => {
+  test('the moved slide lands at `to`', () => {
+    expect(mapIndexAfterMove(0, 0, 3)).toBe(3);
+    expect(mapIndexAfterMove(4, 4, 1)).toBe(1);
+  });
+
+  test('slides between `from` and `to` shift by one toward `from`', () => {
+    // Moving forward (from < to): everything in (from, to] shifts back one.
+    expect(mapIndexAfterMove(1, 0, 3)).toBe(0);
+    expect(mapIndexAfterMove(2, 0, 3)).toBe(1);
+    expect(mapIndexAfterMove(3, 0, 3)).toBe(2);
+    // Moving backward (from > to): everything in [to, from) shifts forward one.
+    expect(mapIndexAfterMove(1, 4, 1)).toBe(2);
+    expect(mapIndexAfterMove(2, 4, 1)).toBe(3);
+    expect(mapIndexAfterMove(3, 4, 1)).toBe(4);
+  });
+
+  test('slides outside the affected range are untouched', () => {
+    expect(mapIndexAfterMove(4, 0, 2)).toBe(4);
+    expect(mapIndexAfterMove(0, 2, 4)).toBe(0);
+  });
+
+  test('a no-op move (equal indices) leaves every position unchanged', () => {
+    for (let p = 0; p < 5; p++) {
+      expect(mapIndexAfterMove(p, 2, 2)).toBe(p);
+    }
+  });
+
+  test('matches the actual slide order moveSlide produces, for every position', () => {
+    const deck = parse(
+      `# One\n\n***\n\n# Two\n\n***\n\n# Three\n\n***\n\n# Four\n\n***\n\n# Five\n`,
+    );
+    const from = 1;
+    const to = 3;
+    const next = moveSlide(deck, from, to);
+    for (let p = 0; p < deck.slides.length; p++) {
+      const expectedSource = deck.slides[p]!.source;
+      const mapped = mapIndexAfterMove(p, from, to);
+      expect(next.slides[mapped]!.source).toBe(expectedSource);
+    }
   });
 });

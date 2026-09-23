@@ -199,6 +199,30 @@ describe('moveSlide write-back', () => {
     expect(serialize(parse(text))).toBe(text);
   });
 
+  test('keeps focus on the same slide, not the same position, when it is displaced by the move', () => {
+    // Regression: focused on the last slide (Three) and swapping the two
+    // slides above it (Two/Three) used to leave `index` at 2, which after the
+    // reorder now points at whatever slide landed there -- the viewer ended
+    // up looking at a different slide than the one they were on.
+    render(
+      <Deck source={SRC}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.go(2)); // Focus "Three".
+    expect(ctx!.index).toBe(2);
+
+    act(() => ctx!.moveSlide(1, 2)); // Swap Two and Three.
+
+    // "Three" moved to index 1; focus follows it there, not stays at 2.
+    expect(ctx!.index).toBe(1);
+    expect(ctx!.deck.slides[ctx!.index]!.source.trim()).toContain('# Three');
+    expect(sections()[ctx!.index]!.querySelector('h1')!.textContent).toBe(
+      'Three',
+    );
+  });
+
   test('a no-op move (equal or out-of-range indices) does not fire onChange', () => {
     const onChange = vi.fn();
     render(

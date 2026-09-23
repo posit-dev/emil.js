@@ -98,6 +98,30 @@ describe('FilmStrip', () => {
     expect(screen.getByTestId('current-index').textContent).toBe('1');
   });
 
+  test('mid-drag, the thumbnails between origin and target slide out of the way', () => {
+    render(<Harness source={SRC_3} />);
+    stubThumbRects();
+
+    const thumb1 = screen.getByLabelText('Slide 1');
+    fireEvent.pointerDown(thumb1, { clientY: 50, pointerId: 1 });
+    // Past slide 3's midpoint (top 200, height 100 -> midpoint 250), still mid-gesture.
+    fireEvent.pointerMove(thumb1, { clientY: 260, pointerId: 1 });
+
+    // The dragged thumbnail tracks the pointer delta exactly, with no transition.
+    expect(thumb1.style.transform).toBe('translateY(210px)');
+    expect(thumb1.style.transition).toBe('none');
+
+    // Slides 2 and 3 (between the drag's origin and its target) ease up by
+    // one slot step to open the gap; a transition is set so the shift animates.
+    const thumb2 = screen.getByLabelText('Slide 2');
+    const thumb3 = screen.getByLabelText('Slide 3');
+    expect(thumb2.style.transform).toBe('translateY(-100px)');
+    expect(thumb3.style.transform).toBe('translateY(-100px)');
+    expect(thumb2.style.transition).toContain('transform');
+
+    fireEvent.pointerUp(thumb1, { clientY: 260, pointerId: 1 });
+  });
+
   test('dragging a thumbnail past the click threshold reorders the deck through write-back', () => {
     const onChange = vi.fn<(d: DeckModel) => void>();
     render(<Harness source={SRC_3} onChange={onChange} />);
@@ -121,7 +145,8 @@ describe('FilmStrip', () => {
     expect(text.indexOf('# Two')).toBeLessThan(text.indexOf('# Three'));
     expect(text.indexOf('# Three')).toBeLessThan(text.indexOf('# One'));
 
-    // The drag itself didn't also navigate.
-    expect(screen.getByTestId('current-index').textContent).toBe('0');
+    // Focus follows the dragged slide to its new position (index 2), rather
+    // than staying at the old index 0 (which now holds a different slide).
+    expect(screen.getByTestId('current-index').textContent).toBe('2');
   });
 });

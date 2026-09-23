@@ -38,6 +38,15 @@
  * `go(i)`; at or past it, it commits a reorder via `useEmilDeck().moveSlide`,
  * which writes back through the parser (structure -> source, DESIGN 5.8)
  * rather than reordering only the in-memory/DOM list.
+ *
+ * The other thumbnails slide out of the way live, sortable-list-style: every
+ * slot between the dragged thumbnail's origin and its current target is
+ * offset by one cached slot step (`translateY`, CSS-transitioned) in the
+ * direction that opens a gap at the target, while the dragged thumbnail
+ * itself tracks the pointer with no transition. Both derive from the same
+ * `to` index driving the eventual `moveSlide` call, so the moment the drop
+ * commits and the real array reorders, the settled DOM position lands
+ * exactly where the live offset already had it — no snap.
  */
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -66,8 +75,17 @@ interface ThumbRect {
 interface DragState {
   from: number;
   rects: ThumbRect[];
+  /** One slot's cached top-to-top distance (height + gap), for the live push animation. */
+  step: number;
   startClientY: number;
   pointerId: number;
+}
+
+interface DragVisual {
+  from: number;
+  to: number;
+  dy: number;
+  step: number;
 }
 
 /** The index (0..rects.length) of the original slot `y` falls before — i.e. "insert before this slot." */
@@ -84,6 +102,19 @@ function toIndex(from: number, raw: number, length: number): number {
   return Math.min(Math.max(to, 0), length - 1);
 }
 
+/**
+ * How far (in slot steps: -1, 0, or 1) slot `i` should visually shift to open
+ * a gap at `to` for the dragged slot `from`. Every slot strictly between
+ * `from` and `to` (inclusive of `to`, exclusive of `from`) shifts one step
+ * toward `from`; everything else stays put. Symmetric for `to` above or
+ * below `from` — see FilmStrip.tsx's header comment for a worked example.
+ */
+function shiftFor(from: number, to: number, i: number): -1 | 0 | 1 {
+  if (to > from && i > from && i <= to) return -1;
+  if (to < from && i >= to && i < from) return 1;
+  return 0;
+}
+
 export function FilmStrip({
   sidebarEl,
 }: {
@@ -93,11 +124,7 @@ export function FilmStrip({
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
-  const [drag, setDrag] = useState<{
-    from: number;
-    dy: number;
-    rawTarget: number;
-  } | null>(null);
+  const [drag, setDrag] = useState<DragVisual | null>(null);
 
   if (!sidebarEl) return null;
 
@@ -115,10 +142,14 @@ export function FilmStrip({
       const r = el.getBoundingClientRect();
       return { top: r.top, height: r.height };
     });
+    // Consecutive tops already include the flex gap, so their difference is
+    // exactly one slot's travel distance for the push animation below.
+    const step = rects.length > 1 ? rects[1]!.top - rects[0]!.top : 0;
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = {
       from: i,
       rects,
+      step,
       startClientY: e.clientY,
       pointerId: e.pointerId,
     };
@@ -130,7 +161,8 @@ export function FilmStrip({
     const dy = e.clientY - state.startClientY;
     if (Math.abs(dy) < CLICK_THRESHOLD_PX && drag === null) return;
     const rawTarget = slotAtY(state.rects, e.clientY);
-    setDrag({ from: state.from, dy, rawTarget });
+    const to = toIndex(state.from, rawTarget, state.rects.length);
+    setDrag({ from: state.from, to, dy, step: state.step });
   }
 
   function endDrag(e: React.PointerEvent<HTMLButtonElement>): void {
@@ -158,11 +190,12 @@ export function FilmStrip({
       {deck.slides.map((slide, i) => {
         const active = i === index;
         const dragging = drag?.from === i;
-        const dropBefore = drag != null && drag.rawTarget === i;
-        const dropAfter =
-          drag != null &&
-          drag.rawTarget === deck.slides.length &&
-          i === deck.slides.length - 1;
+        const shift = drag && !dragging ? shiftFor(drag.from, drag.to, i) : 0;
+        const transform = dragging
+          ? `translateY(${drag.dy}px)`
+          : shift !== 0
+            ? `translateY(${shift * drag!.step}px)`
+            : undefined;
         return (
           <button
             key={slide.uid ?? slide.id}
@@ -185,9 +218,11 @@ export function FilmStrip({
             style={{
               aspectRatio: String(aspect),
               border: active ? '2px solid #3b82f6' : '1px solid #ddd',
-              borderTop: dropBefore ? '3px solid #f59e0b' : undefined,
-              borderBottom: dropAfter ? '3px solid #f59e0b' : undefined,
-              transform: dragging ? `translateY(${drag.dy}px)` : undefined,
+              transform,
+              // The dragged thumbnail tracks the pointer instantly; every
+              // other thumbnail eases into its shifted (or settled) slot, so
+              // the gap opens and closes fluidly rather than jumping.
+              transition: dragging ? 'none' : 'transform 150ms ease',
               position: dragging ? 'relative' : undefined,
               zIndex: dragging ? 1 : undefined,
               touchAction: 'none',
