@@ -2,8 +2,10 @@ import { blockAnchors } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import {
   blockText,
+  isFencedWrapper,
   replaceBlockText,
   setPositionAttrs,
+  wrapBlockText,
 } from '../src/blocks.js';
 
 describe('blockText', () => {
@@ -39,6 +41,50 @@ describe('replaceBlockText', () => {
     // the new source (as parse/editSlide's consumers do) finds it correctly.
     const [, , thirdAfter] = blockAnchors(next);
     expect(blockText(next, thirdAfter!)).toBe('text two');
+  });
+});
+
+describe('isFencedWrapper / wrapBlockText', () => {
+  test('a plain block is not a fenced wrapper', () => {
+    const source = '# Title\n\ntext one\n';
+    const [heading] = blockAnchors(source);
+    expect(isFencedWrapper(source, heading!)).toBe(false);
+  });
+
+  test('a position wrapper (#129/SPEC A13) is a fenced wrapper', () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext one\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(isFencedWrapper(source, block!)).toBe(true);
+  });
+
+  test('an author-written fenced div (issue #120) is a fenced wrapper', () => {
+    const source = '::: {.panes}\ntext one\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(isFencedWrapper(source, block!)).toBe(true);
+  });
+
+  test("wrapBlockText restores the wrapper's opening fence line around edited inner text", () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext one\n:::\n';
+    const [block] = blockAnchors(source);
+    const next = replaceBlockText(
+      source,
+      block!,
+      wrapBlockText(source, block!, 'edited text'),
+    );
+    expect(next).toBe(
+      '::: {left=10 top=5 width=40 height=20}\nedited text\n:::\n',
+    );
+  });
+
+  test('wrapBlockText supports multi-line inner text', () => {
+    const source = '::: {.panes}\nold\n:::\n';
+    const [block] = blockAnchors(source);
+    const next = replaceBlockText(
+      source,
+      block!,
+      wrapBlockText(source, block!, 'line one\nline two'),
+    );
+    expect(next).toBe('::: {.panes}\nline one\nline two\n:::\n');
   });
 });
 

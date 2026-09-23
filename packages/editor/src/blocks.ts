@@ -118,3 +118,35 @@ export function setPositionAttrs(text: string, box: Box): string {
   lines[lastIndex] = stripPositionTokens(lines[lastIndex]!);
   return `::: {${tokens.join(' ')}}\n${lines.join('\n')}\n:::`;
 }
+
+/**
+ * True when `block`'s raw text (as `blockText` returns it) opens with a
+ * fenced-div line (issue #117: `::: {...}`) -- i.e. the element the DOM
+ * anchors at `block.anchor` is a wrapper `<div>` around some other content
+ * (a drag/resize position wrapper, SPEC A13, or an author-written container
+ * like `::: {.panes}`), not a plain content block itself. Note `blockText`'s
+ * line range is the container's own opening token's `map`, which does not
+ * extend to the matching closing `:::` line (that line is untouched "after"
+ * content as far as `replaceBlockText` is concerned) -- only the opening
+ * line is ever inspected/preserved, never a closing one.
+ */
+export function isFencedWrapper(source: string, block: BlockAnchor): boolean {
+  const lines = blockText(source, block).split('\n');
+  return lines.length >= 2 && CONTAINER_FENCE_OPEN.test(lines[0]!);
+}
+
+/**
+ * Reconstruct a fenced-div-wrapped block's text (issue #129/#57) from
+ * `innerText` -- the (possibly rich-edited) Markdown for its single content
+ * child -- keeping the wrapper's own opening fence line untouched. Only
+ * meaningful when `isFencedWrapper` is true; the counterpart for a plain
+ * (unwrapped) block is a direct `replaceBlockText` call.
+ */
+export function wrapBlockText(
+  source: string,
+  block: BlockAnchor,
+  innerText: string,
+): string {
+  const openLine = blockText(source, block).split('\n')[0]!;
+  return [openLine, ...innerText.split('\n')].join('\n');
+}

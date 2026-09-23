@@ -23,12 +23,16 @@ export function EditorCanvas({
   const { index, total, next, prev } = useEmilDeck();
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
+    null,
+  );
 
   // A different slide's block anchors aren't this slide's; drop a stale
   // selection rather than risk editing/dragging the wrong block.
   useEffect(() => {
     setSelected(null);
     setEditing(false);
+    setEditPoint(null);
   }, [index]);
 
   useEffect(() => {
@@ -36,6 +40,7 @@ export function EditorCanvas({
       if (e.key === 'Escape') {
         setSelected(null);
         setEditing(false);
+        setEditPoint(null);
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -46,16 +51,25 @@ export function EditorCanvas({
   // onSelect/beginDrag; anywhere else (the rest of the slide, or the
   // letterboxed background around it) has no such handle, so a pointerdown
   // that doesn't land on one means the user clicked outside every element.
+  // While editing, a click inside the block's own (now contentEditable) DOM
+  // node is a normal "place the cursor"/"select text" click, not a click
+  // outside -- it must not exit edit mode, or BlockTextEditor's cleanup
+  // would immediately un-edit the element the instant the user tries to
+  // click into it (#129).
   useEffect(() => {
     function onPointerDown(e: PointerEvent): void {
       const target = e.target as Element | null;
       if (target?.closest('[aria-label^="Position "]')) return;
+      if (editing && selected != null) {
+        if (target?.closest(`[data-emiljs-anchor="${selected}"]`)) return;
+      }
       setSelected(null);
       setEditing(false);
+      setEditPoint(null);
     }
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
-  }, []);
+  }, [editing, selected]);
 
   return (
     <>
@@ -76,6 +90,7 @@ export function EditorCanvas({
               onClick={() => {
                 setSelected(null);
                 setEditing(false);
+                setEditPoint(null);
               }}
               disabled={selected == null}
             >
@@ -89,30 +104,21 @@ export function EditorCanvas({
         index={index}
         selected={selected}
         onSelect={setSelected}
-        onEditRequest={(anchor) => {
+        onEditRequest={(anchor, point) => {
           setSelected(anchor);
           setEditing(true);
+          setEditPoint(point);
         }}
+        editingAnchor={editing ? selected : null}
       />
 
       {editing && selected != null && (
-        <div
-          style={{
-            marginTop: '0.5rem',
-            padding: '0.75rem',
-            border: '1px solid #3b82f6',
-            borderRadius: '6px',
-          }}
-        >
-          <p style={{ margin: '0 0 0.5rem', color: '#555' }}>
-            {`Editing block ${selected} (Escape or blur to finish)`}
-          </p>
-          <BlockTextEditor
-            index={index}
-            anchor={selected}
-            onDone={() => setEditing(false)}
-          />
-        </div>
+        <BlockTextEditor
+          index={index}
+          anchor={selected}
+          caretPoint={editPoint}
+          onDone={() => setEditing(false)}
+        />
       )}
     </>
   );
