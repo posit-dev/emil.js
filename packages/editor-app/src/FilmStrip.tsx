@@ -198,7 +198,7 @@ export function FilmStrip({
             : undefined;
         return (
           <button
-            key={slide.uid ?? slide.id}
+            key={slide.id}
             type="button"
             role="listitem"
             aria-label={`Slide ${i + 1}`}
