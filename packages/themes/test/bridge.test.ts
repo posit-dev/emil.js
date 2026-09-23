@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { compile } from 'sass';
 import { describe, expect, test } from 'vitest';
-import { TOKENS } from '../src/tokens.js';
+import { RESERVED_VARS, TOKENS } from '../src/tokens.js';
 
 // The divergence lint (DESIGN 5.6): compile every bundled theme SCSS and hold
 // its `--emiljs-*` usage against the registry. With element-scoped tokens, a
@@ -9,8 +9,9 @@ import { TOKENS } from '../src/tokens.js';
 // like `h2-color` are fallback slots the theme never emits), so the lint is two
 // subset checks rather than an equality:
 //   1. assigned  (--emiljs-X: ...)     subset of TOKENS   — no stray/misspelled emit
-//   2. consumed  (var(--emiljs-X, ...)) subset of TOKENS  — no reading a token
-//                                                            no author can ever set
+//   2. consumed  (var(--emiljs-X, ...)) subset of TOKENS + RESERVED_VARS —
+//      no reading a token no author can ever set, except core-owned geometry
+//      (`basis`, `aspect`) a theme may read to stay proportional to it
 // Both derive from the same registry, so SCSS, schema, and CSS cannot drift.
 // All bundled themes share one body (`_theme.scss`), so each configures the same
 // vocabulary; compiling every theme guards against a palette override that
@@ -21,6 +22,7 @@ const themeCss = (name: string) =>
     .css;
 
 const registry = new Set(TOKENS);
+const readable = new Set([...TOKENS, ...RESERVED_VARS]);
 
 describe('SCSS <-> CSS-var bridge', () => {
   test.each(themeNames)(
@@ -43,7 +45,7 @@ describe('SCSS <-> CSS-var bridge', () => {
         (m) => m[1]!,
       );
       expect(consumed.length).toBeGreaterThan(0);
-      for (const stem of consumed) expect(registry.has(stem)).toBe(true);
+      for (const stem of consumed) expect(readable.has(stem)).toBe(true);
     },
   );
 
@@ -65,6 +67,36 @@ describe('SCSS <-> CSS-var bridge', () => {
     expect(escapeProps.test(css)).toBe(false);
     expect(css).not.toContain('overflow: visible');
   });
+
+  // Regression: `.emiljs .slide` establishes the container-query context
+  // (`container-type: size` in base.css), so it can never size itself with
+  // `cqw`/`cqh`/`cqi`/`cqb` — a container can't query its own containment
+  // context, so the unit silently falls back to the viewport instead of the
+  // fixed `--emiljs-basis` canvas, growing text with the window instead of
+  // keeping it fixed (the bug this guards against). The unit doesn't
+  // literally appear in the `.emiljs .slide { ... }` block itself (that
+  // block only reads `var(--emiljs-<token>)`) — it hides behind the token's
+  // *assignment* on `.emiljs`, so resolve each token consumed by `.slide`
+  // back to its assigned value before checking for cq units.
+  test.each(themeNames)(
+    '%s: no token the slide box consumes resolves to a container-query unit',
+    (name) => {
+      const css = themeCss(name);
+      const slideBlock = /\.emiljs\s+\.slide\s*\{([^}]*)\}/.exec(css)?.[1];
+      expect(slideBlock).toBeTruthy();
+      const consumedBySlide = [
+        ...slideBlock!.matchAll(/var\(\s*--emiljs-([\w-]+)/g),
+      ].map((m) => m[1]!);
+      expect(consumedBySlide.length).toBeGreaterThan(0);
+      for (const stem of consumedBySlide) {
+        const assigned = new RegExp(`--emiljs-${stem}:\\s*([^;]+);`).exec(
+          css,
+        )?.[1];
+        expect(assigned).toBeTruthy();
+        expect(assigned).not.toMatch(/cq[whib](?![a-z])/);
+      }
+    },
+  );
 
   test('default emits the light palette and the h2 fall-through chain', () => {
     const css = themeCss('default');

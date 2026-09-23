@@ -93,6 +93,15 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
 export const TOKENS: readonly string[] = TOKEN_DEFS.map((t) => t.name);
 
 /**
+ * Core-owned `--emiljs-*` properties a theme may legitimately *read* (e.g. to
+ * keep a proportional formula tracking the fixed canvas size) but must never
+ * *assign* — they aren't `style:` tokens (see the file-level doc comment).
+ * The divergence lint's "consumed" check allows these in addition to TOKENS;
+ * its "assigned" check does not, so a theme can never shadow core's values.
+ */
+export const RESERVED_VARS: readonly string[] = ['basis', 'aspect'];
+
+/**
  * The fallback chain for a token, most-specific first: `[self, parent, ...root]`.
  * A theme reads this to emit `var(--emiljs-self, var(--emiljs-parent, ...))`, so
  * a specific override wins and otherwise falls through to the general token.
