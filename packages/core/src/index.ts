@@ -15,6 +15,7 @@ export { preparse } from './preparse.js';
 export type { FrontmatterBlock, PreparseResult, RawSlide } from './preparse.js';
 export { parse } from './parse.js';
 export { serialize } from './serialize.js';
+export { moveSlide } from './reorder.js';
 export { emit } from './emit.js';
 export {
   renderMarkdown,

@@ -22,6 +22,7 @@ import type { Deck as DeckModel, Mode, SlideConfig } from '@emiljs/core';
 import {
   blockAnchors,
   containerStyleEntries,
+  moveSlide as moveSlideInDeck,
   parse,
   serialize,
 } from '@emiljs/core';
@@ -121,6 +122,20 @@ export function Deck({
     [deck, onChange],
   );
 
+  const moveSlide = useCallback(
+    (from: number, to: number) => {
+      const draft = moveSlideInDeck(deck, from, to);
+      if (draft === deck) return;
+      // Round-trip through serialize/parse, same as editSlideConfig: recomputes
+      // positional ids/block anchors for the new order in one pass, rather
+      // than patching them by hand for every slide the move shifted.
+      const next = parse(serialize(draft));
+      setDeck(next);
+      onChange?.(next);
+    },
+    [deck, onChange],
+  );
+
   const lang = deck.frontmatter.lang ?? 'en';
   const dir = deck.frontmatter.dir ?? 'ltr';
   const total = deck.slides.length;
@@ -153,6 +168,7 @@ export function Deck({
     prevStep: controller.prevStep,
     editSlide,
     editSlideConfig,
+    moveSlide,
   };
 
   return (

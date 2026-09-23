@@ -43,6 +43,13 @@ export interface EmilDeckContext {
    * `serialize`/`parse`. A key set to `undefined` removes it.
    */
   editSlideConfig(index: number, patch: Partial<SlideConfig>): void;
+  /**
+   * Move the slide at `from` to `to`, shifting the slides between them, then
+   * re-resolve the whole deck through `serialize`/`parse` (@emiljs/core's
+   * `moveSlide`, SPEC A15 `uid` assignment included). A no-op for equal,
+   * negative, or out-of-range indices.
+   */
+  moveSlide(from: number, to: number): void;
 }
 
 export const DeckContext = createContext<EmilDeckContext | null>(null);
