@@ -34,13 +34,22 @@ const BLOCK_RECT = {
   right: 1280,
   bottom: 72,
 };
+// Deliberately unlike SLIDE_RECT/BLOCK_RECT, so a test that measures against
+// this instead of the real slide fails loudly rather than by coincidence.
+const DECOY_RECT = { left: 900, top: 900, width: 50, height: 20 };
 
 function stubRects(): void {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: Element) {
-      const rect = this.id === 's1' ? SLIDE_RECT : BLOCK_RECT;
+      const rect = this.closest('[data-decoy]')
+        ? DECOY_RECT
+        : this.id === 's1'
+          ? SLIDE_RECT
+          : BLOCK_RECT;
       return {
         ...rect,
+        right: rect.left + rect.width,
+        bottom: rect.top + rect.height,
         x: rect.left,
         y: rect.top,
         toJSON: () => rect,
@@ -61,6 +70,31 @@ function positionAttr(source: string, key: string): number {
 }
 
 describe('DragResizeOverlay', () => {
+  test('measures its own Deck root, not a same-id element elsewhere on the page', () => {
+    // Regression test: a slide's `id` is only unique within its own <Deck> --
+    // a second on-page rendering of the same deck (e.g. an editor filmstrip
+    // preview) can legitimately share the id "s1". DragResizeOverlay must
+    // scope its slide lookup to its own <Deck> root (via useEmilDeck's
+    // `rootEl`) rather than a bare `document.getElementById`/`querySelector`,
+    // or it can silently measure and drag the wrong element.
+    render(
+      <>
+        <div id="s1" data-decoy="true">
+          <div data-emiljs-anchor="b0" />
+        </div>
+        <Deck source={SRC}>
+          <DragResizeOverlay index={0} />
+        </Deck>
+      </>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    // Computed from SLIDE_RECT/BLOCK_RECT (the real Deck's own #s1), not
+    // DECOY_RECT -- a wrong (unscoped) lookup would place this at ~900px.
+    expect(handle.style.left).toBe('0px');
+    expect(handle.style.top).toBe('0px');
+  });
+
   test('a drag gesture commits once, on pointerup, writing inline position attributes', () => {
     const onChange = vi.fn();
     render(

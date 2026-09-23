@@ -113,11 +113,22 @@ export function Deck({
   const total = deck.slides.length;
 
   const rootRef = useRef<HTMLDivElement>(null);
+  // `rootRef.current` alone wouldn't reliably reach `ctx` below: it's a plain
+  // ref, so attaching it doesn't schedule the re-render `ctx` needs to pick
+  // up the now-non-null value. Mirroring it into state (as the editor's own
+  // portal-target refs already do) guarantees that re-render happens right
+  // after mount.
+  const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
+  const setRoot = useCallback((el: HTMLDivElement | null) => {
+    rootRef.current = el;
+    setRootEl(el);
+  }, []);
   const deckMode = mode === 'deck';
   const controller = useDeckController(rootRef, total, deckMode, options);
 
   const ctx: EmilDeckContext = {
     deck,
+    rootEl,
     index: controller.state.index,
     step: controller.state.step,
     total: controller.total,
@@ -134,7 +145,7 @@ export function Deck({
   return (
     <DeckContext.Provider value={ctx}>
       <div
-        ref={rootRef}
+        ref={setRoot}
         className="emiljs"
         data-mode={mode}
         lang={lang}
