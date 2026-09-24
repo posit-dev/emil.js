@@ -231,6 +231,46 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  // 19-21: Quarto's aside/callout/overflow vocabulary needs no new core code
+  // (implementation/CONTENT-TYPES.md, "needs mapping" group) — each is just
+  // an arbitrary class on a fenced div (A14) or a per-slide class (A5), both
+  // already-contracted mechanisms (see fixtures 03, 12). These fixtures make
+  // that Quarto-parity vocabulary explicit and greppable rather than only
+  // provable by analogy to 03/12.
+  '19-aside': {
+    input: `# Aside\n\nMain content.\n\n::: {.aside}\nSide note.\n:::\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Aside</h1>
+<p data-emiljs-anchor="b1">Main content.</p>
+<div class="aside" data-emiljs-anchor="b2">
+<p>Side note.</p>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '20-callout': {
+    input: `# Callout\n\n::: {.callout-note}\nThis is a note.\n:::\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Callout</h1>
+<div class="callout-note" data-emiljs-anchor="b1">
+<p>This is a note.</p>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '21-content-overflow': {
+    input: `# Intro\n\n***\n\n---\nclass: smaller\n---\n\n# Long slide\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</section>
+<section class="slide smaller" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-anchor="b0">Long slide</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 function container(mode, body, containerStyle) {
