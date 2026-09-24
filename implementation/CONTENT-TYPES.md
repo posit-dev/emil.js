@@ -2,12 +2,13 @@
 
 Companion to `implementation/ROADMAP.md` / `STATUS.md` and a working doc for the content-type test-coverage plan. Scope decision: emil.js is planning to work closely with Quarto, so everything Quarto's reveal.js format (`quarto.org/docs/presentations/revealjs`) and Markdown basics (`quarto.org/docs/authoring/markdown-basics`) support is in scope and should eventually be tested (`packages/contract/fixtures`, `packages/core/test`) and documented as supported. This doc tracks what each construct needs and in what order, not whether it's wanted.
 
-Engine facts as of this writing (`packages/core/src/render.ts`): `new MarkdownIt('commonmark', { html: true })` plus `markdown-it-attrs` and `markdown-it-container` only. **Important correction to an earlier assumption:** the `'commonmark'` preset disables GFM extensions — pipe tables, `~~strikethrough~~`, and `- [ ]` task-list checkboxes are currently **not parsed at all** (verified: a pipe table renders as a literal paragraph, task-list brackets render as literal text inside a plain `<li>`). These are not "already works, just untested" — they need either switching off `commonmark` for the specific GFM rules or adding plugins, same bucket as deflist/emoji. `sanitize-html`'s `allowedTags` (`render.ts:77-110`) additionally omits `figure`/`figcaption` (issue #83, called out in-code as open), `video`, `iframe`, `audio`, `dl`/`dt`/`dd`, `sup`/`sub`.
+Engine facts as of this writing (`packages/core/src/render.ts`): `new MarkdownIt('commonmark', { html: true, typographer: true })` plus `md.enable(['table', 'strikethrough', 'replacements', 'smartquotes'])`, `markdown-it-attrs`, and `markdown-it-container`. **Correction to an earlier assumption, now resolved for these three:** the `'commonmark'` preset's rule allow-list omits several rules entirely (not merely gated by an option) — pipe tables, `~~strikethrough~~`, and typographer replacements/smartquotes were **not parsed at all** until explicitly re-enabled (verified directly; see the "Done" entries below). Task-list checkboxes are in the same bucket but still need a plugin (markdown-it has no built-in task-list rule to re-enable), same as definition lists/emoji. `sanitize-html`'s `allowedTags` (`render.ts`) additionally omits `figure`/`figcaption` (issue #83, called out in-code as open), `video`, `iframe`, `audio`, `dl`/`dt`/`dd`, `sup`/`sub`.
 
 Status legend:
 
 - **Core** — works today, only needs a test.
 - **Core sugar (done)** — emil.js-specific, already implemented (existing SPEC.md A-series), only needs a test.
+- **Done** — landed as part of this content-type effort (fixture + unit test); see the entry for what's tested and where.
 - **Needs enable** — a markdown-it built-in rule the `commonmark` preset turned off; turning it back on is a one-line options change.
 - **Needs plugin** — no built-in rule exists; requires a markdown-it plugin dependency.
 - **Needs mapping** — no new dependency, just confirm existing sugar (fenced divs, attrs) already covers it and write the fixture.
@@ -19,11 +20,11 @@ Status legend:
 
 - **Headings h1-h6** — Core. _Quarto MD basics, reveal.js, Slidev._ Plain content headings; emil.js splits slides on `***` (`packages/core/src/preparse.ts`), not on heading level like Quarto/reveal.js, so headings inside a slide are just content here, not a boundary.
 - **Emphasis / strong / inline code** — Core. _Quarto MD basics._
-- **Strikethrough (`~~x~~`)** — Needs enable. _Quarto MD basics._ `commonmark` preset disables it; `sanitize-html` already allows `del`.
+- **Strikethrough (`~~x~~`)** — Done. _Quarto MD basics._ `md.enable(['strikethrough'])` (`packages/core/src/render.ts`); retagged from markdown-it's default `<s>` to `<del>` to match the sanitizer's existing allow-list. Fixture: [`15-strikethrough`](../packages/contract/fixtures/15-strikethrough); unit tests: `packages/core/test/markdown-constructs.test.ts`.
 - **Superscript / subscript (`^x^` / `~x~`)** — Needs plugin. _Quarto MD basics._ `markdown-it-sup` / `markdown-it-sub`; sanitizer needs `sup`/`sub` added.
 - **Small caps / underline / highlight spans** — Needs plugin. _Quarto MD basics._ Pandoc-style bracketed spans (`[text]{.smallcaps}`); check overlap with `markdown-it-attrs`' span syntax before adding a new plugin.
 - **Hard/soft line breaks** — Core. _Quarto MD basics._ markdown-it default `breaks: false` matches CommonMark hard-break-via-backslash; confirm current option value in a test rather than assume.
-- **Smart en/em dashes, typographer quotes** — Needs enable. _Quarto MD basics._ markdown-it's `typographer` option, currently off (only `'commonmark', { html: true }` passed).
+- **Smart en/em dashes, typographer quotes** — Done. _Quarto MD basics._ `typographer: true` plus `md.enable(['replacements', 'smartquotes'])` (`packages/core/src/render.ts`, both rules are otherwise absent from the `commonmark` preset's core-rule list, not just gated by the option). Unit test: `packages/core/test/markdown-constructs.test.ts`. Note: this changes straight `'`/`"` to curly quotes everywhere, including inside existing deck content (see `packages/cli/test/export.test.ts`'s `deck-custom` fixture, updated for this).
 - **Raw HTML passthrough** — Core, needs sanitizer follow-through. _Quarto MD basics (raw blocks)._ `html: true` is set; passthrough is gated per-element by `allowedTags`/`allowedAttributes`, tracked per-tag below.
 
 ## Links, images, media
@@ -45,7 +46,7 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 
 ## Tables and layout
 
-- **Pipe tables with alignment** — Needs enable. _Quarto MD basics._ `commonmark` preset disables the `table` rule; sanitizer already allows table/thead/tbody/tr/th/td.
+- **Pipe tables with alignment** — Done. _Quarto MD basics._ `md.enable(['table'])` (`packages/core/src/render.ts`); alignment renders as inline `text-align` styles on `th`/`td`, which needed a sanitizer `allowedStyles` addition (was previously stripped on the untrusted path — a real bug caught while implementing this, not just a missing test). Fixture: [`14-tables`](../packages/contract/fixtures/14-tables); unit tests: `packages/core/test/markdown-constructs.test.ts`.
 - **Multiple columns (`.columns`/`.column`)** — Needs mapping. _Quarto reveal.js._ Likely just a `{.columns}` fenced-div (A14) plus theme CSS grid; check whether this is purely a themes-package concern, not core. Already tracked as [issue #79](https://github.com/EmilHvitfeldt/emil.js/issues/79) (slide-level pane/column primitive).
 - **Tabsets (`.panel-tabset`)** — Needs plugin + runtime. _Quarto reveal.js._ Needs both a markup convention and JS tab-switching behavior (deck-mode/runtime), not just static markdown.
 - **Asides (`.aside`)** — Needs mapping. _Quarto reveal.js._ Plausibly just a `{.aside}` class on a fenced div/block, no new plugin.

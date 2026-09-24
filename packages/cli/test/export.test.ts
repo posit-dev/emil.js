@@ -165,8 +165,13 @@ async function pdfPageTexts(bytes: Buffer): Promise<string[]> {
 
 // deck-custom's four slides, keyed by a distinctive heading token (normalized:
 // lowercased, whitespace removed) — proves the right slide lands on each page.
+// The apostrophe is not a straight "'": markdown-it's typographer/smartquotes
+// are enabled (Quarto-parity, implementation/CONTENT-TYPES.md), so `'` in
+// prose renders as the curly U+2019 in the deck's HTML/PDF glyphs; the PDF
+// text layer's font/cmap then extracts that glyph back out as U+02BC (a
+// distinct codepoint from U+2019) rather than the original curly quote.
 const SLIDE_HEADINGS = [
-  "auser'sowntheme",
+  'auserʼsowntheme',
   'layeringworkstoo',
   'afocusslide',
   'focus,butstylewins',

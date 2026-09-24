@@ -19,7 +19,14 @@ import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
 import type { Deck, ElementPosition, Slide } from './types.js';
 
-const md = new MarkdownIt('commonmark', { html: true });
+const md = new MarkdownIt('commonmark', { html: true, typographer: true });
+// The `commonmark` preset's rule allow-list omits several GFM/CommonMark-adjacent
+// rules entirely (not merely disabled — absent from `components.*.rules`), so
+// `typographer: true` alone does nothing until `replacements`/`smartquotes`
+// (the two core rules it gates) are explicitly re-enabled alongside `table` and
+// `strikethrough`. Quarto-parity scope (implementation/CONTENT-TYPES.md): these
+// are content Quarto's Markdown-basics docs support that emil.js should too.
+md.enable(['table', 'strikethrough', 'replacements', 'smartquotes']);
 // Unrestricted config, matching the only real-world precedent found (Quarto's
 // `apps/vscode-markdownit` registers it the same way): `markdown-it-attrs` is
 // not the attribute-key trust boundary, `sanitize()` below is. The one
@@ -121,12 +128,15 @@ const SANITIZE_OPTIONS: IOptions = {
     a: ['href', 'title'],
     img: ['src', 'alt', 'title'],
   },
-  // `style` above is allowed only insofar as it matches these four properties
-  // (SPEC A13): a percentage-only allowlist, not a general style escape hatch.
-  // The values themselves are always ours (validated and formatted from the
+  // `style` above is allowed only insofar as it matches these properties: a
+  // narrow allowlist, not a general style escape hatch. The `--emiljs-pos-*`
+  // values (SPEC A13) are always ours (validated and formatted from the
   // author's left/top/width/height attribute values by processAttributeTokens
   // below), never raw CSS passed through verbatim, but the regex keeps the
-  // sanitizing path's guarantee intact even if that ever changes.
+  // sanitizing path's guarantee intact even if that ever changes. `text-align`
+  // on table cells is markdown-it's own GFM-table-alignment output (`| :--- |
+  // ---: |`), not author-controlled CSS, so it gets the same narrow-regex
+  // treatment rather than being dropped by the general sanitizing pass.
   allowedStyles: {
     '*': {
       '--emiljs-pos-x': [/^-?\d+(\.\d+)?%$/],
@@ -134,6 +144,8 @@ const SANITIZE_OPTIONS: IOptions = {
       '--emiljs-pos-w': [/^-?\d+(\.\d+)?%$/],
       '--emiljs-pos-h': [/^-?\d+(\.\d+)?%$/],
     },
+    th: { 'text-align': [/^(left|right|center)$/] },
+    td: { 'text-align': [/^(left|right|center)$/] },
   },
   // Drop <script>/<style> content entirely rather than leaving the text behind.
   nonTextTags: ['script', 'style', 'textarea', 'noscript'],
@@ -245,6 +257,27 @@ function processAttributeTokens(tokens: Token[]): void {
   }
 }
 
+/**
+ * Retags `~~strikethrough~~`'s `s_open`/`s_close` tokens from `<s>`
+ * (markdown-it's default) to `<del>`: GFM/Pandoc strikethrough is
+ * semantically "deleted text", `<del>` is the matching HTML element, and it
+ * reuses the sanitizer's existing `del` allow-list entry instead of adding a
+ * second, near-duplicate tag. Recurses into `token.children` because
+ * `s_open`/`s_close` are inline tokens nested under a block's `inline` token,
+ * not top-level in the array `md.parse()` returns.
+ */
+function retagStrikethrough(tokens: Token[]): void {
+  for (const token of tokens) {
+    if (
+      token.tag === 's' &&
+      (token.type === 's_open' || token.type === 's_close')
+    ) {
+      token.tag = 'del';
+    }
+    if (token.children) retagStrikethrough(token.children);
+  }
+}
+
 /** A slide's top-level block, anchored by source line range (contract SPEC A12). */
 export interface BlockAnchor {
   /** Positional, slide-scoped id (`b0`, `b1`, …), in source order. */
@@ -282,6 +315,7 @@ function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
 export function renderMarkdown(source: string, doSanitize: boolean): string {
   const tokens = md.parse(source, {});
   processAttributeTokens(tokens);
+  retagStrikethrough(tokens);
   attachBlockAnchors(tokens);
   const html = md.renderer.render(tokens, md.options, {});
   return doSanitize ? sanitize(html) : html;

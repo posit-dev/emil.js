@@ -168,6 +168,37 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  '14-tables': {
+    input: `# Table\n\n| a | b | c |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Table</h1>
+<table data-emiljs-anchor="b1">
+<thead>
+<tr>
+<th style="text-align:left">a</th>
+<th style="text-align:center">b</th>
+<th style="text-align:right">c</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:center">2</td>
+<td style="text-align:right">3</td>
+</tr>
+</tbody>
+</table>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '15-strikethrough': {
+    input: `# Strikethrough\n\nThis is ~~wrong~~ correct.\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Strikethrough</h1>
+<p data-emiljs-anchor="b1">This is <del>wrong</del> correct.</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 function container(mode, body, containerStyle) {

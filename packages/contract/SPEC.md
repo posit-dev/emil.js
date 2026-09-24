@@ -101,6 +101,14 @@ In all three modes the full set of slides and all fragment content are present i
 
 *Rationale: minimal, framework-agnostic DOM (DESIGN §3, §5.4, §5.5).*
 
+## G. Content constructs (Quarto parity)
+
+The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basics docs support, tracked as a Quarto-parity scope decision (`implementation/CONTENT-TYPES.md`).
+
+**A15 — Pipe tables carry column alignment as `text-align`.** A GFM pipe table (`| a | b |` / `|---|---|`) renders as `table > thead > tr > th`, `table > tbody > tr > td`; a column's alignment marker (`:---`, `:---:`, `---:`) emits as an inline `style="text-align:left|center|right"` on that column's `th`/`td` cells. This is markdown-it's own alignment output, not author-authored CSS, so it survives sanitizing via a narrow `text-align` allowlist scoped to `th`/`td` (contrast A13's `--emiljs-pos-*` allowlist, which is scoped by property name rather than by element). *Rationale: Quarto-parity content coverage; alignment is presentational metadata intrinsic to the table syntax, not a styling escape hatch (DESIGN §5.6's token-cascade boundary still applies to everything else).*
+
+**A16 — Strikethrough emits `<del>`, not `<s>`.** `~~text~~` renders as `<del>text</del>`. markdown-it's own default tag for this construct is `<s>`; the contract requires `<del>` instead, since GFM/Pandoc strikethrough is semantically "deleted text" and `<del>` is the matching HTML element (also avoiding a second, near-duplicate entry in the sanitizer's tag allowlist alongside the existing `del`). *Rationale: Quarto-parity content coverage; semantic HTML over markdown-it's implementation default.*
+
 ## Assertion-to-design map
 
 | Assertion | Concern | DESIGN |
@@ -119,3 +127,5 @@ In all three modes the full set of slides and all fragment content are present i
 | A8 | fragments visible + marked, unwrapped | §5.2 |
 | A9 | no scaffolding / framework / bg layer (negative) | §3, §5.4, §5.5 |
 | A10 | three modes off one DOM | §5.2 |
+| A15 | pipe table column alignment (`text-align` on `th`/`td`) | §5.6 |
+| A16 | strikethrough emits `<del>` | — |
