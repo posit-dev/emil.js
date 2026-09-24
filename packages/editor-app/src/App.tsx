@@ -8,8 +8,10 @@
  * the source stays the hardcoded starter deck there, same as before Phase 3.
  */
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { parse, serialize } from '@emiljs/core';
+import { SlidePropertyEditor } from '@emiljs/editor';
 import { Deck } from '@emiljs/react';
 import './deck-embed.css';
 import { EditorCanvas } from './EditorCanvas.js';
@@ -136,6 +138,7 @@ export function App(): React.JSX.Element {
             >
               <EditorCanvas navBarEl={navBarEl} />
               <FilmStrip sidebarEl={sidebarEl} />
+              {navBarEl && createPortal(<SlidePropertyEditor />, navBarEl)}
             </Deck>
           </div>
         </div>
