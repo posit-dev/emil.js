@@ -11,6 +11,8 @@ const reactSrc = (file: string) =>
   fileURLToPath(new URL(`../react/src/${file}`, import.meta.url));
 const editorSrc = (file: string) =>
   fileURLToPath(new URL(`../editor/src/${file}`, import.meta.url));
+const themesSrc = (file: string) =>
+  fileURLToPath(new URL(`../themes/src/${file}`, import.meta.url));
 
 export default defineConfig({
   test: {
@@ -38,6 +40,7 @@ export default defineConfig({
       { find: '@emiljs/runtime', replacement: runtimeSrc('index.ts') },
       { find: '@emiljs/react', replacement: reactSrc('index.ts') },
       { find: '@emiljs/editor', replacement: editorSrc('index.ts') },
+      { find: '@emiljs/themes', replacement: themesSrc('index.ts') },
     ],
   },
 });
