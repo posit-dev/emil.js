@@ -131,6 +131,46 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     );
   });
 
+  test('a table block round-trips through edit/blur without losing its structure', () => {
+    const TABLE_SRC =
+      '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={TABLE_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const el = blockEl('b1');
+    expect(el.tagName).toBe('TABLE');
+    fireEvent.blur(el); // no-op edit
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('editing a table cell keeps the rest of the table intact (#table-editing)', () => {
+    const TABLE_SRC =
+      '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={TABLE_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const el = blockEl('b1');
+    const firstDataCell = el.querySelectorAll('td')[0]!;
+    firstDataCell.textContent = 'edited';
+    fireEvent.blur(el);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe(
+      '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n' +
+        '| edited | b | c |\n| 1 | 2 | 3 |',
+    );
+  });
+
   test('onDone fires once the edit commits', () => {
     const onDone = vi.fn();
     render(

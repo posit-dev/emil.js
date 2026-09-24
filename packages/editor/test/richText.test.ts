@@ -48,4 +48,59 @@ describe('elementToMarkdown', () => {
     );
     expect(elementToMarkdown(el)).toBe('> quote text');
   });
+
+  test('a GFM table round-trips with per-column alignment (#table-editing)', () => {
+    // Mirrors `@emiljs/core`'s actual render output shape for
+    // `| a | b | c |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |` (see
+    // `packages/core/test/markdown-constructs.test.ts`): `<thead>`/`<tbody>`,
+    // alignment as a `text-align` style on every `<th>`/`<td>`, not raw
+    // `:---`/`---:` syntax.
+    const el = elFromHtml(
+      '<table data-emiljs-anchor="b0">' +
+        '<thead><tr>' +
+        '<th style="text-align:left">a</th>' +
+        '<th style="text-align:center">b</th>' +
+        '<th style="text-align:right">c</th>' +
+        '</tr></thead>' +
+        '<tbody><tr>' +
+        '<td style="text-align:left">1</td>' +
+        '<td style="text-align:center">2</td>' +
+        '<td style="text-align:right">3</td>' +
+        '</tr></tbody>' +
+        '</table>',
+    );
+    expect(elementToMarkdown(el)).toBe(
+      '| a | b | c |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |',
+    );
+  });
+
+  test('a table cell with inline formatting round-trips its inline markdown', () => {
+    const el = elFromHtml(
+      '<table data-emiljs-anchor="b0">' +
+        '<thead><tr><th style="text-align:left">Name</th></tr></thead>' +
+        '<tbody><tr><td style="text-align:left"><strong>bold</strong> cell</td></tr></tbody>' +
+        '</table>',
+    );
+    expect(elementToMarkdown(el)).toBe('| Name |\n| :--- |\n| **bold** cell |');
+  });
+
+  test('a literal "|" inside a table cell is escaped', () => {
+    const el = elFromHtml(
+      '<table data-emiljs-anchor="b0">' +
+        '<thead><tr><th style="text-align:left">Name</th></tr></thead>' +
+        '<tbody><tr><td style="text-align:left">a | b</td></tr></tbody>' +
+        '</table>',
+    );
+    expect(elementToMarkdown(el)).toBe('| Name |\n| :--- |\n| a \\| b |');
+  });
+
+  test('a table with no explicit alignment style defaults every column to left', () => {
+    const el = elFromHtml(
+      '<table data-emiljs-anchor="b0">' +
+        '<thead><tr><th>a</th><th>b</th></tr></thead>' +
+        '<tbody><tr><td>1</td><td>2</td></tr></tbody>' +
+        '</table>',
+    );
+    expect(elementToMarkdown(el)).toBe('| a | b |\n| :--- | :--- |\n| 1 | 2 |');
+  });
 });
