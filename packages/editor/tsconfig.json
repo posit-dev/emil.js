@@ -11,7 +11,8 @@
       "@emiljs/contract/fixtures": ["../contract/src/fixtures.ts"],
       "@emiljs/core": ["../core/src/index.ts"],
       "@emiljs/runtime": ["../runtime/src/index.ts"],
-      "@emiljs/react": ["../react/src/index.ts"]
+      "@emiljs/react": ["../react/src/index.ts"],
+      "@emiljs/themes": ["../themes/src/index.ts"]
     }
   },
   "include": ["src", "test"]
