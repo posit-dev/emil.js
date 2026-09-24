@@ -12,6 +12,18 @@ export const SUPPORTED_CONTRACT_VERSION = CONTRACT_VERSION;
 export { SlidePropertyEditor } from './SlidePropertyEditor.js';
 export type { SlidePropertyEditorProps } from './SlidePropertyEditor.js';
 export { formatTokenField, parseTokenField } from './tokens.js';
+export {
+  formatGradient,
+  formatImageUrl,
+  parseGradient,
+  parseImageUrl,
+  sniffBackgroundKind,
+} from './background.js';
+export type {
+  BackgroundKind,
+  GradientState,
+  GradientStop,
+} from './background.js';
 export { BlockTextEditor } from './BlockTextEditor.js';
 export type { BlockTextEditorProps } from './BlockTextEditor.js';
 export {

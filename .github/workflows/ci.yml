@@ -67,3 +67,5 @@ jobs:
       - run: pnpm --filter @emiljs/themes test:e2e
 
       - run: pnpm --filter @emiljs-examples/reference-deck test:e2e
+
+      - run: pnpm --filter @emiljs/editor-app test:e2e
