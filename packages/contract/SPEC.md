@@ -109,6 +109,12 @@ The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basi
 
 **A16 — Strikethrough emits `<del>`, not `<s>`.** `~~text~~` renders as `<del>text</del>`. markdown-it's own default tag for this construct is `<s>`; the contract requires `<del>` instead, since GFM/Pandoc strikethrough is semantically "deleted text" and `<del>` is the matching HTML element (also avoiding a second, near-duplicate entry in the sanitizer's tag allowlist alongside the existing `del`). *Rationale: Quarto-parity content coverage; semantic HTML over markdown-it's implementation default.*
 
+**A17 — Task-list checkboxes are static and disabled.** A list item starting with `[ ]` or `[x]` renders as `<li class="task-list-item"><input class="task-list-item-checkbox" disabled type="checkbox" [checked]> …`, with the enclosing list carrying `class="contains-task-list"`. The checkbox always carries `disabled`: this is read-only slide content, not an interactive control, so there is no authoring path to an enabled checkbox. *Rationale: Quarto-parity content coverage (DESIGN §1's static-first default extends to not fabricating interactivity a static artifact can't back).*
+
+**A18 — Definition lists.** Pandoc-style `Term\n: Definition` renders as `<dl><dt>Term</dt><dd>Definition</dd></dl>`, with one `<dt>` per term and one `<dd>` per definition line, in source order. Only the `<dl>` is a top-level block anchor (A12); its `<dt>`/`<dd>` children are not anchored, the same rule already applied to list items and blockquote children. *Rationale: Quarto-parity content coverage.*
+
+**A19 — Superscript and subscript.** `x^2^` renders as `x<sup>2</sup>`; `x~2~` renders as `x<sub>2</sub>`. *Rationale: Quarto-parity content coverage.*
+
 ## Assertion-to-design map
 
 | Assertion | Concern | DESIGN |
@@ -129,3 +135,6 @@ The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basi
 | A10 | three modes off one DOM | §5.2 |
 | A15 | pipe table column alignment (`text-align` on `th`/`td`) | §5.6 |
 | A16 | strikethrough emits `<del>` | — |
+| A17 | task-list checkboxes, static and disabled | §1 |
+| A18 | definition lists (`<dl>`/`<dt>`/`<dd>`) | — |
+| A19 | superscript / subscript | — |

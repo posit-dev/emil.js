@@ -10,10 +10,23 @@
  * is exactly one CommonMark implementation across renderers rather than reveal's
  * reimplemented-marked drift (RESEARCH; react.md §3).
  */
+/// <reference path="./markdown-it-plugins.d.ts" />
+// The triple-slash reference (allowed for this file only, eslint.config.js)
+// is needed because other packages (e.g. @emiljs/runtime) path-alias
+// `@emiljs/core` to this file for their own type-check, without including
+// core's `src` glob — a plain sibling `.d.ts` isn't picked up in that case,
+// but a triple-slash reference always is, regardless of the including
+// package's `include`. (A side-effect `import` of the same file doesn't
+// work instead: TS treats `declare module 'x'` in an importable module file
+// as an *augmentation* of 'x', which fails for an already-untyped package.)
 import * as nodeModule from 'node:module';
 import MarkdownIt from 'markdown-it';
 import markdownItAttrs from 'markdown-it-attrs';
 import markdownItContainer from 'markdown-it-container';
+import markdownItDeflist from 'markdown-it-deflist';
+import markdownItSub from 'markdown-it-sub';
+import markdownItSup from 'markdown-it-sup';
+import markdownItTaskLists from 'markdown-it-task-lists';
 import type { RenderRule } from 'markdown-it/lib/renderer.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
@@ -27,6 +40,14 @@ const md = new MarkdownIt('commonmark', { html: true, typographer: true });
 // `strikethrough`. Quarto-parity scope (implementation/CONTENT-TYPES.md): these
 // are content Quarto's Markdown-basics docs support that emil.js should too.
 md.enable(['table', 'strikethrough', 'replacements', 'smartquotes']);
+// No built-in markdown-it rule exists for these (unlike the `md.enable(...)`
+// group above), so they're plugins rather than an options flip. Defaults are
+// used throughout: task-list checkboxes render disabled (this is static,
+// read-only slide content, not an interactive todo list).
+md.use(markdownItTaskLists);
+md.use(markdownItDeflist);
+md.use(markdownItSup);
+md.use(markdownItSub);
 // Unrestricted config, matching the only real-world precedent found (Quarto's
 // `apps/vscode-markdownit` registers it the same way): `markdown-it-attrs` is
 // not the attribute-key trust boundary, `sanitize()` below is. The one
@@ -114,6 +135,16 @@ const SANITIZE_OPTIONS: IOptions = {
     // `figure`/`figcaption` are a separate, still-open ask (issue #83) and
     // out of scope here.
     'div',
+    // Definition lists (markdown-it-deflist) and superscript/subscript
+    // (markdown-it-sup/-sub): Quarto-parity content, implementation/CONTENT-TYPES.md.
+    'dl',
+    'dt',
+    'dd',
+    'sup',
+    'sub',
+    // Task-list checkboxes (markdown-it-task-lists): rendered disabled, see
+    // the `input` allowedAttributes entry below.
+    'input',
   ],
   allowedAttributes: {
     '*': [
@@ -127,6 +158,10 @@ const SANITIZE_OPTIONS: IOptions = {
     ],
     a: ['href', 'title'],
     img: ['src', 'alt', 'title'],
+    // markdown-it-task-lists always renders `type="checkbox" disabled`
+    // (static, read-only content, not an interactive control); `checked` is
+    // present only for `- [x]` items.
+    input: ['type', 'checked', 'disabled'],
   },
   // `style` above is allowed only insofar as it matches these properties: a
   // narrow allowlist, not a general style escape hatch. The `--emiljs-pos-*`

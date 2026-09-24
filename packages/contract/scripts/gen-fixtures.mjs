@@ -199,6 +199,38 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  '16-task-lists': {
+    input: `# Tasks\n\n- [x] done\n- [ ] not done\n- normal\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Tasks</h1>
+<ul class="contains-task-list" data-emiljs-anchor="b1">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="" disabled="" type="checkbox"> done</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"> not done</li>
+<li>normal</li>
+</ul>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '17-definition-lists': {
+    input: `# Definitions\n\nTerm\n: Definition one\n: Definition two\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Definitions</h1>
+<dl data-emiljs-anchor="b1">
+<dt>Term</dt>
+<dd>Definition one</dd>
+<dd>Definition two</dd>
+</dl>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '18-superscript-subscript': {
+    input: `# Sup/Sub\n\n2^10^ and H~2~O\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Sup/Sub</h1>
+<p data-emiljs-anchor="b1">2<sup>10</sup> and H<sub>2</sub>O</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 function container(mode, body, containerStyle) {

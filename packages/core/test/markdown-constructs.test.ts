@@ -6,7 +6,7 @@
  * "needs enable" group) since Quarto's Markdown-basics docs support all three.
  */
 import { describe, expect, test } from 'vitest';
-import { renderMarkdown } from '../src/render.js';
+import { blockAnchors, renderMarkdown } from '../src/render.js';
 
 describe('tables', () => {
   const src = '| a | b | c |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |\n';
@@ -56,5 +56,63 @@ describe('typographer replacements', () => {
     expect(html).toContain('–'); // en dash
     expect(html).toContain('—'); // em dash
     expect(html).toContain('©'); // (c) -> ©
+  });
+});
+
+describe('task lists', () => {
+  const src = '- [x] done\n- [ ] not done\n- normal\n';
+
+  test('renders disabled checkboxes, checked only for [x]', () => {
+    const html = renderMarkdown(src, false);
+    expect(html).toContain('class="contains-task-list"');
+    expect(html).toContain(
+      '<input class="task-list-item-checkbox" checked="" disabled="" type="checkbox">',
+    );
+    expect(html).toContain(
+      '<input class="task-list-item-checkbox" disabled="" type="checkbox">',
+    );
+    expect(html).toContain('<li>normal</li>');
+  });
+
+  test('checkboxes survive sanitizing, still disabled', () => {
+    const html = renderMarkdown(src, true);
+    expect(html).toContain('disabled');
+    expect(html).toContain('type="checkbox"');
+  });
+});
+
+describe('definition lists', () => {
+  const src = 'Term\n: Definition one\n: Definition two\n';
+
+  test('renders dl/dt/dd, one dt with multiple dd', () => {
+    const html = renderMarkdown(src, false);
+    expect(html).toContain('<dl');
+    expect(html).toContain('<dt>Term</dt>');
+    expect(html).toContain('<dd>Definition one</dd>');
+    expect(html).toContain('<dd>Definition two</dd>');
+  });
+
+  test('survives sanitizing', () => {
+    const html = renderMarkdown(src, true);
+    expect(html).toContain('<dt>Term</dt>');
+  });
+
+  test('only the dl is anchored, not each dt/dd', () => {
+    const blocks = blockAnchors(src);
+    expect(blocks).toHaveLength(1);
+  });
+});
+
+describe('superscript / subscript', () => {
+  test('renders <sup> and <sub>', () => {
+    const html = renderMarkdown('2^10^ and H~2~O\n', false);
+    expect(html).toContain('2<sup>10</sup>');
+    expect(html).toContain('H<sub>2</sub>O');
+  });
+
+  test('survive sanitizing', () => {
+    const html = renderMarkdown('2^10^ and H~2~O\n', true);
+    expect(html).toContain('<sup>10</sup>');
+    expect(html).toContain('<sub>2</sub>');
   });
 });
