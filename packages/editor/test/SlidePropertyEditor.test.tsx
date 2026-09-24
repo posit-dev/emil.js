@@ -13,8 +13,13 @@ afterEach(cleanup);
 
 const SRC = `# One\n\ntext one\n\n***\n\n# Two\n\ntext two\n`;
 
+/** Opens the `class` field's `<details>` dropdown so its checkboxes/input are interactable. */
+function openClassDropdown(): void {
+  document.querySelector('details')!.open = true;
+}
+
 describe('SlidePropertyEditor', () => {
-  test('editing the class field writes back via editSlideConfig and re-renders', () => {
+  test('checking a bundled class writes back via editSlideConfig and re-renders', () => {
     const onChange = vi.fn();
     render(
       <Deck source={SRC} onChange={onChange}>
@@ -22,16 +27,75 @@ describe('SlidePropertyEditor', () => {
       </Deck>,
     );
 
-    const classInput = screen.getByLabelText('Class');
-    fireEvent.change(classInput, { target: { value: 'highlight' } });
-    fireEvent.blur(classInput);
+    openClassDropdown();
+    fireEvent.click(screen.getByLabelText('top-left'));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[1].config.class).toEqual(['top-left']);
+
+    const section = document.querySelectorAll('section.slide')[1]!;
+    expect(section.className).toContain('top-left');
+  });
+
+  test('checking multiple classes writes back all of them', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    openClassDropdown();
+    fireEvent.click(screen.getByLabelText('top-left'));
+    fireEvent.click(screen.getByLabelText('bottom-right'));
+
+    const next = onChange.mock.calls[onChange.mock.calls.length - 1]![0];
+    expect(next.slides[1].config.class).toEqual(['top-left', 'bottom-right']);
+  });
+
+  test('an unlisted class survives through the "Other classes" escape hatch', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    openClassDropdown();
+    const extraInput = screen.getByLabelText('Other classes');
+    fireEvent.change(extraInput, { target: { value: 'highlight' } });
+    fireEvent.blur(extraInput);
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[1].config.class).toEqual(['highlight']);
+  });
 
-    const section = document.querySelectorAll('section.slide')[1]!;
-    expect(section.className).toContain('highlight');
+  test('switching slides resets the class select and the extra field', () => {
+    const source = `# One\n\ntext one\n\n***\n\n---\nclass: top-left\n---\n\n# Two\n\ntext two\n`;
+    render(
+      <Deck source={source} onChange={() => {}}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    openClassDropdown();
+    expect(
+      (screen.getByLabelText('top-left') as HTMLInputElement).checked,
+    ).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Slide'), {
+      target: { value: '0' },
+    });
+
+    openClassDropdown();
+    expect(
+      (screen.getByLabelText('top-left') as HTMLInputElement).checked,
+    ).toBe(false);
+    expect(
+      (screen.getByLabelText('Other classes') as HTMLInputElement).value,
+    ).toBe('');
   });
 
   test('write-back is a minimal, reviewable frontmatter diff', () => {
