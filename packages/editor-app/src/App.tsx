@@ -20,6 +20,7 @@ import { MenuBar } from './MenuBar.js';
 import { loadDeckFolder, saveDeckFolder } from './storage/deckFolder.js';
 import {
   isTauriRuntime,
+  pickBackgroundImage,
   pickFolder,
   type TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
@@ -138,7 +139,15 @@ export function App(): React.JSX.Element {
             >
               <EditorCanvas navBarEl={navBarEl} />
               <FilmStrip sidebarEl={sidebarEl} />
-              {navBarEl && createPortal(<SlidePropertyEditor />, navBarEl)}
+              {navBarEl &&
+                createPortal(
+                  <SlidePropertyEditor
+                    onPickBackgroundImage={
+                      adapter ? () => pickBackgroundImage(adapter) : undefined
+                    }
+                  />,
+                  navBarEl,
+                )}
             </Deck>
           </div>
         </div>
