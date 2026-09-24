@@ -64,6 +64,15 @@ build(join(root, 'deck-custom.md'), { out: join(root, 'dist-custom') });
 // bundled base then the local override, proving list order (last wins).
 build(join(root, 'deck-layered.md'), { out: join(root, 'dist-layered') });
 
+// The Quarto-parity content-type kitchen sink (Step 4,
+// implementation/CONTENT-TYPES.md): one slide per construct landed in that
+// matrix, so the browser e2e gate (not just jsdom/schema fixtures) checks
+// tables, task lists, definition lists, sup/sub, asides/callouts, and media
+// embeds actually render.
+build(join(root, 'deck-content-types.md'), {
+  out: join(root, 'dist-content-types'),
+});
+
 // A single-file build (CSS + runtime + assets inlined) for the Stage 3
 // self-contained gate: the e2e opens this over file:// with the network off
 // and asserts it renders identically to the linked build (M3.a).

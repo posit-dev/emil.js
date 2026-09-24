@@ -1,0 +1,92 @@
+# Content-type matrix (Quarto-parity scope)
+
+Companion to `implementation/ROADMAP.md` / `STATUS.md` and a working doc for the content-type test-coverage plan. Scope decision: emil.js is planning to work closely with Quarto, so everything Quarto's reveal.js format (`quarto.org/docs/presentations/revealjs`) and Markdown basics (`quarto.org/docs/authoring/markdown-basics`) support is in scope and should eventually be tested (`packages/contract/fixtures`, `packages/core/test`) and documented as supported. This doc tracks what each construct needs and in what order, not whether it's wanted.
+
+Engine facts as of this writing (`packages/core/src/render.ts`): `new MarkdownIt('commonmark', { html: true, typographer: true })`, `md.enable(['table', 'strikethrough', 'replacements', 'smartquotes'])`, plus `markdown-it-attrs`, `markdown-it-container`, `markdown-it-task-lists`, `markdown-it-deflist`, `markdown-it-sup`, `markdown-it-sub`. Tables, strikethrough, typographer, task lists, definition lists, and superscript/subscript are all now **Done** (see entries below) — the "needs enable" and first "needs plugin" groups from the original sequencing are complete. `sanitize-html`'s `allowedTags` (`render.ts`) still omits `figure`/`figcaption` (issue #83, called out in-code as open), `video`, `iframe`, `audio`; emoji shortcodes remain unimplemented (no plugin registered).
+
+Status legend:
+
+- **Core** — works today, only needs a test.
+- **Core sugar (done)** — emil.js-specific, already implemented (existing SPEC.md A-series), only needs a test.
+- **Done** — landed as part of this content-type effort (fixture + unit test); see the entry for what's tested and where.
+- **Needs enable** — a markdown-it built-in rule the `commonmark` preset turned off; turning it back on is a one-line options change.
+- **Needs plugin** — no built-in rule exists; requires a markdown-it plugin dependency.
+- **Needs mapping** — no new dependency, just confirm existing sugar (fenced divs, attrs) already covers it and write the fixture.
+- **Needs hook** — requires a new emitter extension point plus an external renderer (KaTeX, a highlighter, Mermaid); bigger than a plugin, per `implementation/packages/core.md`'s "math/highlighting are emitter hooks" note.
+- **Needs sanitizer** — the construct's output tag(s) aren't in `allowedTags` yet, regardless of how the HTML is produced.
+- **Open (non-Quarto)** — not covered by Quarto's reveal.js docs, so still a genuine yes/no call, not a scheduled item.
+
+## Text-level constructs
+
+- **Headings h1-h6** — Core. _Quarto MD basics, reveal.js, Slidev._ Plain content headings; emil.js splits slides on `***` (`packages/core/src/preparse.ts`), not on heading level like Quarto/reveal.js, so headings inside a slide are just content here, not a boundary.
+- **Emphasis / strong / inline code** — Core. _Quarto MD basics._
+- **Strikethrough (`~~x~~`)** — Done. _Quarto MD basics._ `md.enable(['strikethrough'])` (`packages/core/src/render.ts`); retagged from markdown-it's default `<s>` to `<del>` to match the sanitizer's existing allow-list. Fixture: [`15-strikethrough`](../packages/contract/fixtures/15-strikethrough); unit tests: `packages/core/test/markdown-constructs.test.ts`.
+- **Superscript / subscript (`^x^` / `~x~`)** — Done. _Quarto MD basics._ `markdown-it-sup` / `markdown-it-sub` (`packages/core/src/render.ts`); `sup`/`sub` added to the sanitizer's `allowedTags`. Fixture: [`18-superscript-subscript`](../packages/contract/fixtures/18-superscript-subscript); unit tests: `packages/core/test/markdown-constructs.test.ts`.
+- **Small caps / underline / highlight spans** — Needs plugin. _Quarto MD basics._ Pandoc-style bracketed spans (`[text]{.smallcaps}`); check overlap with `markdown-it-attrs`' span syntax before adding a new plugin.
+- **Hard/soft line breaks** — Core. _Quarto MD basics._ markdown-it default `breaks: false` matches CommonMark hard-break-via-backslash; confirm current option value in a test rather than assume.
+- **Smart en/em dashes, typographer quotes** — Done. _Quarto MD basics._ `typographer: true` plus `md.enable(['replacements', 'smartquotes'])` (`packages/core/src/render.ts`, both rules are otherwise absent from the `commonmark` preset's core-rule list, not just gated by the option). Unit test: `packages/core/test/markdown-constructs.test.ts`. Note: this changes straight `'`/`"` to curly quotes everywhere, including inside existing deck content (see `packages/cli/test/export.test.ts`'s `deck-custom` fixture, updated for this).
+- **Raw HTML passthrough** — Core, needs sanitizer follow-through. _Quarto MD basics (raw blocks)._ `html: true` is set; passthrough is gated per-element by `allowedTags`/`allowedAttributes`, tracked per-tag below.
+
+## Links, images, media
+
+- **Links (inline, relative, anchor)** — Core. _Quarto MD basics._
+- **Images with alt text** — Core. _Quarto MD basics, reveal.js._
+- **Image captions (`figure`/`figcaption`)** — Needs sanitizer. _Quarto MD basics._ Issue #83, already flagged in-code as open and out of scope.
+- **Video embeds** — Done (raw HTML, no authoring sugar). _Quarto reveal.js, reveal.js._ `<video>`/`<source>` added to the sanitizer's `allowedTags`/`allowedAttributes` (SPEC A21); same trust level as other allowed tags, no scheme restriction. Quarto's `{{< video >}}` shortcode is a separate, Pandoc-level authoring convenience not addressed here — emil.js supports the underlying raw `<video>` HTML only. Fixture: [`22-video`](../packages/contract/fixtures/22-video); unit tests: `packages/core/test/markdown-constructs.test.ts`.
+- **IFrame embeds** — Done (raw HTML, no authoring sugar). _Quarto reveal.js, reveal.js._ `<iframe>` added with an asymmetric, stricter policy than `video` (SPEC A21): `src` restricted to `https`, `sandbox` always forced to a fixed non-author-overridable value, no `allow=` attribute permitted at all. Fixture: [`23-iframe`](../packages/contract/fixtures/23-iframe); unit tests: `packages/core/test/markdown-constructs.test.ts`. The background-video/-iframe variant of this same policy question remains tracked separately as [issue #187](https://github.com/EmilHvitfeldt/emil.js/issues/187).
+
+## Lists
+
+- **Unordered / ordered lists, nesting, loose vs. tight** — Core. _Quarto MD basics._
+- **Ordered list custom start number** — Core. _Quarto MD basics._ CommonMark native.
+- **Task lists (`- [ ]` / `- [x]`)** — Done. _Quarto MD basics._ `markdown-it-task-lists` (`packages/core/src/render.ts`), default options (checkboxes always `disabled`, no `<label>` wrapper — this is static content, not an interactive control, SPEC A17); `input` added to the sanitizer's `allowedTags`/`allowedAttributes`. Fixture: [`16-task-lists`](../packages/contract/fixtures/16-task-lists); unit tests: `packages/core/test/markdown-constructs.test.ts`.
+- **Definition lists** — Done. _Quarto MD basics._ `markdown-it-deflist` (`packages/core/src/render.ts`); `dl`/`dt`/`dd` added to the sanitizer's `allowedTags`. Fixture: [`17-definition-lists`](../packages/contract/fixtures/17-definition-lists); unit tests: `packages/core/test/markdown-constructs.test.ts`.
+
+Incremental lists (`.incremental`) are deferred, out of this doc's scope for now — fragment/stepping work isn't being picked up currently. Tracked as [issue #185](https://github.com/EmilHvitfeldt/emil.js/issues/185).
+
+## Tables and layout
+
+- **Pipe tables with alignment** — Done. _Quarto MD basics._ `md.enable(['table'])` (`packages/core/src/render.ts`); alignment renders as inline `text-align` styles on `th`/`td`, which needed a sanitizer `allowedStyles` addition (was previously stripped on the untrusted path — a real bug caught while implementing this, not just a missing test). Fixture: [`14-tables`](../packages/contract/fixtures/14-tables); unit tests: `packages/core/test/markdown-constructs.test.ts`.
+- **Multiple columns (`.columns`/`.column`)** — Needs mapping. _Quarto reveal.js._ Likely just a `{.columns}` fenced-div (A14) plus theme CSS grid; check whether this is purely a themes-package concern, not core. Already tracked as [issue #79](https://github.com/EmilHvitfeldt/emil.js/issues/79) (slide-level pane/column primitive).
+- **Tabsets (`.panel-tabset`)** — Needs plugin + runtime. _Quarto reveal.js._ Needs both a markup convention and JS tab-switching behavior (deck-mode/runtime), not just static markdown.
+- **Asides (`.aside`)** — Done (no core code needed). _Quarto reveal.js._ Confirmed: `::: {.aside}` is just a fenced div (A14) with an arbitrary class, the same already-contracted mechanism as fixture `12-fenced-div`; styling it is a themes-package concern. Fixture: [`19-aside`](../packages/contract/fixtures/19-aside), added to make the specific Quarto class name explicit/greppable even though it exercises no new mechanism.
+- **Callouts (note/tip/warning/caution/important)** — Done (no core code needed). _Quarto MD basics._ Confirmed: `::: {.callout-note}` is the same fenced-div mechanism as asides; no plugin needed, styling/iconography is a themes-package concern. Fixture: [`20-callout`](../packages/contract/fixtures/20-callout).
+- **Content overflow (`.smaller`, `.scrollable`)** — Done (no core code needed). _Quarto reveal.js._ Confirmed: a per-slide `class:` frontmatter value (A5), the same mechanism as fixture `03-per-slide-frontmatter`; class-only, themes-package concern. Fixture: [`21-content-overflow`](../packages/contract/fixtures/21-content-overflow).
+- **Line blocks (`|` preserved spacing)** — Needs plugin. _Quarto MD basics._ Rare construct, low priority.
+
+## Code
+
+- **Fenced code blocks (no highlighting)** — Core. _Quarto MD basics, reveal.js, Slidev._ Round-trips today; verify the language info-string is preserved as a class for a later highlighter to key off.
+- **Syntax highlighting** — Hook shipped, no highlighter wired yet. _Quarto reveal.js, reveal.js, Slidev._ `setMarkdownHooks({ highlightCode })` (SPEC A20, `packages/core/src/render.ts`) is implemented, tested (`packages/core/test/markdown-hooks.test.ts`), and wired into markdown-it's native `options.highlight`. Deliberately renderer-agnostic — no highlighter is bundled or chosen; that choice is tracked separately as [issue #23](https://github.com/EmilHvitfeldt/emil.js/issues/23) (which already leans Shiki, explicitly not locked in).
+- **Code line-number highlighting (`code-line-numbers`)** — Needs hook + highlighter. _Quarto reveal.js._ Depends on issue #23's highlighter choice (most highlighters emit per-line wrapper elements needed for this).
+- **Code filenames / captions** — Needs mapping. _Quarto MD basics._ Likely an attribute on the fence info-string, independent of highlighting.
+- **Scrollable code blocks** — Needs mapping. _Quarto reveal.js._ Themes/CSS concern once the block shape is settled.
+- **Executable code output (Python/R results)** — Open (non-Quarto engine). _Quarto reveal.js._ This is Quarto's own compute engine (knitr/Jupyter) executing before emil.js ever sees the Markdown; emil.js's job is only to correctly render whatever static Markdown/HTML Quarto hands it, not to execute code. Track as "no action needed in core," confirm in the Quarto integration package instead.
+
+## Math and diagrams
+
+- **Inline math (`$...$`)** — Needs hook wiring. _Quarto MD basics, reveal.js, Slidev._ The `MarkdownHooks` shape (SPEC A20) reserves a `renderMath` slot conceptually, but no delimiter detection or hook is wired yet — tracked as [issue #191](https://github.com/EmilHvitfeldt/emil.js/issues/191). A math renderer's typical inline-style-heavy output also raises a sanitize-path trust-boundary question, tracked separately as [issue #190](https://github.com/EmilHvitfeldt/emil.js/issues/190) (build-time emitter hook was the confirmed architecture, not client-side progressive enhancement).
+- **Display math (`$$...$$`)** — Needs hook wiring. _Quarto MD basics._ Same as inline math, issue #191.
+- **Custom TeX macros** — Needs hook wiring. _Quarto MD basics._ Depends on the math renderer chosen once #191/#190 land.
+- **Mermaid diagrams** — Needs hook. _Quarto MD basics, Slidev._ Fenced-code-with-language-tag pattern, same shape as highlighting hook; renders to inline `svg` — sanitizer needs an `svg`-safe allow-list, a bigger surface than the current tag list.
+- **Graphviz diagrams** — Needs hook. _Quarto MD basics._ Same shape as Mermaid.
+
+## Divs, spans, attributes (mostly already covered)
+
+- **Fenced divs with classes/attrs** — Core sugar (done). _Quarto MD basics._ SPEC.md A14, already tested structurally; needs content-type-specific fixtures layered on top (tables/lists/etc. _inside_ a fenced div).
+- **Inline spans with attributes** — Core sugar (done). _Quarto MD basics._ `markdown-it-attrs` handles this; confirm span-level (not just block-level) coverage has a test.
+- **Block-level `{...}` attributes** — Core sugar (done). _Quarto MD basics, SPEC A13._ Already tested (position sugar, fragment shorthand).
+
+## Presentation mechanics (mostly already covered)
+
+- **Speaker notes (`.notes` / `Notes:`)** — Needs mapping. _Quarto reveal.js, reveal.js._ Already tracked as [issue #77](https://github.com/EmilHvitfeldt/emil.js/issues/77) (contract-level: authoring surface, DOM shape, print) and [issue #142](https://github.com/EmilHvitfeldt/emil.js/issues/142) (editor UI, depends on #77).
+- **Backgrounds: color/gradient/image** — Core sugar (done). _Quarto reveal.js, reveal.js._ SPEC A3.
+- **Backgrounds: video** — Needs sanitizer + design call. _Quarto reveal.js, reveal.js._ Tracked as [issue #187](https://github.com/EmilHvitfeldt/emil.js/issues/187) (video and iframe as slide backgrounds).
+- **Backgrounds: iframe** — Needs sanitizer + design call. _Quarto reveal.js, reveal.js._ Tracked as [issue #187](https://github.com/EmilHvitfeldt/emil.js/issues/187) (video and iframe as slide backgrounds).
+- **Title-slide-specific background** — Needs mapping. _Quarto reveal.js._ Tracked as [issue #188](https://github.com/EmilHvitfeldt/emil.js/issues/188).
+- **Footer / logo** — Open (non-Quarto-core, doc-level). _Quarto reveal.js._ Footer tracked as [issue #78](https://github.com/EmilHvitfeldt/emil.js/issues/78); logo split out as [issue #189](https://github.com/EmilHvitfeldt/emil.js/issues/189) since #78 doesn't cover it.
+- **Built-in themes (11 reveal themes)** — Out of scope for this doc. _Quarto reveal.js._ Tracked by `@emiljs/themes`, not a content-type/markdown question.
+
+## Kitchen-sink reference deck
+
+`examples/reference-deck/deck-content-types.md` exercises every "Done" construct above (groups 1-5) in one deck, real-browser-tested via `examples/reference-deck/e2e/content-types.spec.ts` and published to the docs site via `docs/scripts/build-example-decks.mjs` (`examples/decks/content-types/`). Complements `deck.md`, which covers core contract mechanisms (fragments, backgrounds, style tokens, variants) rather than content constructs.

@@ -22,6 +22,7 @@ const decks = [
   { name: 'custom', file: 'deck-custom.md' },
   { name: 'layered', file: 'deck-layered.md' },
   { name: 'autoplay', file: 'deck-autoplay.md' },
+  { name: 'content-types', file: 'deck-content-types.md' },
 ];
 
 rmSync(outRoot, { recursive: true, force: true });
