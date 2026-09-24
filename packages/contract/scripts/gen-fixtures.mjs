@@ -271,6 +271,32 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  // 22-23: media embeds are raw HTML (DESIGN §5.7's escape hatch), not new
+  // markdown syntax — there is no `![video](...)`-style authoring sugar.
+  // These fixtures pin the *trusted*-path (unsanitized) shape, matching every
+  // other fixture here (`emit()` defaults `sanitize: false`); the sanitized
+  // path (forced iframe `sandbox`, https-only `src`) is covered by
+  // packages/core/test/markdown-constructs.test.ts instead, since sanitizing
+  // is a `renderMarkdown` parameter, not a per-fixture contract variant.
+  '22-video': {
+    input: `# Video\n\n<video src="clip.mp4" controls>\n<source src="clip.webm" type="video/webm">\n</video>\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Video</h1>
+<video src="clip.mp4" controls>
+<source src="clip.webm" type="video/webm">
+</video>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '23-iframe': {
+    input: `# Embed\n\n<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315" allowfullscreen>\n</iframe>\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Embed</h1>
+<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315" allowfullscreen>
+</iframe>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 function container(mode, body, containerStyle) {

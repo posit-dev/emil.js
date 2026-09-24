@@ -116,3 +116,57 @@ describe('superscript / subscript', () => {
     expect(html).toContain('<sub>2</sub>');
   });
 });
+
+describe('media embeds (raw HTML, DESIGN §5.7)', () => {
+  const videoSrc =
+    '# Video\n\n<video src="clip.mp4" controls onclick="evil()">\n<source src="clip.webm" type="video/webm">\n</video>\n';
+
+  test('video/source pass through untouched on the trusted path', () => {
+    const html = renderMarkdown(videoSrc, false);
+    expect(html).toContain('<video src="clip.mp4" controls onclick="evil()">');
+    expect(html).toContain('<source src="clip.webm" type="video/webm">');
+  });
+
+  test('sanitizing drops unlisted attributes but keeps the tags/allowed attrs', () => {
+    const html = renderMarkdown(videoSrc, true);
+    expect(html).toContain('<video src="clip.mp4" controls>');
+    expect(html).not.toContain('onclick');
+    expect(html).toContain('<source src="clip.webm" type="video/webm">');
+  });
+
+  const iframeSrc = (src: string) =>
+    `# Embed\n\n<iframe src="${src}" sandbox="allow-top-navigation" onload="evil()">\n</iframe>\n`;
+
+  test('iframe passes through untouched on the trusted path, including author sandbox', () => {
+    const html = renderMarkdown(iframeSrc('https://example.com'), false);
+    expect(html).toContain('src="https://example.com"');
+    expect(html).toContain('sandbox="allow-top-navigation"');
+    expect(html).toContain('onload="evil()"');
+  });
+
+  test("sanitizing forces a fixed sandbox policy, discarding the author's own value", () => {
+    const html = renderMarkdown(iframeSrc('https://example.com'), true);
+    expect(html).toContain(
+      'sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"',
+    );
+    expect(html).not.toContain('allow-top-navigation');
+    expect(html).not.toContain('onload');
+  });
+
+  test('sanitizing strips a non-https iframe src (http, javascript:)', () => {
+    for (const src of ['http://example.com', 'javascript:alert(1)']) {
+      const html = renderMarkdown(iframeSrc(src), true);
+      expect(html).not.toContain(src);
+      expect(html).not.toContain('src=');
+    }
+  });
+
+  test('sanitizing does not allow an arbitrary Permissions-Policy `allow=` attribute', () => {
+    const html = renderMarkdown(
+      '# Embed\n\n<iframe src="https://example.com" allow="camera; microphone">\n</iframe>\n',
+      true,
+    );
+    expect(html).not.toContain('camera');
+    expect(html).not.toContain('allow=');
+  });
+});

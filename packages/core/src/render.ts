@@ -194,6 +194,14 @@ const SANITIZE_OPTIONS: IOptions = {
     // Task-list checkboxes (markdown-it-task-lists): rendered disabled, see
     // the `input` allowedAttributes entry below.
     'input',
+    // Media embeds (Quarto-parity, implementation/CONTENT-TYPES.md): raw HTML
+    // only (DESIGN §5.7's escape hatch) — no markdown syntax authors either.
+    // `iframe` carries a real security surface (arbitrary third-party origin,
+    // clickjacking, script execution) beyond the other tags here; see the
+    // `allowedSchemesByTag`/`transformTags` entries below for its policy.
+    'video',
+    'source',
+    'iframe',
   ],
   allowedAttributes: {
     '*': [
@@ -211,6 +219,33 @@ const SANITIZE_OPTIONS: IOptions = {
     // (static, read-only content, not an interactive control); `checked` is
     // present only for `- [x]` items.
     input: ['type', 'checked', 'disabled'],
+    video: ['src', 'controls', 'autoplay', 'loop', 'muted', 'poster'],
+    source: ['src', 'type'],
+    // `sandbox` is listed here so the value `transformTags` (below) forces
+    // survives the attribute-name filter this list applies; the author's own
+    // `sandbox=` value (if any) is discarded, not merged with it. `allow=` is
+    // deliberately not permitted at all — an arbitrary Permissions-Policy
+    // string (`allow="camera; microphone; geolocation *"`) is real attack
+    // surface with no forced-safe-default equivalent to `sandbox`'s.
+    iframe: ['src', 'width', 'height', 'title', 'allowfullscreen', 'sandbox'],
+  },
+  // `iframe` embeds an arbitrary third-party origin (issue #187 tracks the
+  // background-video/-iframe variant of this same policy): restrict its `src`
+  // to `https` (blocks `javascript:`/`data:`/plain `http:`) and force a fixed,
+  // non-author-overridable `sandbox` policy via `transformTags` below, rather
+  // than trusting the author's own `sandbox=` value or allowing arbitrary
+  // origins. `video`/`source` carry no comparable risk (no script execution
+  // from an embedded origin) and get no equivalent scheme restriction.
+  allowedSchemesByTag: { iframe: ['https'] },
+  transformTags: {
+    iframe: (tagName, attribs) => ({
+      tagName,
+      attribs: {
+        ...attribs,
+        sandbox:
+          'allow-scripts allow-same-origin allow-popups allow-presentation',
+      },
+    }),
   },
   // `style` above is allowed only insofar as it matches these properties: a
   // narrow allowlist, not a general style escape hatch. The `--emiljs-pos-*`

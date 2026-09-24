@@ -32,8 +32,8 @@ Status legend:
 - **Links (inline, relative, anchor)** — Core. _Quarto MD basics._
 - **Images with alt text** — Core. _Quarto MD basics, reveal.js._
 - **Image captions (`figure`/`figcaption`)** — Needs sanitizer. _Quarto MD basics._ Issue #83, already flagged in-code as open and out of scope.
-- **Video embeds (file or shortcode)** — Needs sanitizer + design call. _Quarto reveal.js, reveal.js._ Needs `video`/`source` in `allowedTags`; Quarto's shortcode (`{{< video >}}`) is a Pandoc-level feature — decide whether emil.js mirrors the shortcode or just supports a raw `<video>` HTML block.
-- **IFrame embeds / iframe backgrounds** — Needs sanitizer + design call. _Quarto reveal.js, reveal.js._ `iframe` is a bigger sanitizer risk (arbitrary URL embed); needs an explicit allow-list policy decision, not just adding the tag.
+- **Video embeds** — Done (raw HTML, no authoring sugar). _Quarto reveal.js, reveal.js._ `<video>`/`<source>` added to the sanitizer's `allowedTags`/`allowedAttributes` (SPEC A21); same trust level as other allowed tags, no scheme restriction. Quarto's `{{< video >}}` shortcode is a separate, Pandoc-level authoring convenience not addressed here — emil.js supports the underlying raw `<video>` HTML only. Fixture: [`22-video`](../packages/contract/fixtures/22-video); unit tests: `packages/core/test/markdown-constructs.test.ts`.
+- **IFrame embeds** — Done (raw HTML, no authoring sugar). _Quarto reveal.js, reveal.js._ `<iframe>` added with an asymmetric, stricter policy than `video` (SPEC A21): `src` restricted to `https`, `sandbox` always forced to a fixed non-author-overridable value, no `allow=` attribute permitted at all. Fixture: [`23-iframe`](../packages/contract/fixtures/23-iframe); unit tests: `packages/core/test/markdown-constructs.test.ts`. The background-video/-iframe variant of this same policy question remains tracked separately as [issue #187](https://github.com/EmilHvitfeldt/emil.js/issues/187).
 
 ## Lists
 

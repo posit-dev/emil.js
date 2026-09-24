@@ -117,6 +117,12 @@ The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basi
 
 **A20 — Fenced code highlighting is a pluggable, unbundled hook.** Core ships no highlighter (DESIGN §5.9): a fenced code block's content renders HTML-escaped and unhighlighted by default. `@emiljs/core`'s `setMarkdownHooks({ highlightCode })` is the extension point a consumer registers a highlighter through; core takes no position on which one (issue #23). Hook output is **not** exempt from sanitizing (contrast A14's fenced-div escape-hatch framing) — it passes through the same `allowedTags`/`allowedAttributes` as everything else on the untrusted path, so only already-allowed shapes (`span`/`class`) survive there. A matching `renderMath` hook for `$...$`/`$$...$$` is reserved but not yet wired to any token (issue #191); its sanitize-path interaction is a separate open question (issue #190), since typical math-renderer output relies on inline styles the sanitizer's narrow `allowedStyles` doesn't cover. *Rationale: "minimal core, opt-in everything else" (DESIGN §5.9); math/highlighting live in separate packages without a contract change.*
 
+**A21 — Media embeds are raw HTML, with `iframe` on a stricter sanitize policy than `video`.** `<video>`/`<source>`/`<iframe>` are authored as raw HTML (DESIGN §5.7's escape hatch) — there is no dedicated Markdown syntax for them. On the sanitizing (untrusted) path:
+- `video`/`source` keep their author-set attributes (`src`, `controls`, `autoplay`, `loop`, `muted`, `poster` on `video`; `src`, `type` on `source`), same trust level as other allowed tags.
+- `iframe`'s `src` is restricted to the `https` scheme (`http:`, `javascript:`, `data:`, etc. are stripped); its `sandbox` attribute is **always** forced to a fixed value (`allow-scripts allow-same-origin allow-popups allow-presentation`), discarding whatever the author supplied — an author cannot loosen or remove the sandbox; and no `allow=` (Permissions-Policy) attribute is permitted at all, since an arbitrary Permissions-Policy string is itself an attack surface with no forced-safe-default equivalent to `sandbox`'s.
+
+*Rationale: `iframe` embeds an arbitrary third-party origin (clickjacking, script execution from that origin) — real risk `video`/`source` don't carry, warranting an asymmetric policy rather than one shared media-tag allowlist (Quarto-parity content coverage; issue #187 tracks the equivalent policy for the background-video/-iframe variant of this).*
+
 ## Assertion-to-design map
 
 | Assertion | Concern | DESIGN |
@@ -141,3 +147,4 @@ The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basi
 | A18 | definition lists (`<dl>`/`<dt>`/`<dd>`) | — |
 | A19 | superscript / subscript | — |
 | A20 | pluggable, unbundled code-highlighting hook (`setMarkdownHooks`) | §5.9 |
+| A21 | media embeds as raw HTML; `iframe`'s stricter sanitize policy | §5.7 |
