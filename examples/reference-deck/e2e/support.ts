@@ -31,6 +31,12 @@ export function themeDeckUrl(
     .href;
 }
 
+/** The CLI-built content-type kitchen-sink deck (Step 4, implementation/CONTENT-TYPES.md). */
+export function contentTypesUrl(): string {
+  return pathToFileURL(join(distDir, '..', 'dist-content-types', 'index.html'))
+    .href;
+}
+
 /** Evaluated in the browser: index of the runtime-marked current slide, or -1. */
 export function currentIndex(): number {
   const slides = Array.from(document.querySelectorAll('section.slide'));

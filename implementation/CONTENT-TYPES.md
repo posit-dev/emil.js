@@ -86,3 +86,7 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 - **Title-slide-specific background** — Needs mapping. _Quarto reveal.js._ Tracked as [issue #188](https://github.com/EmilHvitfeldt/emil.js/issues/188).
 - **Footer / logo** — Open (non-Quarto-core, doc-level). _Quarto reveal.js._ Footer tracked as [issue #78](https://github.com/EmilHvitfeldt/emil.js/issues/78); logo split out as [issue #189](https://github.com/EmilHvitfeldt/emil.js/issues/189) since #78 doesn't cover it.
 - **Built-in themes (11 reveal themes)** — Out of scope for this doc. _Quarto reveal.js._ Tracked by `@emiljs/themes`, not a content-type/markdown question.
+
+## Kitchen-sink reference deck
+
+`examples/reference-deck/deck-content-types.md` exercises every "Done" construct above (groups 1-5) in one deck, real-browser-tested via `examples/reference-deck/e2e/content-types.spec.ts` and published to the docs site via `docs/scripts/build-example-decks.mjs` (`examples/decks/content-types/`). Complements `deck.md`, which covers core contract mechanisms (fragments, backgrounds, style tokens, variants) rather than content constructs.
