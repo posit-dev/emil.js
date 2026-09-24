@@ -1,0 +1,58 @@
+---
+title: "Supported Markdown"
+---
+
+emil.js is planning to work closely with [Quarto](https://quarto.org): everything Quarto's [reveal.js presentation format](https://quarto.org/docs/presentations/revealjs/index.html) and [Markdown basics](https://quarto.org/docs/authoring/markdown-basics.html) support is in scope here, whether or not it has landed yet. This page is the user-facing answer to "does emil.js support X" — the full engineering detail (what each construct needs, sanitizer policy, SPEC clauses) lives in `implementation/CONTENT-TYPES.md` and `packages/contract/SPEC.md` in the repository.
+
+A live deck exercising everything below is on the [Examples](../examples/index.qmd#content-types) page.
+
+## Text formatting
+
+Headings, emphasis, `inline code`, links, and images are plain CommonMark and work as expected. So do these:
+
+- Strikethrough: `~~wrong~~` → ~~wrong~~
+- Superscript / subscript: `x^2^` / `H~2~O`
+- Smart quotes and dashes: `"quoted"`, `--`, `---` are automatically typeset as curly quotes and en/em dashes
+
+Raw HTML passes through directly (the same escape hatch Quarto's Markdown basics document) — this is how media embeds below are authored, not a dedicated Markdown syntax.
+
+## Lists
+
+Unordered and ordered lists, including nesting and loose/tight lists, are plain CommonMark. Beyond that:
+
+- **Task lists** (`- [ ]` / `- [x]`) render as disabled checkboxes — this is static, read-only slide content, not an interactive to-do list.
+- **Definition lists** (`Term` / `: Definition`) render as `<dl>`/`<dt>`/`<dd>`.
+
+Incremental (one-item-at-a-time) lists are not yet supported; see [issue #185](https://github.com/EmilHvitfeldt/emil.js/issues/185).
+
+## Tables
+
+Pipe tables with column alignment (`:---`, `:---:`, `---:`) are fully supported.
+
+## Layout: asides, callouts, overflow
+
+Quarto's `.aside`, `.callout-note` (and the other callout variants), and `.smaller`/`.scrollable` classes are all just a class on a fenced div (`::: {.aside}` … `:::`) or a per-slide `class:` frontmatter value — no special syntax beyond emil.js's general class mechanism. Styling them (adding an actual visual treatment for `.callout-note`, for example) is a theme's job, not core's.
+
+Multi-column layouts (Quarto's `.columns`/`.column`) are tracked separately as [issue #79](https://github.com/EmilHvitfeldt/emil.js/issues/79).
+
+## Code
+
+Fenced code blocks render as plain, unhighlighted, HTML-escaped `<pre><code>` by default. emil.js's core deliberately ships no syntax highlighter — `setMarkdownHooks({ highlightCode })` is the extension point a highlighter plugs into, and which highlighter to bundle or recommend is still an open choice ([issue #23](https://github.com/EmilHvitfeldt/emil.js/issues/23)).
+
+## Math
+
+Not yet supported. `$...$` and `$$...$$` currently render as literal text. Wiring this up needs both delimiter detection ([issue #191](https://github.com/EmilHvitfeldt/emil.js/issues/191)) and a decision on how a math renderer's typical inline-style-heavy output interacts with sanitizing untrusted content ([issue #190](https://github.com/EmilHvitfeldt/emil.js/issues/190)).
+
+## Media embeds
+
+`<video>`, `<source>`, and `<iframe>` are supported as raw HTML. `iframe` carries extra restrictions when rendering untrusted content (e.g. via `--sanitize`): its `src` must be `https`, and it always gets a fixed, safe `sandbox` policy regardless of what the author writes.
+
+Diagrams (Mermaid, Graphviz) are not yet supported; they'd use the same kind of pluggable-hook approach as code highlighting once built.
+
+## Footnotes
+
+Not supported, and not currently planned — they're uncommon enough in slide decks that they were deliberately dropped from scope rather than left as a silent gap.
+
+## Speaker notes, backgrounds, and other presentation mechanics
+
+Backgrounds (color, gradient, image) are supported via a slide's `background:` frontmatter key. Video/iframe backgrounds, speaker notes, and a title-slide-specific background are tracked as separate issues ([#187](https://github.com/EmilHvitfeldt/emil.js/issues/187), [#77](https://github.com/EmilHvitfeldt/emil.js/issues/77)/[#142](https://github.com/EmilHvitfeldt/emil.js/issues/142), [#188](https://github.com/EmilHvitfeldt/emil.js/issues/188) respectively) rather than documented here as done.

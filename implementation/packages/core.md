@@ -120,4 +120,4 @@ The core is the minimal base: canvas model, bounding box, three modes, emitter, 
 ## 8. Open questions
 
 - markdown-it vs a bespoke line-scanner (Slidev-style, RESEARCH) for the parser: start with markdown-it for CommonMark correctness; revisit if the minimal-DOM emitter fights it.
-- Exact shape of the emitter math/highlighting hook: settled when the first such feature is built (Stage 2+), kept as a slot until then.
+- **Settled (Quarto-parity content-type work, `implementation/CONTENT-TYPES.md`):** the emitter highlighting hook is `setMarkdownHooks({ highlightCode })` in `render.ts` (SPEC A20), delegating to markdown-it's own native `options.highlight`; hook output is not exempt from sanitizing. The matching `renderMath` hook is not yet wired to any token (issue #191) since `$...$`/`$$...$$` delimiter detection doesn't exist yet, and a real math renderer's typical inline-style-heavy output raises its own sanitize-path trust-boundary question (issue #190) that needs resolving first.
