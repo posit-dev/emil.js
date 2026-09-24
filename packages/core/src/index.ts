@@ -25,8 +25,9 @@ export {
   slideClasses,
   slideVariant,
   slideAriaLabel,
+  setMarkdownHooks,
 } from './render.js';
-export type { StyleEntry, BlockAnchor } from './render.js';
+export type { StyleEntry, BlockAnchor, MarkdownHooks } from './render.js';
 export type {
   Deck,
   DocumentConfig,

@@ -145,9 +145,17 @@ describe('exportDeck (png)', () => {
 
 /**
  * Extract the text layer of each PDF page as a normalized (lowercased,
- * whitespace-stripped) string. Text is only present when the exporter kept
- * text as text (not a rasterized page image); kerning inserts stray spaces
- * between glyphs, so stripping whitespace makes substring matching robust.
+ * whitespace-stripped, apostrophe-normalized) string. Text is only present
+ * when the exporter kept text as text (not a rasterized page image); kerning
+ * inserts stray spaces between glyphs, so stripping whitespace makes
+ * substring matching robust. Apostrophe normalization matters because
+ * markdown-it's typographer/smartquotes (Quarto-parity,
+ * implementation/CONTENT-TYPES.md) render `'` as curly U+2019 in the deck's
+ * HTML, and which glyph the PDF's font/cmap then extracts that back out as is
+ * platform/font-dependent — observed both U+2019 (curly apostrophe, Linux CI)
+ * and U+02BC (modifier letter apostrophe, macOS) for the exact same source
+ * text — so every apostrophe-like codepoint collapses to a plain `'` before
+ * comparing, rather than pinning one glyph.
  */
 async function pdfPageTexts(bytes: Buffer): Promise<string[]> {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -158,13 +166,14 @@ async function pdfPageTexts(bytes: Buffer): Promise<string[]> {
     const text = content.items
       .map((it) => ('str' in it ? it.str : ''))
       .join('');
-    pages.push(text.replace(/\s+/g, '').toLowerCase());
+    pages.push(text.replace(/\s+/g, '').replace(/[‘’ʼ]/g, "'").toLowerCase());
   }
   return pages;
 }
 
 // deck-custom's four slides, keyed by a distinctive heading token (normalized:
-// lowercased, whitespace removed) — proves the right slide lands on each page.
+// lowercased, whitespace-stripped, apostrophes normalized to "'" — see
+// pdfPageTexts).
 const SLIDE_HEADINGS = [
   "auser'sowntheme",
   'layeringworkstoo',

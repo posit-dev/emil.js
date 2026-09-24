@@ -26,7 +26,11 @@ import {
 } from './storage/tauriAdapter.js';
 
 // Five slides (rather than #121/#125's original two) so the filmstrip has
-// enough thumbnails to meaningfully drag-reorder.
+// enough thumbnails to meaningfully drag-reorder, plus the Quarto-parity
+// content-type slides from examples/reference-deck/deck-content-types.md
+// (implementation/CONTENT-TYPES.md), so every landed construct is visible
+// and editable in the canvas editor's default demo deck, not just the CLI's
+// reference deck.
 const INITIAL_SOURCE = `# Welcome to the emil.js canvas editor
 
 Click a block, drag or resize it, or double-click to edit its text.
@@ -55,6 +59,77 @@ Drag a thumbnail in the filmstrip to reorder slides.
 # Fifth slide
 
 Thanks for trying the editor.
+
+***
+
+## Tables
+
+| Left | Center | Right |
+| :--- | :---: | ---: |
+| a | b | c |
+| 1 | 2 | 3 |
+
+***
+
+## Text formatting
+
+This is ~~wrong~~ correct. Water is H~2~O and E = mc^2^.
+
+"Smart quotes" and an em dash -- like this -- and an ellipsis...
+
+***
+
+## Lists
+
+- [x] Ship tables, strikethrough, and typographer
+- [x] Ship task lists, definition lists, and sup/sub
+- [ ] Ship the math emitter hook (tracked: issue #191)
+
+Term
+: A definition list entry.
+: A second definition for the same term.
+
+***
+
+## Aside
+
+::: {.aside}
+An aside: a fenced div with an \`.aside\` class (SPEC A14 + A5), no new mechanism.
+:::
+
+The aside above renders as plain content today; styling it is a themes-package concern.
+
+***
+
+## Callouts
+
+::: {.callout-note}
+A callout: same fenced-div mechanism as the aside above, styled as a Quarto-style
+callout would be once a theme defines \`.callout-note\`.
+:::
+
+***
+
+---
+class: smaller
+---
+
+# Content overflow
+
+This slide carries a per-slide \`smaller\` class (SPEC A5), the same mechanism
+Quarto's \`.smaller\`/\`.scrollable\` classes use. No new mechanism; the bundled
+theme doesn't define a \`smaller\` treatment yet.
+
+***
+
+## Media embeds
+
+<video src="assets/sample.mp4" controls>
+<source src="assets/sample.webm" type="video/webm">
+</video>
+
+<iframe src="assets/embed.html" width="480" height="120">
+</iframe>
 `;
 
 export function App(): React.JSX.Element {

@@ -10,16 +10,44 @@
  * is exactly one CommonMark implementation across renderers rather than reveal's
  * reimplemented-marked drift (RESEARCH; react.md §3).
  */
+/// <reference path="./markdown-it-plugins.d.ts" />
+// The triple-slash reference (allowed for this file only, eslint.config.js)
+// is needed because other packages (e.g. @emiljs/runtime) path-alias
+// `@emiljs/core` to this file for their own type-check, without including
+// core's `src` glob — a plain sibling `.d.ts` isn't picked up in that case,
+// but a triple-slash reference always is, regardless of the including
+// package's `include`. (A side-effect `import` of the same file doesn't
+// work instead: TS treats `declare module 'x'` in an importable module file
+// as an *augmentation* of 'x', which fails for an already-untyped package.)
 import * as nodeModule from 'node:module';
 import MarkdownIt from 'markdown-it';
 import markdownItAttrs from 'markdown-it-attrs';
 import markdownItContainer from 'markdown-it-container';
+import markdownItDeflist from 'markdown-it-deflist';
+import markdownItSub from 'markdown-it-sub';
+import markdownItSup from 'markdown-it-sup';
+import markdownItTaskLists from 'markdown-it-task-lists';
 import type { RenderRule } from 'markdown-it/lib/renderer.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
 import type { Deck, ElementPosition, Slide } from './types.js';
 
-const md = new MarkdownIt('commonmark', { html: true });
+const md = new MarkdownIt('commonmark', { html: true, typographer: true });
+// The `commonmark` preset's rule allow-list omits several GFM/CommonMark-adjacent
+// rules entirely (not merely disabled — absent from `components.*.rules`), so
+// `typographer: true` alone does nothing until `replacements`/`smartquotes`
+// (the two core rules it gates) are explicitly re-enabled alongside `table` and
+// `strikethrough`. Quarto-parity scope (implementation/CONTENT-TYPES.md): these
+// are content Quarto's Markdown-basics docs support that emil.js should too.
+md.enable(['table', 'strikethrough', 'replacements', 'smartquotes']);
+// No built-in markdown-it rule exists for these (unlike the `md.enable(...)`
+// group above), so they're plugins rather than an options flip. Defaults are
+// used throughout: task-list checkboxes render disabled (this is static,
+// read-only slide content, not an interactive todo list).
+md.use(markdownItTaskLists);
+md.use(markdownItDeflist);
+md.use(markdownItSup);
+md.use(markdownItSub);
 // Unrestricted config, matching the only real-world precedent found (Quarto's
 // `apps/vscode-markdownit` registers it the same way): `markdown-it-attrs` is
 // not the attribute-key trust boundary, `sanitize()` below is. The one
@@ -51,6 +79,55 @@ md.use(markdownItContainer, 'div', {
   validate: () => true,
   render: renderContainerDiv,
 });
+
+/**
+ * The pluggable transform slot for content core deliberately doesn't bundle
+ * a renderer for (DESIGN §5.9, implementation/packages/core.md §5/§8): "core
+ * is the minimal base... math/highlighting are emitter hooks... so they can
+ * live in separate packages without a contract change." `highlightCode` is
+ * the only member so far — see issue #191 for the matching `renderMath` hook
+ * (not yet wired to any token; adding one needs `$...$` delimiter detection
+ * first, tracked there) and issue #190 for the sanitize-path trust-boundary
+ * question a math hook's typical inline-style-heavy output raises.
+ *
+ * Deliberately renderer-agnostic (`(code, lang) => string`, no bundled
+ * highlighter): core takes no position on which highlighter an author uses
+ * (issue #23), matching the "minimal core, opt-in everything else" stance.
+ */
+export interface MarkdownHooks {
+  /**
+   * Render a fenced code block's content to HTML. Called with the block's
+   * raw (unescaped) source and its info-string language tag (`''` when the
+   * fence has none). A falsy return falls back to markdown-it's own default
+   * (HTML-escaped, unhighlighted) rendering, matching markdown-it's own
+   * `options.highlight` contract this delegates to.
+   *
+   * Unlike DESIGN §5.7's raw-HTML escape hatch, this output is **not**
+   * exempted from sanitizing: it goes through the same `sanitize()` pass
+   * (below) as everything else, so only already-allowed tags/attributes
+   * survive on the untrusted path. A typical highlighter's `<span
+   * class="...">` output round-trips fine (`span`/`class` are already
+   * generically allowed); anything relying on other attributes (e.g. a
+   * `data-line` for line-highlighting) is silently stripped there unless
+   * this sanitizer's allowlist is extended for it.
+   */
+  highlightCode?: (code: string, lang: string) => string | undefined;
+}
+
+/**
+ * Registers the hooks content constructs without a bundled implementation
+ * (see `MarkdownHooks`) delegate to. Call with `{}` to clear a previously
+ * set hook and restore default (unhighlighted) rendering. A module-level
+ * setter, not a `renderMarkdown` parameter, matching the existing singleton
+ * `md` instance this module already uses for its other plugin registrations.
+ */
+export function setMarkdownHooks(hooks: MarkdownHooks): void {
+  md.set({
+    highlight: hooks.highlightCode
+      ? (code: string, lang: string) => hooks.highlightCode!(code, lang) ?? ''
+      : null,
+  });
+}
 
 // sanitize-html (a Node/CJS module) is loaded lazily, only when the sanitizing
 // (untrusted) path is used, so the common trusted path never pulls it in. The
@@ -107,6 +184,24 @@ const SANITIZE_OPTIONS: IOptions = {
     // `figure`/`figcaption` are a separate, still-open ask (issue #83) and
     // out of scope here.
     'div',
+    // Definition lists (markdown-it-deflist) and superscript/subscript
+    // (markdown-it-sup/-sub): Quarto-parity content, implementation/CONTENT-TYPES.md.
+    'dl',
+    'dt',
+    'dd',
+    'sup',
+    'sub',
+    // Task-list checkboxes (markdown-it-task-lists): rendered disabled, see
+    // the `input` allowedAttributes entry below.
+    'input',
+    // Media embeds (Quarto-parity, implementation/CONTENT-TYPES.md): raw HTML
+    // only (DESIGN §5.7's escape hatch) — no markdown syntax authors either.
+    // `iframe` carries a real security surface (arbitrary third-party origin,
+    // clickjacking, script execution) beyond the other tags here; see the
+    // `allowedSchemesByTag`/`transformTags` entries below for its policy.
+    'video',
+    'source',
+    'iframe',
   ],
   allowedAttributes: {
     '*': [
@@ -120,13 +215,47 @@ const SANITIZE_OPTIONS: IOptions = {
     ],
     a: ['href', 'title'],
     img: ['src', 'alt', 'title'],
+    // markdown-it-task-lists always renders `type="checkbox" disabled`
+    // (static, read-only content, not an interactive control); `checked` is
+    // present only for `- [x]` items.
+    input: ['type', 'checked', 'disabled'],
+    video: ['src', 'controls', 'autoplay', 'loop', 'muted', 'poster'],
+    source: ['src', 'type'],
+    // `sandbox` is listed here so the value `transformTags` (below) forces
+    // survives the attribute-name filter this list applies; the author's own
+    // `sandbox=` value (if any) is discarded, not merged with it. `allow=` is
+    // deliberately not permitted at all — an arbitrary Permissions-Policy
+    // string (`allow="camera; microphone; geolocation *"`) is real attack
+    // surface with no forced-safe-default equivalent to `sandbox`'s.
+    iframe: ['src', 'width', 'height', 'title', 'allowfullscreen', 'sandbox'],
   },
-  // `style` above is allowed only insofar as it matches these four properties
-  // (SPEC A13): a percentage-only allowlist, not a general style escape hatch.
-  // The values themselves are always ours (validated and formatted from the
+  // `iframe` embeds an arbitrary third-party origin (issue #187 tracks the
+  // background-video/-iframe variant of this same policy): restrict its `src`
+  // to `https` (blocks `javascript:`/`data:`/plain `http:`) and force a fixed,
+  // non-author-overridable `sandbox` policy via `transformTags` below, rather
+  // than trusting the author's own `sandbox=` value or allowing arbitrary
+  // origins. `video`/`source` carry no comparable risk (no script execution
+  // from an embedded origin) and get no equivalent scheme restriction.
+  allowedSchemesByTag: { iframe: ['https'] },
+  transformTags: {
+    iframe: (tagName, attribs) => ({
+      tagName,
+      attribs: {
+        ...attribs,
+        sandbox:
+          'allow-scripts allow-same-origin allow-popups allow-presentation',
+      },
+    }),
+  },
+  // `style` above is allowed only insofar as it matches these properties: a
+  // narrow allowlist, not a general style escape hatch. The `--emiljs-pos-*`
+  // values (SPEC A13) are always ours (validated and formatted from the
   // author's left/top/width/height attribute values by processAttributeTokens
   // below), never raw CSS passed through verbatim, but the regex keeps the
-  // sanitizing path's guarantee intact even if that ever changes.
+  // sanitizing path's guarantee intact even if that ever changes. `text-align`
+  // on table cells is markdown-it's own GFM-table-alignment output (`| :--- |
+  // ---: |`), not author-controlled CSS, so it gets the same narrow-regex
+  // treatment rather than being dropped by the general sanitizing pass.
   allowedStyles: {
     '*': {
       '--emiljs-pos-x': [/^-?\d+(\.\d+)?%$/],
@@ -134,6 +263,8 @@ const SANITIZE_OPTIONS: IOptions = {
       '--emiljs-pos-w': [/^-?\d+(\.\d+)?%$/],
       '--emiljs-pos-h': [/^-?\d+(\.\d+)?%$/],
     },
+    th: { 'text-align': [/^(left|right|center)$/] },
+    td: { 'text-align': [/^(left|right|center)$/] },
   },
   // Drop <script>/<style> content entirely rather than leaving the text behind.
   nonTextTags: ['script', 'style', 'textarea', 'noscript'],
@@ -245,6 +376,27 @@ function processAttributeTokens(tokens: Token[]): void {
   }
 }
 
+/**
+ * Retags `~~strikethrough~~`'s `s_open`/`s_close` tokens from `<s>`
+ * (markdown-it's default) to `<del>`: GFM/Pandoc strikethrough is
+ * semantically "deleted text", `<del>` is the matching HTML element, and it
+ * reuses the sanitizer's existing `del` allow-list entry instead of adding a
+ * second, near-duplicate tag. Recurses into `token.children` because
+ * `s_open`/`s_close` are inline tokens nested under a block's `inline` token,
+ * not top-level in the array `md.parse()` returns.
+ */
+function retagStrikethrough(tokens: Token[]): void {
+  for (const token of tokens) {
+    if (
+      token.tag === 's' &&
+      (token.type === 's_open' || token.type === 's_close')
+    ) {
+      token.tag = 'del';
+    }
+    if (token.children) retagStrikethrough(token.children);
+  }
+}
+
 /** A slide's top-level block, anchored by source line range (contract SPEC A12). */
 export interface BlockAnchor {
   /** Positional, slide-scoped id (`b0`, `b1`, …), in source order. */
@@ -282,6 +434,7 @@ function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
 export function renderMarkdown(source: string, doSanitize: boolean): string {
   const tokens = md.parse(source, {});
   processAttributeTokens(tokens);
+  retagStrikethrough(tokens);
   attachBlockAnchors(tokens);
   const html = md.renderer.render(tokens, md.options, {});
   return doSanitize ? sanitize(html) : html;

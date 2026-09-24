@@ -18,6 +18,16 @@ describe('fixtures are consumable by an external runner', () => {
       '11-element-position',
       '12-fenced-div',
       '13-nested-fenced-div',
+      '14-tables',
+      '15-strikethrough',
+      '16-task-lists',
+      '17-definition-lists',
+      '18-superscript-subscript',
+      '19-aside',
+      '20-callout',
+      '21-content-overflow',
+      '22-video',
+      '23-iframe',
     ]);
   });
 

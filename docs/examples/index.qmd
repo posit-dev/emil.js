@@ -45,3 +45,9 @@ Multiple themes layered in order (`deck-layered.md`).
 WCAG-2.2.2 pausable timed autoplay (`deck-autoplay.md`).
 
 <iframe class="deck-embed" src="decks/autoplay/index.html" title="emil.js autoplay deck"></iframe>
+
+## Content types {#content-types}
+
+Quarto-parity content constructs (tables, task/definition lists, sup/sub, asides/callouts, media embeds — see [Supported Markdown](../guide/supported-markdown.qmd)), one per slide (`deck-content-types.md`).
+
+<iframe class="deck-embed" src="decks/content-types/index.html" title="emil.js content-type reference deck"></iframe>

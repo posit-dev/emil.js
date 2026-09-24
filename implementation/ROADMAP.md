@@ -36,7 +36,9 @@ Nine npm packages plus one non-npm Quarto extension. Names are proposals; each l
 | `@emiljs/editor` | `packages/editor` | Direct-manipulation WYSIWYG layer above the core (fits the React renderer). | 5.8 | 7 | [packages/editor.md](packages/editor.md) |
 | `@emiljs/ai` | `packages/ai` | AI authoring skills over the parser + contract. | 5.11 | 8 | [packages/ai.md](packages/ai.md) |
 
-The core/extension boundary (DESIGN 5.9) is an open question that these packages deliberately encode as a *default answer to be revised*: fragments/transitions/timed live in `@emiljs/runtime` for now, math/highlighting/presenter are runtime sub-modules with their own entry points so they can be split into separate packages later without a contract change. In the monorepo this split is nearly free (a new directory under `packages/` and an `exports` entry), which is the point of starting mono. See each spec's "Core-surface stance" note.
+The core/extension boundary (DESIGN 5.9) is an open question that these packages deliberately encode as a *default answer to be revised*: fragments/transitions/timed live in `@emiljs/runtime` for now, presenter is a runtime sub-module with its own entry point so it can be split into a separate package later without a contract change. In the monorepo this split is nearly free (a new directory under `packages/` and an `exports` entry), which is the point of starting mono. See each spec's "Core-surface stance" note.
+
+**Correction (Quarto-parity content-type work, `implementation/CONTENT-TYPES.md`):** math/highlighting turned out not to fit the "runtime sub-module" framing above — parsing and rendering happen at build time in `@emiljs/core` (markdown-it runs there, not in the browser), so the pluggable slot is a `@emiljs/core` hook (`setMarkdownHooks`), not a `@emiljs/runtime` sub-module. Code highlighting is implemented this way; math is not yet wired (issues #191, #190).
 
 ## 3. Dependency graph
 

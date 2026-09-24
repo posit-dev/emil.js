@@ -168,6 +168,135 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  '14-tables': {
+    input: `# Table\n\n| a | b | c |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Table</h1>
+<table data-emiljs-anchor="b1">
+<thead>
+<tr>
+<th style="text-align:left">a</th>
+<th style="text-align:center">b</th>
+<th style="text-align:right">c</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">1</td>
+<td style="text-align:center">2</td>
+<td style="text-align:right">3</td>
+</tr>
+</tbody>
+</table>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '15-strikethrough': {
+    input: `# Strikethrough\n\nThis is ~~wrong~~ correct.\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Strikethrough</h1>
+<p data-emiljs-anchor="b1">This is <del>wrong</del> correct.</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '16-task-lists': {
+    input: `# Tasks\n\n- [x] done\n- [ ] not done\n- normal\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Tasks</h1>
+<ul class="contains-task-list" data-emiljs-anchor="b1">
+<li class="task-list-item"><input class="task-list-item-checkbox" checked="" disabled="" type="checkbox"> done</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="" type="checkbox"> not done</li>
+<li>normal</li>
+</ul>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '17-definition-lists': {
+    input: `# Definitions\n\nTerm\n: Definition one\n: Definition two\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Definitions</h1>
+<dl data-emiljs-anchor="b1">
+<dt>Term</dt>
+<dd>Definition one</dd>
+<dd>Definition two</dd>
+</dl>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '18-superscript-subscript': {
+    input: `# Sup/Sub\n\n2^10^ and H~2~O\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Sup/Sub</h1>
+<p data-emiljs-anchor="b1">2<sup>10</sup> and H<sub>2</sub>O</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  // 19-21: Quarto's aside/callout/overflow vocabulary needs no new core code
+  // (implementation/CONTENT-TYPES.md, "needs mapping" group) — each is just
+  // an arbitrary class on a fenced div (A14) or a per-slide class (A5), both
+  // already-contracted mechanisms (see fixtures 03, 12). These fixtures make
+  // that Quarto-parity vocabulary explicit and greppable rather than only
+  // provable by analogy to 03/12.
+  '19-aside': {
+    input: `# Aside\n\nMain content.\n\n::: {.aside}\nSide note.\n:::\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Aside</h1>
+<p data-emiljs-anchor="b1">Main content.</p>
+<div class="aside" data-emiljs-anchor="b2">
+<p>Side note.</p>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '20-callout': {
+    input: `# Callout\n\n::: {.callout-note}\nThis is a note.\n:::\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Callout</h1>
+<div class="callout-note" data-emiljs-anchor="b1">
+<p>This is a note.</p>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '21-content-overflow': {
+    input: `# Intro\n\n***\n\n---\nclass: smaller\n---\n\n# Long slide\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</section>
+<section class="slide smaller" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-anchor="b0">Long slide</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
+  // 22-23: media embeds are raw HTML (DESIGN §5.7's escape hatch), not new
+  // markdown syntax — there is no `![video](...)`-style authoring sugar.
+  // These fixtures pin the *trusted*-path (unsanitized) shape, matching every
+  // other fixture here (`emit()` defaults `sanitize: false`); the sanitized
+  // path (forced iframe `sandbox`, https-only `src`) is covered by
+  // packages/core/test/markdown-constructs.test.ts instead, since sanitizing
+  // is a `renderMarkdown` parameter, not a per-fixture contract variant.
+  '22-video': {
+    input: `# Video\n\n<video src="clip.mp4" controls>\n<source src="clip.webm" type="video/webm">\n</video>\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Video</h1>
+<video src="clip.mp4" controls>
+<source src="clip.webm" type="video/webm">
+</video>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '23-iframe': {
+    input: `# Embed\n\n<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315" allowfullscreen>\n</iframe>\n`,
+    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Embed</h1>
+<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315" allowfullscreen>
+</iframe>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 function container(mode, body, containerStyle) {

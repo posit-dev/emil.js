@@ -101,6 +101,28 @@ In all three modes the full set of slides and all fragment content are present i
 
 *Rationale: minimal, framework-agnostic DOM (DESIGN §3, §5.4, §5.5).*
 
+## G. Content constructs (Quarto parity)
+
+The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basics docs support, tracked as a Quarto-parity scope decision (`implementation/CONTENT-TYPES.md`).
+
+**A15 — Pipe tables carry column alignment as `text-align`.** A GFM pipe table (`| a | b |` / `|---|---|`) renders as `table > thead > tr > th`, `table > tbody > tr > td`; a column's alignment marker (`:---`, `:---:`, `---:`) emits as an inline `style="text-align:left|center|right"` on that column's `th`/`td` cells. This is markdown-it's own alignment output, not author-authored CSS, so it survives sanitizing via a narrow `text-align` allowlist scoped to `th`/`td` (contrast A13's `--emiljs-pos-*` allowlist, which is scoped by property name rather than by element). *Rationale: Quarto-parity content coverage; alignment is presentational metadata intrinsic to the table syntax, not a styling escape hatch (DESIGN §5.6's token-cascade boundary still applies to everything else).*
+
+**A16 — Strikethrough emits `<del>`, not `<s>`.** `~~text~~` renders as `<del>text</del>`. markdown-it's own default tag for this construct is `<s>`; the contract requires `<del>` instead, since GFM/Pandoc strikethrough is semantically "deleted text" and `<del>` is the matching HTML element (also avoiding a second, near-duplicate entry in the sanitizer's tag allowlist alongside the existing `del`). *Rationale: Quarto-parity content coverage; semantic HTML over markdown-it's implementation default.*
+
+**A17 — Task-list checkboxes are static and disabled.** A list item starting with `[ ]` or `[x]` renders as `<li class="task-list-item"><input class="task-list-item-checkbox" disabled type="checkbox" [checked]> …`, with the enclosing list carrying `class="contains-task-list"`. The checkbox always carries `disabled`: this is read-only slide content, not an interactive control, so there is no authoring path to an enabled checkbox. *Rationale: Quarto-parity content coverage (DESIGN §1's static-first default extends to not fabricating interactivity a static artifact can't back).*
+
+**A18 — Definition lists.** Pandoc-style `Term\n: Definition` renders as `<dl><dt>Term</dt><dd>Definition</dd></dl>`, with one `<dt>` per term and one `<dd>` per definition line, in source order. Only the `<dl>` is a top-level block anchor (A12); its `<dt>`/`<dd>` children are not anchored, the same rule already applied to list items and blockquote children. *Rationale: Quarto-parity content coverage.*
+
+**A19 — Superscript and subscript.** `x^2^` renders as `x<sup>2</sup>`; `x~2~` renders as `x<sub>2</sub>`. *Rationale: Quarto-parity content coverage.*
+
+**A20 — Fenced code highlighting is a pluggable, unbundled hook.** Core ships no highlighter (DESIGN §5.9): a fenced code block's content renders HTML-escaped and unhighlighted by default. `@emiljs/core`'s `setMarkdownHooks({ highlightCode })` is the extension point a consumer registers a highlighter through; core takes no position on which one (issue #23). Hook output is **not** exempt from sanitizing (contrast A14's fenced-div escape-hatch framing) — it passes through the same `allowedTags`/`allowedAttributes` as everything else on the untrusted path, so only already-allowed shapes (`span`/`class`) survive there. A matching `renderMath` hook for `$...$`/`$$...$$` is reserved but not yet wired to any token (issue #191); its sanitize-path interaction is a separate open question (issue #190), since typical math-renderer output relies on inline styles the sanitizer's narrow `allowedStyles` doesn't cover. *Rationale: "minimal core, opt-in everything else" (DESIGN §5.9); math/highlighting live in separate packages without a contract change.*
+
+**A21 — Media embeds are raw HTML, with `iframe` on a stricter sanitize policy than `video`.** `<video>`/`<source>`/`<iframe>` are authored as raw HTML (DESIGN §5.7's escape hatch) — there is no dedicated Markdown syntax for them. On the sanitizing (untrusted) path:
+- `video`/`source` keep their author-set attributes (`src`, `controls`, `autoplay`, `loop`, `muted`, `poster` on `video`; `src`, `type` on `source`), same trust level as other allowed tags.
+- `iframe`'s `src` is restricted to the `https` scheme (`http:`, `javascript:`, `data:`, etc. are stripped); its `sandbox` attribute is **always** forced to a fixed value (`allow-scripts allow-same-origin allow-popups allow-presentation`), discarding whatever the author supplied — an author cannot loosen or remove the sandbox; and no `allow=` (Permissions-Policy) attribute is permitted at all, since an arbitrary Permissions-Policy string is itself an attack surface with no forced-safe-default equivalent to `sandbox`'s.
+
+*Rationale: `iframe` embeds an arbitrary third-party origin (clickjacking, script execution from that origin) — real risk `video`/`source` don't carry, warranting an asymmetric policy rather than one shared media-tag allowlist (Quarto-parity content coverage; issue #187 tracks the equivalent policy for the background-video/-iframe variant of this).*
+
 ## Assertion-to-design map
 
 | Assertion | Concern | DESIGN |
@@ -119,3 +141,10 @@ In all three modes the full set of slides and all fragment content are present i
 | A8 | fragments visible + marked, unwrapped | §5.2 |
 | A9 | no scaffolding / framework / bg layer (negative) | §3, §5.4, §5.5 |
 | A10 | three modes off one DOM | §5.2 |
+| A15 | pipe table column alignment (`text-align` on `th`/`td`) | §5.6 |
+| A16 | strikethrough emits `<del>` | — |
+| A17 | task-list checkboxes, static and disabled | §1 |
+| A18 | definition lists (`<dl>`/`<dt>`/`<dd>`) | — |
+| A19 | superscript / subscript | — |
+| A20 | pluggable, unbundled code-highlighting hook (`setMarkdownHooks`) | §5.9 |
+| A21 | media embeds as raw HTML; `iframe`'s stricter sanitize policy | §5.7 |
