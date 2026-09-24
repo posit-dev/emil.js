@@ -115,6 +115,8 @@ The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basi
 
 **A19 — Superscript and subscript.** `x^2^` renders as `x<sup>2</sup>`; `x~2~` renders as `x<sub>2</sub>`. *Rationale: Quarto-parity content coverage.*
 
+**A20 — Fenced code highlighting is a pluggable, unbundled hook.** Core ships no highlighter (DESIGN §5.9): a fenced code block's content renders HTML-escaped and unhighlighted by default. `@emiljs/core`'s `setMarkdownHooks({ highlightCode })` is the extension point a consumer registers a highlighter through; core takes no position on which one (issue #23). Hook output is **not** exempt from sanitizing (contrast A14's fenced-div escape-hatch framing) — it passes through the same `allowedTags`/`allowedAttributes` as everything else on the untrusted path, so only already-allowed shapes (`span`/`class`) survive there. A matching `renderMath` hook for `$...$`/`$$...$$` is reserved but not yet wired to any token (issue #191); its sanitize-path interaction is a separate open question (issue #190), since typical math-renderer output relies on inline styles the sanitizer's narrow `allowedStyles` doesn't cover. *Rationale: "minimal core, opt-in everything else" (DESIGN §5.9); math/highlighting live in separate packages without a contract change.*
+
 ## Assertion-to-design map
 
 | Assertion | Concern | DESIGN |
@@ -138,3 +140,4 @@ The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basi
 | A17 | task-list checkboxes, static and disabled | §1 |
 | A18 | definition lists (`<dl>`/`<dt>`/`<dd>`) | — |
 | A19 | superscript / subscript | — |
+| A20 | pluggable, unbundled code-highlighting hook (`setMarkdownHooks`) | §5.9 |

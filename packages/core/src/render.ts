@@ -80,6 +80,55 @@ md.use(markdownItContainer, 'div', {
   render: renderContainerDiv,
 });
 
+/**
+ * The pluggable transform slot for content core deliberately doesn't bundle
+ * a renderer for (DESIGN §5.9, implementation/packages/core.md §5/§8): "core
+ * is the minimal base... math/highlighting are emitter hooks... so they can
+ * live in separate packages without a contract change." `highlightCode` is
+ * the only member so far — see issue #191 for the matching `renderMath` hook
+ * (not yet wired to any token; adding one needs `$...$` delimiter detection
+ * first, tracked there) and issue #190 for the sanitize-path trust-boundary
+ * question a math hook's typical inline-style-heavy output raises.
+ *
+ * Deliberately renderer-agnostic (`(code, lang) => string`, no bundled
+ * highlighter): core takes no position on which highlighter an author uses
+ * (issue #23), matching the "minimal core, opt-in everything else" stance.
+ */
+export interface MarkdownHooks {
+  /**
+   * Render a fenced code block's content to HTML. Called with the block's
+   * raw (unescaped) source and its info-string language tag (`''` when the
+   * fence has none). A falsy return falls back to markdown-it's own default
+   * (HTML-escaped, unhighlighted) rendering, matching markdown-it's own
+   * `options.highlight` contract this delegates to.
+   *
+   * Unlike DESIGN §5.7's raw-HTML escape hatch, this output is **not**
+   * exempted from sanitizing: it goes through the same `sanitize()` pass
+   * (below) as everything else, so only already-allowed tags/attributes
+   * survive on the untrusted path. A typical highlighter's `<span
+   * class="...">` output round-trips fine (`span`/`class` are already
+   * generically allowed); anything relying on other attributes (e.g. a
+   * `data-line` for line-highlighting) is silently stripped there unless
+   * this sanitizer's allowlist is extended for it.
+   */
+  highlightCode?: (code: string, lang: string) => string | undefined;
+}
+
+/**
+ * Registers the hooks content constructs without a bundled implementation
+ * (see `MarkdownHooks`) delegate to. Call with `{}` to clear a previously
+ * set hook and restore default (unhighlighted) rendering. A module-level
+ * setter, not a `renderMarkdown` parameter, matching the existing singleton
+ * `md` instance this module already uses for its other plugin registrations.
+ */
+export function setMarkdownHooks(hooks: MarkdownHooks): void {
+  md.set({
+    highlight: hooks.highlightCode
+      ? (code: string, lang: string) => hooks.highlightCode!(code, lang) ?? ''
+      : null,
+  });
+}
+
 // sanitize-html (a Node/CJS module) is loaded lazily, only when the sanitizing
 // (untrusted) path is used, so the common trusted path never pulls it in. The
 // `node:module` import above is a namespace import, not `{ createRequire }`:

@@ -57,17 +57,17 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 ## Code
 
 - **Fenced code blocks (no highlighting)** — Core. _Quarto MD basics, reveal.js, Slidev._ Round-trips today; verify the language info-string is preserved as a class for a later highlighter to key off.
-- **Syntax highlighting** — Needs hook. _Quarto reveal.js, reveal.js, Slidev._ `implementation/packages/core.md`: explicitly an emitter hook, not yet built; needs a hook-shape decision before a highlighter (highlight.js/Shiki) is wired in.
-- **Code line-number highlighting (`code-line-numbers`)** — Needs hook. _Quarto reveal.js._ Depends on the highlighting hook existing first.
+- **Syntax highlighting** — Hook shipped, no highlighter wired yet. _Quarto reveal.js, reveal.js, Slidev._ `setMarkdownHooks({ highlightCode })` (SPEC A20, `packages/core/src/render.ts`) is implemented, tested (`packages/core/test/markdown-hooks.test.ts`), and wired into markdown-it's native `options.highlight`. Deliberately renderer-agnostic — no highlighter is bundled or chosen; that choice is tracked separately as [issue #23](https://github.com/EmilHvitfeldt/emil.js/issues/23) (which already leans Shiki, explicitly not locked in).
+- **Code line-number highlighting (`code-line-numbers`)** — Needs hook + highlighter. _Quarto reveal.js._ Depends on issue #23's highlighter choice (most highlighters emit per-line wrapper elements needed for this).
 - **Code filenames / captions** — Needs mapping. _Quarto MD basics._ Likely an attribute on the fence info-string, independent of highlighting.
 - **Scrollable code blocks** — Needs mapping. _Quarto reveal.js._ Themes/CSS concern once the block shape is settled.
 - **Executable code output (Python/R results)** — Open (non-Quarto engine). _Quarto reveal.js._ This is Quarto's own compute engine (knitr/Jupyter) executing before emil.js ever sees the Markdown; emil.js's job is only to correctly render whatever static Markdown/HTML Quarto hands it, not to execute code. Track as "no action needed in core," confirm in the Quarto integration package instead.
 
 ## Math and diagrams
 
-- **Inline math (`$...$`)** — Needs hook. _Quarto MD basics, reveal.js, Slidev._ Same emitter-hook slot as highlighting; needs a delimiter-parsing plugin (`markdown-it-texmath` or similar) feeding into it.
-- **Display math (`$$...$$`)** — Needs hook. _Quarto MD basics._ As above.
-- **Custom TeX macros** — Needs hook. _Quarto MD basics._ Depends on the math hook/renderer chosen (KaTeX macro support).
+- **Inline math (`$...$`)** — Needs hook wiring. _Quarto MD basics, reveal.js, Slidev._ The `MarkdownHooks` shape (SPEC A20) reserves a `renderMath` slot conceptually, but no delimiter detection or hook is wired yet — tracked as [issue #191](https://github.com/EmilHvitfeldt/emil.js/issues/191). A math renderer's typical inline-style-heavy output also raises a sanitize-path trust-boundary question, tracked separately as [issue #190](https://github.com/EmilHvitfeldt/emil.js/issues/190) (build-time emitter hook was the confirmed architecture, not client-side progressive enhancement).
+- **Display math (`$$...$$`)** — Needs hook wiring. _Quarto MD basics._ Same as inline math, issue #191.
+- **Custom TeX macros** — Needs hook wiring. _Quarto MD basics._ Depends on the math renderer chosen once #191/#190 land.
 - **Mermaid diagrams** — Needs hook. _Quarto MD basics, Slidev._ Fenced-code-with-language-tag pattern, same shape as highlighting hook; renders to inline `svg` — sanitizer needs an `svg`-safe allow-list, a bigger surface than the current tag list.
 - **Graphviz diagrams** — Needs hook. _Quarto MD basics._ Same shape as Mermaid.
 
