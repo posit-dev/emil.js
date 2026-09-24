@@ -9,8 +9,18 @@
  * outside the `.emiljs` contract container, so this UI never pollutes the
  * emitted DOM.
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEmilDeck } from '@emiljs/react';
+import { TOKEN_DEFS } from '@emiljs/themes';
+import {
+  formatGradient,
+  formatImageUrl,
+  parseGradient,
+  parseImageUrl,
+  sniffBackgroundKind,
+  type BackgroundKind,
+  type GradientStop,
+} from './background.js';
 import {
   CLASS_GROUPS,
   formatTokenField,
@@ -21,6 +31,45 @@ import {
 export interface SlidePropertyEditorProps {
   /** Selected slide index; defaults to the deck's current nav index. */
   index?: number;
+  /**
+   * Picks an image file and resolves to a path/URL to write into `background`
+   * (as `url(...)`); when omitted, the Image panel falls back to a plain text
+   * URL field. `@emiljs/editor` has no platform file-dialog dependency, so a
+   * host app (e.g. `@emiljs/editor-app`'s Tauri shell) injects this.
+   */
+  onPickBackgroundImage?: () => Promise<string | null>;
+}
+
+/** Fallback swatches for the Color panel when the active theme's CSS isn't loaded (e.g. under jsdom). */
+const FALLBACK_SWATCHES = [
+  '#000000',
+  '#ffffff',
+  '#6b7280',
+  '#ef4444',
+  '#3b82f6',
+  '#22c55e',
+];
+
+/** The `color`-group, `stable`-tier tokens whose *computed* `--emiljs-<name>` value (once the theme's CSS loads) makes a sensible background swatch. */
+const SWATCH_TOKENS = TOKEN_DEFS.filter(
+  (t) => t.group === 'color' && t.tier === 'stable',
+).map((t) => t.name);
+
+/** Read the active theme's resolved color-token values off a slide's own DOM node, falling back to a fixed palette when none resolve (no theme CSS loaded). */
+function useThemeSwatches(slideId: string): string[] {
+  const [swatches, setSwatches] = useState<string[]>(FALLBACK_SWATCHES);
+
+  useEffect(() => {
+    const el = document.getElementById(slideId);
+    if (!el) return;
+    const computed = getComputedStyle(el);
+    const resolved = SWATCH_TOKENS.map((name) =>
+      computed.getPropertyValue(`--emiljs-${name}`).trim(),
+    ).filter(Boolean);
+    setSwatches(resolved.length > 0 ? resolved : FALLBACK_SWATCHES);
+  }, [slideId]);
+
+  return swatches;
 }
 
 const fieldStyle: React.CSSProperties = {
@@ -133,8 +182,298 @@ function ClassField({
   );
 }
 
+/**
+ * The `background` field (issue #136) as a `<details>`/`<summary>` popover,
+ * mirroring `ClassField`: a picker per common case (color / gradient / image),
+ * plus the raw-CSS free-text field this replaced as an always-reachable escape
+ * hatch (DESIGN 5.6/5.7). Keyed by `slide.id` from the parent so switching
+ * slides remounts this component's own kind/panel state, same as `ClassField`.
+ */
+function BackgroundField({
+  slideId,
+  value,
+  onPickBackgroundImage,
+  onCommit,
+}: {
+  slideId: string;
+  value: string | undefined;
+  onPickBackgroundImage?: () => Promise<string | null>;
+  onCommit: (value: string | undefined) => void;
+}): React.JSX.Element {
+  const [kind, setKind] = useState<BackgroundKind>(() =>
+    sniffBackgroundKind(value),
+  );
+  const [rawValue, setRawValue] = useState(value ?? '');
+  const swatches = useThemeSwatches(slideId);
+
+  const gradient = parseGradient(value ?? '') ?? {
+    type: 'linear' as const,
+    angle: 180,
+    stops: [
+      { color: '#ffffff', position: 0 },
+      { color: '#000000', position: 100 },
+    ],
+  };
+  const imageUrl = parseImageUrl(value ?? '') ?? '';
+
+  const commitGradient = (next: typeof gradient) =>
+    onCommit(formatGradient(next));
+  const commitStop = (i: number, patch: Partial<GradientStop>) => {
+    const stops = gradient.stops.map((s, si) =>
+      si === i ? { ...s, ...patch } : s,
+    );
+    commitGradient({ ...gradient, stops });
+  };
+
+  return (
+    <details style={{ position: 'relative' }}>
+      <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
+        Background
+        <span
+          aria-hidden="true"
+          style={{
+            display: 'inline-block',
+            width: '0.85em',
+            height: '0.85em',
+            marginLeft: '0.35em',
+            border: '1px solid #ccc',
+            verticalAlign: 'middle',
+            background: value || 'transparent',
+          }}
+        />
+      </summary>
+      <div
+        style={{
+          position: 'absolute',
+          top: '100%',
+          left: 0,
+          zIndex: 100,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.5rem',
+          background: '#fff',
+          border: '1px solid #ccc',
+          borderRadius: '4px',
+          padding: '0.5rem',
+          marginTop: '0.25rem',
+          minWidth: '14rem',
+          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+        }}
+      >
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
+          <label style={fieldStyle}>
+            Background kind
+            <select
+              value={kind}
+              onChange={(e) => setKind(e.target.value as BackgroundKind)}
+            >
+              <option value="color">Color</option>
+              <option value="gradient">Gradient</option>
+              <option value="image">Image</option>
+              <option value="raw">Raw CSS</option>
+            </select>
+          </label>
+          {value && (
+            <button
+              type="button"
+              onClick={() => {
+                setKind('color');
+                setRawValue('');
+                onCommit(undefined);
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        {kind === 'color' && (
+          <div style={fieldStyle}>
+            <input
+              type="color"
+              aria-label="Background color"
+              value={/^#[0-9a-f]{6}$/i.test(value ?? '') ? value! : '#ffffff'}
+              onChange={(e) => onCommit(e.target.value)}
+            />
+            <div style={{ display: 'flex', gap: '0.25rem' }}>
+              {swatches.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={`Swatch ${c}`}
+                  onClick={() => onCommit(c)}
+                  style={{
+                    width: '1.2rem',
+                    height: '1.2rem',
+                    padding: 0,
+                    border: '1px solid #ccc',
+                    background: c,
+                    cursor: 'pointer',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {kind === 'gradient' && (
+          <div style={fieldStyle}>
+            <label style={fieldStyle}>
+              Type
+              <select
+                value={gradient.type}
+                onChange={(e) =>
+                  commitGradient({
+                    ...gradient,
+                    type: e.target.value as 'linear' | 'radial',
+                  })
+                }
+              >
+                <option value="linear">Linear</option>
+                <option value="radial">Radial</option>
+              </select>
+            </label>
+            {gradient.type === 'linear' && (
+              <label style={fieldStyle}>
+                Angle
+                <input
+                  type="number"
+                  value={gradient.angle}
+                  onChange={(e) =>
+                    commitGradient({
+                      ...gradient,
+                      angle: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+            )}
+            {gradient.stops.map((stop, i) => (
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  gap: '0.25rem',
+                  alignItems: 'center',
+                }}
+              >
+                <input
+                  type="color"
+                  aria-label={`Stop ${i + 1} color`}
+                  value={stop.color}
+                  onChange={(e) => commitStop(i, { color: e.target.value })}
+                />
+                <input
+                  type="number"
+                  aria-label={`Stop ${i + 1} position`}
+                  min={0}
+                  max={100}
+                  value={stop.position}
+                  onChange={(e) =>
+                    commitStop(i, { position: Number(e.target.value) })
+                  }
+                />
+                {gradient.stops.length > 2 && (
+                  <button
+                    type="button"
+                    aria-label={`Remove stop ${i + 1}`}
+                    onClick={() =>
+                      commitGradient({
+                        ...gradient,
+                        stops: gradient.stops.filter((_, si) => si !== i),
+                      })
+                    }
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                // Insert before the last stop, at the midpoint of the two
+                // preceding positions: appending after the last stop (at
+                // 100%) would get CSS-clamped to that same position (a
+                // gradient stop can't sit before the previous one), making
+                // the new stop invisible.
+                const { stops } = gradient;
+                const last = stops[stops.length - 1]!;
+                const prev = stops[stops.length - 2];
+                const position = prev
+                  ? Math.round((prev.position + last.position) / 2)
+                  : Math.round(last.position / 2);
+                commitGradient({
+                  ...gradient,
+                  stops: [
+                    ...stops.slice(0, -1),
+                    { color: '#808080', position },
+                    last,
+                  ],
+                });
+              }}
+            >
+              Add stop
+            </button>
+            <div
+              aria-hidden="true"
+              style={{
+                height: '1.5rem',
+                borderRadius: '2px',
+                background: formatGradient(gradient),
+              }}
+            />
+          </div>
+        )}
+
+        {kind === 'image' && (
+          <div style={fieldStyle}>
+            {onPickBackgroundImage ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  const picked = await onPickBackgroundImage();
+                  if (picked) onCommit(formatImageUrl(picked));
+                }}
+              >
+                Choose file…
+              </button>
+            ) : null}
+            <label style={fieldStyle}>
+              Image URL
+              <input
+                type="text"
+                aria-label="Image URL"
+                defaultValue={imageUrl}
+                onBlur={(e) => {
+                  const v = e.target.value.trim();
+                  onCommit(v ? formatImageUrl(v) : undefined);
+                }}
+              />
+            </label>
+          </div>
+        )}
+
+        {kind === 'raw' && (
+          <label style={fieldStyle}>
+            Raw CSS
+            <input
+              type="text"
+              aria-label="Raw CSS"
+              value={rawValue}
+              onChange={(e) => setRawValue(e.target.value)}
+              onBlur={(e) => onCommit(e.target.value.trim() || undefined)}
+            />
+          </label>
+        )}
+      </div>
+    </details>
+  );
+}
+
 export function SlidePropertyEditor({
   index,
+  onPickBackgroundImage,
 }: SlidePropertyEditorProps): React.JSX.Element {
   const { deck, index: navIndex, editSlideConfig } = useEmilDeck();
   const [selected, setSelected] = useState<number | null>(null);
@@ -195,19 +534,13 @@ export function SlidePropertyEditor({
         />
       </label>
 
-      <label style={fieldStyle}>
-        Background
-        <input
-          type="text"
-          defaultValue={slide.config.background ?? ''}
-          key={`background-${slide.id}`}
-          onBlur={(e) =>
-            editSlideConfig(activeIndex, {
-              background: e.target.value.trim() || undefined,
-            })
-          }
-        />
-      </label>
+      <BackgroundField
+        key={`background-${slide.id}`}
+        slideId={slide.id}
+        value={slide.config.background}
+        onPickBackgroundImage={onPickBackgroundImage}
+        onCommit={(background) => editSlideConfig(activeIndex, { background })}
+      />
     </form>
   );
 }

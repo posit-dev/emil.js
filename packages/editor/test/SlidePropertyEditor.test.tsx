@@ -18,6 +18,11 @@ function openClassDropdown(): void {
   document.querySelector('details')!.open = true;
 }
 
+/** Opens the `background` field's `<details>` dropdown (the second one in the form). */
+function openBackgroundDropdown(): void {
+  document.querySelectorAll('details')[1]!.open = true;
+}
+
 describe('SlidePropertyEditor', () => {
   test('checking a bundled class writes back via editSlideConfig and re-renders', () => {
     const onChange = vi.fn();
@@ -131,13 +136,161 @@ describe('SlidePropertyEditor', () => {
     fireEvent.change(screen.getByLabelText('Slide'), {
       target: { value: '1' },
     });
-    fireEvent.change(screen.getByLabelText('Background'), {
+
+    openBackgroundDropdown();
+    fireEvent.change(screen.getByLabelText('Background kind'), {
+      target: { value: 'raw' },
+    });
+    fireEvent.change(screen.getByLabelText('Raw CSS'), {
       target: { value: 'red' },
     });
-    fireEvent.blur(screen.getByLabelText('Background'));
+    fireEvent.blur(screen.getByLabelText('Raw CSS'));
 
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[1].config.background).toBe('red');
     expect(next.slides[0].config.background).toBeUndefined();
+  });
+
+  test('picking a color swatch writes it back as the background', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <SlidePropertyEditor index={0} />
+      </Deck>,
+    );
+
+    openBackgroundDropdown();
+    const swatch = screen.getAllByRole('button', { name: /^Swatch / })[0]!;
+    fireEvent.click(swatch);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].config.background).toBe(
+      swatch.getAttribute('aria-label')!.replace('Swatch ', ''),
+    );
+  });
+
+  test('building a two-stop gradient emits a valid linear-gradient() value', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <SlidePropertyEditor index={0} />
+      </Deck>,
+    );
+
+    openBackgroundDropdown();
+    fireEvent.change(screen.getByLabelText('Background kind'), {
+      target: { value: 'gradient' },
+    });
+    fireEvent.change(screen.getByLabelText('Stop 1 color'), {
+      target: { value: '#ff0000' },
+    });
+    fireEvent.change(screen.getByLabelText('Stop 2 color'), {
+      target: { value: '#0000ff' },
+    });
+
+    const last = onChange.mock.calls[onChange.mock.calls.length - 1]![0];
+    expect(last.slides[0].config.background).toBe(
+      'linear-gradient(180deg, #ff0000 0%, #0000ff 100%)',
+    );
+  });
+
+  test('Add stop inserts a visible middle stop rather than one clamped onto the last position', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <SlidePropertyEditor index={0} />
+      </Deck>,
+    );
+
+    openBackgroundDropdown();
+    fireEvent.change(screen.getByLabelText('Background kind'), {
+      target: { value: 'gradient' },
+    });
+    fireEvent.click(screen.getByText('Add stop'));
+
+    const last = onChange.mock.calls[onChange.mock.calls.length - 1]![0];
+    expect(last.slides[0].config.background).toBe(
+      'linear-gradient(180deg, #ffffff 0%, #808080 50%, #000000 100%)',
+    );
+
+    fireEvent.click(screen.getByText('Add stop'));
+    const final = onChange.mock.calls[onChange.mock.calls.length - 1]![0];
+    expect(final.slides[0].config.background).toBe(
+      'linear-gradient(180deg, #ffffff 0%, #808080 50%, #808080 75%, #000000 100%)',
+    );
+  });
+
+  test('the image panel falls back to a plain URL field when no picker is injected', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <SlidePropertyEditor index={0} />
+      </Deck>,
+    );
+
+    openBackgroundDropdown();
+    fireEvent.change(screen.getByLabelText('Background kind'), {
+      target: { value: 'image' },
+    });
+    expect(screen.queryByText('Choose file…')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Image URL'), {
+      target: { value: 'cover.jpg' },
+    });
+    fireEvent.blur(screen.getByLabelText('Image URL'));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].config.background).toBe('url(cover.jpg)');
+  });
+
+  test('an unrecognized existing value opens unmodified in the Raw CSS panel', () => {
+    const source = `# One\n\ntext one\n\n***\n\n---\nbackground: conic-gradient(red, blue)\n---\n\n# Two\n\ntext two\n`;
+    const onChange = vi.fn();
+    render(
+      <Deck source={source} onChange={onChange}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    openBackgroundDropdown();
+    expect(
+      (screen.getByLabelText('Background kind') as HTMLSelectElement).value,
+    ).toBe('raw');
+    expect((screen.getByLabelText('Raw CSS') as HTMLInputElement).value).toBe(
+      'conic-gradient(red, blue)',
+    );
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('Clear removes an existing background and resets the panel to Color', () => {
+    const source = `# One\n\ntext one\n\n***\n\n---\nbackground: red\n---\n\n# Two\n\ntext two\n`;
+    const onChange = vi.fn();
+    render(
+      <Deck source={source} onChange={onChange}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    openBackgroundDropdown();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[1].config.background).toBeUndefined();
+    expect(
+      (screen.getByLabelText('Background kind') as HTMLSelectElement).value,
+    ).toBe('color');
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+  });
+
+  test('the Clear button only appears once a background is set', () => {
+    render(
+      <Deck source={SRC} onChange={() => {}}>
+        <SlidePropertyEditor index={0} />
+      </Deck>,
+    );
+
+    openBackgroundDropdown();
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   });
 });

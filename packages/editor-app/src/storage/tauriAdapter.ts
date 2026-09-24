@@ -6,7 +6,7 @@
  * (registered in `src-tauri/src/main.rs`, permissioned in
  * `src-tauri/capabilities/default.json`) already cover read/write/list/pick.
  */
-import { join } from '@tauri-apps/api/path';
+import { basename, join, normalize, sep } from '@tauri-apps/api/path';
 import { open } from '@tauri-apps/plugin-dialog';
 import { readDir, readFile, writeFile } from '@tauri-apps/plugin-fs';
 import type { StorageAdapter } from './adapter.js';
@@ -49,4 +49,62 @@ export class TauriStorageAdapter implements StorageAdapter {
 export async function pickFolder(): Promise<TauriStorageAdapter | null> {
   const dir = await open({ directory: true, multiple: false });
   return typeof dir === 'string' ? new TauriStorageAdapter(dir) : null;
+}
+
+/** The next unused `<stem>-<n><ext>` name relative to a folder's own file list, or `name` itself if it isn't already taken. */
+async function uniqueFileName(
+  adapter: TauriStorageAdapter,
+  name: string,
+): Promise<string> {
+  const existing = new Set(await adapter.listFiles());
+  if (!existing.has(name)) return name;
+  const dot = name.lastIndexOf('.');
+  const stem = dot === -1 ? name : name.slice(0, dot);
+  const ext = dot === -1 ? '' : name.slice(dot);
+  let i = 1;
+  let candidate = `${stem}-${i}${ext}`;
+  while (existing.has(candidate)) {
+    i += 1;
+    candidate = `${stem}-${i}${ext}`;
+  }
+  return candidate;
+}
+
+/**
+ * Prompt for an image file via the native dialog (unrestricted: anywhere on
+ * disk, issue #136) and resolve it to a path relative to the deck folder,
+ * suitable for `url(...)` in a slide's `background`. A file already inside the
+ * folder resolves to its existing relative path; one from outside gets copied
+ * in at the folder root (there's no `assets/`-style subfolder convention in
+ * this codebase, `@emiljs/core`'s `folder.ts` treats sibling assets as flat
+ * paths anywhere in the folder), suffixing the name on a collision rather than
+ * overwriting an existing file. Returns `null` if the dialog is cancelled.
+ */
+export async function pickBackgroundImage(
+  adapter: TauriStorageAdapter,
+): Promise<string | null> {
+  const picked = await open({
+    multiple: false,
+    filters: [
+      {
+        name: 'Images',
+        extensions: ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'],
+      },
+    ],
+  });
+  if (typeof picked !== 'string') return null;
+
+  const root = await normalize(adapter.root);
+  const pickedPath = await normalize(picked);
+  const separator = await sep();
+  const prefix = root.endsWith(separator) ? root : root + separator;
+
+  if (pickedPath.startsWith(prefix)) {
+    return pickedPath.slice(prefix.length).split(separator).join('/');
+  }
+
+  const data = await readFile(pickedPath);
+  const destName = await uniqueFileName(adapter, await basename(pickedPath));
+  await adapter.writeFile(destName, data);
+  return destName;
 }

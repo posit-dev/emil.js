@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test';
+
+// Issue #136: the Background field's color/gradient panels, driven against a
+// real browser rather than jsdom (`@emiljs/editor`'s vitest suite already
+// covers the component logic in isolation) so the theme-swatch computed-style
+// read and the actual `--slide-bg` paint are exercised for real. The Tauri
+// native file dialog itself can't be driven by Playwright and stays a manual
+// verification (see the plan doc / STATUS.md).
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+});
+
+function backgroundSummary(page: import('@playwright/test').Page) {
+  return page.getByText('Background', { exact: false }).first();
+}
+
+test('color panel offers real theme swatches and writes one back to the slide', async ({
+  page,
+}) => {
+  await backgroundSummary(page).click();
+
+  const kindSelect = page.getByLabel('Background kind');
+  await expect(kindSelect).toHaveValue('color');
+
+  const swatches = page.getByRole('button', { name: /^Swatch /i });
+  await expect(swatches).toHaveCount(6);
+
+  // Pick a swatch unlikely to already match the slide's own default paint
+  // (the 'bg' token's swatch, first in the list, often does).
+  const swatch = swatches.nth(3);
+  const swatchColor = (await swatch.getAttribute('aria-label'))!.replace(
+    'Swatch ',
+    '',
+  );
+
+  await swatch.click();
+
+  const slide = page.locator('section.slide').first();
+  await expect(slide).toHaveAttribute('style', new RegExp('--slide-bg'));
+
+  const [actual, expected] = await page.evaluate((color) => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = color;
+    document.body.append(probe);
+    const expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    const el = document.querySelector('section.slide')!;
+    return [getComputedStyle(el).backgroundColor, expected];
+  }, swatchColor);
+  expect(actual).toBe(expected);
+});
+
+test('gradient panel builds a linear-gradient() and writes it to --slide-bg', async ({
+  page,
+}) => {
+  await backgroundSummary(page).click();
+  await page.getByLabel('Background kind').selectOption('gradient');
+
+  await page.getByLabel('Stop 1 color').fill('#ff0000');
+  await page.getByLabel('Stop 2 color').fill('#0000ff');
+
+  const slide = page.locator('section.slide').first();
+  await expect(slide).toHaveAttribute(
+    'style',
+    /linear-gradient\(180deg, #ff0000 0%, #0000ff 100%\)/,
+  );
+});
