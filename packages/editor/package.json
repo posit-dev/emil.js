@@ -28,6 +28,7 @@
     "@emiljs/contract": "workspace:*",
     "@emiljs/core": "workspace:*",
     "@emiljs/react": "workspace:*",
+    "@emiljs/themes": "workspace:*",
     "turndown": "^7.2.4"
   },
   "devDependencies": {
