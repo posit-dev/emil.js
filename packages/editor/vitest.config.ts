@@ -9,6 +9,8 @@ const runtimeSrc = (file: string) =>
   fileURLToPath(new URL(`../runtime/src/${file}`, import.meta.url));
 const reactSrc = (file: string) =>
   fileURLToPath(new URL(`../react/src/${file}`, import.meta.url));
+const themesSrc = (file: string) =>
+  fileURLToPath(new URL(`../themes/src/${file}`, import.meta.url));
 
 export default defineConfig({
   test: {
@@ -35,6 +37,7 @@ export default defineConfig({
       { find: '@emiljs/core', replacement: coreSrc('index.ts') },
       { find: '@emiljs/runtime', replacement: runtimeSrc('index.ts') },
       { find: '@emiljs/react', replacement: reactSrc('index.ts') },
+      { find: '@emiljs/themes', replacement: themesSrc('index.ts') },
     ],
   },
 });
