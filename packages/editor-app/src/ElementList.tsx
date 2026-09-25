@@ -13,9 +13,11 @@
  * issue's scope).
  *
  * A `BlockAnchor` carries only a source line range (SPEC A12), no tag/type —
- * so a row's type label is read straight off the live DOM node, the same ad
- * hoc `tagName` lookup `DragResizeOverlay`/`BlockTextEditor` already use for
- * per-block-type behavior (e.g. suppressing a table's resize handles).
+ * so a row's type label is read straight off the live DOM node's tag, via
+ * `@emiljs/editor`'s shared `isImageElement` for the one case (an image
+ * block is a `<p>` wrapping only an `<img>`) other consumers
+ * (`BlockTextEditor`, the contextual formatting toolbar) also need to
+ * recognize consistently.
  *
  * Drag-to-reorder mirrors `FilmStrip.tsx`'s pointer-event dragging (issue
  * #125) rather than pulling in a dnd library: every row's rect is measured
@@ -52,7 +54,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { BlockAnchor } from '@emiljs/core';
-import { blockText, findSlideEl } from '@emiljs/editor';
+import { blockText, findSlideEl, isImageElement } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import './element-list.css';
 
@@ -81,13 +83,7 @@ const TAG_LABELS: Record<string, string> = {
 /** A human label for a block's type, read off its live DOM node's tag (a `<p>` wrapping only an `<img>` is labeled "Image" rather than "Paragraph"). */
 function labelFor(el: Element | null): string {
   if (!el) return 'Block';
-  if (
-    el.tagName === 'P' &&
-    el.children.length === 1 &&
-    el.children[0]!.tagName === 'IMG'
-  ) {
-    return 'Image';
-  }
+  if (isImageElement(el)) return 'Image';
   return TAG_LABELS[el.tagName] ?? 'Block';
 }
 

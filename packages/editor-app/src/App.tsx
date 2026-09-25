@@ -25,6 +25,7 @@ import { SlidePropertyEditor } from '@emiljs/editor';
 import { Deck } from '@emiljs/react';
 import './deck-embed.css';
 import { AddElementMenu } from './AddElementMenu.js';
+import { ContextualToolbar } from './ContextualToolbar.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
@@ -152,6 +153,7 @@ export function App(): React.JSX.Element {
   const [status, setStatus] = useState<string | null>(null);
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
   const [historyEl, setHistoryEl] = useState<HTMLDivElement | null>(null);
+  const [contextEl, setContextEl] = useState<HTMLDivElement | null>(null);
   const [menuEndEl, setMenuEndEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
@@ -159,6 +161,7 @@ export function App(): React.JSX.Element {
     'slides',
   );
   const [selected, setSelected] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentLineRef = useRef<HTMLSpanElement | null>(null);
   const devDeckSetupRef = useRef(false);
@@ -245,6 +248,7 @@ export function App(): React.JSX.Element {
       <MenuBar
         navBarRef={setNavBarEl}
         historyRef={setHistoryEl}
+        contextRef={setContextEl}
         endRef={setMenuEndEl}
       >
         <button type="button" onClick={() => setShowSource(true)}>
@@ -328,6 +332,8 @@ export function App(): React.JSX.Element {
                 navBarEl={navBarEl}
                 selected={selected}
                 onSelectChange={setSelected}
+                editing={editing}
+                onEditingChange={setEditing}
                 onIndexChange={setCurrentIndex}
                 adapter={adapter}
                 folderRoot={adapter?.root ?? null}
@@ -342,6 +348,11 @@ export function App(): React.JSX.Element {
               />
               <AddElementMenu menuEl={menuEndEl} onSelectChange={setSelected} />
               <UndoRedoControls historyEl={historyEl} />
+              <ContextualToolbar
+                contextEl={contextEl}
+                selected={selected}
+                editing={editing}
+              />
               {navBarEl &&
                 createPortal(
                   <SlidePropertyEditor
