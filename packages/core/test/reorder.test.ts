@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parse } from '../src/parse.js';
-import { mapIndexAfterMove, moveSlide } from '../src/reorder.js';
+import { mapIndexAfterMove, moveBlock, moveSlide } from '../src/reorder.js';
 import { serialize } from '../src/serialize.js';
 
 describe('moveSlide', () => {
@@ -38,6 +38,123 @@ describe('moveSlide', () => {
 
     const reparsed = parse(serialize(next));
     expect(serialize(reparsed)).toBe(serialize(next));
+  });
+});
+
+describe('moveBlock', () => {
+  const SRC = `# Heading\n\nfirst paragraph\n\nsecond paragraph\n`;
+
+  test('moves a block forward, reordering everything in between', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    const next = moveBlock(slide.source, slide.blocks, 0, 2);
+    const reparsed = parse(next).slides[0]!;
+    expect(
+      reparsed.blocks.map((b) =>
+        reparsed.source
+          .split('\n')
+          .slice(b.startLine, b.endLine)
+          .join('\n')
+          .trim(),
+      ),
+    ).toEqual(['first paragraph', 'second paragraph', '# Heading']);
+  });
+
+  test('moves a block backward', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    const next = moveBlock(slide.source, slide.blocks, 2, 0);
+    const reparsed = parse(next).slides[0]!;
+    expect(
+      reparsed.blocks.map((b) =>
+        reparsed.source
+          .split('\n')
+          .slice(b.startLine, b.endLine)
+          .join('\n')
+          .trim(),
+      ),
+    ).toEqual(['second paragraph', '# Heading', 'first paragraph']);
+  });
+
+  test('swaps two adjacent blocks', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    const next = moveBlock(slide.source, slide.blocks, 0, 1);
+    const reparsed = parse(next).slides[0]!;
+    expect(
+      reparsed.blocks.map((b) =>
+        reparsed.source
+          .split('\n')
+          .slice(b.startLine, b.endLine)
+          .join('\n')
+          .trim(),
+      ),
+    ).toEqual(['first paragraph', '# Heading', 'second paragraph']);
+  });
+
+  test('regression: moving the originally-first block elsewhere still separates it with a blank line', () => {
+    // The first block's chunk never carried a leading separator (nothing
+    // precedes it originally), so a naive "carry each block's leading gap"
+    // splice landed it with none at its new seam. With two plain paragraphs
+    // (not headings, which interrupt a paragraph regardless of blank lines)
+    // a missing blank line at that seam causes CommonMark lazy continuation
+    // to merge it into the preceding paragraph instead of staying separate.
+    const threeParas = parse(
+      `first paragraph\n\nsecond paragraph\n\nthird paragraph\n`,
+    ).slides[0]!;
+    const next = moveBlock(threeParas.source, threeParas.blocks, 0, 2);
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(3);
+    expect(next).toContain(
+      'second paragraph\n\nthird paragraph\n\nfirst paragraph',
+    );
+  });
+
+  test('regression: moving a fenced-div wrapper keeps its inner content and closing fence', () => {
+    // A fenced-div block's `endLine` (SPEC A12) covers only its opening
+    // fence line -- @emiljs/editor's blocks.ts documents this same
+    // convention for replaceBlockText/resetPositionAttrs. Naively slicing
+    // `startLine`..`endLine` for the move would leave the wrapper's inner
+    // content and matching closing `:::` behind in what looks like ordinary
+    // gap territory, and this function discards all inter-block gaps.
+    const withAside = parse(
+      `## Heading\n\n::: {.aside}\nAn aside paragraph.\n:::\n\nAnother paragraph.\n`,
+    ).slides[0]!;
+    const next = moveBlock(withAside.source, withAside.blocks, 1, 2);
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(3);
+    expect(next).toContain(
+      'Another paragraph.\n\n::: {.aside}\nAn aside paragraph.\n:::',
+    );
+  });
+
+  test('regression: moving a block past a fenced div leaves the fence intact', () => {
+    const withAside = parse(
+      `## Heading\n\n::: {.aside}\nAn aside paragraph.\n:::\n\nAnother paragraph.\n`,
+    ).slides[0]!;
+    const next = moveBlock(withAside.source, withAside.blocks, 2, 0);
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(3);
+    expect(next).toContain('::: {.aside}\nAn aside paragraph.\n:::');
+  });
+
+  test('is a no-op for equal, negative, or out-of-range indices', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    expect(moveBlock(slide.source, slide.blocks, 0, 0)).toBe(slide.source);
+    expect(moveBlock(slide.source, slide.blocks, -1, 1)).toBe(slide.source);
+    expect(moveBlock(slide.source, slide.blocks, 0, 5)).toBe(slide.source);
+  });
+
+  test('a reparse recomputes fresh, correct anchors and line ranges', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    const next = moveBlock(slide.source, slide.blocks, 0, 2);
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks.map((b) => b.anchor)).toEqual(['b0', 'b1', 'b2']);
+    // Round-tripping the reparsed result through serialize should be stable.
+    const reparsedAgain = parse(serialize(parse(next)));
+    expect(serialize(reparsedAgain)).toBe(serialize(parse(next)));
   });
 });
 
