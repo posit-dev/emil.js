@@ -26,6 +26,7 @@ import {
   pickFolder,
   type TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
+import { UndoRedoControls } from './UndoRedoControls.js';
 
 // Five slides (rather than #121/#125's original two) so the filmstrip has
 // enough thumbnails to meaningfully drag-reorder, plus the Quarto-parity
@@ -140,6 +141,7 @@ export function App(): React.JSX.Element {
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
+  const [historyEl, setHistoryEl] = useState<HTMLDivElement | null>(null);
   const [menuEndEl, setMenuEndEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
@@ -190,7 +192,11 @@ export function App(): React.JSX.Element {
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       }}
     >
-      <MenuBar navBarRef={setNavBarEl} endRef={setMenuEndEl}>
+      <MenuBar
+        navBarRef={setNavBarEl}
+        historyRef={setHistoryEl}
+        endRef={setMenuEndEl}
+      >
         <button type="button" onClick={() => setShowSource(true)}>
           View source
         </button>
@@ -283,6 +289,7 @@ export function App(): React.JSX.Element {
                 onSelectChange={setSelected}
               />
               <AddElementMenu menuEl={menuEndEl} onSelectChange={setSelected} />
+              <UndoRedoControls historyEl={historyEl} />
               {navBarEl &&
                 createPortal(
                   <SlidePropertyEditor
