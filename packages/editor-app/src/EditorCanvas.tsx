@@ -23,17 +23,24 @@ export function EditorCanvas({
   navBarEl,
   selected,
   onSelectChange,
+  onIndexChange,
 }: {
   navBarEl: HTMLDivElement | null;
   /** Controlled selected block anchor, shared with the sidebar's element list. */
   selected: string | null;
   onSelectChange: (anchor: string | null) => void;
+  /** Notified of the current slide index, so ancestors outside `<Deck>` (which can't call `useEmilDeck`) can track it. */
+  onIndexChange?: (index: number) => void;
 }): React.JSX.Element {
   const { deck, index, total, next, prev, editSlide } = useEmilDeck();
   const [editing, setEditing] = useState(false);
   const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
     null,
   );
+
+  useEffect(() => {
+    onIndexChange?.(index);
+  }, [index, onIndexChange]);
 
   // A different slide's block anchors aren't this slide's; drop a stale
   // selection rather than risk editing/dragging the wrong block.
