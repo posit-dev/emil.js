@@ -8,10 +8,13 @@
  * block into view, sharing the same `selected`/`onSelectChange` state
  * `EditorCanvas`/`ElementList` already drive.
  *
- * Image isn't in the curated list: inserting one meaningfully needs a file
- * picker/asset flow that doesn't exist yet (see #162 asset/media library,
- * #151 drag-and-drop file import, #163 clipboard paste-to-insert), so it's
- * left for whichever of those lands first.
+ * Image isn't in the curated list: this menu only ever inserts fixed
+ * placeholder Markdown, and an image needs a real file rather than
+ * boilerplate text. Dropping a file onto the canvas or pasting one from the
+ * clipboard (issues #151/#163, see `EditorCanvas`) insert an image block
+ * through this same `insertBlock` seam instead; a dialog-driven "Image" menu
+ * entry (needing a file picker, or #162's asset-library picker) is left for
+ * later.
  *
  * Code block is also left out for now (not yet wired up in this iteration).
  *

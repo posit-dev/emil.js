@@ -44,3 +44,23 @@ export async function saveDeckFolder(
 ): Promise<void> {
   await adapter.writeFile(DECK_FILENAME, encoder.encode(serialize(deck)));
 }
+
+/**
+ * Like `loadDeckFolder`, but tolerant of a folder with no `DECK_FILENAME`
+ * yet: returns `null` instead of throwing. A freshly picked empty folder (or
+ * any folder a caller wants to adopt purely as a save/asset target for a
+ * deck that's already open, e.g. so images dropped/pasted onto the canvas
+ * have somewhere to be copied to) is not an error case -- only a caller
+ * trying to *load* an existing deck from it would need to fall back to
+ * keeping whatever deck it already has, rather than losing the folder pick
+ * entirely to an unhandled rejection.
+ */
+export async function openDeckFolder(
+  adapter: StorageAdapter,
+): Promise<LoadedDeckFolder | null> {
+  try {
+    return await loadDeckFolder(adapter);
+  } catch {
+    return null;
+  }
+}

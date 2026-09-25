@@ -11,6 +11,7 @@ import { describe, expect, test } from 'vitest';
 import { DECK_FILENAME } from '@emiljs/core';
 import {
   loadDeckFolder,
+  openDeckFolder,
   saveDeckFolder,
 } from '../../src/storage/deckFolder.js';
 import { MemoryStorageAdapter } from './memoryAdapter.js';
@@ -58,5 +59,28 @@ describe('saveDeckFolder', () => {
     const reloaded = await loadDeckFolder(adapter);
     expect(reloaded.deck.slides[0]!.source).toBe('# Intro edited');
     expect(reloaded.deck.slides).toHaveLength(2);
+  });
+});
+
+describe('openDeckFolder', () => {
+  test('loads DECK_FILENAME when the folder already has one', async () => {
+    const adapter = new MemoryStorageAdapter({ [DECK_FILENAME]: SRC });
+
+    const loaded = await openDeckFolder(adapter);
+
+    expect(loaded).not.toBeNull();
+    expect(loaded!.deck.slides).toHaveLength(2);
+  });
+
+  // A freshly picked (or otherwise deck.md-less) folder being adopted as a
+  // save/asset target for an already-open deck isn't an error case -- only
+  // `loadDeckFolder` (used when the caller actually wants to *load* a deck
+  // from the folder) should throw for it.
+  test('returns null instead of throwing when the folder has no DECK_FILENAME yet', async () => {
+    const adapter = new MemoryStorageAdapter();
+
+    const loaded = await openDeckFolder(adapter);
+
+    expect(loaded).toBeNull();
   });
 });
