@@ -1,8 +1,11 @@
 export function MenuBar({
   navBarRef,
+  endRef,
   children,
 }: {
   navBarRef: React.Ref<HTMLDivElement>;
+  /** Portal target for controls that belong at the far right of the bar (e.g. the "Add element" menu), rendered after `children`. */
+  endRef?: React.Ref<HTMLDivElement>;
   children?: React.ReactNode;
 }): React.JSX.Element {
   return (
@@ -22,6 +25,15 @@ export function MenuBar({
         style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
       />
       {children}
+      <div
+        ref={endRef}
+        style={{
+          display: 'flex',
+          gap: '0.5rem',
+          alignItems: 'center',
+          marginLeft: 'auto',
+        }}
+      />
     </div>
   );
 }
