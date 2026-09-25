@@ -168,6 +168,7 @@ export function App(): React.JSX.Element {
         display: 'flex',
         flexDirection: 'column',
         height: '100vh',
+        overflow: 'hidden',
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       }}
     >
