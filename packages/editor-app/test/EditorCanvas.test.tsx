@@ -29,11 +29,16 @@ function Harness({
   onChange?: (deck: DeckModel) => void;
 }): React.JSX.Element {
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   return (
     <>
       <div ref={setNavBarEl} />
       <Deck source={source} onChange={onChange}>
-        <EditorCanvas navBarEl={navBarEl} />
+        <EditorCanvas
+          navBarEl={navBarEl}
+          selected={selected}
+          onSelectChange={setSelected}
+        />
       </Deck>
     </>
   );
