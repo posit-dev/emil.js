@@ -147,25 +147,67 @@ export function BlockTextEditor({
       wrapped && singleChild
         ? (wrapperEl.children[0] as HTMLElement)
         : wrapperEl;
-    // A whole <table> made directly contentEditable (rather than per-cell)
-    // is poorly supported cross-browser -- observed in the Tauri app as a
-    // stray block of empty space appearing above the table the instant it's
-    // focused -- so a table always falls back to plain-text editing of its
-    // own raw Markdown source, the same as the "ambiguous wrapper" case
-    // below, regardless of whether it's wrapped/has a single child.
-    const isTable = editEl.tagName === 'TABLE';
-    const rich = (!wrapped || singleChild) && !isTable;
+
+    // A <table> is never made contentEditable itself, in any mode: WebKit
+    // (Tauri's macOS webview) shows its own native table-resize chrome on any
+    // editable table regardless of contenteditable="true" vs "plaintext-only",
+    // and a bare text node isn't valid table content -- setting `textContent`
+    // on it makes the browser wrap that text in synthetic anonymous
+    // table-row/cell boxes per the CSS table layout algorithm, which is where
+    // the stray padding above the table came from. So a table's raw Markdown
+    // source is edited in a plain `<textarea>` overlaid on its rect instead,
+    // never touching the real node's content or contenteditable state.
+    if (editEl.tagName === 'TABLE') {
+      const rect = editEl.getBoundingClientRect();
+      const initialText = wrapped
+        ? blockText(slide.source, block).split('\n').slice(1).join('\n')
+        : blockText(slide.source, block);
+
+      const textarea = document.createElement('textarea');
+      textarea.value = initialText;
+      textarea.spellcheck = false;
+      Object.assign(textarea.style, {
+        position: 'fixed',
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        resize: 'none',
+        boxSizing: 'border-box',
+        font: 'inherit',
+        zIndex: '2147483647',
+      });
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+
+      let tableCommitted = false;
+      function commitTable(): void {
+        if (tableCommitted) return;
+        tableCommitted = true;
+        const nextInner = textarea.value;
+        const nextBlockText = wrapped
+          ? wrapBlockText(slide.source, block!, nextInner)
+          : nextInner;
+        const next = replaceBlockText(slide.source, block!, nextBlockText);
+        textarea.remove();
+        if (next !== slide.source) editSlide(activeIndex, next);
+      }
+      function commitTableAndNotify(): void {
+        commitTable();
+        onDone?.();
+      }
+      textarea.addEventListener('blur', commitTableAndNotify);
+      return () => {
+        textarea.removeEventListener('blur', commitTableAndNotify);
+        commitTable();
+      };
+    }
+
+    const rich = !wrapped || singleChild;
 
     if (rich) {
       editEl.setAttribute('contenteditable', 'true');
-    } else if (isTable) {
-      editEl.textContent = wrapped
-        ? blockText(slide.source, block).split('\n').slice(1).join('\n')
-        : blockText(slide.source, block);
-      editEl.setAttribute('contenteditable', 'plaintext-only');
-      if (editEl.contentEditable !== 'plaintext-only') {
-        editEl.setAttribute('contenteditable', 'true');
-      }
     } else {
       // Ambiguous wrapper shape (zero or multiple children): fall back to
       // plain-text editing of the block's raw Markdown source, still on the

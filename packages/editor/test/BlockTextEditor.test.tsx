@@ -131,12 +131,24 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     );
   });
 
-  test('a table block edits as plain raw Markdown text, not rich contentEditable (#table-editing)', () => {
-    // A whole <table> made directly contentEditable (rather than per-cell) is
-    // poorly supported cross-browser (observed in the Tauri app as a stray
-    // block of empty space appearing above the table once focused), so a
-    // table always falls back to the same plain-text-of-raw-source editing
-    // as the "ambiguous wrapper" case, never rich HTML-round-trip editing.
+  /**
+   * A table is never made contentEditable itself, in any mode (#table-editing):
+   * WebKit (Tauri's macOS webview) shows its own native table-resize chrome on
+   * any editable table regardless of contenteditable="true" vs
+   * "plaintext-only", and setting `textContent` directly on a `<table>` isn't
+   * valid table content -- the browser wraps that bare text in synthetic
+   * anonymous table-row/cell boxes, which is where a stray padding gap above
+   * the table came from. So a table's raw Markdown source is edited in a
+   * plain `<textarea>` overlaid on its rect instead, leaving the real
+   * `<table>` node's content/contenteditable state untouched throughout.
+   */
+  function tableTextarea(): HTMLTextAreaElement {
+    const textarea = document.body.querySelector('textarea');
+    if (!textarea) throw new Error('no table-edit textarea found');
+    return textarea;
+  }
+
+  test('a table block edits via an overlaid plain-text textarea, not rich contentEditable (#table-editing)', () => {
     const TABLE_SRC =
       '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |\n';
     render(
@@ -147,8 +159,10 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
 
     const el = blockEl('b1');
     expect(el.tagName).toBe('TABLE');
-    expect(el.contentEditable).toBe('plaintext-only');
-    expect(el.textContent).toBe(
+    expect(el.contentEditable).not.toBe('plaintext-only');
+    expect(el.getAttribute('contenteditable')).toBeNull();
+
+    expect(tableTextarea().value).toBe(
       '| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |',
     );
   });
@@ -163,8 +177,7 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
       </Deck>,
     );
 
-    const el = blockEl('b1');
-    fireEvent.blur(el); // no-op edit
+    fireEvent.blur(tableTextarea()); // no-op edit
 
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -179,12 +192,13 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
       </Deck>,
     );
 
-    const el = blockEl('b1');
-    el.textContent = el.textContent!.replace(
-      '| a | b | c |',
-      '| edited | b | c |',
-    );
-    fireEvent.blur(el);
+    const textarea = tableTextarea();
+    fireEvent.change(textarea, {
+      target: {
+        value: textarea.value.replace('| a | b | c |', '| edited | b | c |'),
+      },
+    });
+    fireEvent.blur(textarea);
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
@@ -194,7 +208,7 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     );
   });
 
-  test('a positioned table edits just its content child as plain text, restoring the fenced-div wrapper on commit (#table-editing)', () => {
+  test('a positioned table edits just its content child via the overlaid textarea, restoring the fenced-div wrapper on commit (#table-editing)', () => {
     const POSITIONED_TABLE_SRC =
       '::: {left=10 top=20 width=50 height=30}\n| a | b |\n| :--- | :--- |\n| 1 | 2 |\n:::\n';
     const onChange = vi.fn();
@@ -206,14 +220,17 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
 
     const wrapper = blockEl('b0');
     expect(wrapper.tagName).toBe('DIV');
-    expect(wrapper.contentEditable).not.toBe('plaintext-only');
     const table = wrapper.firstElementChild as HTMLElement;
     expect(table.tagName).toBe('TABLE');
-    expect(table.contentEditable).toBe('plaintext-only');
-    expect(table.textContent).toBe('| a | b |\n| :--- | :--- |\n| 1 | 2 |');
+    expect(table.getAttribute('contenteditable')).toBeNull();
 
-    table.textContent = '| a | b |\n| :--- | :--- |\n| 9 | 2 |';
-    fireEvent.blur(table);
+    const textarea = tableTextarea();
+    expect(textarea.value).toBe('| a | b |\n| :--- | :--- |\n| 1 | 2 |');
+
+    fireEvent.change(textarea, {
+      target: { value: '| a | b |\n| :--- | :--- |\n| 9 | 2 |' },
+    });
+    fireEvent.blur(textarea);
 
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[0].source).toBe(
