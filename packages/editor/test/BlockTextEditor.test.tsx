@@ -131,6 +131,113 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     );
   });
 
+  /**
+   * A table is never made contentEditable itself, in any mode (#table-editing):
+   * WebKit (Tauri's macOS webview) shows its own native table-resize chrome on
+   * any editable table regardless of contenteditable="true" vs
+   * "plaintext-only", and setting `textContent` directly on a `<table>` isn't
+   * valid table content -- the browser wraps that bare text in synthetic
+   * anonymous table-row/cell boxes, which is where a stray padding gap above
+   * the table came from. So a table's raw Markdown source is edited in a
+   * plain `<textarea>` overlaid on its rect instead, leaving the real
+   * `<table>` node's content/contenteditable state untouched throughout.
+   */
+  function tableTextarea(): HTMLTextAreaElement {
+    const textarea = document.body.querySelector('textarea');
+    if (!textarea) throw new Error('no table-edit textarea found');
+    return textarea;
+  }
+
+  test('a table block edits via an overlaid plain-text textarea, not rich contentEditable (#table-editing)', () => {
+    const TABLE_SRC =
+      '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |\n';
+    render(
+      <Deck source={TABLE_SRC}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const el = blockEl('b1');
+    expect(el.tagName).toBe('TABLE');
+    expect(el.contentEditable).not.toBe('plaintext-only');
+    expect(el.getAttribute('contenteditable')).toBeNull();
+
+    expect(tableTextarea().value).toBe(
+      '| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |',
+    );
+  });
+
+  test('a table block round-trips through edit/blur without losing its structure', () => {
+    const TABLE_SRC =
+      '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={TABLE_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    fireEvent.blur(tableTextarea()); // no-op edit
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('editing a table cell keeps the rest of the table intact (#table-editing)', () => {
+    const TABLE_SRC =
+      '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={TABLE_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const textarea = tableTextarea();
+    fireEvent.change(textarea, {
+      target: {
+        value: textarea.value.replace('| a | b | c |', '| edited | b | c |'),
+      },
+    });
+    fireEvent.blur(textarea);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe(
+      '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n' +
+        '| edited | b | c |\n| 1 | 2 | 3 |',
+    );
+  });
+
+  test('a positioned table edits just its content child via the overlaid textarea, restoring the fenced-div wrapper on commit (#table-editing)', () => {
+    const POSITIONED_TABLE_SRC =
+      '::: {left=10 top=20 width=50 height=30}\n| a | b |\n| :--- | :--- |\n| 1 | 2 |\n:::\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={POSITIONED_TABLE_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b0" />
+      </Deck>,
+    );
+
+    const wrapper = blockEl('b0');
+    expect(wrapper.tagName).toBe('DIV');
+    const table = wrapper.firstElementChild as HTMLElement;
+    expect(table.tagName).toBe('TABLE');
+    expect(table.getAttribute('contenteditable')).toBeNull();
+
+    const textarea = tableTextarea();
+    expect(textarea.value).toBe('| a | b |\n| :--- | :--- |\n| 1 | 2 |');
+
+    fireEvent.change(textarea, {
+      target: { value: '| a | b |\n| :--- | :--- |\n| 9 | 2 |' },
+    });
+    fireEvent.blur(textarea);
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe(
+      '::: {left=10 top=20 width=50 height=30}\n| a | b |\n| :--- | :--- |\n| 9 | 2 |\n:::',
+    );
+  });
+
   test('onDone fires once the edit commits', () => {
     const onDone = vi.fn();
     render(

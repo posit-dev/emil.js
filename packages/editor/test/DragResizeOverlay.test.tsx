@@ -228,6 +228,43 @@ describe('DragResizeOverlay', () => {
     expect(screen.queryByLabelText('Resize b0 se')).not.toBeNull();
   });
 
+  test('a table block gets no resize handles -- only move is offered', () => {
+    // A table's rendered size follows its cell content, not a requested box,
+    // so resizing it doesn't make sense (the fix for the "resizing a table
+    // doesn't make sense" report): its handle still exists for move, but no
+    // Resize-handle children render for it, unlike a text block (#129).
+    const TABLE_SRC = '| a | b |\n| :--- | :--- |\n| 1 | 2 |\n';
+    render(
+      <Deck source={TABLE_SRC}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    expect(screen.getByLabelText('Position b0')).not.toBeNull();
+    expect(screen.queryByLabelText('Resize b0 se')).toBeNull();
+  });
+
+  test('a table block can still be moved via the fenced-div wrapper', () => {
+    const TABLE_SRC = '| a | b |\n| :--- | :--- |\n| 1 | 2 |\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={TABLE_SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(source).toContain(':::');
+    expect(positionAttr(source, 'left')).toBeCloseTo(10);
+    expect(positionAttr(source, 'top')).toBeCloseTo(10);
+  });
+
   test('double-clicking the selected block reports onEditRequest with the click point', () => {
     const onEditRequest = vi.fn();
     render(
