@@ -124,6 +124,7 @@ export function DragResizeOverlay({
   }
   const activeSlide = slide;
 
+  const sectionEl = findSlideEl(rootEl, activeSlide.id);
   const { slideRect, boxes, setBox } = useBlockBoxes(rootEl, activeSlide);
   const [live, setLive] = useState<{ anchor: string; box: Box } | null>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -158,7 +159,6 @@ export function DragResizeOverlay({
     mode: 'move' | 'resize',
     handle?: ResizeHandle,
   ): void {
-    const sectionEl = findSlideEl(rootEl, activeSlide.id);
     const start = boxes[anchor];
     if (!sectionEl || !start) return;
     const r = sectionEl.getBoundingClientRect();
@@ -172,6 +172,13 @@ export function DragResizeOverlay({
     const blockEl = sectionEl.querySelector<HTMLElement>(
       `[data-emiljs-anchor="${anchor}"]`,
     );
+    // A table sizes its columns from cell content, not a requested box (its
+    // rendered width/height aren't a free choice the way a text block's are),
+    // so resizing it doesn't map onto a sensible result -- only a move is
+    // offered (see the render below, which never shows a table its resize
+    // handles); this is a second guard in case a resize gesture is ever
+    // started some other way.
+    if (mode === 'resize' && blockEl?.tagName === 'TABLE') return;
     // A resize's floor is the block's own content minimum -- measured once,
     // like the slide rect, rather than re-measured per pointermove (see file
     // header), so it won't track re-wrapping as width changes mid-gesture.
@@ -300,6 +307,14 @@ export function DragResizeOverlay({
         const px = boxToRect(slideRect, box);
         const isSelected = !selectionControlled || selected === block.anchor;
         const isEditing = editingAnchor === block.anchor;
+        // A table's rendered size follows its cell content, not a requested
+        // box, so resizing it doesn't make sense (see `beginDrag`'s matching
+        // guard); moving is still offered via the same fenced-div wrapper
+        // every other block type uses.
+        const isTable =
+          sectionEl?.querySelector<HTMLElement>(
+            `[data-emiljs-anchor="${block.anchor}"]`,
+          )?.tagName === 'TABLE';
         return (
           <div
             key={`${activeSlide.id}-${block.anchor}`}
@@ -341,6 +356,7 @@ export function DragResizeOverlay({
           >
             {isSelected &&
               !isEditing &&
+              !isTable &&
               HANDLES.map((handle) => (
                 <div
                   key={handle}
