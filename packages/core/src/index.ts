@@ -15,7 +15,12 @@ export { preparse } from './preparse.js';
 export type { FrontmatterBlock, PreparseResult, RawSlide } from './preparse.js';
 export { parse } from './parse.js';
 export { getSlideSourceOffsets, serialize } from './serialize.js';
-export { mapIndexAfterMove, moveBlock, moveSlide } from './reorder.js';
+export {
+  insertBlock,
+  mapIndexAfterMove,
+  moveBlock,
+  moveSlide,
+} from './reorder.js';
 export { emit } from './emit.js';
 export {
   renderMarkdown,

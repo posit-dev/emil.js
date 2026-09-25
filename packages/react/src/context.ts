@@ -63,6 +63,14 @@ export interface EmilDeckContext {
    * out-of-range indices.
    */
   moveBlock(index: number, from: number, to: number): void;
+  /**
+   * Append `markdown` as a new last block on the slide at `index` (the "add
+   * element" menu, issue #133 — insertion always lands at the end), splicing
+   * the underlying Markdown text (`@emiljs/core`'s `insertBlock`) and
+   * re-deriving `blocks` via the same `editSlide` seam a body write-back
+   * already uses. A no-op for an out-of-range `index`.
+   */
+  insertBlock(index: number, markdown: string): void;
 }
 
 export const DeckContext = createContext<EmilDeckContext | null>(null);
