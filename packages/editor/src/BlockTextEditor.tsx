@@ -142,12 +142,30 @@ export function BlockTextEditor({
     if (!block || !wrapperEl) return;
 
     const wrapped = isFencedWrapper(slide.source, block);
-    const rich = !wrapped || wrapperEl.children.length === 1;
+    const singleChild = wrapperEl.children.length === 1;
     const editEl =
-      rich && wrapped ? (wrapperEl.children[0] as HTMLElement) : wrapperEl;
+      wrapped && singleChild
+        ? (wrapperEl.children[0] as HTMLElement)
+        : wrapperEl;
+    // A whole <table> made directly contentEditable (rather than per-cell)
+    // is poorly supported cross-browser -- observed in the Tauri app as a
+    // stray block of empty space appearing above the table the instant it's
+    // focused -- so a table always falls back to plain-text editing of its
+    // own raw Markdown source, the same as the "ambiguous wrapper" case
+    // below, regardless of whether it's wrapped/has a single child.
+    const isTable = editEl.tagName === 'TABLE';
+    const rich = (!wrapped || singleChild) && !isTable;
 
     if (rich) {
       editEl.setAttribute('contenteditable', 'true');
+    } else if (isTable) {
+      editEl.textContent = wrapped
+        ? blockText(slide.source, block).split('\n').slice(1).join('\n')
+        : blockText(slide.source, block);
+      editEl.setAttribute('contenteditable', 'plaintext-only');
+      if (editEl.contentEditable !== 'plaintext-only') {
+        editEl.setAttribute('contenteditable', 'true');
+      }
     } else {
       // Ambiguous wrapper shape (zero or multiple children): fall back to
       // plain-text editing of the block's raw Markdown source, still on the

@@ -131,6 +131,28 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     );
   });
 
+  test('a table block edits as plain raw Markdown text, not rich contentEditable (#table-editing)', () => {
+    // A whole <table> made directly contentEditable (rather than per-cell) is
+    // poorly supported cross-browser (observed in the Tauri app as a stray
+    // block of empty space appearing above the table once focused), so a
+    // table always falls back to the same plain-text-of-raw-source editing
+    // as the "ambiguous wrapper" case, never rich HTML-round-trip editing.
+    const TABLE_SRC =
+      '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |\n';
+    render(
+      <Deck source={TABLE_SRC}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const el = blockEl('b1');
+    expect(el.tagName).toBe('TABLE');
+    expect(el.contentEditable).toBe('plaintext-only');
+    expect(el.textContent).toBe(
+      '| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |',
+    );
+  });
+
   test('a table block round-trips through edit/blur without losing its structure', () => {
     const TABLE_SRC =
       '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |\n';
@@ -142,7 +164,6 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     );
 
     const el = blockEl('b1');
-    expect(el.tagName).toBe('TABLE');
     fireEvent.blur(el); // no-op edit
 
     expect(onChange).not.toHaveBeenCalled();
@@ -159,8 +180,10 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     );
 
     const el = blockEl('b1');
-    const firstDataCell = el.querySelectorAll('td')[0]!;
-    firstDataCell.textContent = 'edited';
+    el.textContent = el.textContent!.replace(
+      '| a | b | c |',
+      '| edited | b | c |',
+    );
     fireEvent.blur(el);
 
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -168,6 +191,33 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(next.slides[0].source).toBe(
       '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n' +
         '| edited | b | c |\n| 1 | 2 | 3 |',
+    );
+  });
+
+  test('a positioned table edits just its content child as plain text, restoring the fenced-div wrapper on commit (#table-editing)', () => {
+    const POSITIONED_TABLE_SRC =
+      '::: {left=10 top=20 width=50 height=30}\n| a | b |\n| :--- | :--- |\n| 1 | 2 |\n:::\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={POSITIONED_TABLE_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b0" />
+      </Deck>,
+    );
+
+    const wrapper = blockEl('b0');
+    expect(wrapper.tagName).toBe('DIV');
+    expect(wrapper.contentEditable).not.toBe('plaintext-only');
+    const table = wrapper.firstElementChild as HTMLElement;
+    expect(table.tagName).toBe('TABLE');
+    expect(table.contentEditable).toBe('plaintext-only');
+    expect(table.textContent).toBe('| a | b |\n| :--- | :--- |\n| 1 | 2 |');
+
+    table.textContent = '| a | b |\n| :--- | :--- |\n| 9 | 2 |';
+    fireEvent.blur(table);
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe(
+      '::: {left=10 top=20 width=50 height=30}\n| a | b |\n| :--- | :--- |\n| 9 | 2 |\n:::',
     );
   });
 
