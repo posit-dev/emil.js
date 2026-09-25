@@ -179,6 +179,21 @@
   table-layout: fixed;
 }
 
+/* Committing a drag/resize wraps the block in a fenced div (issue #117,
+ * `setPositionAttrs`), so the original element is no longer `.slide`'s own
+ * direct child -- base.css's `.slide > :first-child { margin-block-start: 0 }`
+ * stops matching it, and its default browser margin (an <h1>'s UA margin,
+ * a <p>'s, …) reappears *inside* this now-fixed-size box, visibly shifting
+ * it down/right from where it was dropped. The position is authored as an
+ * exact box (SPEC A13); a leftover margin has no business displacing content
+ * within it, on either the positioned element itself (the live-drag case,
+ * before a wrapper exists yet) or its wrapper's content child (the committed
+ * case). */
+.emiljs .slide [data-emiljs-positioned='true'],
+.emiljs .slide [data-emiljs-positioned='true'] > * {
+  margin: 0;
+}
+
 /* A committed drag/resize always wraps the block in a fenced div (issue #117,
  * `setPositionAttrs`), so a positioned <table> is this div's sole child, not
  * the positioned element itself: without this, the wrapper box above would
