@@ -1,9 +1,12 @@
 export function MenuBar({
   navBarRef,
+  historyRef,
   endRef,
   children,
 }: {
   navBarRef: React.Ref<HTMLDivElement>;
+  /** Portal target for undo/redo controls (issue #130), rendered before `navBarRef`. */
+  historyRef?: React.Ref<HTMLDivElement>;
   /** Portal target for controls that belong at the far right of the bar (e.g. the "Add element" menu), rendered after `children`. */
   endRef?: React.Ref<HTMLDivElement>;
   children?: React.ReactNode;
@@ -20,6 +23,10 @@ export function MenuBar({
       }}
     >
       <h1 style={{ fontSize: '1.1rem', margin: 0 }}>emil.js editor</h1>
+      <div
+        ref={historyRef}
+        style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
+      />
       <div
         ref={navBarRef}
         style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}

@@ -28,7 +28,9 @@ export const DEFAULT_BINDINGS: Record<string, KeyAction> = {
  * ancestor, not just an editable node itself), so no manual ancestor walk
  * is needed.
  */
-function isEditableTarget(target: EventTarget | null | undefined): boolean {
+export function isEditableTarget(
+  target: EventTarget | null | undefined,
+): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   return (

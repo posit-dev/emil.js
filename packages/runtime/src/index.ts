@@ -37,7 +37,7 @@ export {
   INITIAL_NAV,
 } from './nav.js';
 export type { NavState, NavConfig } from './nav.js';
-export { resolveKey, DEFAULT_BINDINGS } from './keyboard.js';
+export { resolveKey, DEFAULT_BINDINGS, isEditableTarget } from './keyboard.js';
 export type { KeyAction } from './keyboard.js';
 export { windowIndices, normalizeIndex } from './windowing.js';
 export {

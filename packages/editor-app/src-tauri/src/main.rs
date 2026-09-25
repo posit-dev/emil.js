@@ -2,10 +2,89 @@
 // except through the storage adapter (packages/editor-app/src/storage): this
 // process just opens a native window over the built frontend and registers
 // the fs/dialog plugins the adapter calls into, no bespoke commands needed.
+//
+// The one exception is Edit > Undo/Redo (issue #130): the platform's default
+// menu binds those to the OS-level `undo:`/`redo:` responder action, which
+// asks the webview's *native* edit/undo manager to do something -- but the
+// editor never uses `document.execCommand`/a native `contentEditable` undo
+// group, so that's always a silent no-op there, even though the identical
+// Cmd/Ctrl+Z *keystroke* reaches the DOM as an ordinary `keydown` and is
+// handled by `@emiljs/react`'s own history stack (`Deck.tsx`). Menu-item
+// clicks never dispatch a `keydown` at all, so the fix has to happen up here:
+// replace the two predefined items with custom ones carrying the same
+// labels/accelerators, and forward their clicks to the frontend as app
+// events, which `UndoRedoControls` listens for and forwards to the same
+// `useEmilDeck().undo`/`redo` the keyboard shortcut already calls.
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::Emitter;
+
+fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let undo = MenuItem::with_id(app, "editor-undo", "Undo", true, Some("CmdOrCtrl+Z"))?;
+    let redo = MenuItem::with_id(app, "editor-redo", "Redo", true, Some("CmdOrCtrl+Shift+Z"))?;
+
+    let app_menu = Submenu::with_items(
+        app,
+        app.package_info().name.clone(),
+        true,
+        &[
+            &PredefinedMenuItem::about(app, None, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::services(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::hide(app, None)?,
+            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::quit(app, None)?,
+        ],
+    )?;
+
+    let edit_menu = Submenu::with_items(
+        app,
+        "Edit",
+        true,
+        &[
+            &undo,
+            &redo,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::cut(app, None)?,
+            &PredefinedMenuItem::copy(app, None)?,
+            &PredefinedMenuItem::paste(app, None)?,
+            &PredefinedMenuItem::select_all(app, None)?,
+        ],
+    )?;
+
+    let window_menu = Submenu::with_items(
+        app,
+        "Window",
+        true,
+        &[
+            &PredefinedMenuItem::minimize(app, None)?,
+            &PredefinedMenuItem::maximize(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::close_window(app, None)?,
+        ],
+    )?;
+
+    Menu::with_items(app, &[&app_menu, &edit_menu, &window_menu])
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let menu = build_menu(app.handle())?;
+            app.set_menu(menu)?;
+            Ok(())
+        })
+        .on_menu_event(|app, event| {
+            if event.id() == "editor-undo" {
+                let _ = app.emit("editor-undo", ());
+            } else if event.id() == "editor-redo" {
+                let _ = app.emit("editor-redo", ());
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running the emil.js editor app");
 }
