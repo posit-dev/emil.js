@@ -72,6 +72,14 @@ export interface EmilDeckContext {
    */
   insertBlock(index: number, markdown: string): void;
   /**
+   * Remove the block at `blockIndex` from the slide at `index` (issue #202 —
+   * the element-list delete feature), splicing the underlying Markdown text
+   * (`@emiljs/core`'s `removeBlock`) and re-deriving `blocks` via the same
+   * `editSlide` seam a body write-back already uses. A no-op for an
+   * out-of-range `index` or `blockIndex`.
+   */
+  removeBlock(index: number, blockIndex: number): void;
+  /**
    * Revert to the `Deck` before the most recent committed edit (issue #130).
    * A no-op when `canUndo` is false. Every `editSlide`/`editSlideConfig`/
    * `moveSlide` commit pushes the deck it's replacing onto the undo stack and

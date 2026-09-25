@@ -274,6 +274,43 @@ describe('moveBlock write-back', () => {
   });
 });
 
+describe('removeBlock write-back', () => {
+  test('removes a block within a slide and writes back through editSlide', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.removeBlock(0, 1)); // Remove "text one", leaving just the heading.
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0]!.blocks).toHaveLength(1);
+    expect(sections()[0]!.textContent).not.toContain('text one');
+    expect(sections()[0]!.querySelector('h1')!.textContent).toBe('One');
+
+    const text = serialize(next);
+    expect(serialize(parse(text))).toBe(text);
+  });
+
+  test('a no-op removal (negative or out-of-range index) does not fire onChange', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.removeBlock(0, -1));
+    act(() => ctx!.removeBlock(0, 99));
+    act(() => ctx!.removeBlock(99, 0));
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('external source replacement', () => {
   test('re-seeds when the source prop identity changes', () => {
     const first = parse(SRC);

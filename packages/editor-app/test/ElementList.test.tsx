@@ -303,4 +303,101 @@ describe('ElementList', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
   });
+
+  describe('delete (issue #202)', () => {
+    test("clicking a row's delete button removes that block, writing back through editSlide", () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={SRC}
+          selected={null}
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+
+      fireEvent.click(screen.getByLabelText('Delete heading block'));
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const next = onChange.mock.calls[0]![0];
+      expect(next.slides[0]!.blocks).toHaveLength(1);
+      expect(within(elementList()).getAllByRole('listitem')).toHaveLength(1);
+      expect(screen.queryByLabelText('Heading block')).toBeNull();
+    });
+
+    test('Delete on a focused row removes that block', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={SRC}
+          selected={null}
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+
+      const heading = screen.getByLabelText('Heading block');
+      heading.focus();
+      fireEvent.keyDown(heading, { key: 'Delete' });
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(within(elementList()).getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    test('Backspace on a focused row removes that block', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={SRC}
+          selected={null}
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+
+      const paragraph = screen.getByLabelText('Paragraph block');
+      paragraph.focus();
+      fireEvent.keyDown(paragraph, { key: 'Backspace' });
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(screen.queryByLabelText('Paragraph block')).toBeNull();
+      expect(screen.getByLabelText('Heading block')).not.toBeNull();
+    });
+
+    test('deleting the selected block moves the shared selection to the block taking its place', () => {
+      render(<ControlledHarness source={SRC} />);
+
+      fireEvent.click(screen.getByLabelText('Heading block'));
+      expect(
+        screen.getByLabelText('Heading block').getAttribute('aria-current'),
+      ).toBe('true');
+
+      fireEvent.click(screen.getByLabelText('Delete heading block'));
+
+      expect(
+        screen.getByLabelText('Paragraph block').getAttribute('aria-current'),
+      ).toBe('true');
+    });
+
+    test('deleting the selected last block moves the selection to the new last block', () => {
+      render(<ControlledHarness source={SRC} />);
+
+      fireEvent.click(screen.getByLabelText('Paragraph block'));
+      fireEvent.click(screen.getByLabelText('Delete paragraph block'));
+
+      const remaining = within(elementList()).getAllByRole('listitem');
+      expect(remaining).toHaveLength(1);
+      expect(remaining[0]!.getAttribute('aria-current')).toBe('true');
+    });
+
+    test('deleting every block shows the empty-state message', () => {
+      render(<ControlledHarness source={SRC} />);
+
+      fireEvent.click(screen.getByLabelText('Delete heading block'));
+      fireEvent.click(screen.getByLabelText('Delete paragraph block'));
+
+      expect(within(elementList()).queryAllByRole('listitem')).toHaveLength(0);
+      expect(screen.getByText('No elements on this slide.')).not.toBeNull();
+    });
+  });
 });
