@@ -71,6 +71,20 @@ export interface EmilDeckContext {
    * already uses. A no-op for an out-of-range `index`.
    */
   insertBlock(index: number, markdown: string): void;
+  /**
+   * Revert to the `Deck` before the most recent committed edit (issue #130).
+   * A no-op when `canUndo` is false. Every `editSlide`/`editSlideConfig`/
+   * `moveSlide` commit pushes the deck it's replacing onto the undo stack and
+   * clears the redo stack, so this always undoes exactly one committed edit,
+   * never a batch of unrelated ones.
+   */
+  undo(): void;
+  /** Reapply the most recently undone edit. A no-op when `canRedo` is false. */
+  redo(): void;
+  /** Whether `undo()` would do anything. */
+  canUndo: boolean;
+  /** Whether `redo()` would do anything. */
+  canRedo: boolean;
 }
 
 export const DeckContext = createContext<EmilDeckContext | null>(null);

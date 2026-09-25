@@ -15,6 +15,12 @@
  * so the memoized `Slide`s keep referential identity and React reconciles just
  * the edited slide's subtree rather than remounting. `onChange` surfaces the new
  * `Deck`, which round-trips through `@emiljs/core.serialize` (DESIGN 5.8).
+ *
+ * Undo/redo (issue #130): every committed edit funnels through one `commit`
+ * seam that pushes an undo checkpoint and clears the redo stack, so
+ * `undo`/`redo` (exposed via `useEmilDeck()`, plus Ctrl/Cmd+Z and
+ * Shift+Ctrl/Cmd+Z on the root element) work uniformly across drag/resize,
+ * in-place text, slide config, and reordering.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -29,7 +35,11 @@ import {
   parse,
   serialize,
 } from '@emiljs/core';
-import { CONTROL_CLASS, type RuntimeOptions } from '@emiljs/runtime';
+import {
+  CONTROL_CLASS,
+  isEditableTarget,
+  type RuntimeOptions,
+} from '@emiljs/runtime';
 import { DeckContext, type EmilDeckContext } from './context.js';
 import { Slide } from './Slide.js';
 import { styleObject } from './style.js';
@@ -67,6 +77,13 @@ export function Deck({
 }: DeckProps): React.JSX.Element {
   const [deck, setDeck] = useState<DeckModel>(() => resolve(source));
 
+  // Undo/redo history (issue #130). Plain refs, not state: the stacks
+  // themselves don't need to trigger a render, only `canUndo`/`canRedo` do,
+  // and every mutator below (`commit`/`undo`/`redo`) already calls `setDeck`,
+  // which re-renders `Deck` and re-reads `.length` off these anyway.
+  const pastRef = useRef<DeckModel[]>([]);
+  const futureRef = useRef<DeckModel[]>([]);
+
   // Re-seed from the prop only when its identity actually changes (an external
   // replacement), so in-component edits are not clobbered on every render.
   const sourceRef = useRef(source);
@@ -74,8 +91,46 @@ export function Deck({
     if (sourceRef.current !== source) {
       sourceRef.current = source;
       setDeck(resolve(source));
+      // A different deck's history shouldn't be undoable into from this one.
+      pastRef.current = [];
+      futureRef.current = [];
     }
   }, [source]);
+
+  // Every committed edit (editSlide/editSlideConfig/moveSlide) funnels
+  // through here: it's the one place that pushes the undo checkpoint,
+  // clears the redo stack (a fresh edit prunes any undone-then-abandoned
+  // branch, same as every other editor's undo tree), and fires `onChange`.
+  const commit = useCallback(
+    (next: DeckModel) => {
+      pastRef.current.push(deck);
+      futureRef.current = [];
+      setDeck(next);
+      // Fired outside the state updater so StrictMode's double-invoke of the
+      // updater cannot emit a duplicate onChange.
+      onChange?.(next);
+    },
+    [deck, onChange],
+  );
+
+  const undo = useCallback(() => {
+    const prev = pastRef.current.pop();
+    if (!prev) return;
+    futureRef.current.push(deck);
+    setDeck(prev);
+    onChange?.(prev);
+  }, [deck, onChange]);
+
+  const redo = useCallback(() => {
+    const next = futureRef.current.pop();
+    if (!next) return;
+    pastRef.current.push(deck);
+    setDeck(next);
+    onChange?.(next);
+  }, [deck, onChange]);
+
+  const canUndo = pastRef.current.length > 0;
+  const canRedo = futureRef.current.length > 0;
 
   const editSlide = useCallback(
     (index: number, nextSource: string) => {
@@ -92,12 +147,9 @@ export function Deck({
         blocks: blockAnchors(nextSource),
       };
       const next: DeckModel = { ...deck, slides };
-      setDeck(next);
-      // Fired outside the state updater so StrictMode's double-invoke of the
-      // updater cannot emit a duplicate onChange.
-      onChange?.(next);
+      commit(next);
     },
-    [deck, onChange],
+    [deck, commit],
   );
 
   const editSlideConfig = useCallback(
@@ -119,10 +171,9 @@ export function Deck({
       // (class/variant normalization, `defaults` merge) exactly as a fresh
       // parse would, rather than duplicating that logic here.
       const next = parse(serialize(draft));
-      setDeck(next);
-      onChange?.(next);
+      commit(next);
     },
-    [deck, onChange],
+    [deck, commit],
   );
 
   const moveBlock = useCallback(
@@ -170,6 +221,25 @@ export function Deck({
   const deckMode = mode === 'deck';
   const controller = useDeckController(rootRef, total, deckMode, options);
 
+  // Undo/redo keyboard shortcuts (issue #130), scoped to this root element
+  // (not `document`) so multiple `<Deck>`s on one page don't fight, mirroring
+  // `useDeckController`'s own root-scoped nav-key listener. Skipped while
+  // focus is inside a `contentEditable`/form field: an uncommitted in-place
+  // edit (`BlockTextEditor`, `SlidePropertyEditor`) owns Ctrl/Cmd+Z there,
+  // same reasoning as `resolveKey`'s guard for arrow/space nav keys.
+  useEffect(() => {
+    if (!rootEl) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target)) return;
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    };
+    rootEl.addEventListener('keydown', onKey);
+    return () => rootEl.removeEventListener('keydown', onKey);
+  }, [rootEl, undo, redo]);
+
   const moveSlide = useCallback(
     (from: number, to: number) => {
       const draft = moveSlideInDeck(deck, from, to);
@@ -178,6 +248,11 @@ export function Deck({
       // positional ids/block anchors for the new order in one pass, rather
       // than patching them by hand for every slide the move shifted.
       const next = parse(serialize(draft));
+      // Inlined rather than `commit(next)`: `controller.go` below must run
+      // between the state update and `onChange`, same ordering as before
+      // history support existed.
+      pastRef.current.push(deck);
+      futureRef.current = [];
       setDeck(next);
       // Keep focus on the same slide, not the same position: whatever slide
       // the viewer was looking at should stay in view even though the move
@@ -206,6 +281,10 @@ export function Deck({
     moveSlide,
     moveBlock,
     insertBlock,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
   };
 
   return (
