@@ -4,6 +4,7 @@
  * No React/editor dependency, so an MCP tool, the CLI, or a test can call the
  * same primitive the editor's write-back layer uses.
  */
+import type { BlockAnchor } from './render.js';
 import type { Deck } from './types.js';
 
 /**
@@ -41,4 +42,81 @@ export function mapIndexAfterMove(p: number, from: number, to: number): number {
   if (p === from) return to;
   if (from < to) return p > from && p <= to ? p - 1 : p;
   return p >= to && p < from ? p + 1 : p;
+}
+
+/**
+ * Moves the block at `from` to `to` within a slide's `blocks` (SPEC A12,
+ * source order), splicing the corresponding text in `source`. Array order is
+ * the only ordering concept a block has: it's simultaneously document/
+ * reading order and, for absolutely-positioned blocks, paint/stacking order,
+ * so this one primitive serves both "swap two elements" and "change layering"
+ * (the element-list drag-reorder feature this backs).
+ *
+ * Each block's own lines (`startLine`..`endLine`, no separator attached) are
+ * extracted, reordered by splicing (mirroring `moveSlide`'s array splice),
+ * and rejoined with a single canonical blank line between every pair —
+ * never reusing whichever original gap happened to sit next to a block, since
+ * only non-first blocks originally had one to reuse: naively carrying a
+ * "leading gap" along with each block breaks the moment the *original* first
+ * block (which never had one) lands somewhere other than first. A fixed
+ * separator at every seam, old or newly created by the move, sidesteps that
+ * asymmetry entirely, the same way `moveSlide` doesn't preserve the original
+ * slide separator at its own seam, instead imposing its own on write-back.
+ * Content before the first block or after the last (rare — e.g. stray
+ * leading/trailing blank lines) is kept verbatim, outside the reordered
+ * sequence. Out-of-range or no-op indices return `source` unchanged.
+ *
+ * A fenced-div wrapper (issue #117; e.g. `::: {.aside}`) is a block whose
+ * `endLine` — by the same convention `@emiljs/editor`'s `blocks.ts` documents
+ * for `replaceBlockText`/`resetPositionAttrs` — covers only its *opening*
+ * fence line, not its inner content or matching closing `:::`; those sit in
+ * what looks like ordinary "gap" territory between it and the next block.
+ * Since this function discards all inter-block gaps (replacing every seam
+ * with a canonical blank line, above), naively trusting `endLine` here would
+ * silently drop a moved wrapper's inner content and closing fence. `footer`
+ * below detects that case (the opening line matches the fence pattern) and
+ * extends the block's own span by one line to also claim its closing fence,
+ * so the whole wrapper — not just its opening line — travels with the move.
+ */
+const CONTAINER_FENCE_OPEN = /^\s*:{3,}/;
+
+/** One past a block's true last line: `endLine`, or `endLine + 1` if the block opens with a fenced-div fence (see `moveBlock`'s doc comment) — the assumption `@emiljs/editor`'s `resetPositionAttrs` also makes, that the matching closing fence sits at exactly `lines[endLine]`. */
+function blockFooter(lines: string[], block: BlockAnchor): number {
+  return CONTAINER_FENCE_OPEN.test(lines[block.startLine] ?? '')
+    ? block.endLine + 1
+    : block.endLine;
+}
+
+export function moveBlock(
+  source: string,
+  blocks: BlockAnchor[],
+  from: number,
+  to: number,
+): string {
+  if (
+    from === to ||
+    from < 0 ||
+    to < 0 ||
+    from >= blocks.length ||
+    to >= blocks.length
+  ) {
+    return source;
+  }
+
+  const lines = source.split('\n');
+  const preamble = lines.slice(0, blocks[0]!.startLine);
+  const trailing = lines.slice(blockFooter(lines, blocks[blocks.length - 1]!));
+  const blockLines = blocks.map((block) =>
+    lines.slice(block.startLine, blockFooter(lines, block)),
+  );
+
+  const nextBlockLines = blockLines.slice();
+  const [moved] = nextBlockLines.splice(from, 1);
+  nextBlockLines.splice(to, 0, moved!);
+
+  const body = nextBlockLines.flatMap((chunk, i) =>
+    i === 0 ? chunk : ['', ...chunk],
+  );
+
+  return [...preamble, ...body, ...trailing].join('\n');
 }

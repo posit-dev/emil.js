@@ -9,6 +9,20 @@
   flex-direction: column;
 }
 
+/* Drag-move announcements (SPEC-A7-style live region, scoped to editor chrome rather than @emiljs/core's `.emiljs-live`, which is contract CSS for slide content). */
+.element-list-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .element-list-empty {
   margin: 0;
   padding: 0.5rem 0.25rem;
@@ -25,8 +39,8 @@
   padding: 0.4rem 0.5rem;
   border: none;
   border-left: 3px solid transparent;
-  background: none;
-  cursor: pointer;
+  background: #fff;
+  cursor: grab;
   text-align: left;
 }
 
@@ -37,6 +51,12 @@
 .element-list-row[data-active='true'] {
   background: #eef4ff;
   border-left-color: #3b82f6;
+}
+
+.element-list-row[aria-grabbed='true'] {
+  cursor: grabbing;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
 }
 
 .element-list-row-type {

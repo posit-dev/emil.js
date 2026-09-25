@@ -236,6 +236,44 @@ describe('moveSlide write-back', () => {
   });
 });
 
+describe('moveBlock write-back', () => {
+  test('reorders blocks within a slide and writes back through editSlide', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.moveBlock(0, 0, 1)); // Swap "# One" and "text one".
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0]!.blocks).toHaveLength(2);
+    expect(sections()[0]!.textContent).toContain('text one');
+    expect(sections()[0]!.querySelector('h1')!.textContent).toBe('One');
+
+    const text = serialize(next);
+    expect(serialize(parse(text))).toBe(text);
+  });
+
+  test('a no-op move (equal or out-of-range indices) does not fire onChange', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.moveBlock(0, 0, 0));
+    act(() => ctx!.moveBlock(0, 0, 99));
+    act(() => ctx!.moveBlock(0, -1, 0));
+    act(() => ctx!.moveBlock(99, 0, 1));
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('external source replacement', () => {
   test('re-seeds when the source prop identity changes', () => {
     const first = parse(SRC);

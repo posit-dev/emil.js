@@ -16,7 +16,30 @@
  * so a row's type label is read straight off the live DOM node, the same ad
  * hoc `tagName` lookup `DragResizeOverlay`/`BlockTextEditor` already use for
  * per-block-type behavior (e.g. suppressing a table's resize handles).
+ *
+ * Drag-to-reorder mirrors `FilmStrip.tsx`'s pointer-event dragging (issue
+ * #125) rather than pulling in a dnd library: every row's rect is measured
+ * once at `pointerdown` and cached, so `pointermove` is pure arithmetic
+ * against that cache, and a small movement threshold tells a click from a
+ * drag. Reordering rewrites `slide.blocks`' array order, which is a slide's
+ * *only* ordering concept — it's simultaneously document/reading order and,
+ * for absolutely-positioned blocks, paint/stacking order, so the same drag
+ * serves both "swap two elements" and "change layering". Committed via
+ * `useEmilDeck().moveBlock`, which writes back through the parser (structure
+ * -> source), not just the in-memory/DOM list order.
+ *
+ * Keyboard reordering (Alt+ArrowUp/ArrowDown on a focused row) is the
+ * non-pointer path to the same `moveBlock` call, so drag isn't the only way
+ * to reorder — focus follows the moved row to its new position, and the move
+ * is announced through a visually-hidden live region for assistive tech.
  */
+import {
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import type { BlockAnchor } from '@emiljs/core';
 import { blockText, findSlideEl } from '@emiljs/editor';
@@ -24,6 +47,9 @@ import { useEmilDeck } from '@emiljs/react';
 import './element-list.css';
 
 const PREVIEW_LENGTH = 40;
+
+/** Below this many px of vertical movement, a gesture is a click, not a drag (mirrors FilmStrip.tsx/DragResizeOverlay's CLICK_THRESHOLD_PX). */
+const CLICK_THRESHOLD_PX = 3;
 
 const TAG_LABELS: Record<string, string> = {
   H1: 'Heading',
@@ -63,6 +89,48 @@ function previewFor(source: string, block: BlockAnchor): string {
     : text;
 }
 
+interface RowRect {
+  top: number;
+  height: number;
+}
+
+interface DragState {
+  from: number;
+  rects: RowRect[];
+  /** One slot's cached top-to-top distance (height + gap), for the live push animation. */
+  step: number;
+  startClientY: number;
+  pointerId: number;
+}
+
+interface DragVisual {
+  from: number;
+  to: number;
+  dy: number;
+  step: number;
+}
+
+/** The index (0..rects.length) of the original slot `y` falls before — i.e. "insert before this slot." */
+function slotAtY(rects: RowRect[], y: number): number {
+  for (let i = 0; i < rects.length; i++) {
+    if (y < rects[i]!.top + rects[i]!.height / 2) return i;
+  }
+  return rects.length;
+}
+
+/** Convert a "insert before original slot `raw`" index to a `moveBlock`-compatible `to` index, accounting for `from`'s removal shifting later slots left by one. */
+function toIndex(from: number, raw: number, length: number): number {
+  const to = raw > from ? raw - 1 : raw;
+  return Math.min(Math.max(to, 0), length - 1);
+}
+
+/** How far (in slot steps: -1, 0, or 1) slot `i` should visually shift to open a gap at `to` for the dragged slot `from` (mirrors FilmStrip.tsx's `shiftFor`). */
+function shiftFor(from: number, to: number, i: number): -1 | 0 | 1 {
+  if (to > from && i > from && i <= to) return -1;
+  if (to < from && i >= to && i < from) return 1;
+  return 0;
+}
+
 export function ElementList({
   sidebarEl,
   selected,
@@ -72,7 +140,40 @@ export function ElementList({
   selected: string | null;
   onSelectChange: (anchor: string | null) => void;
 }): React.JSX.Element | null {
-  const { deck, index, rootEl } = useEmilDeck();
+  const { deck, index, rootEl, moveBlock } = useEmilDeck();
+  const listRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const suppressClickRef = useRef(false);
+  const [drag, setDrag] = useState<DragVisual | null>(null);
+  const pendingFocusIndexRef = useRef<number | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const [, forceRerenderAfterCommit] = useReducer((n: number) => n + 1, 0);
+
+  // `labelFor`/`previewFor` below read the slide's *live* DOM (a `BlockAnchor`
+  // carries no tag/type of its own) via `sectionEl.querySelector`. That DOM
+  // belongs to the sibling `<Slide>`, which re-renders in the same React pass
+  // as this component but commits its DOM mutations only *after* both
+  // components finish rendering — so reading it during render sees the
+  // *previous* commit, one edit behind. A `useLayoutEffect` keyed on `deck`
+  // fires only after the whole tree's DOM has committed, and forces exactly
+  // one synchronous follow-up render (before the browser paints, so no
+  // visible flash) whose DOM reads are then current.
+  useLayoutEffect(() => {
+    forceRerenderAfterCommit();
+  }, [deck]);
+
+  // Runs after every render so a reorder's DOM update (new row order) has
+  // already committed before the moved row is re-focused by its new index —
+  // a block's anchor is positional (SPEC A12) and gets renumbered by the
+  // move itself, so it can't be used to relocate the row afterward.
+  useEffect(() => {
+    const i = pendingFocusIndexRef.current;
+    if (i === null) return;
+    pendingFocusIndexRef.current = null;
+    const rows =
+      listRef.current?.querySelectorAll<HTMLButtonElement>('.element-list-row');
+    rows?.[i]?.focus();
+  });
 
   if (!sidebarEl) return null;
 
@@ -80,36 +181,157 @@ export function ElementList({
   if (!slide) return null;
 
   const sectionEl = findSlideEl(rootEl, slide.id);
+  const total = slide.blocks.length;
+
+  function labelForBlock(block: BlockAnchor): string {
+    return labelFor(
+      sectionEl?.querySelector(`[data-emiljs-anchor="${block.anchor}"]`) ??
+        null,
+    );
+  }
+
+  function commitMove(from: number, to: number): void {
+    setAnnouncement(
+      `Moved ${labelForBlock(slide!.blocks[from]!)} to position ${to + 1} of ${total}.`,
+    );
+    pendingFocusIndexRef.current = to;
+    moveBlock(index, from, to);
+  }
+
+  function beginDrag(
+    e: React.PointerEvent<HTMLButtonElement>,
+    i: number,
+  ): void {
+    const list = listRef.current;
+    if (!list) return;
+    const rects = Array.from(
+      list.querySelectorAll<HTMLElement>('.element-list-row'),
+    ).map((el): RowRect => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, height: r.height };
+    });
+    const step = rects.length > 1 ? rects[1]!.top - rects[0]!.top : 0;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      from: i,
+      rects,
+      step,
+      startClientY: e.clientY,
+      pointerId: e.pointerId,
+    };
+  }
+
+  function onPointerMove(e: React.PointerEvent<HTMLButtonElement>): void {
+    const state = dragRef.current;
+    if (!state || e.pointerId !== state.pointerId) return;
+    const dy = e.clientY - state.startClientY;
+    if (Math.abs(dy) < CLICK_THRESHOLD_PX && drag === null) return;
+    const rawTarget = slotAtY(state.rects, e.clientY);
+    const to = toIndex(state.from, rawTarget, state.rects.length);
+    setDrag({ from: state.from, to, dy, step: state.step });
+  }
+
+  function endDrag(e: React.PointerEvent<HTMLButtonElement>): void {
+    const state = dragRef.current;
+    if (!state || e.pointerId !== state.pointerId) return;
+    dragRef.current = null;
+    setDrag(null);
+
+    const dy = e.clientY - state.startClientY;
+    if (Math.abs(dy) < CLICK_THRESHOLD_PX) return; // A click: onClick handles selection.
+
+    suppressClickRef.current = true;
+    const rawTarget = slotAtY(state.rects, e.clientY);
+    const to = toIndex(state.from, rawTarget, state.rects.length);
+    if (to !== state.from) commitMove(state.from, to);
+  }
+
+  function onKeyDown(
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    i: number,
+  ): void {
+    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    const to = Math.min(
+      Math.max(i + (e.key === 'ArrowUp' ? -1 : 1), 0),
+      total - 1,
+    );
+    if (to !== i) commitMove(i, to);
+  }
 
   return createPortal(
-    <div role="list" aria-label="Elements" className="element-list">
-      {slide.blocks.length === 0 && (
-        <p className="element-list-empty">No elements on this slide.</p>
-      )}
-      {slide.blocks.map((block) => {
-        const el =
-          sectionEl?.querySelector(`[data-emiljs-anchor="${block.anchor}"]`) ??
-          null;
-        const active = selected === block.anchor;
-        return (
-          <button
-            key={block.anchor}
-            type="button"
-            role="listitem"
-            aria-label={`${labelFor(el)} block`}
-            aria-current={active ? 'true' : undefined}
-            onClick={() => onSelectChange(block.anchor)}
-            className="element-list-row"
-            data-active={active ? 'true' : undefined}
-          >
-            <span className="element-list-row-type">{labelFor(el)}</span>
-            <span className="element-list-row-preview">
-              {previewFor(slide.source, block)}
-            </span>
-          </button>
-        );
-      })}
-    </div>,
+    <>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="element-list-live"
+      >
+        {announcement}
+      </div>
+      <div
+        ref={listRef}
+        role="list"
+        aria-label="Elements"
+        className="element-list"
+      >
+        {slide.blocks.length === 0 && (
+          <p className="element-list-empty">No elements on this slide.</p>
+        )}
+        {slide.blocks.map((block, i) => {
+          const el =
+            sectionEl?.querySelector(
+              `[data-emiljs-anchor="${block.anchor}"]`,
+            ) ?? null;
+          const active = selected === block.anchor;
+          const dragging = drag?.from === i;
+          const shift = drag && !dragging ? shiftFor(drag.from, drag.to, i) : 0;
+          const transform = dragging
+            ? `translateY(${drag.dy}px)`
+            : shift !== 0
+              ? `translateY(${shift * drag!.step}px)`
+              : undefined;
+          return (
+            <button
+              key={block.anchor}
+              type="button"
+              role="listitem"
+              aria-label={`${labelFor(el)} block`}
+              aria-current={active ? 'true' : undefined}
+              aria-grabbed={dragging ? 'true' : undefined}
+              onPointerDown={(e) => beginDrag(e, i)}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onKeyDown={(e) => onKeyDown(e, i)}
+              onClick={() => {
+                if (suppressClickRef.current) {
+                  suppressClickRef.current = false;
+                  return;
+                }
+                onSelectChange(block.anchor);
+              }}
+              className="element-list-row"
+              data-active={active ? 'true' : undefined}
+              style={{
+                transform,
+                // The dragged row tracks the pointer instantly; every other
+                // row eases into its shifted (or settled) slot, so the gap
+                // opens and closes fluidly rather than jumping.
+                transition: dragging ? 'none' : 'transform 150ms ease',
+                position: dragging ? 'relative' : undefined,
+                zIndex: dragging ? 1 : undefined,
+                touchAction: 'none',
+              }}
+            >
+              <span className="element-list-row-type">{labelFor(el)}</span>
+              <span className="element-list-row-preview">
+                {previewFor(slide.source, block)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>,
     sidebarEl,
   );
 }

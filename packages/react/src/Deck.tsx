@@ -23,6 +23,7 @@ import {
   blockAnchors,
   containerStyleEntries,
   mapIndexAfterMove,
+  moveBlock as moveBlockInSource,
   moveSlide as moveSlideInDeck,
   parse,
   serialize,
@@ -123,6 +124,18 @@ export function Deck({
     [deck, onChange],
   );
 
+  const moveBlock = useCallback(
+    (index: number, from: number, to: number) => {
+      const slide = deck.slides[index];
+      if (!slide) return;
+      // `moveBlockInSource` is a pure line-splice; `editSlide` recomputes
+      // `blocks` for the new source and handles the no-op/onChange plumbing,
+      // the same as any other body write-back.
+      editSlide(index, moveBlockInSource(slide.source, slide.blocks, from, to));
+    },
+    [deck, editSlide],
+  );
+
   const lang = deck.frontmatter.lang ?? 'en';
   const dir = deck.frontmatter.dir ?? 'ltr';
   const total = deck.slides.length;
@@ -175,6 +188,7 @@ export function Deck({
     editSlide,
     editSlideConfig,
     moveSlide,
+    moveBlock,
   };
 
   return (

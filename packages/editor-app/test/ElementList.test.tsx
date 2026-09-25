@@ -5,8 +5,15 @@
  * `selected` prop drives which row is marked active, switching slides
  * refreshes the row list, and a slide with no blocks shows an empty-state
  * message instead of an empty list.
+ *
+ * Drag/keyboard-reorder acceptance: dragging a row past the movement
+ * threshold reorders the slide's blocks (write-back through `moveBlock`),
+ * a sub-threshold gesture still just selects, and Alt+ArrowUp/ArrowDown on a
+ * focused row reorders the same way, keeping focus on the moved row and
+ * announcing the move.
  */
 import { useState } from 'react';
+import type { Deck as DeckModel } from '@emiljs/core';
 import { Deck, useEmilDeck } from '@emiljs/react';
 import {
   cleanup,
@@ -15,13 +22,14 @@ import {
   screen,
   within,
 } from '@testing-library/react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ElementList } from '../src/ElementList.js';
 
 afterEach(cleanup);
 
 const SRC = `# One\n\ntext one\n\n***\n\n## Two\n\n- item\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n`;
 const EMPTY_SLIDE_SRC = `\n`;
+const HEADING_AND_TWO_PARAS = `## Text formatting\n\nfirst paragraph\n\nsecond paragraph\n`;
 
 function NextSlideButton(): React.JSX.Element {
   const { next } = useEmilDeck();
@@ -36,16 +44,18 @@ function Harness({
   source,
   selected,
   onSelectChange,
+  onChange,
 }: {
   source: string;
   selected: string | null;
   onSelectChange: (anchor: string | null) => void;
+  onChange?: (deck: DeckModel) => void;
 }): React.JSX.Element {
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   return (
     <>
       <div ref={setSidebarEl} />
-      <Deck source={source}>
+      <Deck source={source} onChange={onChange}>
         <ElementList
           sidebarEl={sidebarEl}
           selected={selected}
@@ -55,6 +65,14 @@ function Harness({
       </Deck>
     </>
   );
+}
+
+/** Stubs each row's rect (jsdom returns all-zero rects) so drag math has something to compare against: row `i` occupies `[i * 40, i * 40 + 40)`. */
+function stubRowRects(): void {
+  const rows = document.querySelectorAll<HTMLElement>('.element-list-row');
+  rows.forEach((el, i) => {
+    el.getBoundingClientRect = () => ({ top: i * 40, height: 40 }) as DOMRect;
+  });
 }
 
 function ControlledHarness({ source }: { source: string }): React.JSX.Element {
@@ -134,5 +152,155 @@ describe('ElementList', () => {
 
     expect(within(elementList()).queryAllByRole('listitem')).toHaveLength(0);
     expect(screen.getByText('No elements on this slide.')).not.toBeNull();
+  });
+
+  describe('drag-to-reorder', () => {
+    beforeEach(() => {
+      // jsdom doesn't implement pointer capture; the drag handlers call it
+      // unconditionally at pointerdown regardless of whether a gesture ends
+      // up past the click threshold.
+      Element.prototype.setPointerCapture = vi.fn();
+    });
+
+    test('a sub-threshold pointer gesture still selects, not reorders', () => {
+      const onChange = vi.fn();
+      const onSelectChange = vi.fn();
+      render(
+        <Harness
+          source={SRC}
+          selected={null}
+          onSelectChange={onSelectChange}
+          onChange={onChange}
+        />,
+      );
+      stubRowRects();
+
+      const heading = screen.getByLabelText('Heading block');
+      fireEvent.pointerDown(heading, { clientY: 20, pointerId: 1 });
+      fireEvent.pointerUp(heading, { clientY: 21, pointerId: 1 });
+      fireEvent.click(heading);
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onSelectChange).toHaveBeenCalledWith('b0');
+    });
+
+    test('dragging a row past the click threshold reorders the slide through write-back', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={SRC}
+          selected={null}
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+      stubRowRects();
+
+      const heading = screen.getByLabelText('Heading block');
+      // Drag the heading (row 0) down past the paragraph's midpoint (top 40, height 40 -> midpoint 60).
+      fireEvent.pointerDown(heading, { clientY: 10, pointerId: 1 });
+      fireEvent.pointerMove(heading, { clientY: 70, pointerId: 1 });
+      fireEvent.pointerUp(heading, { clientY: 70, pointerId: 1 });
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const next = onChange.mock.calls[0]![0];
+      const text = next.slides[0]!.source.trim();
+      expect(text.indexOf('text one')).toBeLessThan(text.indexOf('# One'));
+    });
+
+    test('row type labels reflect the new order immediately, with no further interaction needed', () => {
+      // Regression: `labelFor`/`previewFor` read the slide's live DOM (a
+      // `BlockAnchor` carries no tag of its own), which belongs to the
+      // sibling `<Slide>` and used to be read mid-render, before that
+      // sibling's own DOM mutations from the same update had committed —
+      // one edit behind, only catching up once some other interaction
+      // forced a further render.
+      render(
+        <Harness
+          source={HEADING_AND_TWO_PARAS}
+          selected={null}
+          onSelectChange={vi.fn()}
+        />,
+      );
+      stubRowRects();
+
+      const heading = screen.getByLabelText('Heading block');
+      // Drag the heading (row 0) down past both paragraphs (rows at top 40 and 80).
+      fireEvent.pointerDown(heading, { clientY: 10, pointerId: 1 });
+      fireEvent.pointerMove(heading, { clientY: 110, pointerId: 1 });
+      fireEvent.pointerUp(heading, { clientY: 110, pointerId: 1 });
+
+      const rows = within(elementList()).getAllByRole('listitem');
+      expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+        'Paragraph block',
+        'Paragraph block',
+        'Heading block',
+      ]);
+      expect(rows[0]!.textContent).toContain('first paragraph');
+      expect(rows[2]!.textContent).toContain('Text formatting');
+    });
+  });
+
+  describe('keyboard reorder', () => {
+    test('Alt+ArrowDown moves the focused row down, keeping focus on it', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={SRC}
+          selected={null}
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+
+      const heading = screen.getByLabelText('Heading block');
+      heading.focus();
+      fireEvent.keyDown(heading, { key: 'ArrowDown', altKey: true });
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const next = onChange.mock.calls[0]![0];
+      const text = next.slides[0]!.source.trim();
+      expect(text.indexOf('text one')).toBeLessThan(text.indexOf('# One'));
+
+      // Focus follows the moved row to its new (second) position.
+      const rows = within(elementList()).getAllByRole('listitem');
+      expect(rows[1]).toBe(document.activeElement);
+    });
+
+    test('Alt+ArrowUp on the first row is a bounds-clamped no-op', () => {
+      const onChange = vi.fn();
+      render(
+        <Harness
+          source={SRC}
+          selected={null}
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+
+      const heading = screen.getByLabelText('Heading block');
+      heading.focus();
+      fireEvent.keyDown(heading, { key: 'ArrowUp', altKey: true });
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    test('a plain ArrowDown (no Alt) does not reorder', () => {
+      const onChange = vi.fn();
+      render(
+        <Harness
+          source={SRC}
+          selected={null}
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+
+      const heading = screen.getByLabelText('Heading block');
+      heading.focus();
+      fireEvent.keyDown(heading, { key: 'ArrowDown' });
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
   });
 });
