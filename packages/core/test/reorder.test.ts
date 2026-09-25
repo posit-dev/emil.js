@@ -5,6 +5,7 @@ import {
   mapIndexAfterMove,
   moveBlock,
   moveSlide,
+  removeBlock,
 } from '../src/reorder.js';
 import { serialize } from '../src/serialize.js';
 
@@ -221,6 +222,72 @@ describe('insertBlock', () => {
   test('a reparse recomputes fresh, correct anchors', () => {
     const slide = parse('# Heading\n').slides[0]!;
     const next = insertBlock(slide.source, slide.blocks, 'New paragraph.');
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks.map((b) => b.anchor)).toEqual(['b0', 'b1']);
+    const reparsedAgain = parse(serialize(parse(next)));
+    expect(serialize(reparsedAgain)).toBe(serialize(parse(next)));
+  });
+});
+
+describe('removeBlock', () => {
+  const SRC = `# Heading\n\nfirst paragraph\n\nsecond paragraph\n`;
+
+  test('removes a middle block, leaving a single blank line between its neighbors', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    const next = removeBlock(slide.source, slide.blocks, 1);
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(2);
+    expect(next).toContain('# Heading\n\nsecond paragraph');
+  });
+
+  test('removes the first block', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    const next = removeBlock(slide.source, slide.blocks, 0);
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(2);
+    expect(next).toContain('first paragraph\n\nsecond paragraph');
+  });
+
+  test('removes the last block', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    const next = removeBlock(slide.source, slide.blocks, 2);
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(2);
+    expect(next).toContain('# Heading\n\nfirst paragraph');
+    expect(next).not.toContain('second paragraph');
+  });
+
+  test('removing the only block leaves nothing (aside from preamble/trailing)', () => {
+    const slide = parse('# Heading\n').slides[0]!;
+    const next = removeBlock(slide.source, slide.blocks, 0);
+    expect(parse(next).slides[0]!.blocks).toHaveLength(0);
+  });
+
+  test('regression: removing a fenced-div wrapper drops its inner content and closing fence too', () => {
+    const withAside = parse(
+      `## Heading\n\n::: {.aside}\nAn aside paragraph.\n:::\n\nAnother paragraph.\n`,
+    ).slides[0]!;
+    const next = removeBlock(withAside.source, withAside.blocks, 1);
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(2);
+    expect(next).not.toContain('aside');
+    expect(next).toContain('## Heading\n\nAnother paragraph.');
+  });
+
+  test('is a no-op for negative or out-of-range indices', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    expect(removeBlock(slide.source, slide.blocks, -1)).toBe(slide.source);
+    expect(removeBlock(slide.source, slide.blocks, 5)).toBe(slide.source);
+  });
+
+  test('a reparse recomputes fresh, correct anchors', () => {
+    const deck = parse(SRC);
+    const slide = deck.slides[0]!;
+    const next = removeBlock(slide.source, slide.blocks, 1);
     const reparsed = parse(next).slides[0]!;
     expect(reparsed.blocks.map((b) => b.anchor)).toEqual(['b0', 'b1']);
     const reparsedAgain = parse(serialize(parse(next)));

@@ -33,6 +33,7 @@ import {
   moveBlock as moveBlockInSource,
   moveSlide as moveSlideInDeck,
   parse,
+  removeBlock as removeBlockInSource,
   serialize,
 } from '@emiljs/core';
 import {
@@ -203,6 +204,21 @@ export function Deck({
     [deck, editSlide],
   );
 
+  const removeBlock = useCallback(
+    (index: number, blockIndex: number) => {
+      const slide = deck.slides[index];
+      if (!slide) return;
+      // `removeBlockInSource` is a pure line-splice; `editSlide` recomputes
+      // `blocks` for the new source and handles the no-op/onChange plumbing,
+      // the same as `moveBlock`/`insertBlock`.
+      editSlide(
+        index,
+        removeBlockInSource(slide.source, slide.blocks, blockIndex),
+      );
+    },
+    [deck, editSlide],
+  );
+
   const lang = deck.frontmatter.lang ?? 'en';
   const dir = deck.frontmatter.dir ?? 'ltr';
   const total = deck.slides.length;
@@ -281,6 +297,7 @@ export function Deck({
     moveSlide,
     moveBlock,
     insertBlock,
+    removeBlock,
     undo,
     redo,
     canUndo,

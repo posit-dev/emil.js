@@ -32,6 +32,16 @@
  * non-pointer path to the same `moveBlock` call, so drag isn't the only way
  * to reorder — focus follows the moved row to its new position, and the move
  * is announced through a visually-hidden live region for assistive tech.
+ *
+ * Deleting a block (issue #202) has two paths to the same `removeBlock`
+ * call: a per-row delete button (a sibling of the row's own select/drag
+ * button, never nested inside it — a button-in-button would be invalid and
+ * inaccessible) and Delete/Backspace on a focused row. Deleting the
+ * currently-selected block clears or moves the shared selection to whichever
+ * block takes over its slot (anchors are recomputed sequentially on every
+ * write-back, so that's always addressable up front without a reparse), and
+ * focus follows the same way keyboard-reorder's does. Announced through the
+ * same live region as a move.
  */
 import {
   useEffect,
@@ -140,7 +150,7 @@ export function ElementList({
   selected: string | null;
   onSelectChange: (anchor: string | null) => void;
 }): React.JSX.Element | null {
-  const { deck, index, rootEl, moveBlock } = useEmilDeck();
+  const { deck, index, rootEl, moveBlock, removeBlock } = useEmilDeck();
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
@@ -198,6 +208,29 @@ export function ElementList({
     moveBlock(index, from, to);
   }
 
+  /**
+   * Deletes the block at `i` (issue #202). Anchors are recomputed
+   * sequentially (`b0`, `b1`, ... SPEC A12) on every write-back, so the
+   * remaining block that takes over slot `i` (or the new last slot, if `i`
+   * was last) is always addressable as `b${nextIndex}` without waiting for a
+   * reparse — the same trick `AddElementMenu` relies on for its own insert.
+   */
+  function commitDelete(i: number): void {
+    const block = slide!.blocks[i]!;
+    const remaining = total - 1;
+    setAnnouncement(
+      `Deleted ${labelForBlock(block)}. ${remaining} element${remaining === 1 ? '' : 's'} remaining.`,
+    );
+    if (selected === block.anchor) {
+      const nextIndex = remaining > 0 ? Math.min(i, remaining - 1) : -1;
+      onSelectChange(nextIndex >= 0 ? `b${nextIndex}` : null);
+    }
+    if (remaining > 0) {
+      pendingFocusIndexRef.current = Math.min(i, remaining - 1);
+    }
+    removeBlock(index, i);
+  }
+
   function beginDrag(
     e: React.PointerEvent<HTMLButtonElement>,
     i: number,
@@ -250,13 +283,19 @@ export function ElementList({
     e: React.KeyboardEvent<HTMLButtonElement>,
     i: number,
   ): void {
-    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-    e.preventDefault();
-    const to = Math.min(
-      Math.max(i + (e.key === 'ArrowUp' ? -1 : 1), 0),
-      total - 1,
-    );
-    if (to !== i) commitMove(i, to);
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      const to = Math.min(
+        Math.max(i + (e.key === 'ArrowUp' ? -1 : 1), 0),
+        total - 1,
+      );
+      if (to !== i) commitMove(i, to);
+      return;
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      commitDelete(i);
+    }
   }
 
   return createPortal(
@@ -291,43 +330,53 @@ export function ElementList({
             : shift !== 0
               ? `translateY(${shift * drag!.step}px)`
               : undefined;
+          const label = labelFor(el);
           return (
-            <button
-              key={block.anchor}
-              type="button"
-              role="listitem"
-              aria-label={`${labelFor(el)} block`}
-              aria-current={active ? 'true' : undefined}
-              aria-grabbed={dragging ? 'true' : undefined}
-              onPointerDown={(e) => beginDrag(e, i)}
-              onPointerMove={onPointerMove}
-              onPointerUp={endDrag}
-              onKeyDown={(e) => onKeyDown(e, i)}
-              onClick={() => {
-                if (suppressClickRef.current) {
-                  suppressClickRef.current = false;
-                  return;
-                }
-                onSelectChange(block.anchor);
-              }}
-              className="element-list-row"
-              data-active={active ? 'true' : undefined}
-              style={{
-                transform,
-                // The dragged row tracks the pointer instantly; every other
-                // row eases into its shifted (or settled) slot, so the gap
-                // opens and closes fluidly rather than jumping.
-                transition: dragging ? 'none' : 'transform 150ms ease',
-                position: dragging ? 'relative' : undefined,
-                zIndex: dragging ? 1 : undefined,
-                touchAction: 'none',
-              }}
-            >
-              <span className="element-list-row-type">{labelFor(el)}</span>
-              <span className="element-list-row-preview">
-                {previewFor(slide.source, block)}
-              </span>
-            </button>
+            <div key={block.anchor} className="element-list-row-wrap">
+              <button
+                type="button"
+                role="listitem"
+                aria-label={`${label} block`}
+                aria-current={active ? 'true' : undefined}
+                aria-grabbed={dragging ? 'true' : undefined}
+                onPointerDown={(e) => beginDrag(e, i)}
+                onPointerMove={onPointerMove}
+                onPointerUp={endDrag}
+                onKeyDown={(e) => onKeyDown(e, i)}
+                onClick={() => {
+                  if (suppressClickRef.current) {
+                    suppressClickRef.current = false;
+                    return;
+                  }
+                  onSelectChange(block.anchor);
+                }}
+                className="element-list-row"
+                data-active={active ? 'true' : undefined}
+                style={{
+                  transform,
+                  // The dragged row tracks the pointer instantly; every other
+                  // row eases into its shifted (or settled) slot, so the gap
+                  // opens and closes fluidly rather than jumping.
+                  transition: dragging ? 'none' : 'transform 150ms ease',
+                  position: dragging ? 'relative' : undefined,
+                  zIndex: dragging ? 1 : undefined,
+                  touchAction: 'none',
+                }}
+              >
+                <span className="element-list-row-type">{label}</span>
+                <span className="element-list-row-preview">
+                  {previewFor(slide.source, block)}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="element-list-row-delete"
+                aria-label={`Delete ${label.toLowerCase()} block`}
+                onClick={() => commitDelete(i)}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
           );
         })}
       </div>
