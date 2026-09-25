@@ -38,3 +38,4 @@ export { DragResizeOverlay } from './DragResizeOverlay.js';
 export type { DragResizeOverlayProps } from './DragResizeOverlay.js';
 export { boxToRect, dragBox, rectToBox, resizeBox } from './geometry.js';
 export type { Box, Rect, ResizeHandle } from './geometry.js';
+export { findSlideEl } from './useBlockBoxes.js';
