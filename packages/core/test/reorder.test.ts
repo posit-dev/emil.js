@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { parse } from '../src/parse.js';
-import { mapIndexAfterMove, moveBlock, moveSlide } from '../src/reorder.js';
+import {
+  insertBlock,
+  mapIndexAfterMove,
+  moveBlock,
+  moveSlide,
+} from '../src/reorder.js';
 import { serialize } from '../src/serialize.js';
 
 describe('moveSlide', () => {
@@ -153,6 +158,71 @@ describe('moveBlock', () => {
     const reparsed = parse(next).slides[0]!;
     expect(reparsed.blocks.map((b) => b.anchor)).toEqual(['b0', 'b1', 'b2']);
     // Round-tripping the reparsed result through serialize should be stable.
+    const reparsedAgain = parse(serialize(parse(next)));
+    expect(serialize(reparsedAgain)).toBe(serialize(parse(next)));
+  });
+});
+
+describe('insertBlock', () => {
+  test('appends to an empty slide, becoming the whole source', () => {
+    expect(insertBlock('', [], '## Heading')).toBe('## Heading');
+    expect(insertBlock('   \n', [], '## Heading')).toBe('## Heading');
+  });
+
+  test('appends after non-block content on an otherwise empty slide', () => {
+    const next = insertBlock('<!-- a comment -->\n', [], '## Heading');
+    expect(next).toBe('<!-- a comment -->\n\n## Heading');
+  });
+
+  test('appends a new last block after a single existing block', () => {
+    const slide = parse('# Heading\n').slides[0]!;
+    const next = insertBlock(slide.source, slide.blocks, '- Item 1\n- Item 2');
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(2);
+    expect(next).toContain('# Heading\n\n- Item 1\n- Item 2');
+  });
+
+  test('appends after multiple existing blocks, leaving them untouched', () => {
+    const slide = parse(`# Heading\n\nfirst paragraph\n\nsecond paragraph\n`)
+      .slides[0]!;
+    const next = insertBlock(
+      slide.source,
+      slide.blocks,
+      '| A | B |\n| - | - |',
+    );
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(4);
+    expect(next).toContain(
+      '# Heading\n\nfirst paragraph\n\nsecond paragraph\n\n| A | B |\n| - | - |',
+    );
+  });
+
+  test('appends past a fenced-div wrapper that is the last block, not inside it', () => {
+    const withAside = parse(
+      `## Heading\n\n::: {.aside}\nAn aside paragraph.\n:::\n`,
+    ).slides[0]!;
+    const next = insertBlock(
+      withAside.source,
+      withAside.blocks,
+      '```\ncode\n```',
+    );
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks).toHaveLength(3);
+    expect(next).toContain('An aside paragraph.\n:::\n\n```\ncode\n```');
+  });
+
+  test('preserves trailing content after the last block', () => {
+    const slide = parse('# Heading\n').slides[0]!;
+    const withTrailing = `${slide.source.replace(/\n$/, '')}\n\n<!-- trailing -->\n`;
+    const next = insertBlock(withTrailing, slide.blocks, 'New paragraph.');
+    expect(next).toContain('# Heading\n\nNew paragraph.\n\n<!-- trailing -->');
+  });
+
+  test('a reparse recomputes fresh, correct anchors', () => {
+    const slide = parse('# Heading\n').slides[0]!;
+    const next = insertBlock(slide.source, slide.blocks, 'New paragraph.');
+    const reparsed = parse(next).slides[0]!;
+    expect(reparsed.blocks.map((b) => b.anchor)).toEqual(['b0', 'b1']);
     const reparsedAgain = parse(serialize(parse(next)));
     expect(serialize(reparsedAgain)).toBe(serialize(parse(next)));
   });

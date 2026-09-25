@@ -120,3 +120,40 @@ export function moveBlock(
 
   return [...preamble, ...body, ...trailing].join('\n');
 }
+
+/**
+ * Appends `markdown` as a new last block in a slide's `source` (the
+ * "add element" menu, issue #133 — insertion always lands at the end, never
+ * at an arbitrary position). Existing blocks and the gaps between them are
+ * left untouched; only the seam after the current last block is normalized
+ * to a single canonical blank line before the new content, the same
+ * fixed-separator convention `moveBlock` imposes at every seam it creates.
+ * Trailing content after the last block (rare — stray trailing blank lines)
+ * is preserved, appearing after the newly inserted block.
+ *
+ * Reuses `blockFooter` so appending after a fenced-div wrapper (issue #117)
+ * lands past its closing `:::` fence rather than inside it.
+ *
+ * An empty slide (`blocks.length === 0`) has no anchor to measure a seam
+ * from; `markdown` becomes the whole source, or is appended after existing
+ * non-block content (e.g. stray whitespace) with a canonical blank-line
+ * separator.
+ */
+export function insertBlock(
+  source: string,
+  blocks: BlockAnchor[],
+  markdown: string,
+): string {
+  if (blocks.length === 0) {
+    return source.trim() === ''
+      ? markdown
+      : `${source.replace(/\s+$/, '')}\n\n${markdown}`;
+  }
+
+  const lines = source.split('\n');
+  const footer = blockFooter(lines, blocks[blocks.length - 1]!);
+  const body = lines.slice(0, footer);
+  const trailing = lines.slice(footer);
+
+  return [...body, '', ...markdown.split('\n'), ...trailing].join('\n');
+}

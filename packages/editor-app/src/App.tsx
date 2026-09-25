@@ -14,6 +14,7 @@ import { getSlideSourceOffsets, parse, serialize } from '@emiljs/core';
 import { SlidePropertyEditor } from '@emiljs/editor';
 import { Deck } from '@emiljs/react';
 import './deck-embed.css';
+import { AddElementMenu } from './AddElementMenu.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
@@ -139,6 +140,7 @@ export function App(): React.JSX.Element {
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
+  const [menuEndEl, setMenuEndEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
   const [sidebarView, setSidebarView] = useState<'slides' | 'elements'>(
@@ -188,7 +190,7 @@ export function App(): React.JSX.Element {
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       }}
     >
-      <MenuBar navBarRef={setNavBarEl}>
+      <MenuBar navBarRef={setNavBarEl} endRef={setMenuEndEl}>
         <button type="button" onClick={() => setShowSource(true)}>
           View source
         </button>
@@ -280,6 +282,7 @@ export function App(): React.JSX.Element {
                 selected={selected}
                 onSelectChange={setSelected}
               />
+              <AddElementMenu menuEl={menuEndEl} onSelectChange={setSelected} />
               {navBarEl &&
                 createPortal(
                   <SlidePropertyEditor

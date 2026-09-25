@@ -22,6 +22,7 @@ import type { Deck as DeckModel, Mode, SlideConfig } from '@emiljs/core';
 import {
   blockAnchors,
   containerStyleEntries,
+  insertBlock as insertBlockInSource,
   mapIndexAfterMove,
   moveBlock as moveBlockInSource,
   moveSlide as moveSlideInDeck,
@@ -136,6 +137,21 @@ export function Deck({
     [deck, editSlide],
   );
 
+  const insertBlock = useCallback(
+    (index: number, markdown: string) => {
+      const slide = deck.slides[index];
+      if (!slide) return;
+      // `insertBlockInSource` is a pure line-splice (always appends as the
+      // new last block); `editSlide` recomputes `blocks` for the new source
+      // and handles the no-op/onChange plumbing, the same as `moveBlock`.
+      editSlide(
+        index,
+        insertBlockInSource(slide.source, slide.blocks, markdown),
+      );
+    },
+    [deck, editSlide],
+  );
+
   const lang = deck.frontmatter.lang ?? 'en';
   const dir = deck.frontmatter.dir ?? 'ltr';
   const total = deck.slides.length;
@@ -189,6 +205,7 @@ export function Deck({
     editSlideConfig,
     moveSlide,
     moveBlock,
+    insertBlock,
   };
 
   return (
