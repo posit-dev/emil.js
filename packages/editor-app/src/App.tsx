@@ -7,10 +7,10 @@
  * adapter yet (that's a later phase's File System Access API/OPFS work), so
  * the source stays the hardcoded starter deck there, same as before Phase 3.
  */
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Deck as DeckModel } from '@emiljs/core';
-import { parse, serialize } from '@emiljs/core';
+import { getSlideSourceOffsets, parse, serialize } from '@emiljs/core';
 import { SlidePropertyEditor } from '@emiljs/editor';
 import { Deck } from '@emiljs/react';
 import './deck-embed.css';
@@ -145,6 +145,22 @@ export function App(): React.JSX.Element {
     'slides',
   );
   const [selected, setSelected] = useState<string | null>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const currentLineRef = useRef<HTMLSpanElement | null>(null);
+
+  const sourceLines = useMemo(() => serialize(deck).split('\n'), [deck]);
+  const currentLine = useMemo(() => {
+    const offset = getSlideSourceOffsets(deck)[currentIndex] ?? 0;
+    return serialize(deck).slice(0, offset).split('\n').length - 1;
+  }, [deck, currentIndex]);
+
+  // Scrolling only works once the modal's `<pre>` is mounted, so it has to
+  // run after `showSource` flips true, not when `currentIndex` changes.
+  useEffect(() => {
+    if (showSource) {
+      currentLineRef.current?.scrollIntoView({ block: 'center' });
+    }
+  }, [showSource]);
 
   async function handleOpenFolder(): Promise<void> {
     const picked = await pickFolder();
@@ -254,6 +270,7 @@ export function App(): React.JSX.Element {
                 navBarEl={navBarEl}
                 selected={selected}
                 onSelectChange={setSelected}
+                onIndexChange={setCurrentIndex}
               />
               <FilmStrip
                 sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
@@ -328,7 +345,18 @@ export function App(): React.JSX.Element {
                 overflow: 'auto',
               }}
             >
-              {serialize(deck)}
+              {sourceLines.map((line, i) => (
+                <span
+                  key={i}
+                  ref={i === currentLine ? currentLineRef : undefined}
+                  style={{
+                    display: 'block',
+                    background: i === currentLine ? '#fff3b0' : undefined,
+                  }}
+                >
+                  {line || ' '}
+                </span>
+              ))}
             </pre>
           </div>
         </div>
