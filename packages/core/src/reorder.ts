@@ -139,6 +139,39 @@ export function moveBlock(
  * non-block content (e.g. stray whitespace) with a canonical blank-line
  * separator.
  */
+/**
+ * Removes the block at `index` from a slide's `blocks`, splicing the
+ * corresponding text out of `source` (issue #202 — the element-list delete
+ * feature this backs). Reuses `blockFooter` so a fenced-div wrapper (issue
+ * #117) is removed whole, including its closing `:::` fence, mirroring
+ * `moveBlock`'s handling of the same case. The removed block's own seam
+ * (the canonical blank line `moveBlock`/`insertBlock` already impose between
+ * every pair of blocks) is removed along with it, so deleting a middle block
+ * leaves its neighbors separated by exactly one blank line rather than two.
+ * Out-of-range indices return `source` unchanged.
+ */
+export function removeBlock(
+  source: string,
+  blocks: BlockAnchor[],
+  index: number,
+): string {
+  if (index < 0 || index >= blocks.length) return source;
+
+  const lines = source.split('\n');
+  const preamble = lines.slice(0, blocks[0]!.startLine);
+  const trailing = lines.slice(blockFooter(lines, blocks[blocks.length - 1]!));
+  const blockLines = blocks.map((block) =>
+    lines.slice(block.startLine, blockFooter(lines, block)),
+  );
+
+  const remaining = blockLines.filter((_, i) => i !== index);
+  const body = remaining.flatMap((chunk, i) =>
+    i === 0 ? chunk : ['', ...chunk],
+  );
+
+  return [...preamble, ...body, ...trailing].join('\n');
+}
+
 export function insertBlock(
   source: string,
   blocks: BlockAnchor[],

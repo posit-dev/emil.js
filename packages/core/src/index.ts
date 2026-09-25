@@ -20,6 +20,7 @@ export {
   mapIndexAfterMove,
   moveBlock,
   moveSlide,
+  removeBlock,
 } from './reorder.js';
 export { emit } from './emit.js';
 export {
