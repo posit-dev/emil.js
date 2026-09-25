@@ -53,6 +53,16 @@ export interface EmilDeckContext {
    * position changed underneath the old index.
    */
   moveSlide(from: number, to: number): void;
+  /**
+   * Move the block at `from` to `to` within the slide at `index`, splicing
+   * the underlying Markdown text (`@emiljs/core`'s `moveBlock`) and
+   * re-deriving `blocks` via the same `editSlide` seam a body write-back
+   * already uses. Block array order is a slide's only ordering concept, so
+   * this is simultaneously a reading-order and (for absolutely-positioned
+   * blocks) a stacking-order change. A no-op for equal, negative, or
+   * out-of-range indices.
+   */
+  moveBlock(index: number, from: number, to: number): void;
 }
 
 export const DeckContext = createContext<EmilDeckContext | null>(null);
