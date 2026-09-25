@@ -15,6 +15,7 @@ import { SlidePropertyEditor } from '@emiljs/editor';
 import { Deck } from '@emiljs/react';
 import './deck-embed.css';
 import { EditorCanvas } from './EditorCanvas.js';
+import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
 import { MenuBar } from './MenuBar.js';
 import { loadDeckFolder, saveDeckFolder } from './storage/deckFolder.js';
@@ -140,6 +141,10 @@ export function App(): React.JSX.Element {
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
+  const [sidebarView, setSidebarView] = useState<'slides' | 'elements'>(
+    'slides',
+  );
+  const [selected, setSelected] = useState<string | null>(null);
 
   async function handleOpenFolder(): Promise<void> {
     const picked = await pickFolder();
@@ -190,14 +195,46 @@ export function App(): React.JSX.Element {
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
         <div
-          ref={setSidebarEl}
           style={{
+            display: 'flex',
+            flexDirection: 'column',
             width: '160px',
             borderRight: '1px solid #ddd',
-            padding: '0.5rem',
-            overflowY: 'auto',
           }}
-        />
+        >
+          <div
+            role="tablist"
+            aria-label="Sidebar view"
+            style={{ display: 'flex', borderBottom: '1px solid #ddd' }}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sidebarView === 'slides'}
+              onClick={() => setSidebarView('slides')}
+              style={{ flex: 1, padding: '0.4rem' }}
+            >
+              Slides
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sidebarView === 'elements'}
+              onClick={() => setSidebarView('elements')}
+              style={{ flex: 1, padding: '0.4rem' }}
+            >
+              Elements
+            </button>
+          </div>
+          <div
+            ref={setSidebarEl}
+            style={{
+              flex: 1,
+              padding: '0.5rem',
+              overflowY: 'auto',
+            }}
+          />
+        </div>
 
         <div
           style={{
@@ -212,8 +249,19 @@ export function App(): React.JSX.Element {
               mode="deck"
               onChange={(next) => setDeck(next)}
             >
-              <EditorCanvas navBarEl={navBarEl} />
-              <FilmStrip sidebarEl={sidebarEl} />
+              <EditorCanvas
+                navBarEl={navBarEl}
+                selected={selected}
+                onSelectChange={setSelected}
+              />
+              <FilmStrip
+                sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
+              />
+              <ElementList
+                sidebarEl={sidebarView === 'elements' ? sidebarEl : null}
+                selected={selected}
+                onSelectChange={setSelected}
+              />
               {navBarEl &&
                 createPortal(
                   <SlidePropertyEditor

@@ -21,11 +21,15 @@ import {
 
 export function EditorCanvas({
   navBarEl,
+  selected,
+  onSelectChange,
 }: {
   navBarEl: HTMLDivElement | null;
+  /** Controlled selected block anchor, shared with the sidebar's element list. */
+  selected: string | null;
+  onSelectChange: (anchor: string | null) => void;
 }): React.JSX.Element {
   const { deck, index, total, next, prev, editSlide } = useEmilDeck();
-  const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
     null,
@@ -34,7 +38,7 @@ export function EditorCanvas({
   // A different slide's block anchors aren't this slide's; drop a stale
   // selection rather than risk editing/dragging the wrong block.
   useEffect(() => {
-    setSelected(null);
+    onSelectChange(null);
     setEditing(false);
     setEditPoint(null);
   }, [index]);
@@ -42,14 +46,14 @@ export function EditorCanvas({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent): void {
       if (e.key === 'Escape') {
-        setSelected(null);
+        onSelectChange(null);
         setEditing(false);
         setEditPoint(null);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [onSelectChange]);
 
   // A block's own handle reports its anchor via DragResizeOverlay's
   // onSelect/beginDrag; anywhere else (the rest of the slide, or the
@@ -68,13 +72,13 @@ export function EditorCanvas({
       if (editing && selected != null) {
         if (target?.closest(`[data-emiljs-anchor="${selected}"]`)) return;
       }
-      setSelected(null);
+      onSelectChange(null);
       setEditing(false);
       setEditPoint(null);
     }
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
-  }, [editing, selected, navBarEl]);
+  }, [editing, selected, navBarEl, onSelectChange]);
 
   return (
     <>
@@ -93,7 +97,7 @@ export function EditorCanvas({
             <button
               type="button"
               onClick={() => {
-                setSelected(null);
+                onSelectChange(null);
                 setEditing(false);
                 setEditPoint(null);
               }}
@@ -123,9 +127,9 @@ export function EditorCanvas({
       <DragResizeOverlay
         index={index}
         selected={selected}
-        onSelect={setSelected}
+        onSelect={onSelectChange}
         onEditRequest={(anchor, point) => {
-          setSelected(anchor);
+          onSelectChange(anchor);
           setEditing(true);
           setEditPoint(point);
         }}
