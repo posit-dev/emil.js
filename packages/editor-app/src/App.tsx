@@ -352,6 +352,7 @@ export function App(): React.JSX.Element {
                 contextEl={contextEl}
                 selected={selected}
                 editing={editing}
+                adapter={adapter}
               />
               {navBarEl &&
                 createPortal(

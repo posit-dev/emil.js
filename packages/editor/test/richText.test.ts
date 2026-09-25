@@ -28,6 +28,38 @@ describe('elementToMarkdown', () => {
     expect(elementToMarkdown(el)).toBe('plain text');
   });
 
+  test.each(['del', 's', 'strike'])(
+    'a <%s>-tagged strikethrough round-trips to "~~text~~"',
+    (tag) => {
+      const el = elFromHtml(`<p>before <${tag}>gone</${tag}> after</p>`);
+      expect(elementToMarkdown(el)).toBe('before ~~gone~~ after');
+    },
+  );
+
+  test('a paragraph with an inline text-align style gets a trailing markdown-it-attrs marker (contextual toolbar alignment)', () => {
+    const el = elFromHtml('<p style="text-align: center;">centered text</p>');
+    expect(elementToMarkdown(el)).toBe(
+      'centered text {style="text-align: center"}',
+    );
+  });
+
+  test('a heading with an inline text-align style merges into its own line, not a separate one', () => {
+    const el = elFromHtml('<h2 style="text-align: right;">Title</h2>');
+    expect(elementToMarkdown(el)).toBe('## Title {style="text-align: right"}');
+  });
+
+  test('an existing trailing {...}-shaped text is merged with, not duplicated by, a new text-align marker', () => {
+    const el = elFromHtml('<p style="text-align: left;">note {.existing}</p>');
+    expect(elementToMarkdown(el)).toBe(
+      'note {.existing style="text-align: left"}',
+    );
+  });
+
+  test('a list does not get an alignment marker (not in the alignable-tag allow-list)', () => {
+    const el = elFromHtml('<ul style="text-align: center;"><li>item</li></ul>');
+    expect(elementToMarkdown(el)).not.toContain('text-align');
+  });
+
   test('a nested unordered list round-trips with the configured "-" marker', () => {
     const el = elFromHtml(
       '<ul data-emiljs-anchor="b0"><li>a</li><li>b<ul><li>nested</li></ul></li></ul>',

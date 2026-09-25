@@ -150,6 +150,32 @@ describe('attribute syntax (issue #82)', () => {
     const html = renderMarkdown('paragraph {#custom-id}\n', true);
     expect(html).toContain('id="custom-id"');
   });
+
+  test('a paragraph/heading/blockquote text-align style survives sanitizing (contextual toolbar alignment)', () => {
+    expect(
+      renderMarkdown('paragraph {style="text-align: center"}\n', true),
+    ).toContain('style="text-align:center"');
+    expect(
+      renderMarkdown('# Heading {style="text-align: right"}\n', true),
+    ).toContain('style="text-align:right"');
+    expect(
+      renderMarkdown('> Quote {style="text-align: left"}\n', true),
+    ).toContain('style="text-align:left"');
+  });
+
+  test('a text-align style on a tag not in the alignment allow-list is stripped under --sanitize', () => {
+    const html = renderMarkdown('- item {style="text-align: center"}\n', true);
+    expect(html).not.toContain('text-align');
+  });
+
+  test('any other style property on an alignable tag is stripped under --sanitize', () => {
+    const html = renderMarkdown(
+      'paragraph {style="text-align: center; color: red"}\n',
+      true,
+    );
+    expect(html).toContain('text-align:center');
+    expect(html).not.toContain('color');
+  });
 });
 
 describe('.fragment authoring sugar (issue #82)', () => {

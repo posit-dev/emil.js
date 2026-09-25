@@ -21,6 +21,7 @@ import { createPortal } from 'react-dom';
 import { findSlideEl, getElementKind } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import { ImageToolbar } from './ImageToolbar.js';
+import type { StorageAdapter } from './storage/adapter.js';
 import { TableToolbar } from './TableToolbar.js';
 import { TextFormatToolbar } from './TextFormatToolbar.js';
 
@@ -28,6 +29,7 @@ export function ContextualToolbar({
   contextEl,
   selected,
   editing,
+  adapter,
 }: {
   /** Portal target this toolbar renders into (the `MenuBar` slot today; swapping this is the whole "pop it out later" story). */
   contextEl: HTMLDivElement | null;
@@ -35,6 +37,8 @@ export function ContextualToolbar({
   selected: string | null;
   /** Whether the selected block is actively being edited (live `contentEditable`/table-textarea), not just selected. */
   editing: boolean;
+  /** Threaded through to `ImageToolbar`'s "Replace image" (mirrors `EditorCanvas`'s own `adapter` prop). */
+  adapter?: StorageAdapter | null;
 }): React.JSX.Element | null {
   const { deck, index, rootEl } = useEmilDeck();
 
@@ -52,7 +56,7 @@ export function ContextualToolbar({
     ) : kind === 'table' ? (
       <TableToolbar anchor={selected} />
     ) : kind === 'image' ? (
-      <ImageToolbar anchor={selected} />
+      <ImageToolbar anchor={selected} adapter={adapter} />
     ) : null;
 
   if (!toolbar) return null;
