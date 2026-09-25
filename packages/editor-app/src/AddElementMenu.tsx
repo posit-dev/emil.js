@@ -13,6 +13,8 @@
  * #151 drag-and-drop file import, #163 clipboard paste-to-insert), so it's
  * left for whichever of those lands first.
  *
+ * Code block is also left out for now (not yet wired up in this iteration).
+ *
  * Block anchors are recomputed sequentially (`b0`, `b1`, ... SPEC A12) on
  * every write-back, so an append's new anchor is always `b${count}` for
  * however many blocks existed before the insert -- no need to wait for a
@@ -33,7 +35,6 @@ const TEMPLATES: ElementTemplate[] = [
   { label: 'Heading', icon: 'H', markdown: '## Heading' },
   { label: 'Paragraph', icon: '¶', markdown: 'Paragraph text.' },
   { label: 'List', icon: '☰', markdown: '- Item 1\n- Item 2\n- Item 3' },
-  { label: 'Code block', icon: '</>', markdown: '```\ncode\n```' },
   {
     label: 'Table',
     icon: '▦',

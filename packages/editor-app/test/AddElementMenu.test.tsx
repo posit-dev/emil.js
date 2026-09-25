@@ -44,7 +44,7 @@ describe('AddElementMenu', () => {
     const menu = screen.getByRole('menu', { name: 'Add element' });
     expect(menu).not.toBeNull();
     expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(
-      ['HHeading', '¶Paragraph', '☰List', '</>Code block', '▦Table'],
+      ['HHeading', '¶Paragraph', '☰List', '▦Table'],
     );
   });
 
