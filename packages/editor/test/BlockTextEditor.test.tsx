@@ -62,6 +62,35 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(next.slides[1].source).toBe(parse(SRC).slides[1]!.source);
   });
 
+  // Not covered anywhere else: typing/pasting an image directly into a
+  // block's contentEditable content (as opposed to typing Markdown into the
+  // View Source modal, or the editor-app's drop/paste import at
+  // packages/editor-app/src/EditorCanvas.tsx) is a real, if less common,
+  // path to getting an image into a slide, and this is the only place that
+  // in-place HTML edit actually round-trips through Markdown.
+  test('an <img> pasted/typed into a block writes back as Markdown and re-renders as an <img>', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const el = blockEl('b1');
+    el.innerHTML = '<img src="photo.png" alt="a cat">';
+    fireEvent.blur(el);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toContain('![a cat](photo.png)');
+
+    cleanup();
+    render(<Deck source={next.slides[0].source + '\n\n***\n\ntext two'} />);
+    const img = document.querySelector('img');
+    expect(img?.getAttribute('src')).toBe('photo.png');
+    expect(img?.getAttribute('alt')).toBe('a cat');
+  });
+
   test('write-back round-trips through parse/serialize with a minimal diff', () => {
     let latest = parse(SRC);
     render(

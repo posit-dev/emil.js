@@ -20,3 +20,6 @@ docs/examples/decks
 /*.pdf
 /*.pptx
 /og-image.png
+
+# editor-app's dev-only scratch deck folder (emptied and re-seeded on every `tauri dev` launch)
+packages/editor-app/dev-deck

@@ -10,9 +10,17 @@
 import { useState } from 'react';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorCanvas } from '../src/EditorCanvas.js';
+import type { StorageAdapter } from '../src/storage/adapter.js';
+import { MemoryStorageAdapter } from './storage/memoryAdapter.js';
 
 afterEach(cleanup);
 
@@ -24,9 +32,11 @@ const POSITIONED_SRC =
 function Harness({
   source,
   onChange,
+  adapter,
 }: {
   source: string;
   onChange?: (deck: DeckModel) => void;
+  adapter?: StorageAdapter | null;
 }): React.JSX.Element {
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -38,10 +48,34 @@ function Harness({
           navBarEl={navBarEl}
           selected={selected}
           onSelectChange={setSelected}
+          adapter={adapter}
         />
       </Deck>
     </>
   );
+}
+
+// happy-dom's `DragEvent`/`ClipboardEvent` constructors don't wire up
+// `dataTransfer`/`clipboardData` from their init dict, so both are attached
+// after construction and dispatched directly rather than through
+// `fireEvent.drop`/`fireEvent.paste`'s plain-object event init.
+function dispatchDrop(target: Element, files: File[]): void {
+  const dataTransfer = new DataTransfer();
+  for (const file of files) dataTransfer.items.add(file);
+  const event = new DragEvent('drop', { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+  target.dispatchEvent(event);
+}
+
+function dispatchPaste(target: Element, files: File[]): void {
+  const clipboardData = new DataTransfer();
+  for (const file of files) clipboardData.items.add(file);
+  const event = new ClipboardEvent('paste', {
+    bubbles: true,
+    cancelable: true,
+  });
+  Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+  target.dispatchEvent(event);
 }
 
 const RECT = {
@@ -182,5 +216,170 @@ describe('EditorCanvas', () => {
     expect(onChange).toHaveBeenCalled();
     const next = onChange.mock.calls.at(-1)![0] as DeckModel;
     expect(next.slides[0]!.source).toBe('text one');
+  });
+
+  // Issue #151: dropping image files onto the canvas copies each into the
+  // deck folder and appends one image block per file.
+  describe('drag-and-drop image import (#151)', () => {
+    test('dropping an image file inserts an image block written into the deck folder', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const file = new File(['fake-bytes'], 'photo.png', {
+        type: 'image/png',
+      });
+      const dropTarget = document.querySelector('.emiljs')!;
+      dispatchDrop(dropTarget, [file]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toContain('![](<photo.png>)');
+      expect(await adapter.listFiles()).toContain('photo.png');
+    });
+
+    // A bare, unwrapped Markdown image destination can't contain a space
+    // (CommonMark) -- a filename like an OS screenshot's default name would
+    // silently fail to parse as an image and render as literal text instead.
+    test('a filename with spaces still parses as an image (angle-bracket destination)', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const file = new File(
+        ['fake-bytes'],
+        'Screenshot 2026-09-25 at 12.43.49 PM.png',
+        { type: 'image/png' },
+      );
+      const dropTarget = document.querySelector('.emiljs')!;
+      dispatchDrop(dropTarget, [file]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toContain(
+        '![](<Screenshot 2026-09-25 at 12.43.49 PM.png>)',
+      );
+      expect(next.slides[0]!.blocks).toHaveLength(3);
+    });
+
+    test('dropping multiple image files inserts one block per file in one write-back', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const files = [
+        new File(['a'], 'a.png', { type: 'image/png' }),
+        new File(['b'], 'b.png', { type: 'image/png' }),
+      ];
+      const dropTarget = document.querySelector('.emiljs')!;
+      dispatchDrop(dropTarget, files);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+      const next = onChange.mock.calls[0]![0] as DeckModel;
+      expect(next.slides[0]!.source).toContain('![](<a.png>)');
+      expect(next.slides[0]!.source).toContain('![](<b.png>)');
+      expect(next.slides[0]!.blocks).toHaveLength(4);
+    });
+
+    test('a dropped file with an existing name is written under a uniquified name', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter({ 'photo.png': 'existing' });
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const file = new File(['fake-bytes'], 'photo.png', {
+        type: 'image/png',
+      });
+      const dropTarget = document.querySelector('.emiljs')!;
+      dispatchDrop(dropTarget, [file]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toContain('![](<photo-1.png>)');
+    });
+
+    test('dropping with no open folder embeds the image as a data URL instead', async () => {
+      const onChange = vi.fn();
+      render(<Harness source={SRC} onChange={onChange} adapter={null} />);
+
+      const file = new File(['fake-bytes'], 'photo.png', {
+        type: 'image/png',
+      });
+      const dropTarget = document.querySelector('.emiljs')!;
+      dispatchDrop(dropTarget, [file]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toContain('![](<data:image/png;base64,');
+    });
+
+    test('a non-image file dropped is ignored', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const file = new File(['text'], 'notes.txt', { type: 'text/plain' });
+      const dropTarget = document.querySelector('.emiljs')!;
+      dispatchDrop(dropTarget, [file]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
+  // Issue #163: pasting an image from the clipboard inserts it the same way
+  // as a drop, but must not hijack paste into a text field.
+  describe('clipboard paste-to-insert (#163)', () => {
+    test('pasting an image file inserts an image block written into the deck folder', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const file = new File(['fake-bytes'], 'screenshot.png', {
+        type: 'image/png',
+      });
+      const target = document.querySelector('.emiljs')!;
+      dispatchPaste(target, [file]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toContain('![](<screenshot.png>)');
+    });
+
+    test('a pasted image with no filename is saved under a timestamp-based name', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const file = new File(['fake-bytes'], '', { type: 'image/png' });
+      const target = document.querySelector('.emiljs')!;
+      dispatchPaste(target, [file]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toMatch(
+        /!\[\]\(<pasted-image-\d+\.png>\)/,
+      );
+    });
+
+    test('pasting while an editable target (e.g. an in-place text edit) has focus does not intercept the paste', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      // Stand in for BlockTextEditor's contentEditable node: what matters
+      // for the guard is that the paste's `target` reports editable and is
+      // inside `rootEl` (so it still bubbles to EditorCanvas's listener).
+      const editable = document.createElement('div');
+      editable.contentEditable = 'true';
+      document.querySelector('.emiljs')!.appendChild(editable);
+
+      const file = new File(['fake-bytes'], 'screenshot.png', {
+        type: 'image/png',
+      });
+      dispatchPaste(editable, [file]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
   });
 });

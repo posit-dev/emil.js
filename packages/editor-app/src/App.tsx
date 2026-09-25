@@ -6,9 +6,19 @@
  * (`isTauriRuntime`): a plain browser tab has no folder-scoped storage
  * adapter yet (that's a later phase's File System Access API/OPFS work), so
  * the source stays the hardcoded starter deck there, same as before Phase 3.
+ *
+ * Under `tauri dev` specifically (`import.meta.env.DEV`), a one-time startup
+ * effect below empties and re-seeds a fixed, repo-local scratch folder
+ * (`__DEV_DECK_FOLDER__`, injected by vite.config.ts) and adopts it as the
+ * storage adapter automatically -- so testing drop/paste image import
+ * (issues #151/#163) doesn't require clicking "Open folder" every single
+ * session, and copied-in files land somewhere inspectable in Finder rather
+ * than an ephemeral OS temp dir. Emptied first so a previous run's files
+ * never bleed into the next. Production builds never do this.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { mkdir, remove } from '@tauri-apps/plugin-fs';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { getSlideSourceOffsets, parse, serialize } from '@emiljs/core';
 import { SlidePropertyEditor } from '@emiljs/editor';
@@ -19,12 +29,12 @@ import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
 import { MenuBar } from './MenuBar.js';
-import { loadDeckFolder, saveDeckFolder } from './storage/deckFolder.js';
+import { openDeckFolder, saveDeckFolder } from './storage/deckFolder.js';
 import {
   isTauriRuntime,
   pickBackgroundImage,
   pickFolder,
-  type TauriStorageAdapter,
+  TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
 import { UndoRedoControls } from './UndoRedoControls.js';
 
@@ -151,6 +161,7 @@ export function App(): React.JSX.Element {
   const [selected, setSelected] = useState<string | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentLineRef = useRef<HTMLSpanElement | null>(null);
+  const devDeckSetupRef = useRef(false);
 
   const sourceLines = useMemo(() => serialize(deck).split('\n'), [deck]);
   const currentLine = useMemo(() => {
@@ -166,14 +177,53 @@ export function App(): React.JSX.Element {
     }
   }, [showSource]);
 
+  // Dev-only (see module doc comment): empty and re-seed the scratch deck
+  // folder, then adopt it, exactly once. No dependency array (this effect
+  // runs every render like several in EditorCanvas.tsx) -- `devDeckSetupRef`
+  // is what actually makes it one-time; StrictMode's double-invoke in dev
+  // would otherwise race two `remove`+`mkdir` calls against each other.
+  useEffect(() => {
+    if (devDeckSetupRef.current || !import.meta.env.DEV || !isTauriRuntime()) {
+      return;
+    }
+    devDeckSetupRef.current = true;
+    void (async () => {
+      try {
+        await remove(__DEV_DECK_FOLDER__, { recursive: true }).catch(() => {});
+        await mkdir(__DEV_DECK_FOLDER__, { recursive: true });
+        const devAdapter = new TauriStorageAdapter(__DEV_DECK_FOLDER__);
+        await saveDeckFolder(devAdapter, deck);
+        setAdapter(devAdapter);
+        // Silent on success (this runs on every `tauri dev` launch, so a
+        // status message here would just be permanent menu-bar noise); the
+        // folder being adopted is already implied by drop/paste working.
+      } catch (err) {
+        // Surfaced rather than left as a silent unhandled rejection: this
+        // whole path only runs under `tauri dev`, so a failure here (e.g. a
+        // missing fs permission) should be visible immediately, not
+        // discovered indirectly via drop/paste falling back to base64.
+        setStatus(
+          `Dev scratch folder setup failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    })();
+  });
+
   async function handleOpenFolder(): Promise<void> {
     const picked = await pickFolder();
     if (!picked) return;
-    const { deck: loaded } = await loadDeckFolder(picked);
     setAdapter(picked);
-    setSource(loaded);
-    setDeck(loaded);
-    setStatus(`Opened ${picked.root}`);
+    const loaded = await openDeckFolder(picked);
+    if (loaded) {
+      setSource(loaded.deck);
+      setDeck(loaded.deck);
+      setStatus(`Opened ${picked.root}`);
+    } else {
+      // No DECK_FILENAME in the picked folder yet: keep whatever deck is
+      // already open (e.g. the demo deck) and just adopt the folder as
+      // somewhere to save it / copy dropped-in assets into.
+      setStatus(`${picked.root} has no deck.md yet -- using the current deck`);
+    }
   }
 
   async function handleSave(): Promise<void> {
@@ -279,6 +329,8 @@ export function App(): React.JSX.Element {
                 selected={selected}
                 onSelectChange={setSelected}
                 onIndexChange={setCurrentIndex}
+                adapter={adapter}
+                folderRoot={adapter?.root ?? null}
               />
               <FilmStrip
                 sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
