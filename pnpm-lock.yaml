@@ -234,6 +234,9 @@ importers:
       '@emiljs/react':
         specifier: workspace:*
         version: link:../react
+      '@emiljs/runtime':
+        specifier: workspace:*
+        version: link:../runtime
       '@emiljs/themes':
         specifier: workspace:*
         version: link:../themes

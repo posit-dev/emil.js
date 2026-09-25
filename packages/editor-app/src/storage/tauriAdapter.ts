@@ -53,7 +53,7 @@ export async function pickFolder(): Promise<TauriStorageAdapter | null> {
 
 /** The next unused `<stem>-<n><ext>` name relative to a folder's own file list, or `name` itself if it isn't already taken. */
 async function uniqueFileName(
-  adapter: TauriStorageAdapter,
+  adapter: StorageAdapter,
   name: string,
 ): Promise<string> {
   const existing = new Set(await adapter.listFiles());
@@ -68,6 +68,49 @@ async function uniqueFileName(
     candidate = `${stem}-${i}${ext}`;
   }
   return candidate;
+}
+
+/** Write `data` under `name` (uniquified on a collision), returning the name it was actually saved as. */
+async function copyIntoFolder(
+  adapter: StorageAdapter,
+  name: string,
+  data: Uint8Array,
+): Promise<string> {
+  const destName = await uniqueFileName(adapter, name);
+  await adapter.writeFile(destName, data);
+  return destName;
+}
+
+/** File extension (no dot) for an image MIME type, used to name a clipboard paste that arrives with no filename. */
+const MIME_EXTENSIONS: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+  'image/svg+xml': 'svg',
+};
+
+/**
+ * Copy an in-memory image -- a dropped `File` (issue #151) or a pasted `Blob`
+ * (issue #163) -- into the deck folder, suffixing the name on a collision
+ * rather than overwriting an existing file (same rule as
+ * `pickBackgroundImage`'s copy-from-outside-the-folder branch, just fed by
+ * bytes already in memory instead of a dialog-picked disk path). A `File`
+ * keeps its own name; a bare `Blob` (clipboard paste rarely carries one) gets
+ * a timestamp-based name with the extension inferred from `mimeType`.
+ * Returns the path relative to the folder root.
+ */
+export async function importImageFile(
+  adapter: StorageAdapter,
+  file: File | Blob,
+  mimeType: string,
+): Promise<string> {
+  const data = new Uint8Array(await file.arrayBuffer());
+  const name =
+    file instanceof File && file.name
+      ? file.name
+      : `pasted-image-${Date.now()}.${MIME_EXTENSIONS[mimeType] ?? 'png'}`;
+  return copyIntoFolder(adapter, name, data);
 }
 
 /**
@@ -104,7 +147,5 @@ export async function pickBackgroundImage(
   }
 
   const data = await readFile(pickedPath);
-  const destName = await uniqueFileName(adapter, await basename(pickedPath));
-  await adapter.writeFile(destName, data);
-  return destName;
+  return copyIntoFolder(adapter, await basename(pickedPath), data);
 }

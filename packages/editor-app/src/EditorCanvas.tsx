@@ -9,21 +9,62 @@
  *
  * Renders as `children` of `<Deck>` (react.md §2), so it can read/write the
  * deck via `useEmilDeck` alongside the components it renders.
+ *
+ * Dropping image files onto the canvas (issue #151) or pasting one from the
+ * clipboard (issue #163) both funnel into `insertImages` below: each file's
+ * `![](path)` is appended as a block, the same `useEmilDeck().insertBlock`
+ * write-back path `AddElementMenu` uses. Multiple files become one
+ * `insertBlock` call whose
+ * markdown is every image's `![](path)` joined by blank lines -- `insertBlock`
+ * always appends as a single line-splice, but blank-line-separated paragraphs
+ * reparse into separate block anchors (SPEC A12), so this still yields one
+ * block per image without the lost-update risk of calling `insertBlock`
+ * (which closes over the pre-insert `deck` snapshot) more than once per tick.
+ * Without an open deck folder (`adapter` is only ever set via the Tauri-only
+ * "Open folder" action, so it's null for the app's default in-memory demo
+ * deck too), there's nowhere on disk to copy the file into -- so instead the
+ * image is embedded directly as a base64 `data:` URL in the Markdown
+ * (`readAsDataUrl`). That keeps the demo deck (and any unsaved deck) usable
+ * without a folder, at the cost of a much larger source string than a real
+ * file reference; once a folder is open, `importImageFile` is preferred.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useEmilDeck } from '@emiljs/react';
+import { isEditableTarget } from '@emiljs/runtime';
 import {
   BlockTextEditor,
   DragResizeOverlay,
+  findSlideEl,
   resetPositionAttrs,
 } from '@emiljs/editor';
+import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
+import { resolveFolderImages } from './storage/resolveFolderImages.js';
+import { importImageFile } from './storage/tauriAdapter.js';
+import type { StorageAdapter } from './storage/adapter.js';
+
+function imageFilesFrom(list: FileList | null): File[] {
+  if (!list) return [];
+  return Array.from(list).filter((file) => file.type.startsWith('image/'));
+}
+
+/** A `data:` URL embedding of `file`'s bytes, for use when there's no deck folder to copy it into. */
+function readAsDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
 
 export function EditorCanvas({
   navBarEl,
   selected,
   onSelectChange,
   onIndexChange,
+  adapter,
+  folderRoot,
 }: {
   navBarEl: HTMLDivElement | null;
   /** Controlled selected block anchor, shared with the sidebar's element list. */
@@ -31,12 +72,18 @@ export function EditorCanvas({
   onSelectChange: (anchor: string | null) => void;
   /** Notified of the current slide index, so ancestors outside `<Deck>` (which can't call `useEmilDeck`) can track it. */
   onIndexChange?: (index: number) => void;
+  /** The open deck folder's storage adapter, if any (issues #151/#163 need somewhere to copy dropped/pasted images into). */
+  adapter?: StorageAdapter | null;
+  /** The open deck folder's absolute root path, if any -- lets rendered `<img>`s resolve against it via Tauri's asset protocol (`resolveFolderImages`). */
+  folderRoot?: string | null;
 }): React.JSX.Element {
-  const { deck, index, total, next, prev, editSlide } = useEmilDeck();
+  const { deck, index, total, next, prev, editSlide, rootEl, insertBlock } =
+    useEmilDeck();
   const [editing, setEditing] = useState(false);
   const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
     null,
   );
+  const pendingScrollAnchorRef = useRef<string | null>(null);
 
   useEffect(() => {
     onIndexChange?.(index);
@@ -61,6 +108,105 @@ export function EditorCanvas({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onSelectChange]);
+
+  // Scrolls a just-inserted image block into view once its DOM node exists,
+  // same pattern (and same reasoning for running as a dep-less effect) as
+  // AddElementMenu's identical scroll-into-view effect.
+  useEffect(() => {
+    const anchor = pendingScrollAnchorRef.current;
+    if (!anchor) return;
+    const slide = deck.slides[index];
+    if (!slide) return;
+    const sectionEl = findSlideEl(rootEl, slide.id);
+    const el = sectionEl?.querySelector(`[data-emiljs-anchor="${anchor}"]`);
+    if (el) {
+      pendingScrollAnchorRef.current = null;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  });
+
+  // Every render regenerates each slide's DOM fresh from its Markdown source
+  // (dangerouslySetInnerHTML), so a freshly rendered `<img src="relative.png">`
+  // or a slide's `--slide-bg: url(relative.png)` (issue #136's background
+  // picker) needs re-resolving against the folder root every time, not just
+  // once.
+  useEffect(() => {
+    if (!rootEl || !folderRoot) return;
+    void resolveFolderImages(folderRoot, rootEl);
+    void resolveFolderBackgrounds(folderRoot, rootEl);
+  });
+
+  // Copies each dropped/pasted image file into the deck folder and appends
+  // one block per image to the current slide, in one `insertBlock` call
+  // (see the module doc comment for why: `insertBlock` closes over the
+  // pre-call `deck` snapshot, so a second call in the same tick would splice
+  // against stale source and lose the first image).
+  async function insertImages(files: File[]): Promise<void> {
+    if (files.length === 0) return;
+    const slide = deck.slides[index];
+    if (!slide) return;
+    const paths: string[] = [];
+    for (const file of files) {
+      paths.push(
+        adapter
+          ? await importImageFile(adapter, file, file.type)
+          : await readAsDataUrl(file),
+      );
+    }
+    // `<...>`-wrapped (CommonMark's angle-bracket destination form): a bare,
+    // unwrapped destination can't contain a space, so a filename like
+    // "Screenshot 2026-09-25 at 12.43.49 PM.png" would otherwise fail to
+    // parse as an image at all and render as literal text instead.
+    const markdown = paths.map((path) => `![](<${path}>)`).join('\n\n');
+    const anchor = `b${slide.blocks.length + paths.length - 1}`;
+    insertBlock(index, markdown);
+    onSelectChange(anchor);
+    pendingScrollAnchorRef.current = anchor;
+  }
+
+  // Listens on `window`, not just `rootEl` (the `.emiljs` deck container):
+  // the deck is letterboxed inside padded wrapper divs in App.tsx, so a drop
+  // landing anywhere in that dead space around the actual slide would miss a
+  // `rootEl`-scoped listener entirely, and the browser's *default* action for
+  // a dropped file -- navigating to and displaying it, replacing the whole
+  // app -- fires unless `preventDefault()` runs on `dragover` for whatever
+  // element actually receives the event. Listening window-wide, always
+  // preventing default on `dragover`, closes that gap regardless of exactly
+  // where over the app the file is dropped.
+  useEffect(() => {
+    function onDragOver(e: DragEvent): void {
+      e.preventDefault();
+    }
+    function onDrop(e: DragEvent): void {
+      e.preventDefault();
+      const files = imageFilesFrom(e.dataTransfer?.files ?? null);
+      if (files.length === 0) return;
+      void insertImages(files);
+    }
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('drop', onDrop);
+    };
+  });
+
+  // Pasting into a text field (an in-place block edit, a slide-property
+  // input) should behave as normal text paste, not hijack the clipboard for
+  // image insertion -- mirrors `Deck`'s own undo/redo keydown guard, which
+  // skips the same `isEditableTarget` targets for the same reason.
+  useEffect(() => {
+    if (!rootEl) return;
+    function onPaste(e: ClipboardEvent): void {
+      if (isEditableTarget(e.target)) return;
+      const files = imageFilesFrom(e.clipboardData?.files ?? null);
+      if (files.length === 0) return;
+      e.preventDefault();
+      void insertImages(files);
+    }
+    rootEl.addEventListener('paste', onPaste);
+    return () => rootEl.removeEventListener('paste', onPaste);
+  });
 
   // A block's own handle reports its anchor via DragResizeOverlay's
   // onSelect/beginDrag; anywhere else (the rest of the slide, or the

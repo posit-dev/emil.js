@@ -17,6 +17,7 @@
     "@emiljs/core": "workspace:*",
     "@emiljs/editor": "workspace:*",
     "@emiljs/react": "workspace:*",
+    "@emiljs/runtime": "workspace:*",
     "@emiljs/themes": "workspace:*",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2",
