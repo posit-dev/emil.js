@@ -53,6 +53,7 @@ import {
   replaceBlockText,
   wrapBlockText,
 } from './blocks.js';
+import { getElementKind } from './elementKind.js';
 import { findSlideEl } from './useBlockBoxes.js';
 import { elementToMarkdown } from './richText.js';
 
@@ -157,7 +158,7 @@ export function BlockTextEditor({
     // the stray padding above the table came from. So a table's raw Markdown
     // source is edited in a plain `<textarea>` overlaid on its rect instead,
     // never touching the real node's content or contenteditable state.
-    if (editEl.tagName === 'TABLE') {
+    if (getElementKind(editEl) === 'table') {
       const rect = editEl.getBoundingClientRect();
       const initialText = wrapped
         ? blockText(slide.source, block).split('\n').slice(1).join('\n')

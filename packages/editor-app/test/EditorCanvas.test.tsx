@@ -40,6 +40,7 @@ function Harness({
 }): React.JSX.Element {
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   return (
     <>
       <div ref={setNavBarEl} />
@@ -48,6 +49,8 @@ function Harness({
           navBarEl={navBarEl}
           selected={selected}
           onSelectChange={setSelected}
+          editing={editing}
+          onEditingChange={setEditing}
           adapter={adapter}
         />
       </Deck>
