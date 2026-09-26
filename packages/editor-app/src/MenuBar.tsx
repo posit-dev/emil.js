@@ -1,12 +1,15 @@
 export function MenuBar({
   navBarRef,
   historyRef,
+  contextRef,
   endRef,
   children,
 }: {
   navBarRef: React.Ref<HTMLDivElement>;
   /** Portal target for undo/redo controls (issue #130), rendered before `navBarRef`. */
   historyRef?: React.Ref<HTMLDivElement>;
+  /** Portal target for the contextual formatting toolbar (text/table/image controls), rendered after `navBarRef` and before `children`. */
+  contextRef?: React.Ref<HTMLDivElement>;
   /** Portal target for controls that belong at the far right of the bar (e.g. the "Add element" menu), rendered after `children`. */
   endRef?: React.Ref<HTMLDivElement>;
   children?: React.ReactNode;
@@ -29,6 +32,10 @@ export function MenuBar({
       />
       <div
         ref={navBarRef}
+        style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
+      />
+      <div
+        ref={contextRef}
         style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
       />
       {children}

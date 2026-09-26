@@ -62,6 +62,8 @@ export function EditorCanvas({
   navBarEl,
   selected,
   onSelectChange,
+  editing,
+  onEditingChange,
   onIndexChange,
   adapter,
   folderRoot,
@@ -70,6 +72,9 @@ export function EditorCanvas({
   /** Controlled selected block anchor, shared with the sidebar's element list. */
   selected: string | null;
   onSelectChange: (anchor: string | null) => void;
+  /** Controlled edit-mode flag (selected block is live-`contentEditable`/table-textarea, not just selected), shared with the contextual formatting toolbar. */
+  editing: boolean;
+  onEditingChange: (editing: boolean) => void;
   /** Notified of the current slide index, so ancestors outside `<Deck>` (which can't call `useEmilDeck`) can track it. */
   onIndexChange?: (index: number) => void;
   /** The open deck folder's storage adapter, if any (issues #151/#163 need somewhere to copy dropped/pasted images into). */
@@ -79,7 +84,6 @@ export function EditorCanvas({
 }): React.JSX.Element {
   const { deck, index, total, next, prev, editSlide, rootEl, insertBlock } =
     useEmilDeck();
-  const [editing, setEditing] = useState(false);
   const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -93,7 +97,7 @@ export function EditorCanvas({
   // selection rather than risk editing/dragging the wrong block.
   useEffect(() => {
     onSelectChange(null);
-    setEditing(false);
+    onEditingChange(false);
     setEditPoint(null);
   }, [index]);
 
@@ -101,7 +105,7 @@ export function EditorCanvas({
     function onKeyDown(e: KeyboardEvent): void {
       if (e.key === 'Escape') {
         onSelectChange(null);
-        setEditing(false);
+        onEditingChange(false);
         setEditPoint(null);
       }
     }
@@ -226,12 +230,12 @@ export function EditorCanvas({
         if (target?.closest(`[data-emiljs-anchor="${selected}"]`)) return;
       }
       onSelectChange(null);
-      setEditing(false);
+      onEditingChange(false);
       setEditPoint(null);
     }
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
-  }, [editing, selected, navBarEl, onSelectChange]);
+  }, [editing, selected, navBarEl, onSelectChange, onEditingChange]);
 
   return (
     <>
@@ -251,7 +255,7 @@ export function EditorCanvas({
               type="button"
               onClick={() => {
                 onSelectChange(null);
-                setEditing(false);
+                onEditingChange(false);
                 setEditPoint(null);
               }}
               disabled={selected == null}
@@ -283,7 +287,7 @@ export function EditorCanvas({
         onSelect={onSelectChange}
         onEditRequest={(anchor, point) => {
           onSelectChange(anchor);
-          setEditing(true);
+          onEditingChange(true);
           setEditPoint(point);
         }}
         editingAnchor={editing ? selected : null}
@@ -294,7 +298,7 @@ export function EditorCanvas({
           index={index}
           anchor={selected}
           caretPoint={editPoint}
-          onDone={() => setEditing(false)}
+          onDone={() => onEditingChange(false)}
         />
       )}
     </>
