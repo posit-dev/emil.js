@@ -1,0 +1,28 @@
+/* A user-authored local theme, selected with `theme: ./themes/brand.css`.
+ * The CLI reads this directly (no compile step) and injects it after
+ * base.css + the always-loaded default theme, so a deck author can ship
+ * their own palette without touching @emiljs/themes. */
+.emiljs {
+  --emiljs-bg: #2d1b4e;
+  --emiljs-fg: #f5f3ff;
+  --emiljs-accent: #a78bfa;
+}
+
+/* A `variant: focus` treatment. The library bundles NO variant vocabulary, so a
+ * deck author defines what `focus` means in their own theme, matched by the
+ * `~=` word-attribute selector. This one recolors the slide (a specific focus
+ * background + coordinated fg) and makes its text a bit larger and centered — a
+ * color + arrangement treatment under one name. It sets `--emiljs-bg` on the
+ * section, so a per-slide `style:` override of the same token still wins
+ * (an inline declaration beats a selector-matched rule). Only in-box properties
+ * are touched, so content stays clipped to the slide box. */
+.emiljs .slide[data-variant~='focus'] {
+  --emiljs-bg: #0b3d2e;
+  --emiljs-fg: #f5f5f0;
+  /* Larger than the slide's base 0.032 * basis, tracking the stable canvas. */
+  font-size: calc(var(--emiljs-basis) * 0.04);
+  text-align: center;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+}

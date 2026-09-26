@@ -64,17 +64,14 @@ function addRef(ref: string | undefined, out: Set<string>): void {
  * The local-path form of a `theme:` source, duplicated from `@emiljs/cli`'s
  * `theme.ts` (`isPathForm`): a bare word is always a bundled theme name or an
  * npm specifier, never a folder-relative path, so only sources starting with
- * `.`/`/` or ending `.scss`/`.css` count as an in-folder reference. Kept as a
+ * `.`/`/` or ending `.css` count as an in-folder reference. Kept as a
  * standalone copy (not imported) because `@emiljs/themes` depends on
  * `@emiljs/core`, not the reverse — core cannot depend on the bundled-theme
  * name set. If `cli`'s disambiguation rule changes, update this too.
  */
 function isThemePathForm(source: string): boolean {
   return (
-    source.startsWith('.') ||
-    source.startsWith('/') ||
-    source.endsWith('.scss') ||
-    source.endsWith('.css')
+    source.startsWith('.') || source.startsWith('/') || source.endsWith('.css')
   );
 }
 
@@ -90,7 +87,7 @@ function scanTheme(theme: string | string[] | undefined, out: Set<string>) {
  * values, `style:` token overrides, each slide's raw Markdown/HTML body
  * (Markdown images, `<img>`/`<video>`/`<audio>`
  * `src`/`href`/`poster`/`srcset`, and CSS `url(...)`), and a local `theme:`
- * path (`.scss`/`.css`, not a bundled name or npm package). External
+ * path (`.css`, not a bundled name or npm package). External
  * references (a URL scheme, `//`, a root-relative `/`, or a `#` fragment) are
  * excluded: only paths resolvable against the deck's own folder are returned.
  *

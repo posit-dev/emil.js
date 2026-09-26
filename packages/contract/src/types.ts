@@ -48,7 +48,7 @@ export interface DocumentConfig {
   /**
    * Document-only: selects the whole theme; a per-slide block cannot swap it.
    * A single source or a list layered in cascade order (last wins). Each source
-   * is a bundled name, a local `.scss`/`.css` path, or an npm package specifier.
+   * is a bundled name, a local `.css` path, or an npm package specifier.
    */
   theme?: string | string[];
   lang?: string;

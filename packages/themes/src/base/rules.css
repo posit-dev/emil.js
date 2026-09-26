@@ -1,0 +1,91 @@
+/*
+ * Shared theme rules (DESIGN 5.6). Every bundled theme is *tokens + rules*
+ * (README "Tokens vs. rules"); this file is the shared *rules* half, loaded
+ * once by the CLI ahead of whatever `theme:` resolves to (bundled name, local
+ * path, or npm package). It only ever *consumes* tokens via `var(--emiljs-*)`,
+ * never assigns one, so the values always come from a theme layered under or
+ * over it in the cascade (`themes/default.css` supplies every token's initial
+ * value; the CLI always loads it first, per `@emiljs/cli`'s `theme.ts`).
+ *
+ * Every `var()` below reads a *registered* token (`src/tokens.ts`), enforced by
+ * the divergence lint's consume-side check (`test/bridge.test.ts`).
+ */
+
+.emiljs .slide {
+  font-family: var(--emiljs-font-family);
+  font-size: var(--emiljs-font-size);
+  line-height: var(--emiljs-line-height);
+  padding: var(--emiljs-padding);
+}
+
+/* Block-to-block rhythm (DESIGN 5.6 `gap` token). */
+.emiljs .slide > * + * {
+  margin-block-start: var(--emiljs-gap);
+}
+
+/* Headings: shared family/weight, a modular type scale off `scale-ratio`, and
+ * the element-scoped color fall-through (`--emiljs-hN-color -> header-color ->
+ * fg`). A theme assigns only the general tokens; the per-element slots stay
+ * unset so a `style: { h2-color }` override peels one heading off the group. */
+.emiljs .slide :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--emiljs-header-font-family);
+  font-weight: var(--emiljs-header-weight);
+  line-height: 1.15;
+}
+
+/* `em` is relative to the slide's `--emiljs-font-size`; each step multiplies by
+ * `scale-ratio`, so the whole scale tracks one token. Hand-written (not
+ * generated from a loop) now that theme authoring is plain CSS; six short
+ * rules is not worth a build-time templating step. */
+.emiljs .slide h1 {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 3));
+  color: var(--emiljs-h1-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h2 {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 2));
+  color: var(--emiljs-h2-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h3 {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 1));
+  color: var(--emiljs-h3-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h4 {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 0));
+  color: var(--emiljs-h4-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h5 {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  color: var(--emiljs-h5-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h6 {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -2));
+  color: var(--emiljs-h6-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide a {
+  color: var(--emiljs-link, var(--emiljs-fg));
+}
+
+.emiljs .slide :is(code, pre, kbd, samp) {
+  font-family: var(--emiljs-mono-font-family);
+}
+
+.emiljs .slide :is(code, pre) {
+  background: var(--emiljs-code-bg);
+  border-radius: var(--emiljs-radius);
+}
+
+/* Theme-contributed helper classes (enumerated per theme; not the bundled
+ * theme-independent vocabulary). Kept minimal in v0. */
+.emiljs .slide .muted {
+  color: var(--emiljs-muted);
+}
+
+.emiljs .slide .accent {
+  color: var(--emiljs-accent);
+}
