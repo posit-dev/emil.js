@@ -33,7 +33,7 @@ export {
   resetPositionAttrs,
   wrapBlockText,
 } from './blocks.js';
-export { elementToMarkdown } from './richText.js';
+export { elementToMarkdown, isAlignableElement } from './richText.js';
 export { DragResizeOverlay } from './DragResizeOverlay.js';
 export type { DragResizeOverlayProps } from './DragResizeOverlay.js';
 export { boxToRect, dragBox, rectToBox, resizeBox } from './geometry.js';

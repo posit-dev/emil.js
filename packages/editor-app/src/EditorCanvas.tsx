@@ -60,6 +60,7 @@ function readAsDataUrl(file: Blob): Promise<string> {
 
 export function EditorCanvas({
   navBarEl,
+  contextEl,
   selected,
   onSelectChange,
   editing,
@@ -69,6 +70,8 @@ export function EditorCanvas({
   folderRoot,
 }: {
   navBarEl: HTMLDivElement | null;
+  /** The contextual formatting toolbar's portal target (`ContextualToolbar`'s `contextEl`) -- a click inside it must not count as "outside," the same as `navBarEl`, or every toolbar button would exit edit mode on `pointerdown` before its own click handler ever ran. */
+  contextEl?: HTMLDivElement | null;
   /** Controlled selected block anchor, shared with the sidebar's element list. */
   selected: string | null;
   onSelectChange: (anchor: string | null) => void;
@@ -225,6 +228,7 @@ export function EditorCanvas({
     function onPointerDown(e: PointerEvent): void {
       const target = e.target as Element | null;
       if (navBarEl && target && navBarEl.contains(target)) return;
+      if (contextEl && target && contextEl.contains(target)) return;
       if (target?.closest('[aria-label^="Position "]')) return;
       if (editing && selected != null) {
         if (target?.closest(`[data-emiljs-anchor="${selected}"]`)) return;
@@ -235,7 +239,7 @@ export function EditorCanvas({
     }
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
-  }, [editing, selected, navBarEl, onSelectChange, onEditingChange]);
+  }, [editing, selected, navBarEl, contextEl, onSelectChange, onEditingChange]);
 
   return (
     <>

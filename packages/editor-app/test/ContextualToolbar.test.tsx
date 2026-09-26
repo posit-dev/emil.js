@@ -23,6 +23,14 @@ paragraph text
 ![alt](a.png)
 `;
 
+// A dragged/resized block (any kind, including an image) is wrapped in a
+// fenced div (issue #117, SPEC A13) -- the anchored top-level node is then a
+// bare `<div>`, which must not be misclassified as "text" (regression: this
+// used to show the text-formatting toolbar, Bold/Italic and all, for a
+// positioned image).
+const WRAPPED_IMAGE_SRC =
+  '::: {left=10 top=5 width=40 height=20}\n![alt](a.png)\n:::\n';
+
 function Harness({
   source,
   selected,
@@ -75,6 +83,16 @@ describe('ContextualToolbar', () => {
   test('renders the image toolbar for a selected image, even without editing', () => {
     render(<Harness source={SRC} selected="b3" editing={false} />);
     expect(screen.getByRole('toolbar', { name: 'Image formatting' })).not.toBe(
+      null,
+    );
+  });
+
+  test('renders the image toolbar (not the text toolbar) for a dragged/resized, fenced-div-wrapped image', () => {
+    render(<Harness source={WRAPPED_IMAGE_SRC} selected="b0" editing={true} />);
+    expect(screen.getByRole('toolbar', { name: 'Image formatting' })).not.toBe(
+      null,
+    );
+    expect(screen.queryByRole('toolbar', { name: 'Text formatting' })).toBe(
       null,
     );
   });
