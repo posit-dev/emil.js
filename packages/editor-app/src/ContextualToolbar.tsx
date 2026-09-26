@@ -9,7 +9,14 @@
  * Unlike `selected` (the block's anchor, a `BlockAnchor` has no tag/type of
  * its own -- SPEC A12), which kind of toolbar to show is derived from the
  * selected anchor's live rendered DOM node via `@emiljs/editor`'s shared
- * `getElementKind`, the same lookup `ElementList`/`BlockTextEditor` do.
+ * `getElementKind`, the same lookup `ElementList`/`BlockTextEditor` do. A
+ * block wrapped in a fenced div (issue #117 -- most commonly a drag/resize
+ * position wrapper, SPEC A13: dragging or resizing *any* block, including an
+ * image, wraps it) renders as a bare `<div>` at its anchor -- classifying
+ * *that* node would call every positioned image/table/etc. "text" (`DIV` is
+ * a `getElementKind` text tag), so this unwraps to the wrapper's single
+ * content child first, exactly the node `BlockTextEditor` itself makes
+ * editable.
  *
  * Text formatting only shows once `editing` is true (the block is actually
  * being typed into, matching "only visible when text is about to be
@@ -18,7 +25,7 @@
  * edit mode the way text blocks do.
  */
 import { createPortal } from 'react-dom';
-import { findSlideEl, getElementKind } from '@emiljs/editor';
+import { findSlideEl, getElementKind, isFencedWrapper } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import { ImageToolbar } from './ImageToolbar.js';
 import type { StorageAdapter } from './storage/adapter.js';
@@ -46,8 +53,14 @@ export function ContextualToolbar({
 
   const slide = deck.slides[index];
   const sectionEl = slide ? findSlideEl(rootEl, slide.id) : null;
-  const el =
+  const wrapperEl =
     sectionEl?.querySelector(`[data-emiljs-anchor="${selected}"]`) ?? null;
+  const block = slide?.blocks.find((b) => b.anchor === selected);
+  const wrapped = !!slide && !!block && isFencedWrapper(slide.source, block);
+  const el =
+    wrapped && wrapperEl?.children.length === 1
+      ? wrapperEl.children[0]!
+      : wrapperEl;
   const kind = getElementKind(el);
 
   const toolbar =

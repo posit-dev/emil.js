@@ -14,9 +14,20 @@
  * already cover (size/position). Alignment/float is left for later --
  * there's no class vocabulary for it in the bundled theme yet, and adding
  * one is a themes-package decision, not a toolbar-wiring one.
+ *
+ * A dragged/resized image is wrapped in a fenced div (issue #117, SPEC A13):
+ * `blockText` then returns the *wrapper's* multi-line text
+ * (`::: {...}\n![alt](src)\n:::`), not just the image line, so this reads
+ * and writes only the inner line via `wrapBlockText`, the same as
+ * `BlockTextEditor` already does for a wrapped block's content.
  */
 import { useRef } from 'react';
-import { blockText, replaceBlockText } from '@emiljs/editor';
+import {
+  blockText,
+  isFencedWrapper,
+  replaceBlockText,
+  wrapBlockText,
+} from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import type { StorageAdapter } from './storage/adapter.js';
 import { importImageFile } from './storage/tauriAdapter.js';
@@ -58,12 +69,22 @@ export function ImageToolbar({
 
   const slide = deck.slides[index];
   const block = slide?.blocks.find((b) => b.anchor === anchor);
-  const parsed =
-    slide && block ? parseImageMarkdown(blockText(slide.source, block)) : null;
+  const wrapped = !!slide && !!block && isFencedWrapper(slide.source, block);
+  const innerText =
+    slide && block
+      ? wrapped
+        ? blockText(slide.source, block).split('\n').slice(1).join('\n')
+        : blockText(slide.source, block)
+      : null;
+  const parsed = innerText != null ? parseImageMarkdown(innerText) : null;
 
   function commit(alt: string, src: string): void {
     if (!slide || !block) return;
-    const next = replaceBlockText(slide.source, block, imageMarkdown(alt, src));
+    const nextInner = imageMarkdown(alt, src);
+    const nextBlockText = wrapped
+      ? wrapBlockText(slide.source, block, nextInner)
+      : nextInner;
+    const next = replaceBlockText(slide.source, block, nextBlockText);
     if (next !== slide.source) editSlide(index, next);
   }
 

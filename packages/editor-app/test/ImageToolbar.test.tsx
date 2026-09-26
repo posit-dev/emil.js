@@ -108,4 +108,55 @@ describe('ImageToolbar', () => {
     const next = onChange.mock.calls[0]![0] as DeckModel;
     expect(next.slides[0]!.source).toContain('![a cat](data:image/png');
   });
+
+  // A dragged/resized image is wrapped in a fenced div (issue #117, SPEC
+  // A13): reading/writing the block's raw text must go through the wrapper,
+  // not treat the wrapper's own multi-line text as the image markdown
+  // itself (regression: "Edit alt text"/"Replace image" silently did
+  // nothing for a positioned image, since the alt/src regex never matched
+  // the wrapper's `::: {...}\n![alt](src)\n:::` text as a whole).
+  describe('a dragged/resized (fenced-div-wrapped) image', () => {
+    const WRAPPED_SRC =
+      '::: {left=10 top=5 width=40 height=20}\n![a cat](cat.png)\n:::\n';
+
+    function WrappedHarness({
+      onChange,
+    }: {
+      onChange?: (deck: DeckModel) => void;
+    }): React.JSX.Element {
+      return (
+        <Deck source={WRAPPED_SRC} onChange={onChange}>
+          <ImageToolbar anchor="b0" />
+        </Deck>
+      );
+    }
+
+    test('both controls are enabled', () => {
+      render(<WrappedHarness />);
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', {
+          name: 'Replace image',
+        }).disabled,
+      ).toBe(false);
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', {
+          name: 'Edit alt text',
+        }).disabled,
+      ).toBe(false);
+    });
+
+    test('Edit alt text rewrites just the inner image line, keeping the wrapper intact', () => {
+      const onChange = vi.fn();
+      window.prompt = vi.fn().mockReturnValue('a very good cat');
+      render(<WrappedHarness onChange={onChange} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit alt text' }));
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const next = onChange.mock.calls[0]![0] as DeckModel;
+      expect(next.slides[0]!.source).toBe(
+        '::: {left=10 top=5 width=40 height=20}\n![a very good cat](cat.png)\n:::',
+      );
+    });
+  });
 });
