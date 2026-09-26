@@ -330,6 +330,7 @@ export function App(): React.JSX.Element {
             >
               <EditorCanvas
                 navBarEl={navBarEl}
+                contextEl={contextEl}
                 selected={selected}
                 onSelectChange={setSelected}
                 editing={editing}
@@ -352,6 +353,7 @@ export function App(): React.JSX.Element {
                 contextEl={contextEl}
                 selected={selected}
                 editing={editing}
+                adapter={adapter}
               />
               {navBarEl &&
                 createPortal(

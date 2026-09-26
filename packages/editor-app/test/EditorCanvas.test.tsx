@@ -39,14 +39,19 @@ function Harness({
   adapter?: StorageAdapter | null;
 }): React.JSX.Element {
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
+  const [contextEl, setContextEl] = useState<HTMLDivElement | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   return (
     <>
       <div ref={setNavBarEl} />
+      <div ref={setContextEl}>
+        <button type="button">Bold</button>
+      </div>
       <Deck source={source} onChange={onChange}>
         <EditorCanvas
           navBarEl={navBarEl}
+          contextEl={contextEl}
           selected={selected}
           onSelectChange={setSelected}
           editing={editing}
@@ -144,6 +149,32 @@ describe('EditorCanvas', () => {
       '[data-emiljs-anchor="b0"]',
     )!;
     fireEvent.pointerDown(el, { clientX: 5, clientY: 5, pointerId: 2 });
+
+    expect(el.contentEditable).toBe('true');
+  });
+
+  // Regression: EditorCanvas's window-level "click outside deselects"
+  // pointerdown listener only used to exclude navBarEl, so a pointerdown on
+  // any contextual-toolbar button (ContextualToolbar's contextEl, a
+  // different MenuBar slot) exited edit mode before the button's own click
+  // handler ever ran -- the reported symptom was "I click Bold and lose
+  // focus/the text doesn't change".
+  test('a pointerdown on a contextual-toolbar button does not exit edit mode', () => {
+    render(<Harness source={SRC} />);
+
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+    fireEvent.doubleClick(screen.getByLabelText('Position b0'));
+
+    const el = document.querySelector<HTMLElement>(
+      '[data-emiljs-anchor="b0"]',
+    )!;
+    expect(el.contentEditable).toBe('true');
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Bold' }));
 
     expect(el.contentEditable).toBe('true');
   });

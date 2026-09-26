@@ -58,6 +58,40 @@ function rowMarkdown(row: HTMLTableRowElement): string {
   return `| ${Array.from(row.cells).map(cellMarkdown).join(' | ')} |`;
 }
 
+// `document.execCommand('strikeThrough')` (used by the contextual text
+// toolbar's Strikethrough button) doesn't produce a fixed tag across
+// browsers/engines (`<strike>`, `<s>`, and a `<del>` retag on the render side
+// -- `@emiljs/core`'s `retagStrikethrough` -- are all in play), so this
+// matches all three rather than relying on one.
+turndown.addRule('strikethrough', {
+  // `<strike>` is obsolete HTML, absent from TypeScript's `HTMLElementTagNameMap`
+  // (Turndown's `filter` array type), hence the cast.
+  filter: ['del', 's', 'strike'] as unknown as (keyof HTMLElementTagNameMap)[],
+  replacement(content) {
+    return `~~${content}~~`;
+  },
+});
+
+/** A trailing `{...}` Markdown attribute block on a line, captured without the braces (mirrors `blocks.ts`'s identical regex). */
+const ATTR_BLOCK = /\{([^{}]*)\}\s*$/;
+
+/**
+ * Append (or merge into an existing trailing `{...}`) a `markdown-it-attrs`
+ * attribute on a Markdown block's own last line -- the syntax that plugin
+ * actually supports (`paragraph {data-toggle=modal}`, per its README), not a
+ * separate line after the block.
+ */
+function appendBlockAttr(markdown: string, attr: string): string {
+  const lines = markdown.split('\n');
+  const lastIndex = lines.length - 1;
+  const last = lines[lastIndex]!;
+  const match = last.match(ATTR_BLOCK);
+  lines[lastIndex] = match
+    ? `${last.slice(0, match.index)}{${match[1]} ${attr}}`
+    : `${last} {${attr}}`;
+  return lines.join('\n');
+}
+
 turndown.addRule('table', {
   filter: 'table',
   replacement(_content, node) {
@@ -76,12 +110,44 @@ turndown.addRule('table', {
   },
 });
 
+/** Tags whose single trailing-line `{...}` attribute (per markdown-it-attrs) reliably applies to the *whole* block -- a list/code-block's own attrs mechanism is more involved and not supported by the alignment toolbar button yet. */
+const ALIGNABLE_TAGS = new Set([
+  'P',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'BLOCKQUOTE',
+]);
+
+/** Whether `el`'s tag is one the contextual text-formatting toolbar's alignment buttons support (see `ALIGNABLE_TAGS`). */
+export function isAlignableElement(el: Element): boolean {
+  return ALIGNABLE_TAGS.has(el.tagName);
+}
+
 /**
  * Convert a single rendered block element's `outerHTML` to Markdown. The
  * element's own tag (`h1`-`h6`, `p`, `ul`/`ol`, `blockquote`, `pre`) drives
  * the correct Markdown prefix/structure via Turndown's built-in rules --
  * callers don't need to reconstruct `#`/`-`/`>` markers themselves.
+ *
+ * An inline `text-align` set directly on `el` (the contextual text
+ * toolbar's alignment buttons set this on the editable root itself, not on a
+ * text range -- there's no Markdown-native way to align a range) is carried
+ * across as a `markdown-it-attrs` `style="text-align: …"` attribute on the
+ * block's own last line, the one shape `@emiljs/core`'s sanitizer allow-lists
+ * for these tags.
  */
 export function elementToMarkdown(el: Element): string {
-  return turndown.turndown(el.outerHTML).trim();
+  const markdown = turndown.turndown(el.outerHTML).trim();
+  const align = (el as HTMLElement).style?.textAlign;
+  if (
+    ALIGNABLE_TAGS.has(el.tagName) &&
+    (align === 'left' || align === 'center' || align === 'right')
+  ) {
+    return appendBlockAttr(markdown, `style="text-align: ${align}"`);
+  }
+  return markdown;
 }

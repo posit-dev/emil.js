@@ -265,6 +265,19 @@ const SANITIZE_OPTIONS: IOptions = {
     },
     th: { 'text-align': [/^(left|right|center)$/] },
     td: { 'text-align': [/^(left|right|center)$/] },
+    // The contextual text-formatting toolbar's alignment buttons (set via
+    // `@emiljs/editor`'s `elementToMarkdown`, as a `markdown-it-attrs`
+    // `style="text-align: …"` attribute on the block's own line) -- same
+    // narrow-regex treatment as the table cell entries above, not a general
+    // style escape hatch.
+    p: { 'text-align': [/^(left|right|center)$/] },
+    h1: { 'text-align': [/^(left|right|center)$/] },
+    h2: { 'text-align': [/^(left|right|center)$/] },
+    h3: { 'text-align': [/^(left|right|center)$/] },
+    h4: { 'text-align': [/^(left|right|center)$/] },
+    h5: { 'text-align': [/^(left|right|center)$/] },
+    h6: { 'text-align': [/^(left|right|center)$/] },
+    blockquote: { 'text-align': [/^(left|right|center)$/] },
   },
   // Drop <script>/<style> content entirely rather than leaving the text behind.
   nonTextTags: ['script', 'style', 'textarea', 'noscript'],
