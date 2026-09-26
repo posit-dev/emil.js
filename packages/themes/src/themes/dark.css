@@ -1,0 +1,17 @@
+/*
+ * A separate bundled dark theme: selected via document `theme: dark`, not a
+ * per-slide variant (the `prefers-color-scheme` block in core's base.css
+ * remains the automatic path). Palette-only override: `@emiljs/cli` always
+ * loads `base/rules.css` + `themes/default.css` first, so every other token
+ * (typography, spacing, code, ...) falls through from the default theme.
+ */
+.emiljs {
+  --emiljs-bg: #14161a;
+  --emiljs-fg: #f2f2f2;
+  --emiljs-accent: #60a5fa;
+  --emiljs-muted: #9ca3af;
+  --emiljs-link: #60a5fa;
+  --emiljs-header-color: #f8fafc;
+  --emiljs-code-bg: #1f2530;
+  --emiljs-margin-bg: #000000;
+}

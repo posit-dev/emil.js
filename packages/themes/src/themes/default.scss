@@ -1,5 +1,0 @@
-// The default bundled theme (light): a neutral light palette on the shared
-// theme body. It configures no overrides, so `_theme.scss`'s `!default` token
-// values *are* the default theme; this file exists so the build emits
-// `dist/themes/default.css` and so the divergence lint has a compiled fixture.
-@use 'theme';

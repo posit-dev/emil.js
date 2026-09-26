@@ -1,7 +1,7 @@
 {
   "name": "@emiljs/themes",
   "version": "0.1.0",
-  "description": "The emil.js theme system: token cascade vocabulary, bundled themes, class vocabulary, the SCSS<->YAML<->CSS-var bridge, and theme-aware JSON Schema generation.",
+  "description": "The emil.js theme system: token cascade vocabulary, bundled themes, class vocabulary, the CSS<->YAML 1:1 bridge, and theme-aware JSON Schema generation.",
   "license": "MIT",
   "type": "module",
   "sideEffects": [
@@ -16,12 +16,13 @@
       "import": "./dist/index.js"
     },
     "./vocabulary.css": "./dist/vocabulary.css",
+    "./base/rules.css": "./dist/base/rules.css",
     "./themes/default.css": "./dist/themes/default.css",
     "./themes/dark.css": "./dist/themes/dark.css",
     "./themes/editorial.css": "./dist/themes/editorial.css"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css && sass --no-source-map --load-path=src src/themes:dist/themes",
+    "build": "tsup src/index.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css && mkdir -p dist/base dist/themes && cp src/base/rules.css dist/base/rules.css && cp src/themes/*.css dist/themes/",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint src",
@@ -32,8 +33,7 @@
   },
   "devDependencies": {
     "@emiljs/core": "workspace:*",
-    "ajv": "^8.20.0",
-    "sass": "^1.80.0"
+    "ajv": "^8.20.0"
   },
   "publishConfig": {
     "access": "public"

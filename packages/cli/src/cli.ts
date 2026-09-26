@@ -78,7 +78,7 @@ export function createCli() {
     .option('--sanitize', 'Sanitize raw HTML (untrusted input)')
     .option(
       '--theme <name>',
-      'Override the document theme (bundled name, .scss/.css path, or npm package)',
+      'Override the document theme (bundled name, .css path, or npm package)',
     )
     .option(
       '--self-contained',

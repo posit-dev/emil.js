@@ -46,12 +46,13 @@ test('editorial theme changes the rendered font-family vs the light default', as
   expect(editorialFont).toContain('serif');
 });
 
-test('a local .scss theme is compiled and injected (user-supplied file)', async ({
+test('a local plain-CSS theme is read and injected (user-supplied file)', async ({
   page,
 }) => {
   await page.goto(themeDeckUrl('custom'));
-  // The SCSS `$brand-bg: #2d1b4e` compiles to a `--emiljs-bg` the CLI injects
-  // after base.css, so the rendered token is the author's own value.
+  // brand.css declares `--emiljs-bg: #2d1b4e` directly (no compile step); the
+  // CLI reads it and injects it after base.css, so the rendered token is the
+  // author's own value.
   const bg = await page.evaluate(readToken, '--emiljs-bg');
   expect(bg).toBe('#2d1b4e');
 });
@@ -60,7 +61,7 @@ test('a layered theme list injects in order, last wins (additive)', async ({
   page,
 }) => {
   await page.goto(themeDeckUrl('layered'));
-  // `theme: [dark, ./themes/brand.scss]`: brand overrides the tokens it sets,
+  // `theme: [dark, ./themes/brand.css]`: brand overrides the tokens it sets,
   // while the dark base shows through for the ones it does not.
   const bg = await page.evaluate(readToken, '--emiljs-bg');
   const font = await page.evaluate(readToken, '--emiljs-font-family');
@@ -70,7 +71,7 @@ test('a layered theme list injects in order, last wins (additive)', async ({
 
 /**
  * `variant` is a mechanism, not a bundled vocabulary: core emits `data-variant`,
- * and an author theme (`brand.scss`) defines what a name means. The custom deck's
+ * and an author theme (`brand.css`) defines what a name means. The custom deck's
  * `focus` variant recolors the slide and centers/enlarges its text; the default
  * deck styles no `focus`, so the same attribute is a visual no-op there.
  */

@@ -1,0 +1,29 @@
+/*
+ * The default bundled theme (light): declares the token values every other
+ * theme layers on top of. `@emiljs/cli`'s theme resolver always loads
+ * `base/rules.css` + this file before whatever `theme:` actually resolves to
+ * (bundled name, local path, or npm package), so a non-default theme file only
+ * needs to declare the tokens it overrides, not restate the whole vocabulary.
+ */
+.emiljs {
+  --emiljs-bg: #ffffff;
+  --emiljs-fg: #111111;
+  --emiljs-accent: #2563eb;
+  --emiljs-muted: #6b7280;
+  --emiljs-link: #2563eb;
+  --emiljs-header-color: #111111;
+  --emiljs-code-bg: #f3f4f6;
+  --emiljs-margin-bg: #000000;
+
+  --emiljs-font-family: system-ui, sans-serif;
+  --emiljs-header-font-family: system-ui, sans-serif;
+  --emiljs-mono-font-family: ui-monospace, monospace;
+  --emiljs-font-size: calc(var(--emiljs-basis) * 0.032);
+  --emiljs-line-height: 1.4;
+  --emiljs-scale-ratio: 1.25;
+  --emiljs-header-weight: 700;
+
+  --emiljs-padding: 5%;
+  --emiljs-gap: 0.75em;
+  --emiljs-radius: 0.25em;
+}
