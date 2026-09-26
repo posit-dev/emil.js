@@ -202,7 +202,7 @@ describe('exportDeck (pdf)', () => {
     // …with the correct slide's heading on the correct page, in order.
     pages.forEach((p, i) => expect(p).toContain(SLIDE_HEADINGS[i]));
     // Body content also carried through, not just headings.
-    expect(pages[0]).toContain('./themes/brand.scss');
+    expect(pages[0]).toContain('./themes/brand.css');
     // No blank/duplicated pages.
     expect(new Set(pages).size).toBe(4);
 

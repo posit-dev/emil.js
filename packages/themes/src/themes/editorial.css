@@ -1,0 +1,21 @@
+/*
+ * An editorial bundled theme: a warm serif treatment exercising the
+ * typography tokens (serif headings + body, a warmer accent) as well as the
+ * color palette. Palette + type overrides only; `@emiljs/cli` always loads
+ * `base/rules.css` + `themes/default.css` first, so unset tokens (spacing,
+ * code, ...) fall through from the default theme.
+ */
+.emiljs {
+  --emiljs-bg: #faf9f6;
+  --emiljs-fg: #1a1a1a;
+  --emiljs-accent: #b45309;
+  --emiljs-muted: #6b6a63;
+  --emiljs-link: #b45309;
+  --emiljs-header-color: #1a1a1a;
+  --emiljs-code-bg: #f0eee8;
+  --emiljs-margin-bg: #2b2a26;
+
+  --emiljs-font-family: 'Iowan Old Style', Georgia, serif;
+  --emiljs-header-font-family: 'Fraunces', Georgia, serif;
+  --emiljs-scale-ratio: 1.333;
+}

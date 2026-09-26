@@ -57,12 +57,27 @@ describe('resolveThemeCss', () => {
     },
   );
 
-  test('compiles a local .scss source', () => {
+  test.skipIf(!bundledReady)('reads a local plain-CSS theme source', () => {
     const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
-    writeFileSync(join(dir, 'brand.scss'), '$c: red;\n.emiljs{color:$c}');
-    const css = resolveThemeCss('./brand.scss', dir);
-    expect(css).toContain('color: red');
+    writeFileSync(join(dir, 'brand.css'), '.emiljs{color:red}');
+    const css = resolveThemeCss('./brand.css', dir);
+    expect(css).toContain('color:red');
   });
+
+  test.skipIf(!bundledReady)(
+    'a non-default theme still gets the shared rules + default token fallbacks',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
+      // An override-only theme, like the bundled dark/editorial themes: it sets
+      // only its palette, relying on the always-loaded rules + default layer for
+      // everything else (typography, spacing, ...).
+      writeFileSync(join(dir, 'palette-only.css'), '.emiljs{--emiljs-bg:#000}');
+      const css = resolveThemeCss('./palette-only.css', dir);
+      expect(css).toContain('--emiljs-font-family'); // from the always-loaded default layer
+      expect(css).toContain('.emiljs .slide'); // from the always-loaded shared rules
+      expect(css).toContain('--emiljs-bg:#000'); // the requested override itself
+    },
+  );
 
   test('throws a clear error for an unresolvable bare word (typo)', () => {
     expect(() => resolveThemeCss('drak', cwd)).toThrow(/Cannot resolve theme/);

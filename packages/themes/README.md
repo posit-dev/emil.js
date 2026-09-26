@@ -1,8 +1,8 @@
 # @emiljs/themes
 
-The theme system for emil.js: the token cascade vocabulary, bundled themes, the bundled class vocabulary, the SCSS↔YAML↔CSS-var bridge, and theme-aware JSON Schema generation. It layers on the `@emiljs/core` authoring contract (DESIGN §5.6).
+The theme system for emil.js: the token cascade vocabulary, bundled themes, the bundled class vocabulary, the CSS↔YAML 1:1 bridge, and theme-aware JSON Schema generation. It layers on the `@emiljs/core` authoring contract (DESIGN §5.6).
 
-> **Status:** Stage 2 + 2b complete. The class vocabulary, the SCSS↔CSS-var bridge, the token registry, theme-aware schema generation, and three bundled themes (`default`, `dark`, `editorial`) have landed. `variant` is a list-valued, theme-defined per-slide hook (Stage 2b); `layout` was folded into it. The library bundles **no** variant vocabulary — a theme defines each variant's meaning via `[data-variant~="…"]`.
+> **Status:** Stage 2 + 2b complete. The class vocabulary, the CSS↔YAML bridge, the token registry, theme-aware schema generation, and three bundled themes (`default`, `dark`, `editorial`) have landed. `variant` is a list-valued, theme-defined per-slide hook (Stage 2b); `layout` was folded into it. The library bundles **no** variant vocabulary — a theme defines each variant's meaning via `[data-variant~="…"]`. Bundled themes and author-supplied themes alike are authored as **plain CSS** — there is no SCSS/Sass build step anywhere in the theme pipeline.
 
 ## How it fits
 
@@ -10,24 +10,24 @@ Core owns the token *names* and already emits authored `style:` overrides as `--
 
 ## The 1:1 vocabulary rule
 
-Every theme token has one spelling across three surfaces:
+Every theme token has one spelling across two surfaces:
 
 ```
-style: key (YAML)   SCSS variable       CSS custom property
-bg              ↔   $emiljs-bg      ↔   --emiljs-bg
-accent          ↔   $emiljs-accent  ↔   --emiljs-accent
-header-color    ↔   $emiljs-header-color ↔ --emiljs-header-color
+style: key (YAML)        CSS custom property
+bg                   ↔    --emiljs-bg
+accent               ↔    --emiljs-accent
+header-color         ↔    --emiljs-header-color
 ```
 
-The shared stem is the bare `style:` key; the SCSS variable and CSS property both namespace it as `emiljs-<stem>` (identical apart from the sigil). The SCSS variable carries the prefix so it never collides with a theme author's own `$` variables; the YAML key stays the short bare stem because it is scoped under `style:` and schema-validated. A divergence lint (Phase 4) fails the build if the three sets ever stop being derivable from one another.
+The shared stem is the bare `style:` key; the CSS property namespaces it as `emiljs-<stem>`. A theme author writes the custom property directly — there is no separate compile-time variable spelling to keep in sync, because there is no compile step. A divergence lint (`test/bridge.test.ts`) fails the build if a theme's assigned/consumed `--emiljs-*` properties ever diverge from the registry.
 
-The bridge is real as of Phase 4: author `$emiljs-*` variables, collect them in a `$emiljs-tokens` map, and `@include emit-tokens(...)` from `_bridge.scss` to emit `--emiljs-*`. The token registry (`src/tokens.ts`) is the single source of truth that schema generation and the divergence lint read.
+Themes are authored as plain CSS: a theme file declares `.emiljs { --emiljs-bg: ...; --emiljs-fg: ...; }` directly. The token registry (`src/tokens.ts`) is the single source of truth that schema generation and the divergence lint read.
 
 ## Tokens vs. rules
 
 A theme is **tokens + rules** (DESIGN §5.6), and a theme is not restricted to the token vocabulary: it writes arbitrary CSS.
 
-- **Tokens** (`$emiljs-*` → `--emiljs-*`) are the *overridable vocabulary*. They obey the 1:1 rule, are governed by the divergence lint, and are enumerated in the theme-aware schema for autocomplete. This is the contract with authors.
+- **Tokens** (`--emiljs-*`) are the *overridable vocabulary*. They obey the 1:1 rule, are governed by the divergence lint, and are enumerated in the theme-aware schema for autocomplete. This is the contract with authors.
 - **Rules** are any other CSS the theme writes: selectors, typography, spacing, decorative styling, and `variant` treatments. Rules are not restricted, not enumerated, and not overridable via `style:`. A theme freely targets `.emiljs .slide h1`, `[data-variant~="focus"]`, etc. Because a variant sets `--emiljs-*` on the `section`, a per-slide `style:` override of the same token still wins (inline beats the rule).
 
 Two things to know:
@@ -35,7 +35,7 @@ Two things to know:
 1. **Convention (not enforced):** consume tokens via `var()` so author overrides take effect. `h1 { color: var(--emiljs-header-color) }` means `style: { header-color: … }` works; `h1 { color: #333 }` means it silently won't. Tokens are the seam between "author-overridable" and "just theme CSS." A theme may also define private custom properties (e.g. `--x-internal`) that are not registered tokens; those are simply not overridable or enumerated.
 2. **One hard limit (DESIGN §5.2):** theme CSS may restyle the canvas and the margin, but it **cannot let content escape the bounding box**. The box is upstream of themes.
 
-The divergence lint (`test/bridge.test.ts`) compiles a bundled theme's SCSS and holds its `--emiljs-*` usage against the registry as two subset checks: every property the theme **assigns** (`--emiljs-X: …`) and every one it **consumes** (`var(--emiljs-X, …)`) must be a registered token. It is a subset (not equality) check because element-scoped tokens (see below) are authorable *fallback slots* the theme deliberately never assigns. Either check flags a stray or misspelled `--emiljs-foo`, keeping the SCSS, registry, and CSS in lockstep.
+The divergence lint (`test/bridge.test.ts`) reads a bundled theme's plain-CSS source and holds its `--emiljs-*` usage against the registry as two subset checks: every property the theme **assigns** (`--emiljs-X: …`) and every one it **consumes** (`var(--emiljs-X, …)`) must be a registered token. It is a subset (not equality) check because element-scoped tokens (see below) are authorable *fallback slots* the theme deliberately never assigns. Either check flags a stray or misspelled `--emiljs-foo`, keeping the registry and the CSS in lockstep.
 
 ## v0 token vocabulary and stability tiers
 
@@ -107,9 +107,9 @@ Each element token declares a `fallback` parent in the registry (`h2-color → h
 
 `variant` is a list-valued per-slide key (mirroring `class`): authored as a string or list, emitted by core as one space-separated `data-variant` attribute. The library defines **no** variant names — a theme decides what each means, matched with the `~=` word-attribute selector:
 
-```scss
+```css
 .emiljs .slide[data-variant~='focus'] {
-  --emiljs-bg: #0b3d2e; // recolor via a token, so a per-slide `style:` still wins
+  --emiljs-bg: #0b3d2e; /* recolor via a token, so a per-slide `style:` still wins */
   text-align: center;
 }
 ```

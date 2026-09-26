@@ -72,9 +72,9 @@ describe('extractAssetRefs', () => {
     expect(extractAssetRefs(deck)).toEqual(['shared.png', 'zzz.png']);
   });
 
-  test('collects a local theme: path (.scss/.css)', () => {
-    const deck = parse(`---\ntheme: ./theme.scss\n---\n\n# One\n`);
-    expect(extractAssetRefs(deck)).toEqual(['./theme.scss']);
+  test('collects a local theme: path (.css)', () => {
+    const deck = parse(`---\ntheme: ./theme.css\n---\n\n# One\n`);
+    expect(extractAssetRefs(deck)).toEqual(['./theme.css']);
   });
 
   test('collects each local path in a theme: list, ignoring bundled/package names', () => {

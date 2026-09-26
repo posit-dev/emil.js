@@ -4,8 +4,8 @@
  *
  * - the token cascade *vocabulary* (the `style:` key names, resolved to
  *   `--emiljs-*` custom properties that core already emits),
- * - the SCSS <-> YAML <-> CSS-var 1:1 bridge (`_bridge.scss` + the token
- *   registry in `tokens.ts`),
+ * - the CSS <-> YAML 1:1 bridge (plain-CSS theme files authored directly
+ *   against the token registry in `tokens.ts`, no build-time compile step),
  * - theme-aware JSON Schema generation for editor autocomplete (`schema.ts`),
  * - the bundled class vocabulary (`vocabulary.css`, Phase 3), and
  * - the bundled themes (token values + rules; default here, more in Phase 5).

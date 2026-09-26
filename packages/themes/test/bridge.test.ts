@@ -1,34 +1,57 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { compile } from 'sass';
 import { describe, expect, test } from 'vitest';
 import { RESERVED_VARS, TOKENS } from '../src/tokens.js';
 
-// The divergence lint (DESIGN 5.6): compile every bundled theme SCSS and hold
-// its `--emiljs-*` usage against the registry. With element-scoped tokens, a
-// theme's authorable set is a superset of what it *assigns* (specific tokens
-// like `h2-color` are fallback slots the theme never emits), so the lint is two
+// The divergence lint (DESIGN 5.6): hold every bundled theme's `--emiljs-*`
+// usage against the registry. With element-scoped tokens, a theme's
+// authorable set is a superset of what it *assigns* (specific tokens like
+// `h2-color` are fallback slots a theme never emits), so the lint is two
 // subset checks rather than an equality:
 //   1. assigned  (--emiljs-X: ...)     subset of TOKENS   — no stray/misspelled emit
 //   2. consumed  (var(--emiljs-X, ...)) subset of TOKENS + RESERVED_VARS —
 //      no reading a token no author can ever set, except core-owned geometry
 //      (`basis`, `aspect`) a theme may read to stay proportional to it
-// Both derive from the same registry, so SCSS, schema, and CSS cannot drift.
-// All bundled themes share one body (`_theme.scss`), so each configures the same
-// vocabulary; compiling every theme guards against a palette override that
-// introduces a stray property.
+// Both derive from the same registry, so the plain-CSS theme files and the
+// schema cannot drift.
+//
+// Bundled themes are authored as *values only* (`src/themes/<name>.css`); the
+// shared *rules* (`src/base/rules.css`) are a separate file the CLI always
+// loads first (`@emiljs/cli`'s `theme.ts`, which always injects `rules.css`
+// *and* `themes/default.css` ahead of whatever `theme:` resolves to).
+//
+// Two readings, for two different purposes:
+//   - `ownCss(name)`: rules + only the named theme's own file. dark/editorial
+//     are override-only, so this is what a divergence check on *that file's
+//     own* assigned/consumed set should see (no cross-file duplicate noise
+//     from default.css assigning the same stems dark/editorial re-point).
+//   - `resolvedCss(name)`: rules + default + the named theme's file, i.e. the
+//     CSS a real deck actually sees (`@emiljs/cli` always loads default
+//     first). Needed wherever a check must know a token's *final* resolved
+//     value, since dark/editorial don't assign tokens they don't override
+//     (typography, spacing, ...) and those fall through from default.css.
+const readSrc = (path: string) =>
+  readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+
+const rulesCss = readSrc('../src/base/rules.css');
+const defaultCss = readSrc('../src/themes/default.css');
+const ownFileCss = (name: string) => readSrc(`../src/themes/${name}.css`);
+
 const themeNames = ['default', 'dark', 'editorial'] as const;
-const themeCss = (name: string) =>
-  compile(fileURLToPath(new URL(`../src/themes/${name}.scss`, import.meta.url)))
-    .css;
+const ownCss = (name: string) => `${rulesCss}\n${ownFileCss(name)}`;
+const resolvedCss = (name: string) =>
+  name === 'default'
+    ? `${rulesCss}\n${defaultCss}`
+    : `${rulesCss}\n${defaultCss}\n${ownFileCss(name)}`;
 
 const registry = new Set(TOKENS);
 const readable = new Set([...TOKENS, ...RESERVED_VARS]);
 
-describe('SCSS <-> CSS-var bridge', () => {
+describe('CSS token bridge', () => {
   test.each(themeNames)(
     '%s: every assigned --emiljs-* property is a registered token',
     (name) => {
-      const css = themeCss(name);
+      const css = ownCss(name);
       const assigned = [...css.matchAll(/--emiljs-([\w-]+)\s*:/g)].map(
         (m) => m[1]!,
       );
@@ -40,7 +63,7 @@ describe('SCSS <-> CSS-var bridge', () => {
   test.each(themeNames)(
     '%s: every consumed var(--emiljs-*) is a registered token',
     (name) => {
-      const css = themeCss(name);
+      const css = ownCss(name);
       const consumed = [...css.matchAll(/var\(\s*--emiljs-([\w-]+)/g)].map(
         (m) => m[1]!,
       );
@@ -52,7 +75,7 @@ describe('SCSS <-> CSS-var bridge', () => {
   test.each(themeNames)(
     '%s: every emitted property is under .emiljs',
     (name) => {
-      expect(themeCss(name)).toContain('.emiljs {');
+      expect(ownCss(name)).toContain('.emiljs {');
     },
   );
 
@@ -61,7 +84,7 @@ describe('SCSS <-> CSS-var bridge', () => {
   // reopen its `overflow: clip`, or content could escape. Assert no theme touches
   // the box's geometry/overflow/position.
   test.each(themeNames)('%s: cannot let content escape the box', (name) => {
-    const css = themeCss(name);
+    const css = ownCss(name);
     const escapeProps =
       /\.emiljs\s+\.slide\s*\{[^}]*(?<![-\w])(overflow|position|width|height|inset|top|left|right|bottom|zoom|transform)\s*:/;
     expect(escapeProps.test(css)).toBe(false);
@@ -81,7 +104,7 @@ describe('SCSS <-> CSS-var bridge', () => {
   test.each(themeNames)(
     '%s: no token the slide box consumes resolves to a container-query unit',
     (name) => {
-      const css = themeCss(name);
+      const css = resolvedCss(name);
       const slideBlock = /\.emiljs\s+\.slide\s*\{([^}]*)\}/.exec(css)?.[1];
       expect(slideBlock).toBeTruthy();
       const consumedBySlide = [
@@ -89,9 +112,13 @@ describe('SCSS <-> CSS-var bridge', () => {
       ].map((m) => m[1]!);
       expect(consumedBySlide.length).toBeGreaterThan(0);
       for (const stem of consumedBySlide) {
-        const assigned = new RegExp(`--emiljs-${stem}:\\s*([^;]+);`).exec(
-          css,
-        )?.[1];
+        // Later layers win in the real cascade (default -> theme override),
+        // so take the last assignment, not the first, when a stem is
+        // assigned more than once across the resolved CSS.
+        const matches = [
+          ...css.matchAll(new RegExp(`--emiljs-${stem}:\\s*([^;]+);`, 'g')),
+        ];
+        const assigned = matches.at(-1)?.[1];
         expect(assigned).toBeTruthy();
         expect(assigned).not.toMatch(/cq[whib](?![a-z])/);
       }
@@ -99,28 +126,28 @@ describe('SCSS <-> CSS-var bridge', () => {
   );
 
   test('default emits the light palette and the h2 fall-through chain', () => {
-    const css = themeCss('default');
+    const css = ownCss('default');
     expect(css).toContain('--emiljs-header-color: #111111');
     expect(css).toContain(
       'color: var(--emiljs-h2-color, var(--emiljs-header-color, var(--emiljs-fg)))',
     );
   });
 
-  // The subset checks above pass even if a theme's `@use with` override were a
-  // no-op (they only test that emitted stems are registered, not their values).
-  // Assert each theme actually re-points the palette so a broken override can't
-  // pass silently: dark inverts bg/fg, editorial swaps in its serif stacks.
+  // Assert each non-default theme actually re-points the palette, so a broken
+  // override can't pass silently: dark inverts bg/fg, editorial swaps in its
+  // serif stacks. Checked against the theme's own values file (not the
+  // combined CSS) since these are override-only.
   test('dark overrides the palette away from the light default', () => {
-    const css = themeCss('dark');
+    const css = readSrc('../src/themes/dark.css');
     expect(css).toContain('--emiljs-bg: #14161a');
     expect(css).toContain('--emiljs-fg: #f2f2f2');
     expect(css).not.toContain('--emiljs-bg: #ffffff');
   });
 
   test('editorial overrides colors and the typography stacks', () => {
-    const css = themeCss('editorial');
+    const css = readSrc('../src/themes/editorial.css');
     expect(css).toContain('--emiljs-bg: #faf9f6');
-    expect(css).toContain('--emiljs-header-font-family: Fraunces');
+    expect(css).toContain("'Fraunces'");
     expect(css).not.toContain('--emiljs-header-font-family: system-ui');
   });
 });
