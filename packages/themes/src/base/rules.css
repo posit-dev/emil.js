@@ -104,14 +104,37 @@
 /* Hero-text bump: a `title` or `quote` role steps up to +4 on the shared
  * ramp only inside the "big statement" slide shapes (`title`/`section`
  * variant for `title`, `statement` variant for either) — one rule, reused
- * across every hero-text context, rather than a per-variant number. These
- * variant names are the bundled starter vocabulary (phase 2); the selector
- * is inert (matches nothing) until a theme opts into that vocabulary. */
+ * across every hero-text context, rather than a per-variant number. */
 .emiljs .slide[data-variant~='title'] [data-role='title'],
 .emiljs .slide[data-variant~='section'] [data-role='title'],
 .emiljs .slide[data-variant~='statement'] [data-role='title'],
 .emiljs .slide[data-variant~='statement'] [data-role='quote'] {
   font-size: calc(1em * pow(var(--emiljs-scale-ratio), 4));
+}
+
+/* Bundled layout-variant starter set (Grammar of Slides phase 2, resolves
+ * issue #28): a variant is just `[data-variant~="…"]` structural CSS reusing
+ * the existing token/role vocabulary, no new mechanism. Theme-independent
+ * (every theme gets the same shapes; a theme restyles their palette/type
+ * through the token cascade only), same split `vocabulary.css`'s bundled
+ * `CLASSES` already draws. `content` (today's implicit heading+body shape)
+ * and `two-col` (its actual split is the not-yet-built `:::{.columns}` fence,
+ * phase 5; the variant alone is only a chrome hint) are named here but need
+ * no rule of their own. */
+.emiljs .slide[data-variant~='title'],
+.emiljs .slide[data-variant~='section'],
+.emiljs .slide[data-variant~='statement'] {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+/* Image/media-forward, minimal chrome: typically pairs with the `full-bleed`
+ * *class* (`vocabulary.css`) on the actual media element — a deliberately
+ * different name than this *variant* (a whole slide being media-forward) to
+ * avoid the two meaning different things under the same string. */
+.emiljs .slide[data-variant~='media'] {
+  padding: 0;
 }
 
 .emiljs .slide a {

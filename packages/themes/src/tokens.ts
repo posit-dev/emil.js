@@ -188,3 +188,22 @@ export const CLASSES: readonly string[] = [
  * word always wins as a bundled name (never a same-named npm package).
  */
 export const BUNDLED_THEMES = ['default', 'dark', 'editorial'] as const;
+
+/**
+ * The bundled, theme-independent layout-variant starter set (Grammar of
+ * Slides phase 2; resolves issue #28). Named layout shapes, not a closed
+ * vocabulary a theme must reimplement: `[data-variant~="…"]` structural CSS
+ * for these lives in `base/rules.css` alongside the content-role rules it
+ * builds on, so every theme gets the same shapes for free and only restyles
+ * their palette/type through the token cascade, the same "mechanism vs.
+ * values" split `BUNDLED_THEMES` already draws. Enumerated here so the
+ * theme-aware schema can offer them for autocomplete, same as `CLASSES`.
+ */
+export const LAYOUT_VARIANTS = [
+  'title',
+  'section',
+  'content',
+  'statement',
+  'two-col',
+  'media',
+] as const;
