@@ -7,7 +7,9 @@
  * - the CSS <-> YAML 1:1 bridge (plain-CSS theme files authored directly
  *   against the token registry in `tokens.ts`, no build-time compile step),
  * - theme-aware JSON Schema generation for editor autocomplete (`schema.ts`),
- * - the bundled class vocabulary (`vocabulary.css`, Phase 3), and
+ * - the bundled class vocabulary (`vocabulary.css`, Phase 3),
+ * - the bundled layout-variant starter set (`data-variant` structural CSS in
+ *   `base/rules.css`, Grammar of Slides phase 2), and
  * - the bundled themes (token values + rules; default here, more in Phase 5).
  *
  * Dependency direction: themes depends on `@emiljs/core` for *types only*
@@ -22,6 +24,7 @@ export {
   TOKENS,
   CLASSES,
   BUNDLED_THEMES,
+  LAYOUT_VARIANTS,
   fallbackChain,
 } from './tokens.js';
 export type { TokenDef, Tier } from './tokens.js';

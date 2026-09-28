@@ -75,6 +75,29 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
     tier: 'unstable',
     fallback: 'header-color',
   },
+  // Color — content-role vocabulary (Grammar of Slides, phase 1). `title`
+  // falls through the same chain as the headings above (-> header-color ->
+  // fg); `quote` gets its own branch straight to `fg` (a quote is a
+  // statement, not muted); the rest fall through `muted`.
+  {
+    name: 'title-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'header-color',
+  },
+  { name: 'quote-color', group: 'color', tier: 'unstable', fallback: 'fg' },
+  {
+    name: 'subtitle-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'muted',
+  },
+  {
+    name: 'attribution-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'muted',
+  },
   // Typography
   { name: 'font-family', group: 'typography', tier: 'stable' },
   { name: 'header-font-family', group: 'typography', tier: 'stable' },
@@ -83,6 +106,18 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
   { name: 'line-height', group: 'typography', tier: 'stable' },
   { name: 'scale-ratio', group: 'typography', tier: 'unstable' },
   { name: 'header-weight', group: 'typography', tier: 'unstable' },
+  {
+    name: 'title-font-family',
+    group: 'typography',
+    tier: 'unstable',
+    fallback: 'header-font-family',
+  },
+  {
+    name: 'quote-font-family',
+    group: 'typography',
+    tier: 'unstable',
+    fallback: 'font-family',
+  },
   // Spacing / shape
   { name: 'padding', group: 'spacing', tier: 'stable' },
   { name: 'gap', group: 'spacing', tier: 'stable' },
@@ -153,3 +188,22 @@ export const CLASSES: readonly string[] = [
  * word always wins as a bundled name (never a same-named npm package).
  */
 export const BUNDLED_THEMES = ['default', 'dark', 'editorial'] as const;
+
+/**
+ * The bundled, theme-independent layout-variant starter set (Grammar of
+ * Slides phase 2; resolves issue #28). Named layout shapes, not a closed
+ * vocabulary a theme must reimplement: `[data-variant~="…"]` structural CSS
+ * for these lives in `base/rules.css` alongside the content-role rules it
+ * builds on, so every theme gets the same shapes for free and only restyles
+ * their palette/type through the token cascade, the same "mechanism vs.
+ * values" split `BUNDLED_THEMES` already draws. Enumerated here so the
+ * theme-aware schema can offer them for autocomplete, same as `CLASSES`.
+ */
+export const LAYOUT_VARIANTS = [
+  'title',
+  'section',
+  'content',
+  'statement',
+  'two-col',
+  'media',
+] as const;

@@ -46,3 +46,11 @@ style:
 This slide is also `variant: focus`, but a per-slide `style:` override sets `bg`
 to a rust color. Because `style:` lands as an inline `--emiljs-bg` on the
 section, it beats the variant rule's background: precedence is automatic.
+
+***
+
+## A theme-authored content-role token
+
+> `brand.css` sets `--emiljs-quote-color` directly in its own CSS (no
+> per-slide `style:` needed): every quote in this deck picks up the theme's
+> own gold, not the fallback chain's default (`quote-color -> fg`).

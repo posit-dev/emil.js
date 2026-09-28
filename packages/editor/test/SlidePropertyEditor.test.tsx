@@ -151,7 +151,7 @@ describe('SlidePropertyEditor', () => {
     expect(next.slides[0].config.background).toBeUndefined();
   });
 
-  test('picking a color swatch writes it back as the background', () => {
+  test('picking a color swatch writes it back as the bg style token, not background (issue #76)', () => {
     const onChange = vi.fn();
     render(
       <Deck source={SRC} onChange={onChange}>
@@ -165,7 +165,8 @@ describe('SlidePropertyEditor', () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
-    expect(next.slides[0].config.background).toBe(
+    expect(next.slides[0].config.background).toBeUndefined();
+    expect(next.slides[0].config.style?.bg).toBe(
       swatch.getAttribute('aria-label')!.replace('Swatch ', ''),
     );
   });

@@ -123,12 +123,13 @@ describe('exportDeck (png)', () => {
     const out = mkdtempSync(join(tmpdir(), 'emiljs-png-'));
     const written = await exportDeck(refDeck, { format: 'png', out, driver });
 
-    expect(written).toHaveLength(4);
+    expect(written).toHaveLength(5);
     expect(written).toEqual([
       join(out, 'slide-1.png'),
       join(out, 'slide-2.png'),
       join(out, 'slide-3.png'),
       join(out, 'slide-4.png'),
+      join(out, 'slide-5.png'),
     ]);
 
     const hashes = new Set<string>();
@@ -139,7 +140,7 @@ describe('exportDeck (png)', () => {
       hashes.add(createHash('sha256').update(bytes).digest('hex'));
     }
     // …and each slide is distinct: no blank/duplicated captures past slide 1.
-    expect(hashes.size).toBe(4);
+    expect(hashes.size).toBe(5);
   }, 60_000);
 });
 
@@ -171,7 +172,7 @@ async function pdfPageTexts(bytes: Buffer): Promise<string[]> {
   return pages;
 }
 
-// deck-custom's four slides, keyed by a distinctive heading token (normalized:
+// deck-custom's five slides, keyed by a distinctive heading token (normalized:
 // lowercased, whitespace-stripped, apostrophes normalized to "'" — see
 // pdfPageTexts).
 const SLIDE_HEADINGS = [
@@ -179,6 +180,7 @@ const SLIDE_HEADINGS = [
   'layeringworkstoo',
   'afocusslide',
   'focus,butstylewins',
+  'atheme-authoredcontent-roletoken',
 ];
 
 describe('exportDeck (pdf)', () => {
@@ -196,7 +198,7 @@ describe('exportDeck (pdf)', () => {
 
     const pages = await pdfPageTexts(allPdf);
     // One page per slide…
-    expect(pages).toHaveLength(4);
+    expect(pages).toHaveLength(5);
     // …each carrying a real text layer (text stayed text, not a page image)…
     for (const p of pages) expect(p.length).toBeGreaterThan(0);
     // …with the correct slide's heading on the correct page, in order.
@@ -204,7 +206,7 @@ describe('exportDeck (pdf)', () => {
     // Body content also carried through, not just headings.
     expect(pages[0]).toContain('./themes/brand.css');
     // No blank/duplicated pages.
-    expect(new Set(pages).size).toBe(4);
+    expect(new Set(pages).size).toBe(5);
 
     const ranged = await exportDeck(refDeck, {
       format: 'pdf',

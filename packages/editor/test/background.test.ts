@@ -8,43 +8,54 @@ import {
 } from '../src/background.js';
 
 describe('sniffBackgroundKind', () => {
-  test('empty/undefined defaults to color', () => {
-    expect(sniffBackgroundKind(undefined)).toBe('color');
-    expect(sniffBackgroundKind('')).toBe('color');
-    expect(sniffBackgroundKind('   ')).toBe('color');
+  test('empty/undefined (both fields unset) defaults to color', () => {
+    expect(sniffBackgroundKind(undefined, undefined)).toBe('color');
+    expect(sniffBackgroundKind('', '')).toBe('color');
+    expect(sniffBackgroundKind('   ', undefined)).toBe('color');
   });
 
-  test('a url(...) value is image', () => {
-    expect(sniffBackgroundKind('url(cover.jpg)')).toBe('image');
-    expect(sniffBackgroundKind('url("cover.jpg")')).toBe('image');
+  test('a set bgToken always means color, regardless of any stale background', () => {
+    expect(sniffBackgroundKind(undefined, '#fff')).toBe('color');
+    expect(sniffBackgroundKind('url(cover.jpg)', '#fff')).toBe('color');
+  });
+
+  test('a url(...) background value is image', () => {
+    expect(sniffBackgroundKind('url(cover.jpg)', undefined)).toBe('image');
+    expect(sniffBackgroundKind('url("cover.jpg")', undefined)).toBe('image');
   });
 
   test('a parseable gradient value is gradient', () => {
     expect(
-      sniffBackgroundKind('linear-gradient(180deg, #fff 0%, #000 100%)'),
+      sniffBackgroundKind(
+        'linear-gradient(180deg, #fff 0%, #000 100%)',
+        undefined,
+      ),
     ).toBe('gradient');
-    expect(sniffBackgroundKind('radial-gradient(#fff 0%, #000 100%)')).toBe(
-      'gradient',
-    );
+    expect(
+      sniffBackgroundKind('radial-gradient(#fff 0%, #000 100%)', undefined),
+    ).toBe('gradient');
   });
 
   test('a gradient-shaped value this editor cannot round-trip falls back to raw', () => {
-    expect(sniffBackgroundKind('linear-gradient(to right, red, blue)')).toBe(
-      'raw',
-    );
+    expect(
+      sniffBackgroundKind('linear-gradient(to right, red, blue)', undefined),
+    ).toBe('raw');
   });
 
-  test('a bare color is color', () => {
-    expect(sniffBackgroundKind('#fff')).toBe('color');
-    expect(sniffBackgroundKind('#ff00ff')).toBe('color');
-    expect(sniffBackgroundKind('rgb(0, 0, 0)')).toBe('color');
-    expect(sniffBackgroundKind('hsl(0, 0%, 0%)')).toBe('color');
-    expect(sniffBackgroundKind('red')).toBe('color');
+  test('a bare color in background (legacy pre-#76 documents) is raw, not color', () => {
+    // `background` can no longer hold a plain color (issue #76): it's applied
+    // as `background-image`, which can't. A legacy value like this still
+    // round-trips losslessly through the Raw CSS field; only new writes go
+    // through `bgToken`.
+    expect(sniffBackgroundKind('#fff', undefined)).toBe('raw');
+    expect(sniffBackgroundKind('red', undefined)).toBe('raw');
   });
 
   test('anything else is raw', () => {
-    expect(sniffBackgroundKind('conic-gradient(red, blue)')).toBe('raw');
-    expect(sniffBackgroundKind('var(--emiljs-bg)')).toBe('raw');
+    expect(sniffBackgroundKind('conic-gradient(red, blue)', undefined)).toBe(
+      'raw',
+    );
+    expect(sniffBackgroundKind('var(--emiljs-bg)', undefined)).toBe('raw');
   });
 });
 

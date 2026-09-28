@@ -5,10 +5,12 @@
  * active theme: `style:` keys are constrained to the theme's token names, and
  * `class` to its class vocabulary. `variant` is a token list (string or array,
  * like `class`); it is enum-constrained only when the theme declares a variant
- * vocabulary, otherwise left open (the bundled themes declare none).
+ * vocabulary — the bundled themes now declare the `LAYOUT_VARIANTS` starter
+ * set (Grammar of Slides phase 2), but a custom theme may still declare none
+ * to leave `variant` open.
  */
 import { themeAwareSchema } from '@emiljs/contract';
-import { CLASSES, TOKENS } from './tokens.js';
+import { CLASSES, LAYOUT_VARIANTS, TOKENS } from './tokens.js';
 
 export interface ThemeVocabulary {
   /** `style:` token names (defaults to the bundled `TOKENS` registry). */
@@ -16,9 +18,10 @@ export interface ThemeVocabulary {
   /** Class names (defaults to the bundled `CLASSES` vocabulary). */
   classes?: readonly string[];
   /**
-   * Variant names. When non-empty, `variant` is constrained to a string-or-list
-   * of these; empty leaves `variant` an open string-or-list. The bundled themes
-   * declare none (the library ships no variant vocabulary).
+   * Variant names (defaults to the bundled `LAYOUT_VARIANTS` starter set).
+   * When non-empty, `variant` is constrained to a string-or-list of these;
+   * pass `[]` explicitly to leave `variant` an open string-or-list instead
+   * (e.g. for a custom theme that declares its own, unbundled vocabulary).
    */
   variants?: readonly string[];
 }
@@ -26,14 +29,14 @@ export interface ThemeVocabulary {
 /**
  * Produce a concrete theme-aware schema instance. `style` keys are restricted
  * to `tokens` (values stay open); `class` array items to `classes`. `variant`
- * is a token list (string or array, like `class`), enum-restricted to the
- * theme's `variants` only when supplied — so decks stay valid under a bundled
- * theme, which declares no variant vocabulary.
+ * is a token list (string or array, like `class`), enum-restricted to
+ * `variants` (the bundled starter set by default) unless the caller opts out
+ * with an explicit empty list.
  */
 export function generateThemeSchema(vocab: ThemeVocabulary = {}): object {
   const tokens = vocab.tokens ?? TOKENS;
   const classes = vocab.classes ?? CLASSES;
-  const variants = vocab.variants ?? [];
+  const variants = vocab.variants ?? LAYOUT_VARIANTS;
 
   const schema = structuredClone(themeAwareSchema) as Record<string, unknown>;
   // A generated instance, not the reusable template: drop the template's $id so

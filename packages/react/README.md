@@ -16,6 +16,10 @@ import { Deck } from '@emiljs/react';
 
 `react` and `react-dom` are peer dependencies. The renderer reuses `@emiljs/core`'s parser and Markdown rendering; only the structural DOM emission is React-native, so the two renderers cannot drift.
 
+## CSS
+
+Unlike `@emiljs/cli` (which always injects the full stack), this package emits no CSS of its own — bring your own bundler and import what you need, in cascade order: `@emiljs/core/base.css`, then `@emiljs/themes/base/rules.css`, `@emiljs/themes/themes/<name>.css`, and `@emiljs/themes/vocabulary.css` (issue #74) if you want the bundled class vocabulary (the location grid, `bleed-*`/`full-bleed`, `fit-cover`/`fit-contain`/`fit-slide`).
+
 ## Parity
 
 The package's load-bearing guarantee is DOM parity with the vanilla emitter. `test/conformance.test.tsx` server-renders `<Deck>` and runs it through the shared `@emiljs/contract` conformance oracle: for every fixture in every mode, the React DOM equals the vanilla DOM under the contract normalizer.

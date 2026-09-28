@@ -238,6 +238,65 @@ describe('.fragment authoring sugar (issue #82)', () => {
   });
 });
 
+describe('content-role emission (Grammar of Slides, phase 1)', () => {
+  test('a heading gets no title role outside a title/section variant', () => {
+    const html = renderMarkdown('# Nord\n', false, null);
+    expect(html).not.toContain('data-role');
+  });
+
+  test('a heading on a title-variant slide is the title role', () => {
+    const html = renderMarkdown('# Nord\n', false, 'title');
+    expect(html).toContain('<h1 data-emiljs-anchor="b0" data-role="title">');
+  });
+
+  test('a heading on a section-variant slide is the title role', () => {
+    const html = renderMarkdown('# Nord\n', false, 'section');
+    expect(html).toContain('data-role="title"');
+  });
+
+  test('a heading on any other variant is not the title role', () => {
+    const html = renderMarkdown('# Nord\n', false, 'focus wide');
+    expect(html).not.toContain('data-role');
+  });
+
+  test('the paragraph right after a title-variant heading is the subtitle role', () => {
+    const html = renderMarkdown(
+      '# Nord\n\nFour palettes, one arctic mood\n',
+      false,
+      'title',
+    );
+    expect(html).toContain('data-role="title"');
+    expect(html).toContain('data-role="subtitle"');
+  });
+
+  test('only the first heading is tagged title; a later heading is untouched', () => {
+    const html = renderMarkdown('# Nord\n\n## Details\n', false, 'title');
+    expect(html).toContain('<h1 data-emiljs-anchor="b0" data-role="title">');
+    expect(html).toContain('<h2 data-emiljs-anchor="b1">Details</h2>');
+  });
+
+  test('a blockquote is the quote role', () => {
+    const html = renderMarkdown('> Ship it anyway.\n', false);
+    expect(html).toContain('data-role="quote"');
+  });
+
+  test('a single-paragraph blockquote has no attribution role', () => {
+    const html = renderMarkdown('> Ship it anyway.\n', false);
+    expect(html).not.toContain('data-role="attribution"');
+  });
+
+  test("a blockquote's last of several paragraphs is the attribution role", () => {
+    const html = renderMarkdown(
+      '> Ship it anyway.\n>\n> The pager goes off at 3am.\n>\n> — Emil\n',
+      false,
+    );
+    expect(html).toContain('data-role="quote"');
+    expect(html).toContain('data-role="attribution"');
+    // Only the last paragraph carries it.
+    expect(html.match(/data-role="attribution"/g)).toHaveLength(1);
+  });
+});
+
 describe('fenced divs (issue #117)', () => {
   test('a bare fence wraps its content in a plain div', () => {
     const html = renderMarkdown(':::\ntext\n:::\n', false);
