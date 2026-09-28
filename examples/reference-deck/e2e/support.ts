@@ -37,6 +37,11 @@ export function contentTypesUrl(): string {
     .href;
 }
 
+/** The CLI-built Grammar of Slides reference deck (phases 1-2). */
+export function grammarUrl(): string {
+  return pathToFileURL(join(distDir, '..', 'dist-grammar', 'index.html')).href;
+}
+
 /** Evaluated in the browser: index of the runtime-marked current slide, or -1. */
 export function currentIndex(): number {
   const slides = Array.from(document.querySelectorAll('section.slide'));

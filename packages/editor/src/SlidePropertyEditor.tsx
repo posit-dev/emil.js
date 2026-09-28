@@ -189,19 +189,34 @@ function ClassField({
  * hatch (DESIGN 5.6/5.7). Keyed by `slide.id` from the parent so switching
  * slides remounts this component's own kind/panel state, same as `ClassField`.
  */
+/**
+ * A field commit always states both halves at once (`background` and the
+ * `bg` style token are mutually exclusive in this UI, and one is always
+ * being cleared when the other is set): two sequential single-field commits
+ * would each independently merge onto the same pre-render `slide.frontmatter`
+ * closure, so the second would silently undo the first rather than compose.
+ */
+export interface BackgroundCommit {
+  background: string | undefined;
+  bgToken: string | undefined;
+}
+
 function BackgroundField({
   slideId,
   value,
+  bgToken,
   onPickBackgroundImage,
   onCommit,
 }: {
   slideId: string;
   value: string | undefined;
+  /** The `style.bg` token override (issue #76): the color panel's own field, independent of `background`. */
+  bgToken: string | undefined;
   onPickBackgroundImage?: () => Promise<string | null>;
-  onCommit: (value: string | undefined) => void;
+  onCommit: (next: BackgroundCommit) => void;
 }): React.JSX.Element {
   const [kind, setKind] = useState<BackgroundKind>(() =>
-    sniffBackgroundKind(value),
+    sniffBackgroundKind(value, bgToken),
   );
   const [rawValue, setRawValue] = useState(value ?? '');
   const swatches = useThemeSwatches(slideId);
@@ -216,8 +231,9 @@ function BackgroundField({
   };
   const imageUrl = parseImageUrl(value ?? '') ?? '';
 
-  const commitGradient = (next: typeof gradient) =>
-    onCommit(formatGradient(next));
+  const commitGradient = (next: typeof gradient) => {
+    onCommit({ background: formatGradient(next), bgToken: undefined });
+  };
   const commitStop = (i: number, patch: Partial<GradientStop>) => {
     const stops = gradient.stops.map((s, si) =>
       si === i ? { ...s, ...patch } : s,
@@ -238,7 +254,7 @@ function BackgroundField({
             marginLeft: '0.35em',
             border: '1px solid #ccc',
             verticalAlign: 'middle',
-            background: value || 'transparent',
+            background: bgToken || value || 'transparent',
           }}
         />
       </summary>
@@ -273,13 +289,13 @@ function BackgroundField({
               <option value="raw">Raw CSS</option>
             </select>
           </label>
-          {value && (
+          {(value || bgToken) && (
             <button
               type="button"
               onClick={() => {
                 setKind('color');
                 setRawValue('');
-                onCommit(undefined);
+                onCommit({ background: undefined, bgToken: undefined });
               }}
             >
               Clear
@@ -292,8 +308,12 @@ function BackgroundField({
             <input
               type="color"
               aria-label="Background color"
-              value={/^#[0-9a-f]{6}$/i.test(value ?? '') ? value! : '#ffffff'}
-              onChange={(e) => onCommit(e.target.value)}
+              value={
+                /^#[0-9a-f]{6}$/i.test(bgToken ?? '') ? bgToken! : '#ffffff'
+              }
+              onChange={(e) =>
+                onCommit({ background: undefined, bgToken: e.target.value })
+              }
             />
             <div style={{ display: 'flex', gap: '0.25rem' }}>
               {swatches.map((c) => (
@@ -301,7 +321,9 @@ function BackgroundField({
                   key={c}
                   type="button"
                   aria-label={`Swatch ${c}`}
-                  onClick={() => onCommit(c)}
+                  onClick={() =>
+                    onCommit({ background: undefined, bgToken: c })
+                  }
                   style={{
                     width: '1.2rem',
                     height: '1.2rem',
@@ -433,7 +455,12 @@ function BackgroundField({
                 type="button"
                 onClick={async () => {
                   const picked = await onPickBackgroundImage();
-                  if (picked) onCommit(formatImageUrl(picked));
+                  if (picked) {
+                    onCommit({
+                      background: formatImageUrl(picked),
+                      bgToken: undefined,
+                    });
+                  }
                 }}
               >
                 Choose file…
@@ -447,7 +474,10 @@ function BackgroundField({
                 defaultValue={imageUrl}
                 onBlur={(e) => {
                   const v = e.target.value.trim();
-                  onCommit(v ? formatImageUrl(v) : undefined);
+                  onCommit({
+                    background: v ? formatImageUrl(v) : undefined,
+                    bgToken: undefined,
+                  });
                 }}
               />
             </label>
@@ -462,7 +492,12 @@ function BackgroundField({
               aria-label="Raw CSS"
               value={rawValue}
               onChange={(e) => setRawValue(e.target.value)}
-              onBlur={(e) => onCommit(e.target.value.trim() || undefined)}
+              onBlur={(e) =>
+                onCommit({
+                  background: e.target.value.trim() || undefined,
+                  bgToken: undefined,
+                })
+              }
             />
           </label>
         )}
@@ -487,6 +522,30 @@ export function SlidePropertyEditor({
   const { known: knownClasses, extra: extraClasses } = splitKnownAndExtra(
     slide.config.class,
   );
+
+  // The as-authored per-slide `style` map (not `slide.config.style`, which is
+  // cascade-resolved and would include document-level/theme-default entries
+  // this slide never actually authored) -- the merge base for a single-key
+  // `style` edit (issue #76's `bg` token), so setting one key never clobbers
+  // any other `style` override already on this slide (e.g. `header-color`).
+  const authoredStyle = (slide.frontmatter?.style ?? {}) as Record<
+    string,
+    unknown
+  >;
+  const bgToken =
+    typeof authoredStyle.bg === 'string' ? authoredStyle.bg : undefined;
+  const commitBackground = ({
+    background,
+    bgToken: next,
+  }: BackgroundCommit) => {
+    const style = { ...authoredStyle };
+    if (next === undefined) delete style.bg;
+    else style.bg = next;
+    editSlideConfig(activeIndex, {
+      background,
+      style: Object.keys(style).length > 0 ? style : undefined,
+    });
+  };
 
   return (
     <form
@@ -538,8 +597,9 @@ export function SlidePropertyEditor({
         key={`background-${slide.id}`}
         slideId={slide.id}
         value={slide.config.background}
+        bgToken={bgToken}
         onPickBackgroundImage={onPickBackgroundImage}
-        onCommit={(background) => editSlideConfig(activeIndex, { background })}
+        onCommit={commitBackground}
       />
     </form>
   );

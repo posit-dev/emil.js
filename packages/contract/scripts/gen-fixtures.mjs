@@ -12,7 +12,7 @@ const ROOT = process.argv[2];
 const fixtures = {
   '01-single-slide': {
     input: `# Hello\n\nWelcome to emil.js.\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Hello</h1>
 <p data-emiljs-anchor="b1">Welcome to emil.js.</p>
 </section>`,
@@ -20,7 +20,7 @@ const fixtures = {
   },
   '02-two-slides': {
     input: `# One\n\n***\n\n# Two\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">One</h1>
 </section>
 <section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
@@ -33,7 +33,7 @@ const fixtures = {
   },
   '03-per-slide-frontmatter': {
     input: `# Title slide\n\n***\n\n---\nclass: center, bold\nvariant: inverse\n---\n\n# Second\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Title slide</h1>
 </section>
 <section class="slide center bold" id="s2" data-variant="inverse" aria-roledescription="slide" aria-label="Slide 2 of 2">
@@ -46,7 +46,7 @@ const fixtures = {
   },
   '04-fragments': {
     input: `# Fragments\n\n<ul>\n<li data-fragment>First</li>\n<li data-fragment data-fragment-index="2">Second</li>\n</ul>\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Fragments</h1>
 <ul>
 <li data-fragment>First</li>
@@ -57,7 +57,7 @@ const fixtures = {
   },
   '05-per-slide-background': {
     input: `# Intro\n\n***\n\n---\nbackground: url(assets/city.jpg)\n---\n\n# Cover\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" style="--slide-bg: url(assets/city.jpg)" aria-roledescription="slide" aria-label="Slide 2 of 2">
@@ -70,7 +70,7 @@ const fixtures = {
   },
   '06-per-slide-style': {
     input: `# Intro\n\n***\n\n---\nstyle:\n  header-color: "#e11d48"\n---\n\n# Styled\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" style="--emiljs-header-color: #e11d48" aria-roledescription="slide" aria-label="Slide 2 of 2">
@@ -82,11 +82,14 @@ const fixtures = {
     },
   },
   '07-background-and-style': {
-    input: `# Intro\n\n***\n\n---\nbackground: "#111"\nstyle:\n  header-color: "#fff"\n---\n\n# Cover\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+    // `--slide-bg` is applied as `background-image` (SPEC A3, issue #76), so
+    // its value is an image/gradient, not a plain color; a flat per-slide
+    // color goes through `style: { bg }` instead (also exercised here).
+    input: `# Intro\n\n***\n\n---\nbackground: "linear-gradient(#111, #222)"\nstyle:\n  header-color: "#fff"\n---\n\n# Cover\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
-<section class="slide" id="s2" style="--slide-bg: #111; --emiljs-header-color: #fff" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<section class="slide" id="s2" style="--slide-bg: linear-gradient(#111, #222); --emiljs-header-color: #fff" aria-roledescription="slide" aria-label="Slide 2 of 2">
 <h1 data-emiljs-anchor="b0">Cover</h1>
 </section>`,
     schema: {
@@ -97,14 +100,14 @@ const fixtures = {
   '08-document-style-and-aspect': {
     input: `---\naspect: 1.3333\nstyle:\n  accent: "#3b82f6"\n---\n\n# Wide\n`,
     containerStyle: '--emiljs-aspect: 1.3333; --emiljs-accent: #3b82f6',
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Wide</h1>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
   '10-variant-list': {
     input: `# Intro\n\n***\n\n---\nvariant: [focus, wide]\n---\n\n# Treated\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" data-variant="focus wide" aria-roledescription="slide" aria-label="Slide 2 of 2">
@@ -117,7 +120,7 @@ const fixtures = {
   },
   '09-element-scoped-style': {
     input: `# Intro\n\n***\n\n---\nstyle:\n  header-color: "#2563eb"\n  h2-color: "#e11d48"\n---\n\n# Blue heading\n\n## Crimson h2\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" style="--emiljs-header-color: #2563eb; --emiljs-h2-color: #e11d48" aria-roledescription="slide" aria-label="Slide 2 of 2">
@@ -131,7 +134,7 @@ const fixtures = {
   },
   '11-element-position': {
     input: `# Intro\n\n***\n\n# Positioned {left=10 top=5 width=40 height=20}\n\nIn flow.\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
@@ -145,7 +148,7 @@ const fixtures = {
   },
   '12-fenced-div': {
     input: `# Panes\n\n::: {.panes}\nLeft content\n\nRight content\n:::\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Panes</h1>
 <div class="panes" data-emiljs-anchor="b1">
 <p>Left content</p>
@@ -156,7 +159,7 @@ const fixtures = {
   },
   '13-nested-fenced-div': {
     input: `# Nested\n\n:::: {.outer}\nBefore\n\n::: {.inner}\nInside\n:::\n\nAfter\n::::\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Nested</h1>
 <div class="outer" data-emiljs-anchor="b1">
 <p>Before</p>
@@ -170,7 +173,7 @@ const fixtures = {
   },
   '14-tables': {
     input: `# Table\n\n| a | b | c |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Table</h1>
 <table data-emiljs-anchor="b1">
 <thead>
@@ -193,7 +196,7 @@ const fixtures = {
   },
   '15-strikethrough': {
     input: `# Strikethrough\n\nThis is ~~wrong~~ correct.\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Strikethrough</h1>
 <p data-emiljs-anchor="b1">This is <del>wrong</del> correct.</p>
 </section>`,
@@ -201,7 +204,7 @@ const fixtures = {
   },
   '16-task-lists': {
     input: `# Tasks\n\n- [x] done\n- [ ] not done\n- normal\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Tasks</h1>
 <ul class="contains-task-list" data-emiljs-anchor="b1">
 <li class="task-list-item"><input class="task-list-item-checkbox" checked="" disabled="" type="checkbox"> done</li>
@@ -213,7 +216,7 @@ const fixtures = {
   },
   '17-definition-lists': {
     input: `# Definitions\n\nTerm\n: Definition one\n: Definition two\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Definitions</h1>
 <dl data-emiljs-anchor="b1">
 <dt>Term</dt>
@@ -225,7 +228,7 @@ const fixtures = {
   },
   '18-superscript-subscript': {
     input: `# Sup/Sub\n\n2^10^ and H~2~O\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Sup/Sub</h1>
 <p data-emiljs-anchor="b1">2<sup>10</sup> and H<sub>2</sub>O</p>
 </section>`,
@@ -239,7 +242,7 @@ const fixtures = {
   // provable by analogy to 03/12.
   '19-aside': {
     input: `# Aside\n\nMain content.\n\n::: {.aside}\nSide note.\n:::\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Aside</h1>
 <p data-emiljs-anchor="b1">Main content.</p>
 <div class="aside" data-emiljs-anchor="b2">
@@ -250,7 +253,7 @@ const fixtures = {
   },
   '20-callout': {
     input: `# Callout\n\n::: {.callout-note}\nThis is a note.\n:::\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Callout</h1>
 <div class="callout-note" data-emiljs-anchor="b1">
 <p>This is a note.</p>
@@ -260,7 +263,7 @@ const fixtures = {
   },
   '21-content-overflow': {
     input: `# Intro\n\n***\n\n---\nclass: smaller\n---\n\n# Long slide\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 2">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
 <section class="slide smaller" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
@@ -280,7 +283,7 @@ const fixtures = {
   // is a `renderMarkdown` parameter, not a per-fixture contract variant.
   '22-video': {
     input: `# Video\n\n<video src="clip.mp4" controls>\n<source src="clip.webm" type="video/webm">\n</video>\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Video</h1>
 <video src="clip.mp4" controls>
 <source src="clip.webm" type="video/webm">
@@ -290,12 +293,31 @@ const fixtures = {
   },
   '23-iframe': {
     input: `# Embed\n\n<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315" allowfullscreen>\n</iframe>\n`,
-    body: `<section class="slide" id="s1" aria-roledescription="slide" aria-label="Slide 1 of 1">
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Embed</h1>
 <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315" allowfullscreen>
 </iframe>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  // Grammar of Slides phase 1: a title-variant slide's heading/paragraph get
+  // data-role emission (positional, no new syntax) *and* a per-slide style:
+  // override of the new title-color token wins over its fallback chain
+  // (title-color -> header-color -> fg), the same style:-beats-cascade
+  // precedence 09-element-scoped-style already pins for h2-color.
+  '24-content-role-style-override': {
+    input: `# Intro\n\n***\n\n---\nvariant: title\nstyle:\n  title-color: "#b45309"\n---\n\n# Nord\n\nFour palettes, one arctic mood\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</section>
+<section class="slide" id="s2" data-variant="title" style="--emiljs-title-color: #b45309" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-anchor="b0" data-role="title">Nord</h1>
+<p data-emiljs-anchor="b1" data-role="subtitle">Four palettes, one arctic mood</p>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
   },
 };
 

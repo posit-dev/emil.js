@@ -1,7 +1,7 @@
 import _Ajv2020 from 'ajv/dist/2020.js';
 import { describe, expect, test } from 'vitest';
 import { generateThemeSchema } from '../src/schema.js';
-import { CLASSES, TOKENS } from '../src/tokens.js';
+import { CLASSES, LAYOUT_VARIANTS, TOKENS } from '../src/tokens.js';
 
 // ajv ships a CJS default export; under NodeNext this is the documented interop.
 const Ajv2020 = _Ajv2020 as unknown as typeof _Ajv2020.default;
@@ -32,13 +32,23 @@ describe('generated theme-aware schema', () => {
     expect(validate({ class: ['not-a-class'] })).toBe(false);
   });
 
-  test('leaves variant open (string or list) when the theme declares none', () => {
-    expect(validate({ variant: 'focus' })).toBe(true);
-    expect(validate({ variant: ['focus', 'wide'] })).toBe(true);
+  test('by default, restricts variant to the bundled LAYOUT_VARIANTS starter set', () => {
+    expect(validate({ variant: 'statement' })).toBe(true);
+    expect(validate({ variant: [...LAYOUT_VARIANTS] })).toBe(true);
+    expect(validate({ variant: 'focus' })).toBe(false);
+    expect(validate({ variant: ['statement', 'focus'] })).toBe(false);
   });
 
   test('rejects a removed layout key as an unknown property', () => {
     expect(validate({ layout: 'two-column' })).toBe(false);
+  });
+
+  test('an explicit empty variants list leaves variant open (string or list)', () => {
+    const v = new Ajv2020({ strict: false }).compile(
+      generateThemeSchema({ variants: [] }),
+    );
+    expect(v({ variant: 'focus' })).toBe(true);
+    expect(v({ variant: ['focus', 'wide'] })).toBe(true);
   });
 
   test('a supplied variant enum restricts variant values (scalar and list)', () => {

@@ -1,9 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { normalize } from '@emiljs/contract/normalizer';
 import { afterEach, describe, expect, test } from 'vitest';
 import { enhance } from '../src/deck.js';
 import { cleanup, makeDeck, press } from './support.js';
 
 afterEach(cleanup);
+
+const baseCss = readFileSync(
+  join(import.meta.dirname, '../../core/src/base.css'),
+  'utf8',
+);
 
 const current = (root: HTMLElement) =>
   Array.from(root.querySelectorAll('section.slide')).findIndex((s) =>
@@ -27,6 +34,45 @@ describe('enhance / destroy (non-load-bearing)', () => {
     enhance(root);
     expect(root.getAttribute('data-mode')).toBe('deck');
     expect(current(root)).toBe(0);
+  });
+});
+
+// Regression (issue #75, SPEC A22): a theme's own `display` on the shown
+// slide must compute identically in scroll mode and deck mode. Reproduces
+// the issue's own repro: a `[data-variant~="x"] { display: grid !important }`
+// theme rule, which the old runtime CSS's `display: block !important` on
+// `[data-emiljs-current]` (same or higher specificity, injected later in
+// the cascade) silently defeated once the runtime loaded.
+describe('deck mode never overrides a theme display (issue #75)', () => {
+  const style = document.createElement('style');
+  style.textContent = `${baseCss}\n.slide[data-variant~='x'] { display: grid !important; }`;
+
+  test('the current slide keeps the theme display in both scroll and deck mode', () => {
+    document.head.appendChild(style);
+    const root = makeDeck({ count: 2 });
+    root.className = 'emiljs';
+    const themedSlide = root.querySelectorAll('section.slide')[0]!;
+    themedSlide.setAttribute('data-variant', 'x');
+
+    expect(getComputedStyle(themedSlide).display).toBe('grid'); // scroll mode
+
+    enhance(root);
+    expect(getComputedStyle(themedSlide).display).toBe('grid'); // deck mode, current
+
+    style.remove();
+  });
+
+  test('a non-current slide is still forced hidden regardless of its own display', () => {
+    document.head.appendChild(style);
+    const root = makeDeck({ count: 2 });
+    root.className = 'emiljs';
+    const themedSlide = root.querySelectorAll('section.slide')[1]!;
+    themedSlide.setAttribute('data-variant', 'x');
+
+    enhance(root); // slide 1 (themed) is not the current (index 0) slide
+    expect(getComputedStyle(themedSlide).display).toBe('none');
+
+    style.remove();
   });
 });
 

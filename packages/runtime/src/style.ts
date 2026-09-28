@@ -1,14 +1,17 @@
 /**
- * The runtime stylesheet, injected on enhance and removed on destroy. It owns
- * deck-mode visibility (show only the current slide), fragment hiding, and the
- * optional transition. Motion is gated behind `prefers-reduced-motion:
- * no-preference` so reduced-motion users get instant, animation-free changes.
+ * The runtime stylesheet, injected on enhance and removed on destroy. Deck-mode
+ * visibility itself (show only the current slide) is core's job, not this
+ * stylesheet's: `base.css` already hides every `.slide:not([data-emiljs-current])`
+ * (SPEC A22), and the runtime only ever moves *which* slide carries that marker
+ * (`deck.ts`'s `render()`) as the user navigates — it asserts no `display` of
+ * its own, so a theme's own `display` on the shown slide is never overridden
+ * (issue #75). This stylesheet owns fragment hiding and the optional
+ * transition. Motion is gated behind `prefers-reduced-motion: no-preference`
+ * so reduced-motion users get instant, animation-free changes.
  */
 export const RUNTIME_STYLE_ID = 'emiljs-runtime-style';
 
 export const RUNTIME_CSS = `
-.emiljs[data-mode="deck"] .slide { display: none !important; }
-.emiljs[data-mode="deck"] .slide[data-emiljs-current] { display: block !important; }
 .emiljs [data-emiljs-fragment-hidden] { visibility: hidden !important; }
 @media (prefers-reduced-motion: no-preference) {
   .emiljs[data-mode="deck"][data-emiljs-transition="fade"] .slide[data-emiljs-current] {

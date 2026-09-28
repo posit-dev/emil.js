@@ -73,6 +73,15 @@ build(join(root, 'deck-content-types.md'), {
   out: join(root, 'dist-content-types'),
 });
 
+// The Grammar of Slides reference (phases 1-2): one slide per bundled layout
+// variant (title/section/content/statement/media/two-col) and content role
+// (title/subtitle/quote/attribution), so the browser e2e gate checks
+// data-role emission and the bundled [data-variant~="…"] CSS render for real,
+// not just the jsdom-level unit tests in packages/core and packages/themes.
+build(join(root, 'deck-grammar.md'), {
+  out: join(root, 'dist-grammar'),
+});
+
 // A single-file build (CSS + runtime + assets inlined) for the Stage 3
 // self-contained gate: the e2e opens this over file:// with the network off
 // and asserts it renders identically to the linked build (M3.a).

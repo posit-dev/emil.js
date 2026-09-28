@@ -35,8 +35,12 @@ test('color panel offers real theme swatches and writes one back to the slide', 
 
   await swatch.click();
 
+  // Issue #76: a picked color writes the `bg` style token (`--emiljs-bg`),
+  // not `background`/`--slide-bg` -- `background` is applied as
+  // `background-image` (SPEC A3), which can't hold a plain color.
   const slide = page.locator('section.slide').first();
-  await expect(slide).toHaveAttribute('style', new RegExp('--slide-bg'));
+  await expect(slide).toHaveAttribute('style', new RegExp('--emiljs-bg'));
+  await expect(slide).not.toHaveAttribute('style', new RegExp('--slide-bg'));
 
   const [actual, expected] = await page.evaluate((color) => {
     const probe = document.createElement('div');

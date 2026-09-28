@@ -133,6 +133,30 @@ describe('CSS token bridge', () => {
     );
   });
 
+  // The content-role tokens' `var()` nesting in rules.css must match exactly
+  // what `fallbackChain()` (test/tokens.test.ts) says the registry declares —
+  // same rule the pre-existing h2 check above already pins for headings.
+  // subtitle-color/attribution-color terminate at `muted` (a root token, no
+  // further fallback), not a third `fg` level; title/quote's chains are one
+  // level deeper because header-color/font-family themselves fall to fg.
+  test('content-role tokens fall through exactly as fallbackChain() declares', () => {
+    // Whitespace-tolerant: the title rule's chain wraps across lines
+    // (prettier), unlike the single-line chains below.
+    const collapsed = rulesCss.replace(/\s+/g, ' ');
+    expect(collapsed).toContain(
+      'color: var( --emiljs-title-color, var(--emiljs-header-color, var(--emiljs-fg)) )',
+    );
+    expect(rulesCss).toContain(
+      'color: var(--emiljs-subtitle-color, var(--emiljs-muted))',
+    );
+    expect(rulesCss).toContain(
+      'color: var(--emiljs-quote-color, var(--emiljs-fg))',
+    );
+    expect(rulesCss).toContain(
+      'color: var(--emiljs-attribution-color, var(--emiljs-muted))',
+    );
+  });
+
   // Assert each non-default theme actually re-points the palette, so a broken
   // override can't pass silently: dark inverts bg/fg, editorial swaps in its
   // serif stacks. Checked against the theme's own values file (not the

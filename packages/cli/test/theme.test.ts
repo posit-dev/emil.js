@@ -65,6 +65,15 @@ describe('resolveThemeCss', () => {
   });
 
   test.skipIf(!bundledReady)(
+    'the bundled class vocabulary is always injected (issue #74)',
+    () => {
+      const css = resolveThemeCss('default', cwd);
+      expect(css).toContain('.emiljs .slide.top-left');
+      expect(css).toContain('.emiljs .slide img.fit-cover');
+    },
+  );
+
+  test.skipIf(!bundledReady)(
     'a non-default theme still gets the shared rules + default token fallbacks',
     () => {
       const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));

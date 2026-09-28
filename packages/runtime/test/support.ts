@@ -24,6 +24,8 @@ export function makeDeck(spec: DeckSpec): HTMLElement {
     const s = document.createElement('section');
     s.className = 'slide';
     s.id = `s${i + 1}`;
+    // Contract SPEC A22: the first slide always carries this by default.
+    if (i === 0) s.setAttribute('data-emiljs-current', '');
     s.setAttribute('aria-roledescription', 'slide');
     s.setAttribute('aria-label', `Slide ${i + 1} of ${count}`);
     const h = document.createElement('h1');

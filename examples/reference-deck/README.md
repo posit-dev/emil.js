@@ -48,4 +48,8 @@ Stage 2 (themes):
 
 - **theme.spec** — the CLI resolves `theme: dark` / `theme: editorial` (bundled), `theme: ./themes/brand.css` (a user-supplied plain-CSS file), and `theme: [dark, ./themes/brand.css]` (a layered/additive list) and injects the CSS after `base.css`. The rendered `--emiljs-bg` (dark, custom) and `--emiljs-font-family` (editorial) differ from the light default; the layered deck proves list order (brand's `bg` wins, the dark base's `font-family` shows through). It also covers `variant`: the custom theme's `focus` variant recolors + centers + enlarges its slide, a per-slide `style:` override beats the variant, and under the bundled `default` theme the same `focus` variant is a visual no-op.
 
+Grammar of Slides (phases 1-2, `deck-grammar.md` → `dist-grammar/`):
+
+- **grammar.spec** — one slide per bundled layout variant (`title`/`section`/`content`/`statement`/`media`/`two-col`) and content role (`title`/`subtitle`/`quote`/`attribution`): the heading/paragraph `data-role` emission and the bundled `[data-variant~="…"]` CSS (the `statement` variant's centering, the `media` variant's zeroed padding) render for real in a CLI-built artifact, not just the jsdom-level unit tests in `packages/core` and `packages/themes`.
+
 These run in CI as the `gates` job (which also runs the post-build bundle-isolation and CLI build-integration unit tests).

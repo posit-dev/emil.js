@@ -12,12 +12,14 @@
  *
  * Precedence is bundled -> path -> package: a bare word is always the bundled
  * theme, never a same-named package. Themes are plain CSS everywhere (no SCSS
- * compile step); `@emiljs/themes`'s shared rules (`base/rules.css`) and its
- * `default` token values are *always* injected first, ahead of whatever
- * `theme:` resolves to, so a non-default theme (bundled or author-supplied)
- * only needs to declare the tokens it overrides, never the whole vocabulary
- * (`base.css` + `base/rules.css` + `themes/default.css` supply every token's
- * fallback). When `theme` is unset, that always-loaded layer stands alone.
+ * compile step); `@emiljs/themes`'s shared rules (`base/rules.css`), its
+ * `default` token values, and its bundled class vocabulary (`vocabulary.css`,
+ * issue #74) are *always* injected first, ahead of whatever `theme:` resolves
+ * to, so a non-default theme (bundled or author-supplied) only needs to
+ * declare the tokens it overrides, never the whole vocabulary (`base.css` +
+ * `base/rules.css` + `themes/default.css` + `vocabulary.css` supply every
+ * token's fallback and every bundled class/variant's styling). When `theme`
+ * is unset, that always-loaded layer stands alone.
  */
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
@@ -27,7 +29,16 @@ import { ThemeNotFoundError } from './errors.js';
 
 const BUNDLED = new Set<string>(BUNDLED_THEMES);
 
-/** The shared theme rules + default token values, always loaded first. */
+/**
+ * The shared theme rules, default token values, and bundled class vocabulary
+ * (`vocabulary.css`), always loaded first, in that order. `vocabulary.css`
+ * goes last of the three (issue #74): it's theme-independent utility CSS that
+ * only *consumes* tokens (needs `default.css`'s values already in scope) and
+ * must itself lose to whatever the requested theme(s) declare, per the "a
+ * theme should be able to override a helper; a helper should not override a
+ * theme's tokens" rule the issue lays out — `resolveThemeCss` appends the
+ * requested sources after this whole bundle, so cascade order keeps that.
+ */
 function alwaysLoadedCss(): string {
   const rules = fileURLToPath(
     import.meta.resolve('@emiljs/themes/base/rules.css'),
@@ -35,7 +46,12 @@ function alwaysLoadedCss(): string {
   const defaults = fileURLToPath(
     import.meta.resolve('@emiljs/themes/themes/default.css'),
   );
-  return `${readFileSync(rules, 'utf8')}\n${readFileSync(defaults, 'utf8')}`;
+  const vocabulary = fileURLToPath(
+    import.meta.resolve('@emiljs/themes/vocabulary.css'),
+  );
+  return [rules, defaults, vocabulary]
+    .map((path) => readFileSync(path, 'utf8'))
+    .join('\n');
 }
 
 /** Normalize `theme` frontmatter to an ordered source list (default when unset). */

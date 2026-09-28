@@ -155,10 +155,13 @@ export function useDeckController(
 
     return () => {
       root.removeEventListener('keydown', onKey);
-      for (const slide of getSlides(root)) {
-        slide.removeAttribute(CURRENT_ATTR);
+      // Restore the static default (SPEC A22): the first slide carries
+      // `data-emiljs-current`, not no slide at all.
+      getSlides(root).forEach((slide, i) => {
+        if (i === 0) slide.setAttribute(CURRENT_ATTR, '');
+        else slide.removeAttribute(CURRENT_ATTR);
         revealAllFragments(slide);
-      }
+      });
       root.removeAttribute(TRANSITION_ATTR);
       if (originalMode === null) root.removeAttribute('data-mode');
       else root.setAttribute('data-mode', originalMode);
