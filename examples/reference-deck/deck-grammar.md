@@ -48,18 +48,17 @@ variant: statement
 ---
 
 > Ship it anyway and the pager goes off at 3am.
->
-> Sometimes the tradeoff really is that blunt.
->
-> — Emil
 
 ***
 
-## A quote outside `statement`
+## A quote outside `statement`, with an attribution
 
 > The same blockquote, undecorated by a hero-text variant, renders as the
 > `quote` content role at ordinary body size — distinguished from a plain
-> paragraph by color/font-family alone, not size.
+> paragraph by color/font-family alone, not size. A blockquote's own last
+> paragraph, when it has more than one, is the `attribution` role instead.
+>
+> — Emil
 
 ***
 

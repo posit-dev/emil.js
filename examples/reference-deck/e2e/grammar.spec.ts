@@ -45,25 +45,33 @@ test('a content-variant slide carries no title role on its heading', async ({
   await expect(slide.locator('[data-role]')).toHaveCount(0);
 });
 
-test('a statement-variant slide tags quote and attribution, and centers via CSS', async ({
+test('a statement-variant slide tags its (single-paragraph) quote and centers via CSS', async ({
   page,
 }) => {
   const slide = page.locator('section.slide[data-variant="statement"]');
-  await expect(slide.locator('blockquote[data-role="quote"]')).toBeVisible();
-  const paragraphs = slide.locator('blockquote p');
-  await expect(paragraphs).toHaveCount(3);
-  await expect(paragraphs.last()).toHaveAttribute('data-role', 'attribution');
-  await expect(paragraphs.first()).not.toHaveAttribute('data-role');
+  const quote = slide.locator('blockquote[data-role="quote"]');
+  await expect(quote).toBeVisible();
+  // A single-paragraph blockquote has no attribution to promote (only a
+  // blockquote's own *last* paragraph, when there's more than one, becomes
+  // the attribution role) -- and a statement slide's hero-bumped quote text
+  // is meant to be one short line, not a multi-paragraph quote (which would
+  // overflow the fixed slide box at that size).
+  await expect(quote.locator('p')).toHaveCount(1);
+  await expect(quote.locator('[data-role="attribution"]')).toHaveCount(0);
   // The bundled statement-variant CSS (phase 2): the mechanism proving a
   // theme's own display isn't a runtime/core concern here (issue #75), just
   // that the shape actually applies in a real build.
   await expect(slide).toHaveCSS('display', 'grid');
 });
 
-test('a blockquote outside statement is still tagged quote, without the hero-text bump', async ({
+test('a blockquote outside statement tags quote and attribution, without the hero-text bump', async ({
   page,
 }) => {
   const slide = page.getByText('A quote outside').locator('..');
+  const paragraphs = slide.locator('blockquote p');
+  await expect(paragraphs).toHaveCount(2);
+  await expect(paragraphs.last()).toHaveAttribute('data-role', 'attribution');
+  await expect(paragraphs.first()).not.toHaveAttribute('data-role');
   await expect(slide.locator('blockquote[data-role="quote"]')).toBeVisible();
   await expect(slide).not.toHaveAttribute('data-variant', /.+/);
 });
