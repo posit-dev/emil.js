@@ -82,11 +82,14 @@ const fixtures = {
     },
   },
   '07-background-and-style': {
-    input: `# Intro\n\n***\n\n---\nbackground: "#111"\nstyle:\n  header-color: "#fff"\n---\n\n# Cover\n`,
+    // `--slide-bg` is applied as `background-image` (SPEC A3, issue #76), so
+    // its value is an image/gradient, not a plain color; a flat per-slide
+    // color goes through `style: { bg }` instead (also exercised here).
+    input: `# Intro\n\n***\n\n---\nbackground: "linear-gradient(#111, #222)"\nstyle:\n  header-color: "#fff"\n---\n\n# Cover\n`,
     body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
-<section class="slide" id="s2" style="--slide-bg: #111; --emiljs-header-color: #fff" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<section class="slide" id="s2" style="--slide-bg: linear-gradient(#111, #222); --emiljs-header-color: #fff" aria-roledescription="slide" aria-label="Slide 2 of 2">
 <h1 data-emiljs-anchor="b0">Cover</h1>
 </section>`,
     schema: {

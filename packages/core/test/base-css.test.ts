@@ -44,6 +44,17 @@ describe('base.css substrate', () => {
     expect(css).toContain('--slide-bg');
   });
 
+  // Regression (issue #76, SPEC A3): the override must use `background-image`,
+  // not the `background` shorthand, so it never resets `background-color`/
+  // `-position`/`-size`/`-repeat` to their initial values, silently
+  // discarding whatever a theme painted underneath.
+  test('per-slide background only ever sets background-image, never the shorthand', () => {
+    const rule = /\[style\*=['"]--slide-bg['"]\]\s*\{([^}]*)\}/.exec(css)?.[1];
+    expect(rule).toBeTruthy();
+    expect(rule).toContain('background-image: var(--slide-bg)');
+    expect(rule).not.toMatch(/^\s*background:/m);
+  });
+
   test('three render modes off one DOM', () => {
     expect(css).toContain("[data-mode='scroll']");
     expect(css).toContain("[data-mode='deck']");

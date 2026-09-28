@@ -1,25 +1,37 @@
 /**
  * Pure parse/format helpers backing `BackgroundField` (`SlidePropertyEditor.tsx`,
- * issue #136). `background` (SPEC A3) is a verbatim CSS value written to
- * `--slide-bg`; these helpers only sniff which picker panel a value belongs in
- * and round-trip that panel's structured state back to the same CSS-value
- * string, so the write-back path (`editSlideConfig`) never changes shape.
+ * issue #136). `background` (SPEC A3) is a verbatim CSS `<image>` written to
+ * `--slide-bg`, applied as `background-image` (issue #76) — it can no longer
+ * hold a plain color, since a per-slide flat color has its own non-destructive
+ * path through `style: { bg }` (which only ever touches `--emiljs-bg`, never
+ * resetting whatever a theme layered via `background-image`). These helpers
+ * sniff which picker panel the field's two independent inputs (`background`
+ * and the `bg` style token) belong in, and round-trip a panel's structured
+ * state back to the same CSS-value string, so the write-back path
+ * (`editSlideConfig`) never changes shape.
  */
 
 export type BackgroundKind = 'color' | 'gradient' | 'image' | 'raw';
 
-/** A bare CSS color: hex, `rgb(...)`/`rgba(...)`, `hsl(...)`/`hsla(...)`, or a CSS named color. */
-const COLOR_RE = /^(#[0-9a-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\)|[a-z]+)$/i;
-
-/** Detect which picker panel an existing `background` value belongs in. */
-export function sniffBackgroundKind(value: string | undefined): BackgroundKind {
-  const trimmed = (value ?? '').trim();
+/**
+ * Detect which picker panel a slide's current background state belongs in.
+ * `bgToken` (the `style.bg` override) takes priority: color and
+ * background/image are mutually exclusive in this UI, and committing a
+ * color always clears `background` (see `SlidePropertyEditor`), so a set
+ * `bgToken` unambiguously means the color panel regardless of any stale
+ * `background` value.
+ */
+export function sniffBackgroundKind(
+  background: string | undefined,
+  bgToken: string | undefined,
+): BackgroundKind {
+  if ((bgToken ?? '').trim() !== '') return 'color';
+  const trimmed = (background ?? '').trim();
   if (trimmed === '') return 'color';
   if (/^url\(/i.test(trimmed)) return 'image';
   if (/^(?:linear|radial)-gradient\(/i.test(trimmed)) {
     return parseGradient(trimmed) ? 'gradient' : 'raw';
   }
-  if (COLOR_RE.test(trimmed)) return 'color';
   return 'raw';
 }
 

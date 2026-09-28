@@ -81,9 +81,20 @@
   margin-block-start: 0;
 }
 
-/* Per-slide background paints on the slide itself (SPEC A3), clipped to the box. */
+/* Per-slide background paints on the slide itself (SPEC A3), clipped to the
+ * box. `background-image` only (issue #76), not the `background` shorthand:
+ * the shorthand resets every other background longhand to its initial value
+ * (notably `background-color` -> `transparent`, and `background-position`/
+ * `-size`/`-repeat` back to their defaults), silently discarding whatever a
+ * theme painted underneath (a solid `--emiljs-bg` fallback, or a theme's own
+ * position/size/repeat/additional layers) even though this rule only ever
+ * meant to swap the image. Deliberately sets no other longhand itself, so
+ * whatever the cascade already established for those (the base rule below,
+ * or a theme rule more specific than it) keeps applying undisturbed. A flat
+ * per-slide color goes through `style: { bg }` instead (SPEC A11), which
+ * only ever touches `--emiljs-bg` and so never has this problem. */
 .emiljs .slide[style*='--slide-bg'] {
-  background: var(--slide-bg) center / cover no-repeat;
+  background-image: var(--slide-bg);
 }
 
 /* Backgrounds must not bleed past the box when printing. */
