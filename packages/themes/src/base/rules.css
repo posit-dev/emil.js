@@ -88,7 +88,7 @@
 
 .emiljs .slide [data-role='subtitle'] {
   font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
-  color: var(--emiljs-subtitle-color, var(--emiljs-muted, var(--emiljs-fg)));
+  color: var(--emiljs-subtitle-color, var(--emiljs-muted));
 }
 
 .emiljs .slide [data-role='quote'] {
@@ -98,7 +98,7 @@
 
 .emiljs .slide [data-role='attribution'] {
   font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
-  color: var(--emiljs-attribution-color, var(--emiljs-muted, var(--emiljs-fg)));
+  color: var(--emiljs-attribution-color, var(--emiljs-muted));
 }
 
 /* Hero-text bump: a `title` or `quote` role steps up to +4 on the shared

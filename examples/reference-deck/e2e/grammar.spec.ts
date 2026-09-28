@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 test('a title-variant slide tags its heading title and the next paragraph subtitle', async ({
   page,
 }) => {
-  const slide = page.locator('section.slide[data-variant="title"]');
+  const slide = page.locator('section.slide[data-variant="title"]').first();
   await expect(slide.locator('h1[data-role="title"]')).toHaveText('emil.js');
   await expect(slide.locator('p[data-role="subtitle"]')).toHaveText(
     'A grammar for slide styling and layout',
@@ -91,4 +91,15 @@ test('a two-col-variant slide round-trips the variant attribute (fence pending, 
   await expect(
     page.locator('section.slide[data-variant="two-col"]'),
   ).toHaveCount(1);
+});
+
+test('a per-slide style: override of a role token wins over its fallback chain', async ({
+  page,
+}) => {
+  const slide = page.getByText('Overriding a role token').locator('..');
+  await expect(slide).toHaveAttribute('style', /--emiljs-title-color/);
+  const title = slide.locator('[data-role="title"]');
+  const subtitle = slide.locator('[data-role="subtitle"]');
+  await expect(title).toHaveCSS('color', 'rgb(180, 83, 9)'); // #b45309
+  await expect(subtitle).toHaveCSS('color', 'rgb(146, 64, 14)'); // #92400e
 });

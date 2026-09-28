@@ -300,6 +300,25 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  // Grammar of Slides phase 1: a title-variant slide's heading/paragraph get
+  // data-role emission (positional, no new syntax) *and* a per-slide style:
+  // override of the new title-color token wins over its fallback chain
+  // (title-color -> header-color -> fg), the same style:-beats-cascade
+  // precedence 09-element-scoped-style already pins for h2-color.
+  '24-content-role-style-override': {
+    input: `# Intro\n\n***\n\n---\nvariant: title\nstyle:\n  title-color: "#b45309"\n---\n\n# Nord\n\nFour palettes, one arctic mood\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</section>
+<section class="slide" id="s2" data-variant="title" style="--emiljs-title-color: #b45309" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-anchor="b0" data-role="title">Nord</h1>
+<p data-emiljs-anchor="b1" data-role="subtitle">Four palettes, one arctic mood</p>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 function container(mode, body, containerStyle) {

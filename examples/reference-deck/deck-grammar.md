@@ -80,3 +80,27 @@ variant: two-col
 treatment); the actual side-by-side split is the not-yet-built
 `:::{.columns}` fence (Grammar of Slides phase 5). Until that lands, a
 `two-col` slide looks the same as an ordinary content slide.
+
+***
+
+---
+variant: title
+style:
+  title-color: "#b45309"
+  subtitle-color: "#92400e"
+---
+
+# Overriding a role token
+
+A per-slide `style:` override still beats the role's fallback chain
+
+***
+
+## The same override, per-role
+
+A `title`-role heading normally falls through `title-color -> header-color ->
+fg`; the slide above overrides `title-color` directly, same as
+`09-element-scoped-style` already does for `h2-color`. Every content-role
+color/font-family token (`quote-color`, `subtitle-color`,
+`attribution-color`, `title-font-family`, `quote-font-family`, ...) is
+overridable the same way, per slide or per document.
