@@ -211,6 +211,7 @@ const SANITIZE_OPTIONS: IOptions = {
       'data-fragment-index',
       'data-emiljs-anchor',
       'data-emiljs-positioned',
+      'data-role',
       'style',
     ],
     a: ['href', 'title'],
@@ -410,6 +411,78 @@ function retagStrikethrough(tokens: Token[]): void {
   }
 }
 
+/**
+ * Tags recurring, nameable content with `data-role` (Grammar of Slides,
+ * phase 1): the same name an author's content lands in (by position or
+ * element type, no new Markdown syntax) is also the CSS hook a theme styles
+ * it through (`[data-role="…"]`, mirroring `data-variant`'s "populate vs.
+ * locate" pattern). Positional inference (`title`/`subtitle`) is soft: an
+ * author who doesn't want a heading/paragraph treated this way always has
+ * the raw-HTML escape hatch, since this only tags markdown-it's own
+ * heading/paragraph/blockquote tokens, never rewrites content.
+ *
+ * - `title`: the slide's first top-level heading, but only on a
+ *   `title`/`section`-variant slide (an ordinary heading elsewhere stays a
+ *   plain `h1`-`h6`, no role).
+ * - `subtitle`: the top-level paragraph immediately following that heading,
+ *   if any.
+ * - `quote`: every top-level blockquote.
+ * - `attribution`: a blockquote's own last top-level paragraph, but only
+ *   when the blockquote has more than one paragraph (a single-paragraph
+ *   blockquote is quote text, not an attribution of it).
+ */
+function attachContentRoles(tokens: Token[], variant: string | null): void {
+  const variants = variant ? variant.split(' ') : [];
+  const isHeroVariant =
+    variants.includes('title') || variants.includes('section');
+
+  let titleTagged = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]!;
+    if (token.level !== 0) continue;
+
+    if (
+      isHeroVariant &&
+      !titleTagged &&
+      token.type === 'heading_open' &&
+      token.nesting === 1
+    ) {
+      token.attrSet('data-role', 'title');
+      titleTagged = true;
+      // Skip past this heading's inline content and its `heading_close` to
+      // reach the next top-level token (markdown-it emits
+      // `heading_open, inline, heading_close` as a triple).
+      const closeIdx = tokens.findIndex(
+        (t, k) => k > i && t.type === 'heading_close' && t.level === 0,
+      );
+      const next = closeIdx !== -1 ? tokens[closeIdx + 1] : undefined;
+      if (next?.type === 'paragraph_open' && next.level === 0) {
+        next.attrSet('data-role', 'subtitle');
+      }
+      continue;
+    }
+
+    if (token.type === 'blockquote_open' && token.nesting === 1) {
+      token.attrSet('data-role', 'quote');
+      const childLevel = token.level + 1;
+      let lastParagraphOpen: Token | undefined;
+      let paragraphCount = 0;
+      for (let j = i + 1; j < tokens.length; j++) {
+        const child = tokens[j]!;
+        if (child.type === 'blockquote_close' && child.level === token.level)
+          break;
+        if (child.type === 'paragraph_open' && child.level === childLevel) {
+          paragraphCount++;
+          lastParagraphOpen = child;
+        }
+      }
+      if (paragraphCount > 1 && lastParagraphOpen) {
+        lastParagraphOpen.attrSet('data-role', 'attribution');
+      }
+    }
+  }
+}
+
 /** A slide's top-level block, anchored by source line range (contract SPEC A12). */
 export interface BlockAnchor {
   /** Positional, slide-scoped id (`b0`, `b1`, …), in source order. */
@@ -443,12 +516,23 @@ function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
   return blocks;
 }
 
-/** Render a slide's Markdown body to a contract-content HTML string. */
-export function renderMarkdown(source: string, doSanitize: boolean): string {
+/**
+ * Render a slide's Markdown body to a contract-content HTML string. `variant`
+ * is the slide's own `data-variant` value (`slideVariant`'s return, threaded
+ * straight through by both renderers), consulted only for the `title`-role's
+ * variant-scoped positional inference (`attachContentRoles`); it is not
+ * otherwise rendered here (the `<section>` itself already carries it).
+ */
+export function renderMarkdown(
+  source: string,
+  doSanitize: boolean,
+  variant: string | null = null,
+): string {
   const tokens = md.parse(source, {});
   processAttributeTokens(tokens);
   retagStrikethrough(tokens);
   attachBlockAnchors(tokens);
+  attachContentRoles(tokens, variant);
   const html = md.renderer.render(tokens, md.options, {});
   return doSanitize ? sanitize(html) : html;
 }

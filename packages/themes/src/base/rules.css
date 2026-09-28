@@ -67,6 +67,53 @@
   color: var(--emiljs-h6-color, var(--emiljs-header-color, var(--emiljs-fg)));
 }
 
+/* Content-role vocabulary (Grammar of Slides, phase 1): `data-role` mirrors
+ * `data-variant` (author content lands in the role; the theme styles it via
+ * this same name, DESIGN 5.6). Every sized role here is a fixed step on the
+ * one `scale-ratio` ramp `h1`...`h6` above already use, not an independent
+ * font-size token. `title`/`quote` carry no fixed step of their own: outside
+ * the hero-text contexts below they render at whatever step their underlying
+ * element already sits at (a `title`-role heading is still an `h1`-`h6`; a
+ * `quote` is body text at step 0), distinguished by color/font-family alone. */
+.emiljs .slide [data-role='title'] {
+  font-family: var(
+    --emiljs-title-font-family,
+    var(--emiljs-header-font-family)
+  );
+  color: var(
+    --emiljs-title-color,
+    var(--emiljs-header-color, var(--emiljs-fg))
+  );
+}
+
+.emiljs .slide [data-role='subtitle'] {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  color: var(--emiljs-subtitle-color, var(--emiljs-muted, var(--emiljs-fg)));
+}
+
+.emiljs .slide [data-role='quote'] {
+  font-family: var(--emiljs-quote-font-family, var(--emiljs-font-family));
+  color: var(--emiljs-quote-color, var(--emiljs-fg));
+}
+
+.emiljs .slide [data-role='attribution'] {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  color: var(--emiljs-attribution-color, var(--emiljs-muted, var(--emiljs-fg)));
+}
+
+/* Hero-text bump: a `title` or `quote` role steps up to +4 on the shared
+ * ramp only inside the "big statement" slide shapes (`title`/`section`
+ * variant for `title`, `statement` variant for either) — one rule, reused
+ * across every hero-text context, rather than a per-variant number. These
+ * variant names are the bundled starter vocabulary (phase 2); the selector
+ * is inert (matches nothing) until a theme opts into that vocabulary. */
+.emiljs .slide[data-variant~='title'] [data-role='title'],
+.emiljs .slide[data-variant~='section'] [data-role='title'],
+.emiljs .slide[data-variant~='statement'] [data-role='title'],
+.emiljs .slide[data-variant~='statement'] [data-role='quote'] {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 4));
+}
+
 .emiljs .slide a {
   color: var(--emiljs-link, var(--emiljs-fg));
 }
