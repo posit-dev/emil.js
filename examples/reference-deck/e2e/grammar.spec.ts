@@ -1,0 +1,86 @@
+import { expect, test } from '@playwright/test';
+import { grammarUrl } from './support.js';
+
+/**
+ * Browser-rendered checks for the Grammar of Slides design (phases 1-2,
+ * deck-grammar.md): a real browser DOM/layout check that the bundled
+ * `data-role` emission and `[data-variant~="…"]` CSS actually reach a
+ * CLI-built artifact, complementing the jsdom-level unit tests in
+ * packages/core (render.ts) and packages/themes (schema/bridge).
+ *
+ * JS disabled, same reasoning as content-types.spec.ts: this checks static
+ * content-role/variant rendering, not deck-mode navigation.
+ */
+test.use({ javaScriptEnabled: false });
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(grammarUrl());
+});
+
+test('a title-variant slide tags its heading title and the next paragraph subtitle', async ({
+  page,
+}) => {
+  const slide = page.locator('section.slide[data-variant="title"]');
+  await expect(slide.locator('h1[data-role="title"]')).toHaveText('emil.js');
+  await expect(slide.locator('p[data-role="subtitle"]')).toHaveText(
+    'A grammar for slide styling and layout',
+  );
+});
+
+test('a section-variant slide tags its heading title with no subtitle to promote', async ({
+  page,
+}) => {
+  const slide = page.locator('section.slide[data-variant="section"]');
+  await expect(slide.locator('h1[data-role="title"]')).toHaveText(
+    'Section one',
+  );
+  await expect(slide.locator('[data-role="subtitle"]')).toHaveCount(0);
+});
+
+test('a content-variant slide carries no title role on its heading', async ({
+  page,
+}) => {
+  const slide = page.locator('section.slide[data-variant="content"]');
+  await expect(slide.locator('h2')).toHaveText('An ordinary content slide');
+  await expect(slide.locator('[data-role]')).toHaveCount(0);
+});
+
+test('a statement-variant slide tags quote and attribution, and centers via CSS', async ({
+  page,
+}) => {
+  const slide = page.locator('section.slide[data-variant="statement"]');
+  await expect(slide.locator('blockquote[data-role="quote"]')).toBeVisible();
+  const paragraphs = slide.locator('blockquote p');
+  await expect(paragraphs).toHaveCount(3);
+  await expect(paragraphs.last()).toHaveAttribute('data-role', 'attribution');
+  await expect(paragraphs.first()).not.toHaveAttribute('data-role');
+  // The bundled statement-variant CSS (phase 2): the mechanism proving a
+  // theme's own display isn't a runtime/core concern here (issue #75), just
+  // that the shape actually applies in a real build.
+  await expect(slide).toHaveCSS('display', 'grid');
+});
+
+test('a blockquote outside statement is still tagged quote, without the hero-text bump', async ({
+  page,
+}) => {
+  const slide = page.getByText('A quote outside').locator('..');
+  await expect(slide.locator('blockquote[data-role="quote"]')).toBeVisible();
+  await expect(slide).not.toHaveAttribute('data-variant', /.+/);
+});
+
+test('a media-variant slide pairs with the full-bleed/fit-cover classes', async ({
+  page,
+}) => {
+  const slide = page.locator('section.slide[data-variant="media"]');
+  const img = slide.locator('img.full-bleed.fit-cover');
+  await expect(img).toHaveCount(1);
+  await expect(slide).toHaveCSS('padding', '0px');
+});
+
+test('a two-col-variant slide round-trips the variant attribute (fence pending, phase 5)', async ({
+  page,
+}) => {
+  await expect(
+    page.locator('section.slide[data-variant="two-col"]'),
+  ).toHaveCount(1);
+});

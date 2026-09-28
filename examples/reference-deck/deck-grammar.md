@@ -1,0 +1,83 @@
+---
+title: emil.js grammar-of-slides reference
+lang: en
+theme: default
+---
+
+# Grammar of slides
+
+One slide per bundled layout variant (Grammar of Slides phase 2) and content
+role (phase 1) shipped so far. Complements `deck.md` (core contract
+mechanics) and `deck-content-types.md` (Quarto-parity content constructs).
+
+***
+
+---
+variant: title
+---
+
+# emil.js
+
+A grammar for slide styling and layout
+
+***
+
+---
+variant: section
+---
+
+# Section one
+
+***
+
+---
+variant: content
+---
+
+## An ordinary content slide
+
+The default heading + body shape, named explicitly (`variant: content`) so
+authors and themes have something to say "this, specifically" rather than
+leaving it implicit. Visually identical to a slide with no `variant` at all
+under the bundled `default` theme.
+
+***
+
+---
+variant: statement
+---
+
+> Ship it anyway and the pager goes off at 3am.
+>
+> Sometimes the tradeoff really is that blunt.
+>
+> — Emil
+
+***
+
+## A quote outside `statement`
+
+> The same blockquote, undecorated by a hero-text variant, renders as the
+> `quote` content role at ordinary body size — distinguished from a plain
+> paragraph by color/font-family alone, not size.
+
+***
+
+---
+variant: media
+---
+
+![A wide vista, full-bleed and cropped to fill the slide](assets/city.svg){.full-bleed .fit-cover}
+
+***
+
+---
+variant: two-col
+---
+
+## Two columns (variant only, for now)
+
+`two-col` is a chrome hint the variant itself supplies (padding, header
+treatment); the actual side-by-side split is the not-yet-built
+`:::{.columns}` fence (Grammar of Slides phase 5). Until that lands, a
+`two-col` slide looks the same as an ordinary content slide.
