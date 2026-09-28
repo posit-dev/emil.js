@@ -2,6 +2,8 @@
 title: emil.js grammar-of-slides reference
 lang: en
 theme: default
+style:
+  quote-color: "#0f766e"
 ---
 
 # Grammar of slides
@@ -9,6 +11,11 @@ theme: default
 One slide per bundled layout variant (Grammar of Slides phase 2) and content
 role (phase 1) shipped so far. Complements `deck.md` (core contract
 mechanics) and `deck-content-types.md` (Quarto-parity content constructs).
+
+This deck's own document-level `style: { quote-color: "#0f766e" }` (teal)
+applies to every quote below that doesn't set its own -- inherited down from
+the container, the same custom-property cascade `brand.css` (`deck-custom.md`)
+uses to set the token directly in a theme's own CSS instead of YAML.
 
 ***
 
@@ -104,3 +111,16 @@ fg`; the slide above overrides `title-color` directly, same as
 color/font-family token (`quote-color`, `subtitle-color`,
 `attribution-color`, `title-font-family`, `quote-font-family`, ...) is
 overridable the same way, per slide or per document.
+
+***
+
+---
+style:
+  quote-color: "#be123c"
+---
+
+> A per-slide `style:` override beats this deck's own document-level
+> `quote-color`: an inline declaration on the slide itself always wins over
+> one inherited from the container, standard CSS cascade, no special-cased
+> precedence logic. This blockquote is rose, not the document's teal, even
+> though neither sets anything else about how a quote renders.

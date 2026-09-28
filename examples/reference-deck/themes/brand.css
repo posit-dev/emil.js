@@ -6,6 +6,12 @@
   --emiljs-bg: #2d1b4e;
   --emiljs-fg: #f5f3ff;
   --emiljs-accent: #a78bfa;
+  /* A content-role token (Grammar of Slides phase 1), set here directly in
+   * the theme's own CSS -- no per-slide/document `style:` authoring at all.
+   * This is the primary intended path for these tokens (a theme's design
+   * choice for how quotes look throughout the deck); `style:` overrides
+   * (deck-grammar.md) are the one-off-exception path on top of it. */
+  --emiljs-quote-color: #fbbf24;
 }
 
 /* A `variant: focus` treatment. The library bundles NO variant vocabulary, so a

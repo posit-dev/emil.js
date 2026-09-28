@@ -127,6 +127,25 @@ test('a per-slide style override beats the variant (precedence)', async ({
   expect(overriddenBg).toBe('#7c2d12');
 });
 
+/**
+ * "CSS as input" for a content-role token (Grammar of Slides phase 1): a
+ * theme can set --emiljs-quote-color directly in its own stylesheet, with no
+ * per-slide/document `style:` YAML involved at all -- the primary intended
+ * path for these tokens, contrasted with the one-off `style:` override path
+ * (packages/contract fixture 24, deck-grammar.md's own e2e coverage).
+ */
+test("a theme's own CSS sets a content-role token directly (no style: involved)", async ({
+  page,
+}) => {
+  await page.goto(themeDeckUrl('custom'));
+  const quoteColor = await page.evaluate(readOn, [
+    '[data-role="quote"]',
+    'color',
+    0,
+  ]);
+  expect(quoteColor).toBe('rgb(251, 191, 36)'); // brand.css's --emiljs-quote-color: #fbbf24
+});
+
 test('a variant is a no-op under a theme that does not style it', async ({
   page,
 }) => {

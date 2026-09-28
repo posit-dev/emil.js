@@ -62,6 +62,10 @@ test('a statement-variant slide tags its (single-paragraph) quote and centers vi
   // theme's own display isn't a runtime/core concern here (issue #75), just
   // that the shape actually applies in a real build.
   await expect(slide).toHaveCSS('display', 'grid');
+  // Neither this slide nor the document sets quote-color at slide scope for
+  // *this* quote's variant chrome, but the document-level style: { quote-color }
+  // (frontmatter) still inherits down: rgb(15, 118, 110) = #0f766e.
+  await expect(quote).toHaveCSS('color', 'rgb(15, 118, 110)');
 });
 
 test('a blockquote outside statement tags quote and attribution, without the hero-text bump', async ({
@@ -72,8 +76,13 @@ test('a blockquote outside statement tags quote and attribution, without the her
   await expect(paragraphs).toHaveCount(2);
   await expect(paragraphs.last()).toHaveAttribute('data-role', 'attribution');
   await expect(paragraphs.first()).not.toHaveAttribute('data-role');
-  await expect(slide.locator('blockquote[data-role="quote"]')).toBeVisible();
+  const quote = slide.locator('blockquote[data-role="quote"]');
+  await expect(quote).toBeVisible();
   await expect(slide).not.toHaveAttribute('data-variant', /.+/);
+  // Inherits the document-level style: { quote-color } (frontmatter), same
+  // as the statement slide's quote above -- proving it's a genuine cascade
+  // default, not a one-off coincidence of a single slide.
+  await expect(quote).toHaveCSS('color', 'rgb(15, 118, 110)');
 });
 
 test('a media-variant slide pairs with the full-bleed/fit-cover classes', async ({
@@ -102,4 +111,18 @@ test('a per-slide style: override of a role token wins over its fallback chain',
   const subtitle = slide.locator('[data-role="subtitle"]');
   await expect(title).toHaveCSS('color', 'rgb(180, 83, 9)'); // #b45309
   await expect(subtitle).toHaveCSS('color', 'rgb(146, 64, 14)'); // #92400e
+});
+
+test("a per-slide style: override of quote-color beats this deck's own document-level default", async ({
+  page,
+}) => {
+  // The document frontmatter sets style: { quote-color: "#0f766e" } (teal),
+  // which the statement and "quote outside statement" slides above inherit
+  // with no override of their own. This slide's own style: { quote-color }
+  // is an inline declaration on the slide itself, so it wins locally over
+  // the value inherited from the container -- standard CSS cascade, not
+  // special-cased precedence logic.
+  const quotes = page.locator('blockquote[data-role="quote"]');
+  const last = quotes.last();
+  await expect(last).toHaveCSS('color', 'rgb(190, 18, 60)'); // #be123c
 });
