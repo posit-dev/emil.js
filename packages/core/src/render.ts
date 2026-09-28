@@ -602,3 +602,16 @@ export function slideVariant(slide: Slide): string | null {
 export function slideAriaLabel(index: number, total: number): string {
   return `Slide ${index + 1} of ${total}`;
 }
+
+/**
+ * Whether a slide at `index` carries `data-emiljs-current` by default (SPEC
+ * A22): the first slide, always, in every render mode. This gives "current"
+ * one definition whether or not the runtime ever loads — deck mode's CSS
+ * keys visibility off this single marker, moved by the runtime as the user
+ * navigates, rather than off a `:first-of-type` fallback that competes with
+ * a theme's own `display` (issue #75). Not otherwise rendered by this
+ * boolean itself; `emit`/`Slide` set the attribute when it's true.
+ */
+export function isDefaultCurrentSlide(index: number): boolean {
+  return index === 0;
+}

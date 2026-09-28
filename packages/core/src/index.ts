@@ -31,6 +31,7 @@ export {
   slideClasses,
   slideVariant,
   slideAriaLabel,
+  isDefaultCurrentSlide,
   setMarkdownHooks,
 } from './render.js';
 export type { StyleEntry, BlockAnchor, MarkdownHooks } from './render.js';

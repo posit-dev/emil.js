@@ -138,16 +138,18 @@
   overflow: hidden;
 }
 
-.emiljs[data-mode='deck'] .slide {
-  /* Letterboxed automatically: the zoomed footprint is centered by the grid and
-   * the surrounding space is inert margin (DESIGN 5.2). */
-  display: none;
-}
-
-/* Without a runtime, deck mode shows the first slide; the runtime toggles the
- * current one in Stage 1. */
-.emiljs[data-mode='deck'] .slide:first-of-type {
-  display: block;
+/* Hide every slide except the current one (SPEC A22): the emitter always
+ * marks the first slide `data-emiljs-current`, and @emiljs/runtime moves the
+ * marker as the user navigates, so this one negative selector is the whole
+ * mechanism whether or not a runtime ever loads (issue #75). Deliberately
+ * `!important` and asserted only on the *hidden* side: a shown slide gets no
+ * display value from here at all, so a theme's own `display` (e.g. a
+ * `statement`-variant `display: grid`, Grammar of Slides phase 2) is never
+ * competing with core over what shows. Letterboxed automatically: the shown
+ * slide's zoomed footprint is centered by the grid above and the surrounding
+ * space is inert margin (DESIGN 5.2). */
+.emiljs[data-mode='deck'] .slide:not([data-emiljs-current]) {
+  display: none !important;
 }
 
 /* ---- print mode: one slide per page ---- */

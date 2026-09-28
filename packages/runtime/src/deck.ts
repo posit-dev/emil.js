@@ -157,10 +157,13 @@ export class Deck implements EmilDeck {
     this.control?.remove();
     this.control = null;
 
-    for (const slide of this.slides) {
-      slide.removeAttribute(CURRENT_ATTR);
+    // Restore the static default (SPEC A22): the first slide carries
+    // `data-emiljs-current`, not no slide at all.
+    this.slides.forEach((slide, i) => {
+      if (i === 0) slide.setAttribute(CURRENT_ATTR, '');
+      else slide.removeAttribute(CURRENT_ATTR);
       revealAllFragments(slide);
-    }
+    });
     this.root.removeAttribute(TRANSITION_ATTR);
 
     if (this.originalMode === null) this.root.removeAttribute('data-mode');

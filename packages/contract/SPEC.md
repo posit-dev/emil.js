@@ -92,6 +92,8 @@ The Markdown **authoring** sugar that produces `data-fragment` is a `@emiljs/cor
 
 In all three modes the full set of slides and all fragment content are present in the DOM. *Rationale: static-first, three modes off one DOM, no feature silently no-ops in export (DESIGN §5.2).*
 
+**A22 — The first slide carries `data-emiljs-current` by default; deck mode's CSS asserts only hiding, never showing.** Every emitted deck marks its first `section.slide` with a bare `data-emiljs-current` attribute, in every render mode (not just `deck`) — the same element tree serves all three modes (A10), so this attribute is part of that one tree, not a `deck`-mode-only addition. `@emiljs/runtime` (and `@emiljs/react`'s deck controller) move this marker to the newly-current slide on navigation, and restore it to the first slide on teardown; nothing else in the contract or the runtime ever removes it without also setting it on exactly one slide. `deck` mode's CSS reduces to a single rule keyed off this marker's *absence* (`.slide:not([data-emiljs-current]) { display: none !important }`); it asserts no display value at all for the shown slide, so a theme's own `display` on it (e.g. a bundled `statement`-variant `display: grid`, `@emiljs/themes`) is never competing with the contract over what shows. *Rationale: "current" needs exactly one definition whether or not a runtime ever loads, so the no-JS static/print reading and the JS-enhanced deck reading agree without a `:first-of-type` fallback that would silently re-introduce the same conflict (issue #75); hiding is core's to guarantee unconditionally, showing is the theme's (DESIGN §5.2, §5.6).*
+
 ## F. Prohibitions (negative assertions)
 
 **A9 (negative) — No scaffolding, no framework runtime, no background layer.** A conformant deck must not contain:
@@ -148,3 +150,4 @@ The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basi
 | A19 | superscript / subscript | — |
 | A20 | pluggable, unbundled code-highlighting hook (`setMarkdownHooks`) | §5.9 |
 | A21 | media embeds as raw HTML; `iframe`'s stricter sanitize policy | §5.7 |
+| A22 | first slide defaults `data-emiljs-current`; deck mode hides, never shows | §5.2, §5.6 |

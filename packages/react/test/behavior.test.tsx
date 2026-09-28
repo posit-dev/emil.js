@@ -69,7 +69,9 @@ describe('deck-mode activation', () => {
     render(<Deck source={deckSource(3)} mode="scroll" />);
     expect(root().getAttribute('data-mode')).toBe('scroll');
     expect(document.getElementById(RUNTIME_STYLE_ID)).toBeNull();
-    expect(currentIndex()).toBe(-1);
+    // The first slide still statically defaults to current (SPEC A22, every
+    // mode); what's absent here is the deck controller actually driving it.
+    expect(currentIndex()).toBe(0);
   });
 });
 

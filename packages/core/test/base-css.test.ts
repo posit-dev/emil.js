@@ -60,4 +60,27 @@ describe('base.css substrate', () => {
     expect(css).toContain('prefers-reduced-motion: reduce');
     expect(css).toContain('prefers-color-scheme: dark');
   });
+
+  // Regression (issue #75, SPEC A22): deck mode must hide non-current slides
+  // without ever asserting a display value for the *shown* one, or a theme's
+  // own `display` (e.g. a bundled `statement`-variant `display: grid`) loses
+  // to core regardless of specificity/!important. The old shape asserted both
+  // `.slide { display: none }` and a `:first-of-type`/`[data-emiljs-current]`
+  // "show" rule; only the hide direction may remain.
+  test('deck mode only ever hides; it never asserts a display for the shown slide', () => {
+    const deckModeRules = [
+      ...css.matchAll(/\.emiljs\[data-mode=['"]deck['"]\][^{]*\{([^}]*)\}/g),
+    ].map((m) => m[0]);
+    expect(deckModeRules.length).toBeGreaterThan(0);
+    const slideRules = deckModeRules.filter((r) => r.includes('.slide'));
+    for (const rule of slideRules) {
+      const values = [...rule.matchAll(/display:\s*([a-z-]+)/g)].map(
+        (m) => m[1],
+      );
+      expect(values).toEqual(['none']);
+    }
+    // The hide rule is keyed off the marker's *absence*, not `:first-of-type`.
+    expect(css).toContain(':not([data-emiljs-current])');
+    expect(css).not.toMatch(/:first-of-type\s*\{[^}]*display:\s*block/);
+  });
 });

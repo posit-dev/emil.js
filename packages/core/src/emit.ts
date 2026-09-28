@@ -10,6 +10,7 @@
  */
 import {
   containerStyleEntries,
+  isDefaultCurrentSlide,
   renderMarkdown,
   slideAriaLabel,
   slideClasses,
@@ -40,6 +41,7 @@ function emitSlide(
 ): string {
   const classes = slideClasses(slide).join(' ');
   const attrs = [`class="${classes}"`, `id="${slide.id}"`];
+  if (isDefaultCurrentSlide(index)) attrs.push('data-emiljs-current');
   const variant = slideVariant(slide);
   if (variant) {
     attrs.push(`data-variant="${escapeAttr(variant)}"`);

@@ -14,6 +14,7 @@
 import { memo } from 'react';
 import type { Slide as SlideModel } from '@emiljs/core';
 import {
+  isDefaultCurrentSlide,
   renderMarkdown,
   slideAriaLabel,
   slideClasses,
@@ -43,6 +44,7 @@ export const Slide = memo(function Slide({
     <section
       className={slideClasses(slide).join(' ')}
       id={slide.id}
+      data-emiljs-current={isDefaultCurrentSlide(index) ? '' : undefined}
       data-variant={variant ?? undefined}
       style={styleObject(slideStyleEntries(slide))}
       aria-roledescription="slide"
