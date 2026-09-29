@@ -16,7 +16,7 @@
  * than an ephemeral OS temp dir. Emptied first so a previous run's files
  * never bleed into the next. Production builds never do this.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { mkdir, remove } from '@tauri-apps/plugin-fs';
 import type { Deck as DeckModel } from '@emiljs/core';
@@ -179,6 +179,35 @@ export function App(): React.JSX.Element {
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentLineRef = useRef<HTMLSpanElement | null>(null);
   const devDeckSetupRef = useRef(false);
+  const statusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** Show a transient toast notification; it auto-clears after `durationMs` (issue #225) instead of sticking around forever. */
+  const showStatus = useCallback((message: string, durationMs = 4000): void => {
+    if (statusTimeoutRef.current !== null) {
+      clearTimeout(statusTimeoutRef.current);
+    }
+    setStatus(message);
+    statusTimeoutRef.current = setTimeout(() => {
+      statusTimeoutRef.current = null;
+      setStatus(null);
+    }, durationMs);
+  }, []);
+
+  const dismissStatus = useCallback((): void => {
+    if (statusTimeoutRef.current !== null) {
+      clearTimeout(statusTimeoutRef.current);
+      statusTimeoutRef.current = null;
+    }
+    setStatus(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (statusTimeoutRef.current !== null) {
+        clearTimeout(statusTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const sourceLines = useMemo(() => serialize(deck).split('\n'), [deck]);
   const currentLine = useMemo(() => {
@@ -237,12 +266,12 @@ export function App(): React.JSX.Element {
     if (loaded) {
       setSource(loaded.deck);
       setDeck(loaded.deck);
-      setStatus(`Opened ${filename} in ${picked.root}`);
+      showStatus(`Opened ${filename} in ${picked.root}`);
     } else {
       // No such file in the picked folder yet: keep whatever deck is already
       // open (e.g. the demo deck) and just adopt the folder as somewhere to
       // save it / copy dropped-in assets into.
-      setStatus(
+      showStatus(
         `${picked.root} has no ${filename} yet -- using the current deck`,
       );
     }
@@ -269,7 +298,7 @@ export function App(): React.JSX.Element {
   async function handleSave(): Promise<void> {
     if (!adapter) return;
     await saveDeckFolder(adapter, deck, currentFile);
-    setStatus(`Saved to ${currentFile} in ${adapter.root}`);
+    showStatus(`Saved to ${currentFile} in ${adapter.root}`);
   }
 
   return (
@@ -304,7 +333,6 @@ export function App(): React.JSX.Element {
             >
               Save
             </button>
-            {status && <span style={{ color: '#555' }}>{status}</span>}
           </div>
         )}
       </MenuBar>
@@ -543,6 +571,46 @@ export function App(): React.JSX.Element {
               ))}
             </ul>
           </div>
+        </div>
+      )}
+
+      {status && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            bottom: '1.5rem',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            background: '#333',
+            color: '#fff',
+            padding: '0.6rem 1rem',
+            borderRadius: '6px',
+            fontSize: '0.85rem',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
+            zIndex: 1000,
+          }}
+        >
+          <span>{status}</span>
+          <button
+            type="button"
+            onClick={dismissStatus}
+            aria-label="Dismiss"
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#fff',
+              cursor: 'pointer',
+              fontSize: '1rem',
+              lineHeight: 1,
+              padding: 0,
+            }}
+          >
+            ×
+          </button>
         </div>
       )}
     </div>
