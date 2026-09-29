@@ -6,9 +6,60 @@
  * `<Deck>`, and the whole app renders blank. This test exercises the full
  * `<App>` tree the way a browser actually would.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, test } from 'vitest';
-import { App } from '../src/App.js';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+const { pickFolderMock } = vi.hoisted(() => ({ pickFolderMock: vi.fn() }));
+
+vi.mock('../src/storage/tauriAdapter.js', () => ({
+  isTauriRuntime: () => true,
+  pickFolder: pickFolderMock,
+  pickBackgroundImage: vi.fn(),
+  TauriStorageAdapter: class {},
+}));
+
+// `isTauriRuntime` returning true (above) also flips on `UndoRedoControls`'s
+// `@tauri-apps/api/event` listener setup, which needs a real Tauri IPC
+// bridge; stub it out so it no-ops instead of throwing in this DOM-only test.
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: vi.fn(async () => () => {}),
+}));
+
+const { App } = await import('../src/App.js');
+
+/**
+ * A `StorageAdapter`-shaped stub for `pickFolder` to resolve to in tests.
+ * `writeFile` mutates `files` in place so a test can assert what got written
+ * (and, just as importantly, what didn't).
+ */
+function fakeFolder(files: Record<string, Uint8Array | string>) {
+  return {
+    root: '/fake/folder',
+    files,
+    async listFiles() {
+      return Object.keys(files).sort();
+    },
+    async listTopLevelFiles() {
+      return Object.keys(files)
+        .filter((path) => !path.includes('/'))
+        .sort();
+    },
+    async readFile(path: string) {
+      const text = files[path];
+      if (text === undefined) throw new Error(`no file at ${path}`);
+      return typeof text === 'string' ? new TextEncoder().encode(text) : text;
+    },
+    async writeFile(path: string, data: Uint8Array) {
+      files[path] = data;
+    },
+  };
+}
 
 afterEach(cleanup);
 
@@ -38,5 +89,117 @@ describe('App', () => {
 
     expect(screen.getAllByLabelText(/^Slide \d+$/).length).toBeGreaterThan(0);
     expect(screen.queryByRole('list', { name: 'Elements' })).toBeNull();
+  });
+
+  // A folder with a single deck.md opens directly, matching the app's
+  // pre-#226 behaviour.
+  test('opening a folder with a single deck loads it without a prompt', async () => {
+    pickFolderMock.mockResolvedValueOnce(
+      fakeFolder({ 'deck.md': '# Only deck' }),
+    );
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Opened deck\.md/)).not.toBeNull();
+    });
+    expect(
+      screen.queryByRole('dialog', { name: 'Choose deck file' }),
+    ).toBeNull();
+  });
+
+  // Issue #226: a folder with several sibling `.md` decks can't be
+  // disambiguated automatically, so the user picks which one to load.
+  test('opening a folder with multiple decks prompts to pick one', async () => {
+    pickFolderMock.mockResolvedValueOnce(
+      fakeFolder({
+        'deck.md': '# Default deck',
+        'deck-custom.md': '# Custom deck',
+      }),
+    );
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: 'Choose deck file' }),
+      ).not.toBeNull();
+    });
+    expect(screen.getByRole('button', { name: 'deck.md' })).not.toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'deck-custom.md' }),
+    ).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'deck-custom.md' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Opened deck-custom\.md/)).not.toBeNull();
+    });
+    expect(
+      screen.queryByRole('dialog', { name: 'Choose deck file' }),
+    ).toBeNull();
+  });
+
+  // Clicking Cancel (or the overlay) dismisses the picker without adopting
+  // any of the offered files or the picked folder.
+  test('cancelling the deck picker leaves the current deck untouched', async () => {
+    pickFolderMock.mockResolvedValueOnce(
+      fakeFolder({
+        'deck.md': '# Default deck',
+        'deck-custom.md': '# Custom deck',
+      }),
+    );
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: 'Choose deck file' }),
+      ).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(
+      screen.queryByRole('dialog', { name: 'Choose deck file' }),
+    ).toBeNull();
+    expect(screen.queryByText(/Opened/)).toBeNull();
+    // Save stays disabled -- no folder was ever adopted.
+    expect(
+      (screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  // The bug this would catch: Save writing back to the hardcoded DECK_FILENAME
+  // regardless of which sibling deck was actually opened (#226).
+  test('saving after opening a non-default deck writes back to that same file', async () => {
+    const folder = fakeFolder({
+      'deck.md': '# Default deck',
+      'deck-custom.md': '# Custom deck',
+    });
+    pickFolderMock.mockResolvedValueOnce(folder);
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: 'Choose deck file' }),
+      ).not.toBeNull();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'deck-custom.md' }));
+    await waitFor(() => {
+      expect(screen.getByText(/Opened deck-custom\.md/)).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Saved to deck-custom\.md/)).not.toBeNull();
+    });
+    const original = folder.files['deck.md'];
+    expect(typeof original === 'string' ? original : '').toBe('# Default deck');
   });
 });

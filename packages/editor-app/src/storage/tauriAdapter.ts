@@ -36,6 +36,14 @@ export class TauriStorageAdapter implements StorageAdapter {
     return out.sort();
   }
 
+  async listTopLevelFiles(): Promise<string[]> {
+    const entries = await readDir(this.root);
+    return entries
+      .filter((entry) => !entry.isDirectory)
+      .map((entry) => entry.name)
+      .sort();
+  }
+
   async readFile(path: string): Promise<Uint8Array> {
     return readFile(await join(this.root, path));
   }
