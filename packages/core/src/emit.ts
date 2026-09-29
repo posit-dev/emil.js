@@ -54,7 +54,12 @@ function emitSlide(
   attrs.push(`aria-label="${slideAriaLabel(index, total)}"`);
 
   const content = renderMarkdown(slide.source, sanitize, variant);
-  return `<section ${attrs.join(' ')}>\n${content}</section>`;
+  // `.emiljs-surface` is the one generated (non-authored) element inside a
+  // slide, carrying the authored content at the fixed basis so it can be
+  // geometrically `transform: scale`'d as a unit (base.css; SPEC A9 permits
+  // this one surface, parallel to the A7 live region) -- see base.css's
+  // comment for why this can't be `.slide` itself.
+  return `<section ${attrs.join(' ')}>\n<div class="emiljs-surface">\n${content}</div>\n</section>`;
 }
 
 export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {

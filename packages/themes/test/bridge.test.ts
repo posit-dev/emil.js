@@ -91,21 +91,22 @@ describe('CSS token bridge', () => {
     expect(css).not.toContain('overflow: visible');
   });
 
-  // Regression: `.emiljs .slide` establishes the container-query context
+  // Regression: `.emiljs-surface` establishes the container-query context
   // (`container-type: size` in base.css), so it can never size itself with
   // `cqw`/`cqh`/`cqi`/`cqb` — a container can't query its own containment
   // context, so the unit silently falls back to the viewport instead of the
   // fixed `--emiljs-basis` canvas, growing text with the window instead of
   // keeping it fixed (the bug this guards against). The unit doesn't
-  // literally appear in the `.emiljs .slide { ... }` block itself (that
-  // block only reads `var(--emiljs-<token>)`) — it hides behind the token's
-  // *assignment* on `.emiljs`, so resolve each token consumed by `.slide`
-  // back to its assigned value before checking for cq units.
+  // literally appear in the `.emiljs .slide .emiljs-surface { ... }` block
+  // itself (that block only reads `var(--emiljs-<token>)`) — it hides behind
+  // the token's *assignment* on `.emiljs`, so resolve each token consumed by
+  // the surface back to its assigned value before checking for cq units.
   test.each(themeNames)(
-    '%s: no token the slide box consumes resolves to a container-query unit',
+    '%s: no token the slide surface consumes resolves to a container-query unit',
     (name) => {
       const css = resolvedCss(name);
-      const slideBlock = /\.emiljs\s+\.slide\s*\{([^}]*)\}/.exec(css)?.[1];
+      const slideBlock =
+        /\.emiljs\s+\.slide\s+\.emiljs-surface\s*\{([^}]*)\}/.exec(css)?.[1];
       expect(slideBlock).toBeTruthy();
       const consumedBySlide = [
         ...slideBlock!.matchAll(/var\(\s*--emiljs-([\w-]+)/g),

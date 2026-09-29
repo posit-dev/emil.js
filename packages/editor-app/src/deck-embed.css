@@ -20,7 +20,7 @@
 
 @media screen {
   .deck-embed .emiljs .slide {
-    zoom: calc(
+    --emiljs-scale: calc(
       0.75 *
         min(
           100cqw / var(--emiljs-basis),

@@ -30,54 +30,86 @@
 }
 
 /*
- * The slide is the canvas: a fixed-size box that is the single coordinate
- * system and the hard bounding box for all content and backgrounds. It is a
- * container so `1cqw` resolves to 1% of the slide (a stable 1% of --emiljs-basis
- * at every viewport size, because the layout box never changes size), making
- * author units stable (DESIGN 5.2). Overflow clips; it never reflows.
+ * The slide is the outer canvas box: the hard bounding box for all content and
+ * backgrounds, sized to its SCALED footprint so it occupies exactly that much
+ * space in normal flow (what makes scroll-mode stacking and centering work).
+ * Overflow clips; it never reflows.
  *
- * Scale-not-reflow (DESIGN 5.2): the slide is laid out ONCE at --emiljs-basis
- * and geometrically magnified to fit via `zoom` (set per screen mode below).
- * Scaling `font-size` with the viewport is NOT equivalent: glyph hinting rounds
- * advance widths per size, so line breaks shift (text reflows) as the box
- * scales. A geometric scale (zoom) reproduces the exact same layout, only
- * larger or smaller, which is the whole point of a fixed canvas. `zoom` (not
- * `transform: scale`) is used so the scaled slide also occupies its scaled size
- * in normal flow, which makes scroll-mode stacking and centering work with no
- * wrapper element (keeping the emitted DOM minimal, DESIGN 5.4).
+ * Scale-not-reflow (DESIGN 5.2, non-negotiable): --emiljs-scale is the
+ * fit-to-viewport factor (set per screen mode below via CSS typed arithmetic,
+ * length / length -> number, no runtime JS math). `.emiljs-surface` (below) is
+ * the inner box that actually carries the slide's authored content, laid out
+ * ONCE at the fixed --emiljs-basis and geometrically magnified with
+ * `transform: scale` -- a true post-layout magnification of already-rasterized
+ * layout, so it never re-hints glyphs at a different effective size the way
+ * `zoom` (the original mechanism here) did. Scaling `font-size` directly with
+ * the viewport is NOT equivalent either: glyph hinting rounds advance widths
+ * per size, so line breaks shift (text reflows) as the box scales. Because
+ * `transform` does not contribute its scaled size to normal flow the way
+ * `zoom` did, `.slide` itself is sized directly to the scaled footprint
+ * (`--emiljs-basis * --emiljs-scale`) and `.emiljs-surface` is the one
+ * generated (non-authored) element inside it that is actually transformed --
+ * the minimal-DOM cost of eliminating the rare zoom-hinting wrap-flip
+ * (issue #231; SPEC A9 permits this one generated surface, parallel to the A7
+ * live region).
  */
 .emiljs .slide {
   box-sizing: border-box;
-  container-type: size;
-  container-name: slide;
-  /* Positioning context for absolutely-pinned content (the location helpers in
-   * @emiljs/themes anchor to the slide box). Adds no visual change on its own. */
+  /* Positioning context for `.emiljs-surface` itself; no longer the
+   * positioning context for pinned author content -- that's the surface
+   * (see its own comment below). */
   position: relative;
-  width: var(--emiljs-basis);
-  height: calc(var(--emiljs-basis) / var(--emiljs-aspect));
+  width: calc(var(--emiljs-basis) * var(--emiljs-scale, 1));
+  height: calc(
+    var(--emiljs-basis) / var(--emiljs-aspect) * var(--emiljs-scale, 1)
+  );
   overflow: clip;
   background: var(--emiljs-bg) center / cover no-repeat;
   color: var(--emiljs-fg);
-  font-size: calc(var(--emiljs-basis) * 0.032);
-  padding: calc(var(--emiljs-basis) * 0.04) calc(var(--emiljs-basis) * 0.05);
 }
 
 /*
- * The fit-to-viewport scale factor: the largest zoom keeping the whole canvas
- * visible. Uses CSS typed arithmetic (length / length -> number), so the scale
- * is pure declarative CSS with no runtime JS math and no polyfill (DESIGN 5.2,
- * 3). Applied only on screen; print sizes the slide in physical units instead.
+ * The fit-to-viewport scale factor: the largest scale keeping the whole canvas
+ * visible. Applied only on screen; print sizes the slide in physical units
+ * instead (no --emiljs-scale is defined there, so every `var(--emiljs-scale, 1)`
+ * above and below falls back to 1, an unscaled physical-unit box).
  */
 @media screen {
   .emiljs .slide {
-    zoom: min(
+    --emiljs-scale: min(
       100vw / var(--emiljs-basis),
       100dvh / (var(--emiljs-basis) / var(--emiljs-aspect))
     );
   }
 }
 
-.emiljs .slide > :first-child {
+/*
+ * The content surface: laid out at the FIXED pixel basis and geometrically
+ * magnified as a unit via `transform: scale`, so `1cqw` resolves to 1% of this
+ * box (a stable 1% of --emiljs-basis at every viewport size, because this
+ * layout box never changes size) -- author units stable (DESIGN 5.2). Also the
+ * positioning context for pinned/absolutely-positioned author content (the
+ * location helpers in @emiljs/themes, and editor-authored `--emiljs-pos-*`
+ * positions): both basis-absolute-px and percentage offsets need to resolve
+ * against this fixed-basis box and then get scaled along with everything else
+ * in it, not against `.slide`'s own already-scaled box.
+ */
+.emiljs-surface {
+  box-sizing: border-box;
+  container-type: size;
+  container-name: slide;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--emiljs-basis);
+  height: calc(var(--emiljs-basis) / var(--emiljs-aspect));
+  transform: scale(var(--emiljs-scale, 1));
+  transform-origin: top left;
+  font-size: calc(var(--emiljs-basis) * 0.032);
+  padding: calc(var(--emiljs-basis) * 0.04) calc(var(--emiljs-basis) * 0.05);
+}
+
+.emiljs-surface > :first-child {
   margin-block-start: 0;
 }
 
@@ -133,9 +165,8 @@
 }
 
 .emiljs[data-mode='scroll'] .slide {
-  /* The zoomed slide occupies its scaled footprint; center it horizontally.
-   * Width/height come from --emiljs-basis on the base rule (not 100%), so the
-   * canvas is the same fixed box the deck scales. */
+  /* The slide occupies its scaled footprint (base rule's width/height); center
+   * it horizontally. */
   margin-inline: auto;
   scroll-snap-align: center;
   scroll-snap-stop: always;
@@ -157,7 +188,7 @@
  * display value from here at all, so a theme's own `display` (e.g. a
  * `statement`-variant `display: grid`, Grammar of Slides phase 2) is never
  * competing with core over what shows. Letterboxed automatically: the shown
- * slide's zoomed footprint is centered by the grid above and the surrounding
+ * slide's scaled footprint is centered by the grid above and the surrounding
  * space is inert margin (DESIGN 5.2). */
 .emiljs[data-mode='deck'] .slide:not([data-emiljs-current]) {
   display: none !important;
@@ -179,12 +210,19 @@
     /* Size the slide to the page box in physical units instead of scaling: the
      * paper never resizes, so there is no reflow to prevent, and physical units
      * are exact. Overriding --emiljs-basis carries the proportional font/padding
-     * across; the explicit height matches the @page box precisely. `zoom` is not
-     * applied in print (it is scoped to @media screen). */
+     * across (via .emiljs-surface); the explicit height matches the @page box
+     * precisely (avoiding a hairline calc() rounding difference from
+     * 13.333in / 1.7778). --emiljs-scale is undefined in print (screen-only,
+     * above), so the surface's `scale(var(--emiljs-scale, 1))` is a no-op
+     * here -- the surface is the page box itself, 1:1, no magnification. */
     --emiljs-basis: 13.333in;
     height: 7.5in;
     break-inside: avoid;
     break-after: page;
+  }
+
+  .emiljs .slide .emiljs-surface {
+    height: 7.5in;
   }
 
   .emiljs .slide:last-of-type {
