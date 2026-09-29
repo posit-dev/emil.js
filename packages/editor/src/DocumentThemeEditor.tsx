@@ -59,7 +59,7 @@ export function DocumentThemeEditor(): React.JSX.Element {
   return (
     <details style={{ position: 'relative' }}>
       <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-        Theme
+        Global style
       </summary>
       <div
         style={{

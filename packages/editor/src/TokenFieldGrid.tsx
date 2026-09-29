@@ -165,9 +165,15 @@ function TokenField({
             onChange={(e) => onChange(e.target.value)}
           />
           <div style={{ display: 'flex', gap: '0.2rem' }}>
-            {swatches.map((c) => (
+            {swatches.map((c, i) => (
               <button
-                key={c}
+                // Index, not the color itself: distinct color tokens (e.g.
+                // `accent`/`link`) routinely resolve to the *same* swatch
+                // value, and a duplicate `key` breaks React's list
+                // reconciliation — old nodes it can no longer uniquely match
+                // stick around instead of being removed, so the swatch row
+                // visibly accumulates extra squares across re-renders.
+                key={i}
                 type="button"
                 aria-label={`${def.name} swatch ${c}`}
                 onClick={() => onChange(c)}

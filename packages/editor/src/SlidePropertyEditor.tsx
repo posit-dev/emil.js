@@ -588,7 +588,7 @@ export function SlidePropertyEditor({
 
       <details style={{ position: 'relative' }}>
         <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-          Style
+          Slide style
         </summary>
         <div
           style={{
