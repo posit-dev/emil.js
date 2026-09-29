@@ -49,9 +49,18 @@ export const Slide = memo(function Slide({
       style={styleObject(slideStyleEntries(slide))}
       aria-roledescription="slide"
       aria-label={slideAriaLabel(index, total)}
-      dangerouslySetInnerHTML={{
-        __html: renderMarkdown(slide.source, sanitize, variant),
-      }}
-    />
+    >
+      {/* The one generated (non-authored) element inside a slide, carrying
+          the authored content at the fixed basis so it can be geometrically
+          `transform: scale`'d as a unit (base.css; SPEC A9 permits this one
+          surface, parallel to the A7 live region) -- must match @emiljs/core's
+          `emit.ts` exactly, or the two renderers' DOM shape drifts (DESIGN 5.5). */}
+      <div
+        className="emiljs-surface"
+        dangerouslySetInnerHTML={{
+          __html: renderMarkdown(slide.source, sanitize, variant),
+        }}
+      />
+    </section>
   );
 });

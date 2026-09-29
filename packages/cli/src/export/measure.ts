@@ -4,11 +4,12 @@
  * positioned shapes (DESIGN 5.2). This is coordinate mapping, not layout
  * reconstruction — we measure what the deck already laid out.
  *
- * The canvas `zoom` is driven by viewport *width* (`min(100vw/basis, …)`), so
- * setting the viewport width to exactly the basis pins `zoom` to 1 and
- * `getBoundingClientRect` reports plain canvas pixels — no zoom to divide out
- * (the same trick png.ts uses). Rects come back relative to each slide's
- * origin, in basis pixels; the caller converts px → inches at 96 DPI.
+ * The canvas's fit-to-viewport `--emiljs-scale` is driven by viewport *width*
+ * (`min(100vw/basis, …)`), so setting the viewport width to exactly the basis
+ * pins the scale to 1 and `getBoundingClientRect` reports plain canvas pixels
+ * — no scale to divide out (the same trick png.ts uses). Rects come back
+ * relative to each slide's origin, in basis pixels; the caller converts px →
+ * inches at 96 DPI.
  *
  * Scope is the floor (plan decision 9): block-level text + images + slide
  * background. Inline-run formatting, CSS effects, tables/SVG, and exotic blocks
@@ -90,7 +91,7 @@ export async function measureSlides(
     return document.querySelectorAll('.emiljs .slide').length;
   });
 
-  // Width == basis pins zoom to 1, so rects are plain canvas pixels.
+  // Width == basis pins --emiljs-scale to 1, so rects are plain canvas pixels.
   await page.setViewport({
     width: CANVAS_BASIS,
     height: Math.max(slideHeight, count * slideHeight),

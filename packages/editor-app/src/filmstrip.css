@@ -58,7 +58,7 @@
 
 @media screen {
   .filmstrip-thumb-ref .slide {
-    zoom: min(
+    --emiljs-scale: min(
       100cqw / var(--emiljs-basis),
       100cqh / (var(--emiljs-basis) / var(--emiljs-aspect))
     );

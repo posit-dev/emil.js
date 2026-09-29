@@ -11,7 +11,11 @@
  * the divergence lint's consume-side check (`test/bridge.test.ts`).
  */
 
-.emiljs .slide {
+/* These are content-container properties (font-size/padding are basis-absolute
+ * px, so they must live on the box that's actually `transform: scale`'d, or
+ * they'd stop scaling with the viewport, base.css) — targets `.emiljs-surface`,
+ * not `.slide` itself. */
+.emiljs .slide .emiljs-surface {
   font-family: var(--emiljs-font-family);
   font-size: var(--emiljs-font-size);
   line-height: var(--emiljs-line-height);
@@ -19,7 +23,7 @@
 }
 
 /* Block-to-block rhythm (DESIGN 5.6 `gap` token). */
-.emiljs .slide > * + * {
+.emiljs .slide .emiljs-surface > * + * {
   margin-block-start: var(--emiljs-gap);
 }
 
@@ -121,9 +125,9 @@
  * and `two-col` (its actual split is the not-yet-built `:::{.columns}` fence,
  * phase 5; the variant alone is only a chrome hint) are named here but need
  * no rule of their own. */
-.emiljs .slide[data-variant~='title'],
-.emiljs .slide[data-variant~='section'],
-.emiljs .slide[data-variant~='statement'] {
+.emiljs .slide[data-variant~='title'] > .emiljs-surface,
+.emiljs .slide[data-variant~='section'] > .emiljs-surface,
+.emiljs .slide[data-variant~='statement'] > .emiljs-surface {
   display: grid;
   place-items: center;
   text-align: center;
@@ -133,7 +137,7 @@
  * *class* (`vocabulary.css`) on the actual media element — a deliberately
  * different name than this *variant* (a whole slide being media-forward) to
  * avoid the two meaning different things under the same string. */
-.emiljs .slide[data-variant~='media'] {
+.emiljs .slide[data-variant~='media'] > .emiljs-surface {
   padding: 0;
 }
 

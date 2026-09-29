@@ -6,8 +6,11 @@
  * box (DESIGN 5.2, 5.6): positions are size-independent fractions of the slide
  * basis (the same basis-relative expression base.css uses, or 50% + translate),
  * so a helper lands at one exact place on screen, in print, and in export. The
- * slide is a positioning context (base.css `position: relative`) and clips
- * overflow (`overflow: clip`), which is what makes edge-clipping a design tool.
+ * `.emiljs-surface` (base.css) is the positioning context for pinned content
+ * (`position: absolute` there, so basis-absolute-px and percentage offsets
+ * resolve against the fixed-basis box and scale along with everything else in
+ * it); `.slide` clips overflow (`overflow: clip`), which is what makes
+ * edge-clipping a design tool.
  *
  * Two scopes share the same anchor names (DESIGN 5.6):
  *   - on the slide (`class: top-right`) they align the slide's flow content;
@@ -17,40 +20,43 @@
 /* ==== Location grid: slide-scope (align the slide's flow content) ==== */
 /* No `display` change, so deck-mode show/hide (base.css) is untouched.
  * `align-content` positions the content block in the block axis; `text-align`
- * positions inline/inline-level content (text, images) in the inline axis. */
-.emiljs .slide.top-left {
+ * positions inline/inline-level content (text, images) in the inline axis.
+ * Targets `.emiljs-surface` (base.css), the box that actually holds the
+ * slide's flow content, not `.slide` itself (whose only flow child is now
+ * that one surface). */
+.emiljs .slide.top-left > .emiljs-surface {
   align-content: start;
   text-align: left;
 }
-.emiljs .slide.top {
+.emiljs .slide.top > .emiljs-surface {
   align-content: start;
   text-align: center;
 }
-.emiljs .slide.top-right {
+.emiljs .slide.top-right > .emiljs-surface {
   align-content: start;
   text-align: right;
 }
-.emiljs .slide.left {
+.emiljs .slide.left > .emiljs-surface {
   align-content: center;
   text-align: left;
 }
-.emiljs .slide.center {
+.emiljs .slide.center > .emiljs-surface {
   align-content: center;
   text-align: center;
 }
-.emiljs .slide.right {
+.emiljs .slide.right > .emiljs-surface {
   align-content: center;
   text-align: right;
 }
-.emiljs .slide.bottom-left {
+.emiljs .slide.bottom-left > .emiljs-surface {
   align-content: end;
   text-align: left;
 }
-.emiljs .slide.bottom {
+.emiljs .slide.bottom > .emiljs-surface {
   align-content: end;
   text-align: center;
 }
-.emiljs .slide.bottom-right {
+.emiljs .slide.bottom-right > .emiljs-surface {
   align-content: end;
   text-align: right;
 }
@@ -164,10 +170,11 @@
  * block anchor (SPEC A12). `@emiljs/core` emits the anchored block's
  * `--emiljs-pos-*` custom properties only for the axes the author set; the
  * `var(…, auto)` fallback here lets an omitted axis keep its normal in-flow
- * value. Percentages resolve against the slide box (`position: relative`,
- * base.css), so placement is size-independent like the rest of the bounding-
- * box canvas (DESIGN 5.2) — the same expression this file's location grid
- * above already relies on. */
+ * value. Percentages resolve against `.emiljs-surface` (`position: absolute`,
+ * base.css — the fixed-basis box, not `.slide`'s own already-scaled one), so
+ * placement is size-independent like the rest of the bounding-box canvas
+ * (DESIGN 5.2) — the same expression this file's location grid above already
+ * relies on. */
 .emiljs .slide [data-emiljs-positioned='true'] {
   position: absolute;
   left: var(--emiljs-pos-x, auto);
