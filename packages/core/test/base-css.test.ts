@@ -12,31 +12,48 @@ const css = readFileSync(
 );
 
 describe('base.css substrate', () => {
-  test('fixed-size canvas scaled by zoom, with container-query context', () => {
-    // The canvas is laid out at a fixed basis and geometrically scaled (zoom),
-    // not font-scaled, so text never reflows on resize (DESIGN 5.2).
+  test('outer slide box sized to the scaled footprint (occupies flow space)', () => {
+    // `.slide` itself is sized to the fit-to-viewport scale, not the fixed
+    // basis, so it occupies exactly its visual footprint in normal flow
+    // (scroll-mode stacking/centering, DESIGN 5.2).
     expect(css).toMatch(/--emiljs-basis:/);
-    expect(css).toMatch(/width:\s*var\(--emiljs-basis\)/);
     expect(css).toMatch(
-      /height:\s*calc\(var\(--emiljs-basis\)\s*\/\s*var\(--emiljs-aspect\)/,
+      /\.emiljs \.slide \{[^}]*width:\s*calc\(var\(--emiljs-basis\)\s*\*\s*var\(--emiljs-scale/,
     );
-    expect(css).toMatch(/zoom:\s*min\(/);
-    expect(css).toMatch(/container-type:\s*size/);
+    expect(css).toMatch(/--emiljs-scale:\s*min\(/);
+  });
+
+  test('content surface is laid out at the fixed basis and transform-scaled, with container-query context', () => {
+    // `.emiljs-surface` is laid out ONCE at the fixed basis and geometrically
+    // scaled with `transform: scale` (not `zoom`, and not font-scaled), so
+    // text never re-hints at a different effective size and never reflows on
+    // resize (DESIGN 5.2, non-negotiable; issue #231).
+    expect(css).toMatch(
+      /\.emiljs-surface\s*\{[^}]*width:\s*var\(--emiljs-basis\)/,
+    );
+    expect(css).toMatch(
+      /\.emiljs-surface\s*\{[^}]*height:\s*calc\(var\(--emiljs-basis\)\s*\/\s*var\(--emiljs-aspect\)/,
+    );
+    expect(css).toMatch(
+      /\.emiljs-surface\s*\{[^}]*transform:\s*scale\(var\(--emiljs-scale/,
+    );
+    expect(css).not.toMatch(/zoom:\s*min\(/);
+    expect(css).toMatch(/\.emiljs-surface\s*\{[^}]*container-type:\s*size/);
   });
 
   test('hard bounding box clips overflow', () => {
     expect(css).toMatch(/overflow:\s*clip/);
   });
 
-  // Regression: `.emiljs .slide` establishes the container-query context
+  // Regression: `.emiljs-surface` establishes the container-query context
   // (`container-type: size`, asserted above), so it can never size itself
   // with `cqw`/`cqh`/`cqi`/`cqb` — a container can't query its own
   // containment context, so the unit silently falls back to the viewport
   // instead of the fixed `--emiljs-basis` canvas, making text grow with the
-  // window instead of staying fixed and geometrically zoomed (DESIGN 5.2).
-  test('slide box never sizes itself with container-query units', () => {
+  // window instead of staying fixed and geometrically scaled (DESIGN 5.2).
+  test('surface never sizes itself with container-query units', () => {
     const selfSizedByContainerQuery =
-      /\.emiljs\s+\.slide\s*\{[^}]*\d(?:\.\d+)?(cqw|cqh|cqi|cqb)\b/;
+      /\.emiljs-surface\s*\{[^}]*\d(?:\.\d+)?(cqw|cqh|cqi|cqb)\b/;
     expect(selfSizedByContainerQuery.test(css)).toBe(false);
   });
 
