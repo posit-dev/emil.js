@@ -60,6 +60,11 @@
     "defaults": {
       "$ref": "https://emil.js/schemas/slide.schema.json",
       "description": "Per-slide keys applied to every slide unless a slide overrides them."
+    },
+    "vocabulary": {
+      "type": "boolean",
+      "description": "The bundled, theme-independent class vocabulary (location grid, edge-clipping, image-fit helpers; issue #74). CLI-only: always injected after base.css and the default token layer, ahead of `theme:`. Set `false` to opt a deck out, e.g. for a theme that wants to own every class it renders.",
+      "default": true
     }
   },
   "additionalProperties": false,

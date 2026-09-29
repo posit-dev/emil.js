@@ -65,11 +65,23 @@ describe('resolveThemeCss', () => {
   });
 
   test.skipIf(!bundledReady)(
-    'the bundled class vocabulary is always injected (issue #74)',
+    'the bundled class vocabulary is injected by default (issue #74)',
     () => {
       const css = resolveThemeCss('default', cwd);
       expect(css).toContain('.emiljs .slide.top-left');
       expect(css).toContain('.emiljs .slide img.fit-cover');
+    },
+  );
+
+  test.skipIf(!bundledReady)(
+    'the bundled class vocabulary is skipped when opted out (issue #74)',
+    () => {
+      const css = resolveThemeCss('default', cwd, false);
+      expect(css).not.toContain('.emiljs .slide.top-left');
+      expect(css).not.toContain('.emiljs .slide img.fit-cover');
+      // The shared rules + default token layer are never optional.
+      expect(css).toContain('--emiljs-font-family');
+      expect(css).toContain('.emiljs .slide');
     },
   );
 
