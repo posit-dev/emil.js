@@ -10,6 +10,7 @@ import { serialize } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import { DECK_FILENAME } from '@emiljs/core';
 import {
+  listDeckFiles,
   loadDeckFolder,
   openDeckFolder,
   saveDeckFolder,
@@ -82,5 +83,37 @@ describe('openDeckFolder', () => {
     const loaded = await openDeckFolder(adapter);
 
     expect(loaded).toBeNull();
+  });
+
+  test('loads a non-default filename when one is passed (#226)', async () => {
+    const adapter = new MemoryStorageAdapter({ 'deck-custom.md': SRC });
+
+    const loaded = await openDeckFolder(adapter, 'deck-custom.md');
+
+    expect(loaded).not.toBeNull();
+    expect(loaded!.deck.slides).toHaveLength(2);
+  });
+});
+
+describe('listDeckFiles', () => {
+  test('lists every .md file, sorted with DECK_FILENAME first (#226)', async () => {
+    const adapter = new MemoryStorageAdapter({
+      'deck-editorial.md': SRC,
+      [DECK_FILENAME]: SRC,
+      'deck-autoplay.md': SRC,
+      'assets/notes.txt': 'not a deck',
+    });
+
+    expect(await listDeckFiles(adapter)).toEqual([
+      DECK_FILENAME,
+      'deck-autoplay.md',
+      'deck-editorial.md',
+    ]);
+  });
+
+  test('returns an empty list when the folder has no .md files', async () => {
+    const adapter = new MemoryStorageAdapter({ 'assets/notes.txt': 'x' });
+
+    expect(await listDeckFiles(adapter)).toEqual([]);
   });
 });

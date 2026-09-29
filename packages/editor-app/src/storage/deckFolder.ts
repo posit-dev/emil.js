@@ -2,8 +2,10 @@
  * The folder<->document-model round-trip (plan Layer 3), built on Phase 1's
  * fs-free `@emiljs/core` additions (`DECK_FILENAME`, `extractAssetRefs`) plus
  * whichever `StorageAdapter` a caller supplies. This module does no adapter
- * selection or UI of its own: it only knows how to read a `DECK_FILENAME`
- * out of a folder into a parsed `Deck`, and how to write a `Deck` back.
+ * selection or UI of its own: it only knows how to read a deck `.md` file
+ * (`DECK_FILENAME` by default, but any filename a caller passes -- issue #226,
+ * a folder can hold several sibling decks) out of a folder into a parsed
+ * `Deck`, write a `Deck` back, and list the `.md` candidates a folder has.
  *
  * Copying the referenced asset files themselves (images, fonts, video) is not
  * done here yet: this app doesn't add or edit assets, only reads/writes the
@@ -28,21 +30,43 @@ export interface LoadedDeckFolder {
   assetRefs: string[];
 }
 
-/** Read `DECK_FILENAME` out of the adapter's folder and parse it. */
+/** Read `filename` (default `DECK_FILENAME`) out of the adapter's folder and parse it. */
 export async function loadDeckFolder(
   adapter: StorageAdapter,
+  filename: string = DECK_FILENAME,
 ): Promise<LoadedDeckFolder> {
-  const bytes = await adapter.readFile(DECK_FILENAME);
+  const bytes = await adapter.readFile(filename);
   const deck = parse(decoder.decode(bytes));
   return { deck, assetRefs: extractAssetRefs(deck) };
 }
 
-/** Serialize a `Deck` and write it back to `DECK_FILENAME` in the adapter's folder. */
+/** Serialize a `Deck` and write it back to `filename` (default `DECK_FILENAME`) in the adapter's folder. */
 export async function saveDeckFolder(
   adapter: StorageAdapter,
   deck: Deck,
+  filename: string = DECK_FILENAME,
 ): Promise<void> {
-  await adapter.writeFile(DECK_FILENAME, encoder.encode(serialize(deck)));
+  await adapter.writeFile(filename, encoder.encode(serialize(deck)));
+}
+
+/**
+ * Every `.md` file in the adapter's folder (via `listFiles`, so nested paths
+ * are included), sorted with `DECK_FILENAME` first -- it's the conventional
+ * default -- then the rest alphabetically. Lets a caller (issue #226) offer a
+ * picker when a folder has more than one candidate deck instead of always
+ * reading the hardcoded `DECK_FILENAME`.
+ */
+export async function listDeckFiles(
+  adapter: StorageAdapter,
+): Promise<string[]> {
+  const files = (await adapter.listFiles()).filter((path) =>
+    path.endsWith('.md'),
+  );
+  return files.sort((a, b) => {
+    if (a === DECK_FILENAME) return -1;
+    if (b === DECK_FILENAME) return 1;
+    return a.localeCompare(b);
+  });
 }
 
 /**
@@ -57,9 +81,10 @@ export async function saveDeckFolder(
  */
 export async function openDeckFolder(
   adapter: StorageAdapter,
+  filename: string = DECK_FILENAME,
 ): Promise<LoadedDeckFolder | null> {
   try {
-    return await loadDeckFolder(adapter);
+    return await loadDeckFolder(adapter, filename);
   } catch {
     return null;
   }
