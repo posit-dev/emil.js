@@ -10,6 +10,7 @@ import { serialize } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import { DECK_FILENAME } from '@emiljs/core';
 import {
+  listDeckFiles,
   loadDeckFolder,
   openDeckFolder,
   saveDeckFolder,
@@ -60,6 +61,21 @@ describe('saveDeckFolder', () => {
     expect(reloaded.deck.slides[0]!.source).toBe('# Intro edited');
     expect(reloaded.deck.slides).toHaveLength(2);
   });
+
+  test('writes to a non-default filename when one is passed (#226)', async () => {
+    const adapter = new MemoryStorageAdapter({ 'deck-custom.md': SRC });
+    const { deck } = await loadDeckFolder(adapter, 'deck-custom.md');
+
+    const slides = deck.slides.slice();
+    slides[0] = { ...slides[0]!, source: '# Custom edited' };
+    await saveDeckFolder(adapter, { ...deck, slides }, 'deck-custom.md');
+
+    const text = new TextDecoder().decode(
+      await adapter.readFile('deck-custom.md'),
+    );
+    expect(text).toContain('# Custom edited');
+    await expect(adapter.readFile(DECK_FILENAME)).rejects.toThrow();
+  });
 });
 
 describe('openDeckFolder', () => {
@@ -82,5 +98,50 @@ describe('openDeckFolder', () => {
     const loaded = await openDeckFolder(adapter);
 
     expect(loaded).toBeNull();
+  });
+
+  test('loads a non-default filename when one is passed (#226)', async () => {
+    const adapter = new MemoryStorageAdapter({ 'deck-custom.md': SRC });
+
+    const loaded = await openDeckFolder(adapter, 'deck-custom.md');
+
+    expect(loaded).not.toBeNull();
+    expect(loaded!.deck.slides).toHaveLength(2);
+  });
+});
+
+describe('listDeckFiles', () => {
+  test('lists every .md file, sorted with DECK_FILENAME first (#226)', async () => {
+    const adapter = new MemoryStorageAdapter({
+      'deck-editorial.md': SRC,
+      [DECK_FILENAME]: SRC,
+      'deck-autoplay.md': SRC,
+      'assets/notes.txt': 'not a deck',
+    });
+
+    expect(await listDeckFiles(adapter)).toEqual([
+      DECK_FILENAME,
+      'deck-autoplay.md',
+      'deck-editorial.md',
+    ]);
+  });
+
+  test('returns an empty list when the folder has no .md files', async () => {
+    const adapter = new MemoryStorageAdapter({ 'assets/notes.txt': 'x' });
+
+    expect(await listDeckFiles(adapter)).toEqual([]);
+  });
+
+  // A picked folder can have a large, unrelated subdirectory (e.g.
+  // node_modules, dist) sitting alongside its decks; only top-level .md files
+  // are candidates, matching a full recursive walk being both pointless and,
+  // for something the size of node_modules, slow.
+  test('ignores .md files nested in a subdirectory', async () => {
+    const adapter = new MemoryStorageAdapter({
+      [DECK_FILENAME]: SRC,
+      'node_modules/some-pkg/README.md': 'not a deck',
+    });
+
+    expect(await listDeckFiles(adapter)).toEqual([DECK_FILENAME]);
   });
 });

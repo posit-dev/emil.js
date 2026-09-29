@@ -20,7 +20,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { mkdir, remove } from '@tauri-apps/plugin-fs';
 import type { Deck as DeckModel } from '@emiljs/core';
-import { getSlideSourceOffsets, parse, serialize } from '@emiljs/core';
+import {
+  DECK_FILENAME,
+  getSlideSourceOffsets,
+  parse,
+  serialize,
+} from '@emiljs/core';
 import { SlidePropertyEditor } from '@emiljs/editor';
 import { Deck } from '@emiljs/react';
 import './deck-embed.css';
@@ -30,7 +35,11 @@ import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
 import { MenuBar } from './MenuBar.js';
-import { openDeckFolder, saveDeckFolder } from './storage/deckFolder.js';
+import {
+  listDeckFiles,
+  openDeckFolder,
+  saveDeckFolder,
+} from './storage/deckFolder.js';
 import {
   isTauriRuntime,
   pickBackgroundImage,
@@ -150,6 +159,11 @@ export function App(): React.JSX.Element {
   const [source, setSource] = useState<string | DeckModel>(INITIAL_SOURCE);
   const [deck, setDeck] = useState<DeckModel>(() => parse(INITIAL_SOURCE));
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
+  const [currentFile, setCurrentFile] = useState<string>(DECK_FILENAME);
+  const [folderPicker, setFolderPicker] = useState<{
+    adapter: TauriStorageAdapter;
+    files: string[];
+  } | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
   const [historyEl, setHistoryEl] = useState<HTMLDivElement | null>(null);
@@ -212,27 +226,50 @@ export function App(): React.JSX.Element {
     })();
   });
 
-  async function handleOpenFolder(): Promise<void> {
-    const picked = await pickFolder();
-    if (!picked) return;
+  /** Load `filename` out of `picked` and adopt both as the current folder/deck (issue #226: a folder may hold several sibling decks). */
+  async function openFolderFile(
+    picked: TauriStorageAdapter,
+    filename: string,
+  ): Promise<void> {
     setAdapter(picked);
-    const loaded = await openDeckFolder(picked);
+    setCurrentFile(filename);
+    const loaded = await openDeckFolder(picked, filename);
     if (loaded) {
       setSource(loaded.deck);
       setDeck(loaded.deck);
-      setStatus(`Opened ${picked.root}`);
+      setStatus(`Opened ${filename} in ${picked.root}`);
     } else {
-      // No DECK_FILENAME in the picked folder yet: keep whatever deck is
-      // already open (e.g. the demo deck) and just adopt the folder as
-      // somewhere to save it / copy dropped-in assets into.
-      setStatus(`${picked.root} has no deck.md yet -- using the current deck`);
+      // No such file in the picked folder yet: keep whatever deck is already
+      // open (e.g. the demo deck) and just adopt the folder as somewhere to
+      // save it / copy dropped-in assets into.
+      setStatus(
+        `${picked.root} has no ${filename} yet -- using the current deck`,
+      );
     }
+  }
+
+  async function handleOpenFolder(): Promise<void> {
+    const picked = await pickFolder();
+    if (!picked) return;
+    const files = await listDeckFiles(picked);
+    if (files.length > 1) {
+      setFolderPicker({ adapter: picked, files });
+      return;
+    }
+    await openFolderFile(picked, files[0] ?? DECK_FILENAME);
+  }
+
+  async function handlePickDeckFile(filename: string): Promise<void> {
+    if (!folderPicker) return;
+    const { adapter: picked } = folderPicker;
+    setFolderPicker(null);
+    await openFolderFile(picked, filename);
   }
 
   async function handleSave(): Promise<void> {
     if (!adapter) return;
-    await saveDeckFolder(adapter, deck);
-    setStatus(`Saved to ${adapter.root}`);
+    await saveDeckFolder(adapter, deck, currentFile);
+    setStatus(`Saved to ${currentFile} in ${adapter.root}`);
   }
 
   return (
@@ -433,6 +470,78 @@ export function App(): React.JSX.Element {
                 </span>
               ))}
             </pre>
+          </div>
+        </div>
+      )}
+
+      {folderPicker && (
+        <div
+          role="dialog"
+          aria-label="Choose deck file"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          onClick={() => setFolderPicker(null)}
+        >
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: '8px',
+              padding: '1.5rem',
+              width: 'min(480px, 90vw)',
+              maxHeight: '80vh',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <h2 style={{ fontSize: '1rem', margin: 0 }}>
+                This folder has several decks -- choose one to open
+              </h2>
+              <button type="button" onClick={() => setFolderPicker(null)}>
+                Cancel
+              </button>
+            </div>
+            <ul
+              style={{
+                listStyle: 'none',
+                margin: 0,
+                padding: 0,
+                overflow: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.25rem',
+              }}
+            >
+              {folderPicker.files.map((file) => (
+                <li key={file}>
+                  <button
+                    type="button"
+                    onClick={() => void handlePickDeckFile(file)}
+                    style={{
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '0.5rem',
+                    }}
+                  >
+                    {file}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}

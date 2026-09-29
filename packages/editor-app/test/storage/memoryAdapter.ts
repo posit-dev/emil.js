@@ -18,6 +18,10 @@ export class MemoryStorageAdapter implements StorageAdapter {
     return [...this.files.keys()].sort();
   }
 
+  async listTopLevelFiles(): Promise<string[]> {
+    return [...this.files.keys()].filter((path) => !path.includes('/')).sort();
+  }
+
   async readFile(path: string): Promise<Uint8Array> {
     const data = this.files.get(path);
     if (!data) throw new Error(`MemoryStorageAdapter: no file at ${path}`);
