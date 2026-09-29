@@ -109,6 +109,51 @@ describe('App', () => {
     ).toBeNull();
   });
 
+  // Issue #225: the status message is a transient toast, not a permanent
+  // label -- it must disappear on its own after a few seconds.
+  test('the "Opened" status message clears itself after a few seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      pickFolderMock.mockResolvedValueOnce(
+        fakeFolder({ 'deck.md': '# Only deck' }),
+      );
+      render(<App />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Opened deck\.md/)).not.toBeNull();
+      });
+
+      vi.advanceTimersByTime(10_000);
+
+      await waitFor(() => {
+        expect(screen.queryByText(/Opened deck\.md/)).toBeNull();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Issue #225: the toast also offers a manual dismiss control, for anyone
+  // who doesn't want to wait out the auto-clear timeout.
+  test('the status toast can be dismissed manually', async () => {
+    pickFolderMock.mockResolvedValueOnce(
+      fakeFolder({ 'deck.md': '# Only deck' }),
+    );
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Opened deck\.md/)).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+
+    expect(screen.queryByText(/Opened deck\.md/)).toBeNull();
+  });
+
   // Issue #226: a folder with several sibling `.md` decks can't be
   // disambiguated automatically, so the user picks which one to load.
   test('opening a folder with multiple decks prompts to pick one', async () => {
