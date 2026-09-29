@@ -28,16 +28,24 @@ const harness = `<!doctype html><html><head><meta charset="utf-8">
 <div class="emiljs" data-mode="scroll" lang="en" dir="ltr" tabindex="0">
   <div class="emiljs-live" aria-live="polite" aria-atomic="true"></div>
   <section class="slide" id="s1">
-    <div class="marker top-right" style="width:10cqw;height:10cqw"></div>
+    <div class="emiljs-surface">
+      <div class="marker top-right" style="width:10cqw;height:10cqw"></div>
+    </div>
   </section>
   <section class="slide" id="s2">
-    <div class="marker bottom-right bleed-right" style="width:20cqw;height:20cqw"></div>
+    <div class="emiljs-surface">
+      <div class="marker bottom-right bleed-right" style="width:20cqw;height:20cqw"></div>
+    </div>
   </section>
   <section class="slide center" id="s3">
-    <h1>Centered</h1>
+    <div class="emiljs-surface">
+      <h1>Centered</h1>
+    </div>
   </section>
   <section class="slide" id="s4">
-    <img class="fit-cover" src="${PIXEL}" alt="">
+    <div class="emiljs-surface">
+      <img class="fit-cover" src="${PIXEL}" alt="">
+    </div>
   </section>
 </div>
 </body></html>`;
