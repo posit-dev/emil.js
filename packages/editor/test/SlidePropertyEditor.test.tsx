@@ -23,6 +23,11 @@ function openBackgroundDropdown(): void {
   document.querySelectorAll('details')[1]!.open = true;
 }
 
+/** Opens the `Style` panel's `<details>` dropdown (the third one in the form, issue #223). */
+function openStyleDropdown(): void {
+  document.querySelectorAll('details')[2]!.open = true;
+}
+
 describe('SlidePropertyEditor', () => {
   test('checking a bundled class writes back via editSlideConfig and re-renders', () => {
     const onChange = vi.fn();
@@ -293,5 +298,88 @@ describe('SlidePropertyEditor', () => {
 
     openBackgroundDropdown();
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+  });
+
+  test('the Style panel does not offer a "bg" field (owned by the Background field)', () => {
+    render(
+      <Deck source={SRC} onChange={() => {}}>
+        <SlidePropertyEditor index={0} />
+      </Deck>,
+    );
+
+    openStyleDropdown();
+    expect(screen.queryByLabelText('bg')).toBeNull();
+    expect(screen.getByLabelText('fg')).not.toBeNull();
+  });
+
+  test("setting a color token in the Style panel writes it to the slide's style map", () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <SlidePropertyEditor index={0} />
+      </Deck>,
+    );
+
+    openStyleDropdown();
+    fireEvent.change(screen.getByLabelText('header-color'), {
+      target: { value: '#123456' },
+    });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].config.style?.['header-color']).toBe('#123456');
+  });
+
+  test('a Style panel edit merges onto an existing bg override rather than clobbering it', () => {
+    const source = `# One\n\ntext one\n\n***\n\n---\nstyle:\n  bg: '#111111'\n---\n\n# Two\n\ntext two\n`;
+    const onChange = vi.fn();
+    render(
+      <Deck source={source} onChange={onChange}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    openStyleDropdown();
+    fireEvent.change(screen.getByLabelText('fg'), {
+      target: { value: '#eeeeee' },
+    });
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[1].config.style?.bg).toBe('#111111');
+    expect(next.slides[1].config.style?.fg).toBe('#eeeeee');
+  });
+
+  test('clearing a Style panel token removes the key', () => {
+    const source = `# One\n\ntext one\n\n***\n\n---\nstyle:\n  fg: '#eeeeee'\n---\n\n# Two\n\ntext two\n`;
+    const onChange = vi.fn();
+    render(
+      <Deck source={source} onChange={onChange}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    openStyleDropdown();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear fg' }));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[1].config.style?.fg).toBeUndefined();
+  });
+
+  test('a numeric Style token slider writes a unit-suffixed value and round-trips losslessly', () => {
+    let latest = parse(SRC);
+    render(
+      <Deck source={SRC} onChange={(d) => (latest = d)}>
+        <SlidePropertyEditor index={0} />
+      </Deck>,
+    );
+
+    openStyleDropdown();
+    fireEvent.change(screen.getByLabelText('padding'), {
+      target: { value: '2' },
+    });
+
+    expect(latest.slides[0]!.config.style?.padding).toBe('2rem');
+    const text = serialize(latest);
+    expect(serialize(parse(text))).toBe(text);
   });
 });

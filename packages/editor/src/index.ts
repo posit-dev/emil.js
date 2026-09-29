@@ -11,6 +11,16 @@ export const SUPPORTED_CONTRACT_VERSION = CONTRACT_VERSION;
 
 export { SlidePropertyEditor } from './SlidePropertyEditor.js';
 export type { SlidePropertyEditorProps } from './SlidePropertyEditor.js';
+export { DocumentThemeEditor } from './DocumentThemeEditor.js';
+export { TokenFieldGrid } from './TokenFieldGrid.js';
+export type { TokenFieldGridProps } from './TokenFieldGrid.js';
+export {
+  formatNumericToken,
+  NUMERIC_TOKEN_RANGES,
+  parseNumericToken,
+} from './tokenFields.js';
+export type { NumericTokenRange, ParsedNumericToken } from './tokenFields.js';
+export { useThemeSwatches } from './themeSwatches.js';
 export { formatTokenField, parseTokenField } from './tokens.js';
 export {
   formatGradient,
