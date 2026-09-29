@@ -4,7 +4,7 @@
  * browser/snapshot machinery as png.ts. `build` links it via `<meta
  * property="og:image">`; the render itself is a single full-viewport
  * screenshot of the isolated slide, letterboxed to the card by the canvas's
- * own fit-to-viewport `zoom` (scale-not-reflow, DESIGN 5.2).
+ * own fit-to-viewport `--emiljs-scale` (scale-not-reflow, DESIGN 5.2).
  */
 import { writeFileSync } from 'node:fs';
 import type { ExportPage } from './browser.js';
@@ -53,7 +53,7 @@ export async function exportOg(
   params: OgExportParams,
 ): Promise<string[]> {
   // Isolate the chosen slide and center it (deck-mode layout); the canvas's
-  // width-driven zoom then fits it into the card viewport, letterboxed.
+  // width-driven scale then fits it into the card viewport, letterboxed.
   await page.evaluate((idx: number) => {
     const container = document.querySelector('.emiljs');
     if (container instanceof HTMLElement) {
