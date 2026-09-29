@@ -63,6 +63,11 @@ export interface DocumentConfig {
   style?: Record<string, unknown>;
   /** Per-slide keys applied to every slide unless overridden. */
   defaults?: SlideConfig;
+  /**
+   * The bundled, theme-independent class vocabulary (issue #74). CLI-only;
+   * always injected unless explicitly opted out with `false`.
+   */
+  vocabulary?: boolean;
 }
 
 /** The three render modes, all served by one DOM (DESIGN 5.2). */
