@@ -42,7 +42,11 @@ if (import.meta.hot) {
 
 /** Compiled theme CSS for a parsed deck (theme frontmatter + aspect print size). */
 export function themeCssFor(deck: Deck, deckDir: string): string {
-  const themeCss = resolveThemeCss(deck.frontmatter.theme, deckDir);
+  const themeCss = resolveThemeCss(
+    deck.frontmatter.theme,
+    deckDir,
+    deck.frontmatter.vocabulary ?? true,
+  );
   const aspectCss = aspectPrintCss(deck.frontmatter.aspect);
   return aspectCss ? `${themeCss}\n${aspectCss}` : themeCss;
 }

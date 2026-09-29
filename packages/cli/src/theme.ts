@@ -20,6 +20,11 @@
  * `base/rules.css` + `themes/default.css` + `vocabulary.css` supply every
  * token's fallback and every bundled class/variant's styling). When `theme`
  * is unset, that always-loaded layer stands alone.
+ *
+ * `vocabulary.css` is opt-out: a document can set `vocabulary: false` in its
+ * frontmatter (issue #74's "should the vocabulary be opt-out?" question) for
+ * a theme that wants to own every class it renders; `base/rules.css` and the
+ * default token layer are never optional.
  */
 import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
@@ -39,19 +44,20 @@ const BUNDLED = new Set<string>(BUNDLED_THEMES);
  * theme's tokens" rule the issue lays out — `resolveThemeCss` appends the
  * requested sources after this whole bundle, so cascade order keeps that.
  */
-function alwaysLoadedCss(): string {
+function alwaysLoadedCss(includeVocabulary: boolean): string {
   const rules = fileURLToPath(
     import.meta.resolve('@emiljs/themes/base/rules.css'),
   );
   const defaults = fileURLToPath(
     import.meta.resolve('@emiljs/themes/themes/default.css'),
   );
-  const vocabulary = fileURLToPath(
-    import.meta.resolve('@emiljs/themes/vocabulary.css'),
-  );
-  return [rules, defaults, vocabulary]
-    .map((path) => readFileSync(path, 'utf8'))
-    .join('\n');
+  const paths = [rules, defaults];
+  if (includeVocabulary) {
+    paths.push(
+      fileURLToPath(import.meta.resolve('@emiljs/themes/vocabulary.css')),
+    );
+  }
+  return paths.map((path) => readFileSync(path, 'utf8')).join('\n');
 }
 
 /** Normalize `theme` frontmatter to an ordered source list (default when unset). */
@@ -108,11 +114,12 @@ function resolveSource(source: string, deckDir: string): string {
 export function resolveThemeCss(
   theme: string | string[] | undefined,
   deckDir: string,
+  vocabulary = true,
 ): string {
   const requested = normalizeTheme(theme)
     .map((source) => resolveSource(source, deckDir))
     .join('\n');
-  return `${alwaysLoadedCss()}\n${requested}`;
+  return `${alwaysLoadedCss(vocabulary)}\n${requested}`;
 }
 
 /**
