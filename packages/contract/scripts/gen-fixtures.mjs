@@ -321,6 +321,23 @@ const fixtures = {
   },
 };
 
+/**
+ * Wraps each slide's content in `div.emiljs-surface` (SPEC A4/A9): the one
+ * generated, non-authored element `section.slide` contains, carrying the
+ * fixed-basis layout that's `transform: scale`'d to fit the viewport
+ * (base.css, issue #231). Applied as a post-process over the fixtures' own
+ * literal `body` strings above (rather than rewriting all ~20 of them by
+ * hand) since slide sections never nest, so a single non-greedy pass is
+ * unambiguous.
+ */
+function wrapSurface(body) {
+  return body.replace(
+    /(<section[^>]*>)\n([\s\S]*?)(<\/section>)/g,
+    (_m, open, inner, close) =>
+      `${open}\n<div class="emiljs-surface">\n${inner}</div>\n${close}`,
+  );
+}
+
 function container(mode, body, containerStyle) {
   const style = containerStyle ? ` style="${containerStyle}"` : '';
   return `<div class="emiljs" data-mode="${mode}" lang="en" dir="ltr" tabindex="0"${style}>
@@ -341,10 +358,11 @@ for (const [name, fx] of Object.entries(fixtures)) {
   const dir = join(ROOT, name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'input.md'), fx.input);
+  const wrappedBody = wrapSurface(fx.body);
   for (const mode of ['scroll', 'deck', 'print']) {
     writeFileSync(
       join(dir, `expected.${mode}.html`),
-      container(mode, fx.body, fx.containerStyle),
+      container(mode, wrappedBody, fx.containerStyle),
     );
   }
   writeFileSync(
