@@ -10,7 +10,11 @@
  * either way through `<Deck onChange>`.
  */
 import { createContext, useContext } from 'react';
-import type { Deck as DeckModel, SlideConfig } from '@emiljs/core';
+import type {
+  Deck as DeckModel,
+  DocumentConfig,
+  SlideConfig,
+} from '@emiljs/core';
 
 export interface EmilDeckContext {
   /** The current parsed deck (read-only; write back via `editSlide`/`editSlideConfig`). */
@@ -43,6 +47,16 @@ export interface EmilDeckContext {
    * `serialize`/`parse`. A key set to `undefined` removes it.
    */
   editSlideConfig(index: number, patch: Partial<SlideConfig>): void;
+  /**
+   * Merge a patch into the document's authored frontmatter (`theme`/`style`/
+   * `aspect`/…) and re-resolve the whole deck through `serialize`/`parse`,
+   * mirroring `editSlideConfig` but at document scope. A key set to
+   * `undefined` removes it. `style` lands on `deck.frontmatter.style`, which
+   * `@emiljs/core`'s emitter already reads for the container's `--emiljs-*`
+   * custom properties (SPEC A3), so a committed edit live-previews with no
+   * further wiring.
+   */
+  editDocConfig(patch: Partial<DocumentConfig>): void;
   /**
    * Move the slide at `from` to `to`, shifting the slides between them, then
    * re-resolve the whole deck through `serialize`/`parse` (@emiljs/core's

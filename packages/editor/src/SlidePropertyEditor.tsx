@@ -9,9 +9,8 @@
  * outside the `.emiljs` contract container, so this UI never pollutes the
  * emitted DOM.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useEmilDeck } from '@emiljs/react';
-import { TOKEN_DEFS } from '@emiljs/themes';
 import {
   formatGradient,
   formatImageUrl,
@@ -21,6 +20,8 @@ import {
   type BackgroundKind,
   type GradientStop,
 } from './background.js';
+import { TokenFieldGrid } from './TokenFieldGrid.js';
+import { useThemeSwatches } from './themeSwatches.js';
 import {
   CLASS_GROUPS,
   formatTokenField,
@@ -38,38 +39,6 @@ export interface SlidePropertyEditorProps {
    * host app (e.g. `@emiljs/editor-app`'s Tauri shell) injects this.
    */
   onPickBackgroundImage?: () => Promise<string | null>;
-}
-
-/** Fallback swatches for the Color panel when the active theme's CSS isn't loaded (e.g. under jsdom). */
-const FALLBACK_SWATCHES = [
-  '#000000',
-  '#ffffff',
-  '#6b7280',
-  '#ef4444',
-  '#3b82f6',
-  '#22c55e',
-];
-
-/** The `color`-group, `stable`-tier tokens whose *computed* `--emiljs-<name>` value (once the theme's CSS loads) makes a sensible background swatch. */
-const SWATCH_TOKENS = TOKEN_DEFS.filter(
-  (t) => t.group === 'color' && t.tier === 'stable',
-).map((t) => t.name);
-
-/** Read the active theme's resolved color-token values off a slide's own DOM node, falling back to a fixed palette when none resolve (no theme CSS loaded). */
-function useThemeSwatches(slideId: string): string[] {
-  const [swatches, setSwatches] = useState<string[]>(FALLBACK_SWATCHES);
-
-  useEffect(() => {
-    const el = document.getElementById(slideId);
-    if (!el) return;
-    const computed = getComputedStyle(el);
-    const resolved = SWATCH_TOKENS.map((name) =>
-      computed.getPropertyValue(`--emiljs-${name}`).trim(),
-    ).filter(Boolean);
-    setSwatches(resolved.length > 0 ? resolved : FALLBACK_SWATCHES);
-  }, [slideId]);
-
-  return swatches;
 }
 
 const fieldStyle: React.CSSProperties = {
@@ -219,7 +188,10 @@ function BackgroundField({
     sniffBackgroundKind(value, bgToken),
   );
   const [rawValue, setRawValue] = useState(value ?? '');
-  const swatches = useThemeSwatches(slideId);
+  const swatches = useThemeSwatches(
+    () => document.getElementById(slideId),
+    [slideId],
+  );
 
   const gradient = parseGradient(value ?? '') ?? {
     type: 'linear' as const,
@@ -546,6 +518,18 @@ export function SlidePropertyEditor({
       style: Object.keys(style).length > 0 ? style : undefined,
     });
   };
+  const commitStyleToken = (name: string, value: string | undefined) => {
+    const style = { ...authoredStyle };
+    if (value === undefined) delete style[name];
+    else style[name] = value;
+    editSlideConfig(activeIndex, {
+      style: Object.keys(style).length > 0 ? style : undefined,
+    });
+  };
+  const styleSwatches = useThemeSwatches(
+    () => document.getElementById(slide.id),
+    [slide.id],
+  );
 
   return (
     <form
@@ -601,6 +585,37 @@ export function SlidePropertyEditor({
         onPickBackgroundImage={onPickBackgroundImage}
         onCommit={commitBackground}
       />
+
+      <details style={{ position: 'relative' }}>
+        <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
+          Style
+        </summary>
+        <div
+          style={{
+            position: 'absolute',
+            top: '100%',
+            left: 0,
+            zIndex: 100,
+            background: '#fff',
+            border: '1px solid #ccc',
+            borderRadius: '4px',
+            padding: '0.5rem',
+            marginTop: '0.25rem',
+            minWidth: '14rem',
+            maxHeight: '20rem',
+            overflowY: 'auto',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+          }}
+        >
+          <TokenFieldGrid
+            style={authoredStyle}
+            onFieldChange={commitStyleToken}
+            swatches={styleSwatches}
+            exclude={['bg']}
+            scopeKey={slide.id}
+          />
+        </div>
+      </details>
     </form>
   );
 }
