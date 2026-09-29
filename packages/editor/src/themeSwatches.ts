@@ -1,0 +1,55 @@
+/**
+ * Shared "read the active theme's resolved color tokens off the DOM" hook
+ * behind `SlidePropertyEditor`'s Background/Style color panels and
+ * `DocumentThemeEditor`'s Color panel (issue #223): both want quick-pick
+ * swatches drawn from whatever theme CSS is actually loaded, not a
+ * hardcoded palette, but resolve them off different elements (a slide's own
+ * `<section>` vs. the `.emiljs` root), so this takes a resolver + dependency
+ * list rather than assuming a slide id.
+ */
+import { useEffect, useState } from 'react';
+import { TOKEN_DEFS } from '@emiljs/themes';
+
+/** Fallback swatches when the active theme's CSS isn't loaded (e.g. under jsdom). */
+export const FALLBACK_SWATCHES = [
+  '#000000',
+  '#ffffff',
+  '#6b7280',
+  '#ef4444',
+  '#3b82f6',
+  '#22c55e',
+];
+
+/** The `color`-group, `stable`-tier tokens whose *computed* `--emiljs-<name>` value (once the theme's CSS loads) makes a sensible swatch. */
+export const SWATCH_TOKENS = TOKEN_DEFS.filter(
+  (t) => t.group === 'color' && t.tier === 'stable',
+).map((t) => t.name);
+
+/** Read the active theme's resolved color-token values off `resolveEl()`'s DOM node, falling back to a fixed palette when none resolve. Re-reads whenever `deps` changes. */
+export function useThemeSwatches(
+  resolveEl: () => HTMLElement | null,
+  deps: unknown[],
+): string[] {
+  const [swatches, setSwatches] = useState<string[]>(FALLBACK_SWATCHES);
+
+  useEffect(() => {
+    const el = resolveEl();
+    if (!el) return;
+    const computed = getComputedStyle(el);
+    // Distinct tokens (e.g. `link`/`accent`, or `header-color`/`fg`) commonly
+    // resolve to the same color in a given theme, since a theme may
+    // deliberately reuse one token's value for another rather than defining
+    // every stable color independently -- dedupe (keeping first-seen order)
+    // so the quick-pick row doesn't repeat the same swatch.
+    const resolved = [
+      ...new Set(
+        SWATCH_TOKENS.map((name) =>
+          computed.getPropertyValue(`--emiljs-${name}`).trim(),
+        ).filter(Boolean),
+      ),
+    ];
+    setSwatches(resolved.length > 0 ? resolved : FALLBACK_SWATCHES);
+  }, deps);
+
+  return swatches;
+}

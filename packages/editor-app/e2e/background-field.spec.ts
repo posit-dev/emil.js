@@ -22,8 +22,11 @@ test('color panel offers real theme swatches and writes one back to the slide', 
   const kindSelect = page.getByLabel('Background kind');
   await expect(kindSelect).toHaveValue('color');
 
+  // Deduped (issue #223 follow-up): the default theme reuses `accent`'s
+  // color for `link` and `fg`'s for `header-color`, so of the 6 stable
+  // color tokens only 4 are visually distinct.
   const swatches = page.getByRole('button', { name: /^Swatch /i });
-  await expect(swatches).toHaveCount(6);
+  await expect(swatches).toHaveCount(4);
 
   // Pick a swatch unlikely to already match the slide's own default paint
   // (the 'bg' token's swatch, first in the list, often does).

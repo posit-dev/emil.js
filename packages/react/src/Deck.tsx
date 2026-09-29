@@ -24,7 +24,12 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Deck as DeckModel, Mode, SlideConfig } from '@emiljs/core';
+import type {
+  Deck as DeckModel,
+  DocumentConfig,
+  Mode,
+  SlideConfig,
+} from '@emiljs/core';
 import {
   blockAnchors,
   containerStyleEntries,
@@ -177,6 +182,28 @@ export function Deck({
     [deck, commit],
   );
 
+  const editDocConfig = useCallback(
+    (patch: Partial<DocumentConfig>) => {
+      const merged: Record<string, unknown> = {
+        ...deck.frontmatter,
+        ...patch,
+      };
+      for (const [key, value] of Object.entries(merged)) {
+        if (value === undefined) delete merged[key];
+      }
+      const draft: DeckModel = {
+        ...deck,
+        frontmatter: merged as DocumentConfig,
+      };
+      // Round-trip through serialize/parse, same reasoning as
+      // editSlideConfig: the cascade (per-slide `defaults` merge, style
+      // resolution) re-resolves exactly as a fresh parse would.
+      const next = parse(serialize(draft));
+      commit(next);
+    },
+    [deck, commit],
+  );
+
   const moveBlock = useCallback(
     (index: number, from: number, to: number) => {
       const slide = deck.slides[index];
@@ -294,6 +321,7 @@ export function Deck({
     prevStep: controller.prevStep,
     editSlide,
     editSlideConfig,
+    editDocConfig,
     moveSlide,
     moveBlock,
     insertBlock,

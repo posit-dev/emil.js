@@ -26,7 +26,7 @@ import {
   parse,
   serialize,
 } from '@emiljs/core';
-import { SlidePropertyEditor } from '@emiljs/editor';
+import { DocumentThemeEditor, SlidePropertyEditor } from '@emiljs/editor';
 import { Deck } from '@emiljs/react';
 import './deck-embed.css';
 import { AddElementMenu } from './AddElementMenu.js';
@@ -422,11 +422,14 @@ export function App(): React.JSX.Element {
               />
               {navBarEl &&
                 createPortal(
-                  <SlidePropertyEditor
-                    onPickBackgroundImage={
-                      adapter ? () => pickBackgroundImage(adapter) : undefined
-                    }
-                  />,
+                  <>
+                    <DocumentThemeEditor />
+                    <SlidePropertyEditor
+                      onPickBackgroundImage={
+                        adapter ? () => pickBackgroundImage(adapter) : undefined
+                      }
+                    />
+                  </>,
                   navBarEl,
                 )}
             </Deck>
