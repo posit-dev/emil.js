@@ -41,6 +41,7 @@ describe('document schema', () => {
       aspect: 1.7778,
       style: { accent: '#3b82f6' },
       defaults: { class: ['center'], variant: 'inverse' },
+      vocabulary: false,
     });
     expect(ok).toBe(true);
   });
@@ -67,6 +68,10 @@ describe('document schema', () => {
 
   test('rejects a non-object style', () => {
     expect(validate({ style: 'accent: red' })).toBe(false);
+  });
+
+  test('rejects a non-boolean vocabulary', () => {
+    expect(validate({ vocabulary: 'off' })).toBe(false);
   });
 });
 

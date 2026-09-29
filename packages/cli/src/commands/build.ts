@@ -108,6 +108,7 @@ export function build(input: string, options: BuildOptions = {}): string {
   const themeCss = resolveThemeCss(
     options.theme ?? deck.frontmatter.theme,
     deckDir,
+    deck.frontmatter.vocabulary ?? true,
   );
   const aspectCss = aspectPrintCss(deck.frontmatter.aspect);
   const themeCssText = aspectCss ? `${themeCss}\n${aspectCss}` : themeCss;

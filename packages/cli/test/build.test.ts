@@ -83,6 +83,22 @@ describe.skipIf(!ready)('build', () => {
     expect(existsSync(join(out, 'assets'))).toBe(false);
   });
 
+  test('`vocabulary: false` frontmatter opts a build out of the bundled class vocabulary (issue #74)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+    writeFileSync(
+      join(dir, 'deck.md'),
+      '---\ntitle: T\nvocabulary: false\n---\n\n# One\n',
+    );
+    const out = join(dir, 'dist');
+    build(join(dir, 'deck.md'), { out });
+
+    const themeCss = readFileSync(join(out, 'theme.css'), 'utf8');
+    expect(themeCss).not.toContain('.emiljs .slide.top-left');
+    expect(themeCss).not.toContain('.emiljs .slide img.fit-cover');
+    // The shared rules + default token layer are never optional.
+    expect(themeCss).toContain('--emiljs-font-family');
+  });
+
   test('--self-contained leaves over-limit assets external and keeps them on disk', () => {
     const { input, out } = scaffoldDeck();
     build(input, { out, selfContained: true, assetInlineLimit: 1 });
