@@ -60,8 +60,10 @@ test('a statement-variant slide tags its (single-paragraph) quote and centers vi
   await expect(quote.locator('[data-role="attribution"]')).toHaveCount(0);
   // The bundled statement-variant CSS (phase 2): the mechanism proving a
   // theme's own display isn't a runtime/core concern here (issue #75), just
-  // that the shape actually applies in a real build.
-  await expect(slide).toHaveCSS('display', 'grid');
+  // that the shape actually applies in a real build. Targets the slide's
+  // content surface (base.css `.emiljs-surface`), not `section.slide` itself
+  // (which is sized to the scaled footprint, not a flex/grid container).
+  await expect(slide.locator('.emiljs-surface')).toHaveCSS('display', 'grid');
   // Neither this slide nor the document sets quote-color at slide scope for
   // *this* quote's variant chrome, but the document-level style: { quote-color }
   // (frontmatter) still inherits down: rgb(15, 118, 110) = #0f766e.
@@ -71,7 +73,10 @@ test('a statement-variant slide tags its (single-paragraph) quote and centers vi
 test('a blockquote outside statement tags quote and attribution, without the hero-text bump', async ({
   page,
 }) => {
-  const slide = page.getByText('A quote outside').locator('..');
+  // `section.slide` (not its `.emiljs-surface` child) carries `data-variant`.
+  const slide = page
+    .getByText('A quote outside')
+    .locator('xpath=ancestor::section[contains(@class, "slide")]');
   const paragraphs = slide.locator('blockquote p');
   await expect(paragraphs).toHaveCount(2);
   await expect(paragraphs.last()).toHaveAttribute('data-role', 'attribution');
@@ -91,7 +96,9 @@ test('a media-variant slide pairs with the full-bleed/fit-cover classes', async 
   const slide = page.locator('section.slide[data-variant="media"]');
   const img = slide.locator('img.full-bleed.fit-cover');
   await expect(img).toHaveCount(1);
-  await expect(slide).toHaveCSS('padding', '0px');
+  // Padding lives on the content surface (base.css `.emiljs-surface`), not
+  // `section.slide` itself.
+  await expect(slide.locator('.emiljs-surface')).toHaveCSS('padding', '0px');
 });
 
 test('a two-col-variant slide round-trips the variant attribute (fence pending, phase 5)', async ({
@@ -105,7 +112,11 @@ test('a two-col-variant slide round-trips the variant attribute (fence pending, 
 test('a per-slide style: override of a role token wins over its fallback chain', async ({
   page,
 }) => {
-  const slide = page.getByText('Overriding a role token').locator('..');
+  // `section.slide` (not its `.emiljs-surface` child) carries the inline
+  // `style` attribute with the per-slide token override.
+  const slide = page
+    .getByText('Overriding a role token')
+    .locator('xpath=ancestor::section[contains(@class, "slide")]');
   await expect(slide).toHaveAttribute('style', /--emiljs-title-color/);
   const title = slide.locator('[data-role="title"]');
   const subtitle = slide.locator('[data-role="subtitle"]');
