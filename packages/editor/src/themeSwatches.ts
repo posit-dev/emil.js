@@ -36,9 +36,18 @@ export function useThemeSwatches(
     const el = resolveEl();
     if (!el) return;
     const computed = getComputedStyle(el);
-    const resolved = SWATCH_TOKENS.map((name) =>
-      computed.getPropertyValue(`--emiljs-${name}`).trim(),
-    ).filter(Boolean);
+    // Distinct tokens (e.g. `link`/`accent`, or `header-color`/`fg`) commonly
+    // resolve to the same color in a given theme, since a theme may
+    // deliberately reuse one token's value for another rather than defining
+    // every stable color independently -- dedupe (keeping first-seen order)
+    // so the quick-pick row doesn't repeat the same swatch.
+    const resolved = [
+      ...new Set(
+        SWATCH_TOKENS.map((name) =>
+          computed.getPropertyValue(`--emiljs-${name}`).trim(),
+        ).filter(Boolean),
+      ),
+    ];
     setSwatches(resolved.length > 0 ? resolved : FALLBACK_SWATCHES);
   }, deps);
 
