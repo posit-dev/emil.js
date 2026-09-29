@@ -61,6 +61,21 @@ describe('saveDeckFolder', () => {
     expect(reloaded.deck.slides[0]!.source).toBe('# Intro edited');
     expect(reloaded.deck.slides).toHaveLength(2);
   });
+
+  test('writes to a non-default filename when one is passed (#226)', async () => {
+    const adapter = new MemoryStorageAdapter({ 'deck-custom.md': SRC });
+    const { deck } = await loadDeckFolder(adapter, 'deck-custom.md');
+
+    const slides = deck.slides.slice();
+    slides[0] = { ...slides[0]!, source: '# Custom edited' };
+    await saveDeckFolder(adapter, { ...deck, slides }, 'deck-custom.md');
+
+    const text = new TextDecoder().decode(
+      await adapter.readFile('deck-custom.md'),
+    );
+    expect(text).toContain('# Custom edited');
+    await expect(adapter.readFile(DECK_FILENAME)).rejects.toThrow();
+  });
 });
 
 describe('openDeckFolder', () => {
