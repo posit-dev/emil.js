@@ -50,16 +50,19 @@ export async function saveDeckFolder(
 }
 
 /**
- * Every `.md` file in the adapter's folder (via `listFiles`, so nested paths
- * are included), sorted with `DECK_FILENAME` first -- it's the conventional
- * default -- then the rest alphabetically. Lets a caller (issue #226) offer a
- * picker when a folder has more than one candidate deck instead of always
- * reading the hardcoded `DECK_FILENAME`.
+ * Every `.md` file directly in the adapter's folder root (via
+ * `listTopLevelFiles`, not the recursive `listFiles` -- a picked folder can
+ * contain a `node_modules`, `dist`, or similar large/unrelated subdirectory
+ * that a full recursive walk would needlessly descend into), sorted with
+ * `DECK_FILENAME` first -- it's the conventional default -- then the rest
+ * alphabetically. Lets a caller (issue #226) offer a picker when a folder has
+ * more than one candidate deck instead of always reading the hardcoded
+ * `DECK_FILENAME`.
  */
 export async function listDeckFiles(
   adapter: StorageAdapter,
 ): Promise<string[]> {
-  const files = (await adapter.listFiles()).filter((path) =>
+  const files = (await adapter.listTopLevelFiles()).filter((path) =>
     path.endsWith('.md'),
   );
   return files.sort((a, b) => {

@@ -8,6 +8,13 @@
 export interface StorageAdapter {
   /** Every relative file path under the deck's folder root, recursively. */
   listFiles(): Promise<string[]>;
+  /**
+   * File names directly in the folder root, one level deep only. Used to find
+   * sibling deck `.md` files (issue #226) without descending into a folder's
+   * `node_modules`, `dist`, or other large/unrelated subdirectories the way
+   * `listFiles`'s full recursive walk would.
+   */
+  listTopLevelFiles(): Promise<string[]>;
   /** Read one file's raw bytes, given a path relative to the folder root. */
   readFile(path: string): Promise<Uint8Array>;
   /** Write raw bytes to one file, given a path relative to the folder root. */

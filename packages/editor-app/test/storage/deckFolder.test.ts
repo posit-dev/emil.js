@@ -116,4 +116,17 @@ describe('listDeckFiles', () => {
 
     expect(await listDeckFiles(adapter)).toEqual([]);
   });
+
+  // A picked folder can have a large, unrelated subdirectory (e.g.
+  // node_modules, dist) sitting alongside its decks; only top-level .md files
+  // are candidates, matching a full recursive walk being both pointless and,
+  // for something the size of node_modules, slow.
+  test('ignores .md files nested in a subdirectory', async () => {
+    const adapter = new MemoryStorageAdapter({
+      [DECK_FILENAME]: SRC,
+      'node_modules/some-pkg/README.md': 'not a deck',
+    });
+
+    expect(await listDeckFiles(adapter)).toEqual([DECK_FILENAME]);
+  });
 });

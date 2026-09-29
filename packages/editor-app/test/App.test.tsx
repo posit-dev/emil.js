@@ -40,6 +40,11 @@ function fakeFolder(files: Record<string, string>) {
     async listFiles() {
       return Object.keys(files).sort();
     },
+    async listTopLevelFiles() {
+      return Object.keys(files)
+        .filter((path) => !path.includes('/'))
+        .sort();
+    },
     async readFile(path: string) {
       const text = files[path];
       if (text === undefined) throw new Error(`no file at ${path}`);

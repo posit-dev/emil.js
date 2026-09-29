@@ -80,6 +80,28 @@ describe('TauriStorageAdapter', () => {
     expect(files).toEqual(['assets/a.png', 'z.md']);
   });
 
+  // Issue #226's picker needs sibling `.md` files without paying the cost
+  // (and risk) of `listFiles`'s full recursive walk into a picked folder's
+  // `node_modules`/`dist`/etc.
+  test('listTopLevelFiles reads only the root directory, not subdirectories', async () => {
+    readDirMock.mockImplementation(async (dir: string) => {
+      if (dir === '/deck') {
+        return [
+          { name: 'deck.md', isDirectory: false },
+          { name: 'deck-custom.md', isDirectory: false },
+          { name: 'node_modules', isDirectory: true },
+        ];
+      }
+      throw new Error(`unexpected readDir(${dir})`);
+    });
+
+    const adapter = new TauriStorageAdapter('/deck');
+    const files = await adapter.listTopLevelFiles();
+
+    expect(files).toEqual(['deck-custom.md', 'deck.md']);
+    expect(readDirMock).toHaveBeenCalledTimes(1);
+  });
+
   test('readFile/writeFile join the path against the adapter root', async () => {
     readFileMock.mockResolvedValue(new Uint8Array([1, 2, 3]));
     const adapter = new TauriStorageAdapter('/deck');
