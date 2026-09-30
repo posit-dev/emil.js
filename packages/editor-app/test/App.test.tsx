@@ -31,6 +31,13 @@ vi.mock('@tauri-apps/api/event', () => ({
   listen: vi.fn(async () => () => {}),
 }));
 
+// Present mode (issue #134) asks the native window for fullscreen via this
+// same `isTauriRuntime() === true` path; stub it out for the same reason
+// `@tauri-apps/api/event` is stubbed above -- no real Tauri IPC bridge here.
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({ setFullscreen: vi.fn(async () => {}) }),
+}));
+
 const { App } = await import('../src/App.js');
 
 /**
@@ -246,5 +253,28 @@ describe('App', () => {
     });
     const original = folder.files['deck.md'];
     expect(typeof original === 'string' ? original : '').toBe('# Default deck');
+  });
+
+  // Issue #134: present mode hides the editing chrome, leaving just the
+  // deck; Escape (required since there's no menu bar left to click anything
+  // from otherwise) is the only way back out.
+  describe('present mode', () => {
+    test('hides the editing chrome', () => {
+      render(<App />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Present' }));
+
+      expect(screen.queryByText('emil.js editor')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Next slide' })).toBeNull();
+    });
+
+    test('Escape exits present mode', () => {
+      render(<App />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Present' }));
+      fireEvent.keyDown(window, { key: 'Escape' });
+
+      expect(screen.getByText('emil.js editor')).not.toBeNull();
+    });
   });
 });
