@@ -410,6 +410,7 @@ export function Deck({
             slide={slide}
             index={i}
             total={total}
+            deckLang={lang}
             sanitize={sanitize}
           />
         ))}

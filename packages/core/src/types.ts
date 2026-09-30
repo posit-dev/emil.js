@@ -32,6 +32,9 @@ export interface ResolvedSlideConfig {
   lang?: string;
   dir?: Dir;
   writingMode?: WritingMode;
+  footer?: string | false;
+  date?: string | false;
+  slideNumber?: boolean;
 }
 
 export interface Slide {

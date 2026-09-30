@@ -31,6 +31,7 @@ describe('fixtures are consumable by an external runner', () => {
       '24-content-role-style-override',
       '25-per-slide-lang-dir',
       '26-writing-mode',
+      '27-footer-date-slide-number',
     ]);
   });
 
