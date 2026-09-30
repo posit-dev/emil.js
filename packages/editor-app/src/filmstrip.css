@@ -57,7 +57,13 @@
 }
 
 @media screen {
-  .filmstrip-thumb-ref .slide {
+  /* Specificity must beat base.css's `.emiljs .slide` (0,2,0) outright, not
+   * just tie it -- a tie is decided by stylesheet load order, which made this
+   * override silently lose to the viewport-relative default depending on
+   * import order (the thumbnail's slide content then scaled with the real
+   * browser window instead of its own box). `.filmstrip-thumb-ref .emiljs
+   * .slide` is (0,3,0), always higher regardless of load order. */
+  .filmstrip-thumb-ref .emiljs .slide {
     --emiljs-scale: min(
       100cqw / var(--emiljs-basis),
       100cqh / (var(--emiljs-basis) / var(--emiljs-aspect))
