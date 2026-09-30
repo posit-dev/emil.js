@@ -392,6 +392,65 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }, { valid: true }],
     },
   },
+  // 28-30: bundled columns/rows split primitive (issue #79), authored via
+  // A14's nested fenced-div wrapper -- no new core/contract mechanism, just
+  // a `{.class}` fence around a `{.class}` fence, same shape 13 already
+  // proves for an unnamed pair. 29 exercises the ratio path, A13's `width`
+  // attribute already expressible on a fenced div. 30 nests `.columns`
+  // inside `.row` (the "arbitrary grid" combination the user's own
+  // `quarto-revealjs-rows` extension calls out).
+  '28-columns': {
+    input: `# Columns\n\n:::: {.columns}\n::: {.column}\nLeft\n:::\n\n::: {.column}\nRight\n:::\n::::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Columns</h1>
+<div class="columns" data-emiljs-anchor="b1">
+<div class="column">
+<p>Left</p>
+</div>
+<div class="column">
+<p>Right</p>
+</div>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '29-rows': {
+    input: `# Rows\n\n:::: {.rows}\n::: {.row width=60}\nTop\n:::\n\n::: {.row}\nBottom\n:::\n::::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Rows</h1>
+<div class="rows" data-emiljs-anchor="b1">
+<div class="row" data-emiljs-positioned="true" style="--emiljs-pos-w: 60%">
+<p>Top</p>
+</div>
+<div class="row">
+<p>Bottom</p>
+</div>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '30-columns-in-row': {
+    input: `# Grid\n\n:::::: {.rows}\n::::: {.row}\nTop\n:::::\n\n::::: {.row}\n:::: {.columns}\n::: {.column}\nBottom left\n:::\n\n::: {.column}\nBottom right\n:::\n::::\n:::::\n::::::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Grid</h1>
+<div class="rows" data-emiljs-anchor="b1">
+<div class="row">
+<p>Top</p>
+</div>
+<div class="row">
+<div class="columns">
+<div class="column">
+<p>Bottom left</p>
+</div>
+<div class="column">
+<p>Bottom right</p>
+</div>
+</div>
+</div>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**
