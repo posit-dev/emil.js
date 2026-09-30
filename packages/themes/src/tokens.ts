@@ -186,6 +186,11 @@ export const CLASSES: readonly string[] = [
   'fit-cover',
   'fit-contain',
   'fit-slide',
+  // Columns / rows (issue #79)
+  'columns',
+  'column',
+  'rows',
+  'row',
 ] as const;
 
 /**

@@ -134,9 +134,10 @@
  * (every theme gets the same shapes; a theme restyles their palette/type
  * through the token cascade only), same split `vocabulary.css`'s bundled
  * `CLASSES` already draws. `content` (today's implicit heading+body shape)
- * and `two-col` (its actual split is the not-yet-built `:::{.columns}` fence,
- * phase 5; the variant alone is only a chrome hint) are named here but need
- * no rule of their own. */
+ * and `two-col` (its actual split is the `:::{.columns}` fence,
+ * `vocabulary.css`, issue #79; the variant alone is only a chrome hint, kept
+ * deliberately uncoupled from that structural mechanism) are named here but
+ * need no rule of their own. */
 .emiljs .slide[data-variant~='title'] > .emiljs-surface,
 .emiljs .slide[data-variant~='section'] > .emiljs-surface,
 .emiljs .slide[data-variant~='statement'] > .emiljs-surface {
