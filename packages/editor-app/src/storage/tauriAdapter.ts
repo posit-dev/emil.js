@@ -6,9 +6,9 @@
  * (registered in `src-tauri/src/main.rs`, permissioned in
  * `src-tauri/capabilities/default.json`) already cover read/write/list/pick.
  */
-import { basename, join, normalize, sep } from '@tauri-apps/api/path';
+import { basename, dirname, join, normalize, sep } from '@tauri-apps/api/path';
 import { open } from '@tauri-apps/plugin-dialog';
-import { readDir, readFile, writeFile } from '@tauri-apps/plugin-fs';
+import { mkdir, readDir, readFile, writeFile } from '@tauri-apps/plugin-fs';
 import type { StorageAdapter } from './adapter.js';
 
 /** True when running inside the Tauri desktop shell rather than a plain browser tab. */
@@ -49,7 +49,13 @@ export class TauriStorageAdapter implements StorageAdapter {
   }
 
   async writeFile(path: string, data: Uint8Array): Promise<void> {
-    await writeFile(await join(this.root, path), data);
+    const dest = await join(this.root, path);
+    // Every write so far has been flat (assets have no subfolder convention,
+    // per pickBackgroundImage's doc comment), but the editor-config sidecar
+    // (issue #229) lives under `.emiljs/`, which `writeFile` won't create on
+    // its own. `recursive: true` is a no-op once the directory exists.
+    await mkdir(await dirname(dest), { recursive: true });
+    await writeFile(dest, data);
   }
 }
 
