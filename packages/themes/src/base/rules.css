@@ -105,6 +105,18 @@
   color: var(--emiljs-attribution-color, var(--emiljs-muted));
 }
 
+/* Footer/date/slide-number chrome (issue #78, SPEC A24): color/size wiring
+ * only, mirroring the content-role rules above — placement is core's
+ * (base.css's `.emiljs-footer` structural rule); a bundled theme's own
+ * palette values live in its `themes/<name>.css` file, deferred to a
+ * follow-up pass. */
+.emiljs-footer {
+  display: flex;
+  gap: 1em;
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  color: var(--emiljs-footer-color, var(--emiljs-muted));
+}
+
 /* Hero-text bump: a `title` or `quote` role steps up to +4 on the shared
  * ramp only inside the "big statement" slide shapes (`title`/`section`
  * variant for `title`, `statement` variant for either) — one rule, reused

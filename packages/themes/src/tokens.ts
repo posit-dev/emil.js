@@ -98,6 +98,13 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
     tier: 'unstable',
     fallback: 'muted',
   },
+  // Footer/date/slide-number chrome (issue #78, SPEC A24).
+  {
+    name: 'footer-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'muted',
+  },
   // Typography
   { name: 'font-family', group: 'typography', tier: 'stable' },
   { name: 'header-font-family', group: 'typography', tier: 'stable' },

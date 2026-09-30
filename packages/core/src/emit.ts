@@ -10,6 +10,7 @@
  */
 import {
   containerStyleEntries,
+  footerContent,
   isDefaultCurrentSlide,
   renderMarkdown,
   slideAriaLabel,
@@ -24,6 +25,14 @@ function escapeAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
+/** Escape text-node content (footer/date, SPEC A24): unlike `escapeAttr`, also neutralizes `<`/`>` so trusted frontmatter text can't open a tag. */
+function escapeText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 /** Build a `style="..."` attribute from declarations, or "" when there are none. */
 function styleAttr(entries: StyleEntry[]): string {
   if (!entries.length) return '';
@@ -33,11 +42,34 @@ function styleAttr(entries: StyleEntry[]): string {
   return ` style="${decls}"`;
 }
 
+/** Build the `.emiljs-footer` markup (SPEC A24), or "" when no footer/date/slide-number is active. */
+function footerMarkup(content: ReturnType<typeof footerContent>): string {
+  if (!content) return '';
+  const spans: string[] = [];
+  if (content.text != null) {
+    spans.push(
+      `<span class="emiljs-footer-text">${escapeText(content.text)}</span>`,
+    );
+  }
+  if (content.date != null) {
+    spans.push(
+      `<span class="emiljs-footer-date">${escapeText(content.date)}</span>`,
+    );
+  }
+  if (content.number != null) {
+    spans.push(
+      `<span class="emiljs-slide-number">${escapeText(content.number)}</span>`,
+    );
+  }
+  return `\n<div class="emiljs-footer">\n${spans.join('\n')}\n</div>`;
+}
+
 function emitSlide(
   slide: Slide,
   index: number,
   total: number,
   sanitize: boolean,
+  deckLang: string,
 ): string {
   const classes = slideClasses(slide).join(' ');
   const attrs = [`class="${classes}"`, `id="${slide.id}"`];
@@ -68,7 +100,13 @@ function emitSlide(
   // geometrically `transform: scale`'d as a unit (base.css; SPEC A9 permits
   // this one surface, parallel to the A7 live region) -- see base.css's
   // comment for why this can't be `.slide` itself.
-  return `<section ${attrs.join(' ')}>\n<div class="emiljs-surface">\n${content}</div>\n</section>`;
+  // `.emiljs-footer` (SPEC A24) is a sibling of the surface, not nested in it:
+  // footer/date/slide-number chrome is real-pixel slide furniture, not
+  // `transform: scale`'d authored content.
+  const footer = footerMarkup(
+    footerContent(slide, index, total, slide.config.lang ?? deckLang),
+  );
+  return `<section ${attrs.join(' ')}>\n<div class="emiljs-surface">\n${content}</div>${footer}\n</section>`;
 }
 
 export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
@@ -79,7 +117,7 @@ export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
 
   const total = deck.slides.length;
   const slides = deck.slides
-    .map((slide, i) => emitSlide(slide, i, total, sanitize))
+    .map((slide, i) => emitSlide(slide, i, total, sanitize, lang))
     .join('\n');
 
   // Document-scope canvas aspect + `style:` token overrides land on the

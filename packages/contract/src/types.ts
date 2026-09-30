@@ -55,6 +55,12 @@ export interface SlideConfig {
    * than a plain attribute.
    */
   'writing-mode'?: WritingMode;
+  /** Footer text for this slide, or `false` to hide the whole footer/date/slide-number block (issue #78, SPEC A24). Usually set once via document `defaults`. */
+  footer?: string | false;
+  /** Date text for this slide's footer block; `"auto"` resolves to today's date at render time, `false` hides just the date (issue #78, SPEC A24). */
+  date?: string | false;
+  /** Show a visible "N / M" slide-number span in the footer block (issue #78, SPEC A24), independent of the always-emitted `aria-label` (SPEC A7). */
+  'slide-number'?: boolean;
 }
 
 /** Document-wide configuration (top-of-deck frontmatter). */

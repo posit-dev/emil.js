@@ -135,6 +135,20 @@
   print-color-adjust: exact;
 }
 
+/* Footer/date/slide-number chrome (SPEC A24): mechanism only (taken out of
+ * normal flow so it doesn't stack beneath the surface; sized/scaled off the
+ * same fixed basis as the surface, issue #78). Placement (which edge, gap,
+ * color, typography) is the theme's, through --emiljs-footer-* tokens. */
+.emiljs-footer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--emiljs-basis);
+  transform: scale(var(--emiljs-scale, 1));
+  transform-origin: bottom left;
+  font-size: calc(var(--emiljs-basis) * 0.032);
+}
+
 /* The nav announcement live region is present but visually hidden (SPEC A7). */
 .emiljs-live {
   position: absolute;

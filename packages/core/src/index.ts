@@ -32,9 +32,15 @@ export {
   slideVariant,
   slideAriaLabel,
   isDefaultCurrentSlide,
+  footerContent,
   setMarkdownHooks,
 } from './render.js';
-export type { StyleEntry, BlockAnchor, MarkdownHooks } from './render.js';
+export type {
+  StyleEntry,
+  BlockAnchor,
+  FooterContent,
+  MarkdownHooks,
+} from './render.js';
 export type {
   Deck,
   DocumentConfig,

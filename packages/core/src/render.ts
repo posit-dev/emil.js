@@ -619,6 +619,43 @@ export function slideAriaLabel(index: number, total: number): string {
   return `Slide ${index + 1} of ${total}`;
 }
 
+/** A slide's resolved footer/date/slide-number chrome (SPEC A24), or the parts of it that are active. */
+export interface FooterContent {
+  text?: string;
+  date?: string;
+  number?: string;
+}
+
+/**
+ * Resolve a slide's footer/date/slide-number chrome (SPEC A24). `lang` is the
+ * slide's already-resolved effective language (its own `lang` override, or
+ * else the deck's), used only to format `date: "auto"`. `footer: false` opts
+ * the whole block out regardless of `date`/`slide-number` (the per-slide
+ * opt-out the issue's acceptance criterion calls for, matching how a real
+ * deck's title/section slides drop the whole footer bar, not just its text);
+ * `date: false` suppresses only the date, leaving `footer`/`slide-number`
+ * alone. Returns `null` when nothing ends up active, so callers emit no
+ * `.emiljs-footer` element at all rather than an empty one.
+ */
+export function footerContent(
+  slide: Slide,
+  index: number,
+  total: number,
+  lang: string,
+): FooterContent | null {
+  const { footer, date, slideNumber } = slide.config;
+  if (footer === false) return null;
+  const text = footer ?? undefined;
+  const dateText = date
+    ? date === 'auto'
+      ? new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(new Date())
+      : date
+    : undefined;
+  const number = slideNumber ? `${index + 1} / ${total}` : undefined;
+  if (text == null && dateText == null && number == null) return null;
+  return { text, date: dateText, number };
+}
+
 /**
  * Whether a slide at `index` carries `data-emiljs-current` by default (SPEC
  * A22): the first slide, always, in every render mode. This gives "current"

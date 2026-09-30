@@ -45,6 +45,9 @@ function resolveConfig(
     lang: s.lang ?? d.lang,
     dir: s.dir ?? d.dir,
     writingMode: s['writing-mode'] ?? d['writing-mode'],
+    footer: s.footer ?? d.footer,
+    date: s.date ?? d.date,
+    slideNumber: s['slide-number'] ?? d['slide-number'],
   };
 }
 
