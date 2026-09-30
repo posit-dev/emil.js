@@ -43,6 +43,7 @@ The skeleton is illustrative; the assertions below are normative where they diff
 - `lang`, a BCP-47 language tag (default `en`);
 - `dir`, one of `ltr` | `rtl` (default `ltr`);
 - `tabindex="0"`, so the static scroll baseline is keyboard-operable (a scrollable region must be focusable) and the deck root is a focus target for later keyboard nav. Present in every mode so the DOM stays identical across modes (A10).
+- an optional `writing-mode` declaration in the container's inline `style` (A23), when the document sets one.
 
 *Rationale: one DOM serves all modes (DESIGN §5.2); language, direction, and keyboard operability are in the static contract, not added by JS (DESIGN §1).*
 
@@ -125,6 +126,8 @@ The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basi
 
 *Rationale: `iframe` embeds an arbitrary third-party origin (clickjacking, script execution from that origin) — real risk `video`/`source` don't carry, warranting an asymmetric policy rather than one shared media-tag allowlist (Quarto-parity content coverage; issue #187 tracks the equivalent policy for the background-video/-iframe variant of this).*
 
+**A23 — `writing-mode` is a real CSS property, emitted on inline `style` rather than as a plain attribute (issue #81).** A document's `writing-mode` (one of `horizontal-tb` | `vertical-rl` | `vertical-lr`) emits as a `writing-mode` declaration on the container's `style` attribute (A2), ahead of `--emiljs-aspect` and any `style:` token overrides (A11). A slide's own `writing-mode` — authored directly, or cascaded from the document's `defaults` (mirroring A2's per-slide `lang`/`dir` override) — likewise emits on the slide's `style` attribute, ahead of `--slide-bg` and `style:` tokens (A3, A11), and overrides the inherited container value the same way any inline style beats an inherited one. Unlike `lang`/`dir` (A2), which are HTML attributes with no default CSS effect, `writing-mode` is a real, inherited CSS property: omitting it (rather than defaulting to `horizontal-tb`) is equivalent to the CSS initial value, so an unset deck's DOM is byte-identical to one written before this assertion existed. Because logical properties (`block-size`, `margin-inline`, `border-block-end`, …) already used across `base.css` and themes resolve against the writing mode in effect, no further CSS changes are needed for a `vertical-rl`/`vertical-lr` slide to reflow correctly: a `border-block-end` on a heading becomes a vertical rule on the correct edge for free. *Rationale: vertical East Asian typesetting is a hole in the internationalization story otherwise (two of the ported reference layouts, `vertTx`/`vertTitleAndTx`, are standard PowerPoint layout types, not exotica); reusing the `lang`/`dir` cascade/override shape keeps this consistent with A2 rather than inventing a second per-slide override mechanism (DESIGN §5.6).*
+
 ## Assertion-to-design map
 
 | Assertion | Concern | DESIGN |
@@ -151,3 +154,4 @@ The following extend CommonMark with constructs Quarto's reveal.js/Markdown-basi
 | A20 | pluggable, unbundled code-highlighting hook (`setMarkdownHooks`) | §5.9 |
 | A21 | media embeds as raw HTML; `iframe`'s stricter sanitize policy | §5.7 |
 | A22 | first slide defaults `data-emiljs-current`; deck mode hides, never shows | §5.2, §5.6 |
+| A23 | `writing-mode`, document + per-slide override, as inline `style` | §5.6 |

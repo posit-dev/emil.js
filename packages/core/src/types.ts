@@ -9,10 +9,18 @@ import type {
   ElementPosition,
   Mode,
   SlideConfig,
+  WritingMode,
 } from '@emiljs/contract';
 import type { BlockAnchor } from './render.js';
 
-export type { Dir, DocumentConfig, ElementPosition, Mode, SlideConfig };
+export type {
+  Dir,
+  DocumentConfig,
+  ElementPosition,
+  Mode,
+  SlideConfig,
+  WritingMode,
+};
 export type { BlockAnchor };
 
 /** A slide's resolved configuration: class + variant normalized to lists, cascade applied. */
@@ -23,6 +31,7 @@ export interface ResolvedSlideConfig {
   style?: Record<string, unknown>;
   lang?: string;
   dir?: Dir;
+  writingMode?: WritingMode;
 }
 
 export interface Slide {

@@ -335,6 +335,20 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  '26-writing-mode': {
+    input: `---\nwriting-mode: vertical-rl\n---\n\n# Title slide\n\n***\n\n---\nwriting-mode: horizontal-tb\n---\n\n# Second\n`,
+    containerStyle: 'writing-mode: vertical-rl',
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Title slide</h1>
+</section>
+<section class="slide" id="s2" style="writing-mode: horizontal-tb" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-anchor="b0">Second</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**
