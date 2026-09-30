@@ -35,6 +35,7 @@ import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
 import { MenuBar } from './MenuBar.js';
+import { setAppFullscreen } from './presentMode.js';
 import {
   listDeckFiles,
   openDeckFolder,
@@ -171,6 +172,7 @@ export function App(): React.JSX.Element {
   const [menuEndEl, setMenuEndEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
+  const [presentMode, setPresentMode] = useState(false);
   const [sidebarView, setSidebarView] = useState<'slides' | 'elements'>(
     'slides',
   );
@@ -208,6 +210,30 @@ export function App(): React.JSX.Element {
       }
     };
   }, []);
+
+  /** Enter present mode (issue #134): hides the editing chrome and asks the OS/browser for real fullscreen, best-effort. */
+  const enterPresentMode = useCallback((): void => {
+    setPresentMode(true);
+    void setAppFullscreen(true);
+  }, []);
+
+  /** Exit present mode back to the editing canvas, restoring the previous (non-fullscreen) window/viewport state. */
+  const exitPresentMode = useCallback((): void => {
+    setPresentMode(false);
+    void setAppFullscreen(false);
+  }, []);
+
+  // Escape is the only way out once the menu bar is hidden (issue #134's exit
+  // affordance requirement) -- no separate visible exit button, same as any
+  // other presenter tool (Keynote, Google Slides, browser fullscreen itself).
+  useEffect(() => {
+    if (!presentMode) return;
+    function onKeyDown(e: KeyboardEvent): void {
+      if (e.key === 'Escape') exitPresentMode();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [presentMode, exitPresentMode]);
 
   const sourceLines = useMemo(() => serialize(deck).split('\n'), [deck]);
   const currentLine = useMemo(() => {
@@ -311,127 +337,158 @@ export function App(): React.JSX.Element {
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       }}
     >
-      <MenuBar
-        navBarRef={setNavBarEl}
-        historyRef={setHistoryEl}
-        contextRef={setContextEl}
-        endRef={setMenuEndEl}
-      >
-        <button type="button" onClick={() => setShowSource(true)}>
-          View source
-        </button>
+      {!presentMode && (
+        <MenuBar
+          navBarRef={setNavBarEl}
+          historyRef={setHistoryEl}
+          contextRef={setContextEl}
+          endRef={setMenuEndEl}
+        >
+          <button type="button" onClick={() => setShowSource(true)}>
+            View source
+          </button>
+          <button type="button" onClick={enterPresentMode}>
+            Present
+          </button>
 
-        {isTauriRuntime() && (
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <button type="button" onClick={() => void handleOpenFolder()}>
-              Open folder
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              disabled={!adapter}
+          {isTauriRuntime() && (
+            <div
+              style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
             >
-              Save
-            </button>
-          </div>
-        )}
-      </MenuBar>
+              <button type="button" onClick={() => void handleOpenFolder()}>
+                Open folder
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSave()}
+                disabled={!adapter}
+              >
+                Save
+              </button>
+            </div>
+          )}
+        </MenuBar>
+      )}
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            width: '160px',
-            borderRight: '1px solid #ddd',
-          }}
-        >
+        {!presentMode && (
           <div
-            role="tablist"
-            aria-label="Sidebar view"
-            style={{ display: 'flex', borderBottom: '1px solid #ddd' }}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarView === 'slides'}
-              onClick={() => setSidebarView('slides')}
-              style={{ flex: 1, padding: '0.4rem' }}
-            >
-              Slides
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarView === 'elements'}
-              onClick={() => setSidebarView('elements')}
-              style={{ flex: 1, padding: '0.4rem' }}
-            >
-              Elements
-            </button>
-          </div>
-          <div
-            ref={setSidebarEl}
             style={{
-              flex: 1,
-              padding: '0.5rem',
-              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              width: '160px',
+              borderRight: '1px solid #ddd',
             }}
-          />
-        </div>
+          >
+            <div
+              role="tablist"
+              aria-label="Sidebar view"
+              style={{ display: 'flex', borderBottom: '1px solid #ddd' }}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarView === 'slides'}
+                onClick={() => setSidebarView('slides')}
+                style={{ flex: 1, padding: '0.4rem' }}
+              >
+                Slides
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sidebarView === 'elements'}
+                onClick={() => setSidebarView('elements')}
+                style={{ flex: 1, padding: '0.4rem' }}
+              >
+                Elements
+              </button>
+            </div>
+            <div
+              ref={setSidebarEl}
+              style={{
+                flex: 1,
+                padding: '0.5rem',
+                overflowY: 'auto',
+              }}
+            />
+          </div>
+        )}
 
         <div
-          style={{
-            flex: 1,
-            padding: '1.5rem',
-            overflow: 'auto',
-          }}
+          style={
+            presentMode
+              ? {
+                  position: 'fixed',
+                  inset: 0,
+                  background: '#000',
+                  zIndex: 1000,
+                }
+              : {
+                  flex: 1,
+                  padding: '1.5rem',
+                  overflow: 'auto',
+                }
+          }
         >
-          <div className="deck-embed">
+          {/* No `deck-embed` class in present mode (see deck-embed.css's doc
+              comment): the deck now really does own the whole viewport, so
+              @emiljs/core's default 100vw/100dvh fit applies instead of the
+              editor's shrunk-to-fit-around-the-chrome sizing. */}
+          <div className={presentMode ? undefined : 'deck-embed'}>
             <Deck
               source={source}
               mode="deck"
               onChange={(next) => setDeck(next)}
             >
-              <EditorCanvas
-                navBarEl={navBarEl}
-                contextEl={contextEl}
-                selected={selected}
-                onSelectChange={setSelected}
-                editing={editing}
-                onEditingChange={setEditing}
-                onIndexChange={setCurrentIndex}
-                adapter={adapter}
-                folderRoot={adapter?.root ?? null}
-              />
-              <FilmStrip
-                sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
-              />
-              <ElementList
-                sidebarEl={sidebarView === 'elements' ? sidebarEl : null}
-                selected={selected}
-                onSelectChange={setSelected}
-              />
-              <AddElementMenu menuEl={menuEndEl} onSelectChange={setSelected} />
-              <UndoRedoControls historyEl={historyEl} />
-              <ContextualToolbar
-                contextEl={contextEl}
-                selected={selected}
-                editing={editing}
-                adapter={adapter}
-              />
-              {navBarEl &&
-                createPortal(
-                  <>
-                    <DocumentThemeEditor />
-                    <SlidePropertyEditor
-                      onPickBackgroundImage={
-                        adapter ? () => pickBackgroundImage(adapter) : undefined
-                      }
-                    />
-                  </>,
-                  navBarEl,
-                )}
+              {!presentMode && (
+                <>
+                  <EditorCanvas
+                    navBarEl={navBarEl}
+                    contextEl={contextEl}
+                    selected={selected}
+                    onSelectChange={setSelected}
+                    editing={editing}
+                    onEditingChange={setEditing}
+                    onIndexChange={setCurrentIndex}
+                    adapter={adapter}
+                    folderRoot={adapter?.root ?? null}
+                  />
+                  <FilmStrip
+                    sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
+                  />
+                  <ElementList
+                    sidebarEl={sidebarView === 'elements' ? sidebarEl : null}
+                    selected={selected}
+                    onSelectChange={setSelected}
+                  />
+                  <AddElementMenu
+                    menuEl={menuEndEl}
+                    onSelectChange={setSelected}
+                  />
+                  <UndoRedoControls historyEl={historyEl} />
+                  <ContextualToolbar
+                    contextEl={contextEl}
+                    selected={selected}
+                    editing={editing}
+                    adapter={adapter}
+                  />
+                  {navBarEl &&
+                    createPortal(
+                      <>
+                        <DocumentThemeEditor />
+                        <SlidePropertyEditor
+                          onPickBackgroundImage={
+                            adapter
+                              ? () => pickBackgroundImage(adapter)
+                              : undefined
+                          }
+                        />
+                      </>,
+                      navBarEl,
+                    )}
+                </>
+              )}
             </Deck>
           </div>
         </div>
