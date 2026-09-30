@@ -4,6 +4,7 @@
  * share (DESIGN 5.1).
  */
 import type {
+  Dir,
   DocumentConfig,
   ElementPosition,
   Mode,
@@ -11,7 +12,7 @@ import type {
 } from '@emiljs/contract';
 import type { BlockAnchor } from './render.js';
 
-export type { DocumentConfig, ElementPosition, Mode, SlideConfig };
+export type { Dir, DocumentConfig, ElementPosition, Mode, SlideConfig };
 export type { BlockAnchor };
 
 /** A slide's resolved configuration: class + variant normalized to lists, cascade applied. */
@@ -20,6 +21,8 @@ export interface ResolvedSlideConfig {
   variant: string[];
   background?: string;
   style?: Record<string, unknown>;
+  lang?: string;
+  dir?: Dir;
 }
 
 export interface Slide {

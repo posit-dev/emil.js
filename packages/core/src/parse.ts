@@ -42,6 +42,8 @@ function resolveConfig(
     variant: [...new Set(variants)],
     background: s.background ?? d.background,
     style: d.style || s.style ? { ...d.style, ...s.style } : undefined,
+    lang: s.lang ?? d.lang,
+    dir: s.dir ?? d.dir,
   };
 }
 

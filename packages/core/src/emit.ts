@@ -46,6 +46,15 @@ function emitSlide(
   if (variant) {
     attrs.push(`data-variant="${escapeAttr(variant)}"`);
   }
+  // Per-slide `lang`/`dir` (issue #88) override the deck-level container
+  // values; omitted when unset so the attribute inherits from the container
+  // rather than forcing a default.
+  if (slide.config.lang) {
+    attrs.push(`lang="${escapeAttr(slide.config.lang)}"`);
+  }
+  if (slide.config.dir) {
+    attrs.push(`dir="${slide.config.dir}"`);
+  }
   // The per-slide background (--slide-bg, SPEC A3) and `style:` token overrides
   // (--emiljs-*) share one inline style attribute; background comes first.
   const slideStyle = styleAttr(slideStyleEntries(slide));
