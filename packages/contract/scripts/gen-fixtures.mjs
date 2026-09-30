@@ -319,6 +319,22 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  // issue #88: a slide can override the deck-level lang/dir, emitted directly
+  // on its own `<section>` (ahead of the slide's own style attribute) so a
+  // screen reader switches pronunciation for just that slide.
+  '25-per-slide-lang-dir': {
+    input: `# Title slide\n\n***\n\n---\nlang: ja\ndir: rtl\n---\n\n# Second\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Title slide</h1>
+</section>
+<section class="slide" id="s2" lang="ja" dir="rtl" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-anchor="b0">Second</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**
