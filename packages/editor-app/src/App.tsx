@@ -154,6 +154,45 @@ theme doesn't define a \`smaller\` treatment yet.
 
 <iframe src="assets/embed.html" width="480" height="120">
 </iframe>
+
+***
+
+## Columns / rows
+
+:::: {.columns}
+::: {.column}
+A \`.columns\`/\`.column\` split (issue #79): nested fenced divs (A14), no new
+mechanism, styled as a flexbox in \`@emiljs/themes\`.
+:::
+
+::: {.column width=30}
+An unequal split is authored with \`width\` (A13) on a \`.column\`, reused as its
+flex-basis.
+:::
+::::
+
+***
+
+## Rows
+
+:::::: {.rows}
+::::: {.row}
+\`.rows\`/\`.row\` is the vertical counterpart (naming/shape follows the user's
+own \`quarto-revealjs-rows\`, itself modeled on Quarto's built-in \`.columns\`).
+:::::
+
+::::: {.row}
+:::: {.columns}
+::: {.column}
+Either can nest inside the other's child for an arbitrary grid.
+:::
+
+::: {.column}
+No JS height patch is needed here, unlike reveal.js's version.
+:::
+::::
+:::::
+::::::
 `;
 
 export function App(): React.JSX.Element {
