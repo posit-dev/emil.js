@@ -238,7 +238,12 @@ export function FilmStrip({
                   data-mode="scroll"
                   style={containerStyle(deck)}
                 >
-                  <Slide slide={slide} index={i} total={deck.slides.length} />
+                  <Slide
+                    slide={slide}
+                    index={i}
+                    total={deck.slides.length}
+                    deckLang={deck.frontmatter.lang ?? 'en'}
+                  />
                 </div>
               </div>
             </div>

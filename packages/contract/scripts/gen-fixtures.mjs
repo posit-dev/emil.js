@@ -349,6 +349,49 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  // issue #78: footer/date/slide-number chrome (SPEC A24), cascaded from
+  // document `defaults` like any other per-slide key (issue #78's design
+  // decision: no separate document-level mechanism). Slide 1 gets
+  // footer+number from `defaults`; slide 2 adds its own literal `date` on top
+  // of the cascaded footer/number; slide 3's own `footer: false` opts the
+  // whole block out even though `slide-number` still cascades `true` to it.
+  // `date: auto`'s build-time resolution isn't fixture-testable (non-
+  // deterministic across regen runs); it's covered by a core unit test
+  // instead. `preWrapped: true` since the footer div must be emitted as a
+  // sibling of `.emiljs-surface`, not inside it (A24) -- `wrapSurface`'s
+  // single-capture regex would otherwise wrap both into one surface.
+  '27-footer-date-slide-number': {
+    input: `---\ndefaults:\n  footer: "Acme Corp"\n  slide-number: true\n---\n\n# Intro\n\n***\n\n---\ndate: "2024-01-01"\n---\n\n# Second\n\n***\n\n---\nfooter: false\n---\n\n# Third\n`,
+    preWrapped: true,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 3">
+<div class="emiljs-surface">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</div>
+<div class="emiljs-footer">
+<span class="emiljs-footer-text">Acme Corp</span>
+<span class="emiljs-slide-number">1 / 3</span>
+</div>
+</section>
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 3">
+<div class="emiljs-surface">
+<h1 data-emiljs-anchor="b0">Second</h1>
+</div>
+<div class="emiljs-footer">
+<span class="emiljs-footer-text">Acme Corp</span>
+<span class="emiljs-footer-date">2024-01-01</span>
+<span class="emiljs-slide-number">2 / 3</span>
+</div>
+</section>
+<section class="slide" id="s3" aria-roledescription="slide" aria-label="Slide 3 of 3">
+<div class="emiljs-surface">
+<h1 data-emiljs-anchor="b0">Third</h1>
+</div>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**
@@ -388,7 +431,7 @@ for (const [name, fx] of Object.entries(fixtures)) {
   const dir = join(ROOT, name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'input.md'), fx.input);
-  const wrappedBody = wrapSurface(fx.body);
+  const wrappedBody = fx.preWrapped ? fx.body : wrapSurface(fx.body);
   for (const mode of ['scroll', 'deck', 'print']) {
     writeFileSync(
       join(dir, `expected.${mode}.html`),

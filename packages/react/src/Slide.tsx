@@ -14,6 +14,7 @@
 import { memo } from 'react';
 import type { Slide as SlideModel } from '@emiljs/core';
 import {
+  footerContent,
   isDefaultCurrentSlide,
   renderMarkdown,
   slideAriaLabel,
@@ -29,6 +30,8 @@ export interface SlideProps {
   index: number;
   /** Total slide count in the deck (drives the aria-label). */
   total: number;
+  /** Deck-level `lang`, used to format this slide's `date: "auto"` (SPEC A24) when the slide doesn't override `lang` itself. */
+  deckLang: string;
   /** Trusted (false, default) passes raw HTML; sanitizing applies an allowlist. */
   sanitize?: boolean;
 }
@@ -37,9 +40,16 @@ export const Slide = memo(function Slide({
   slide,
   index,
   total,
+  deckLang,
   sanitize = false,
 }: SlideProps): React.JSX.Element {
   const variant = slideVariant(slide);
+  const footer = footerContent(
+    slide,
+    index,
+    total,
+    slide.config.lang ?? deckLang,
+  );
   return (
     <section
       className={slideClasses(slide).join(' ')}
@@ -63,6 +73,23 @@ export const Slide = memo(function Slide({
           __html: renderMarkdown(slide.source, sanitize, variant),
         }}
       />
+      {/* `.emiljs-footer` (SPEC A24) is a sibling of the surface, not nested
+          in it: footer/date/slide-number chrome is real-pixel slide
+          furniture, not `transform: scale`'d authored content -- must match
+          @emiljs/core's `emit.ts` exactly (DESIGN 5.5). */}
+      {footer && (
+        <div className="emiljs-footer">
+          {footer.text != null && (
+            <span className="emiljs-footer-text">{footer.text}</span>
+          )}
+          {footer.date != null && (
+            <span className="emiljs-footer-date">{footer.date}</span>
+          )}
+          {footer.number != null && (
+            <span className="emiljs-slide-number">{footer.number}</span>
+          )}
+        </div>
+      )}
     </section>
   );
 });
