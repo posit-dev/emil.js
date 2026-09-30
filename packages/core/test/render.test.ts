@@ -371,6 +371,30 @@ describe('fenced divs (issue #117)', () => {
   });
 });
 
+describe('structural raw HTML survives --sanitize (issue #83)', () => {
+  test('a div + figure/figcaption wrapper builds identically with and without --sanitize', () => {
+    const src =
+      '<div class="panes">\n<figure><img src="a.png" alt=""><figcaption>caption</figcaption></figure>\n<p>text</p>\n</div>\n';
+    const plain = renderMarkdown(src, false);
+    const sanitized = renderMarkdown(src, true);
+    // sanitize-html re-serializes `<img>` as self-closing; normalize that one
+    // difference before comparing, since everything else should match exactly.
+    expect(sanitized.replace(' />', '>')).toBe(plain);
+    expect(sanitized).toContain('<div class="panes">');
+    expect(sanitized).toContain('<figure>');
+    expect(sanitized).toContain('<figcaption>caption</figcaption>');
+    expect(sanitized).toContain('</figure>');
+    expect(sanitized).toContain('</div>');
+  });
+
+  test("a bare section is stripped under --sanitize (it would collide with the emitter's own slide-per-section contract)", () => {
+    const html = renderMarkdown('<section>text</section>\n', true);
+    expect(html).not.toContain('<section');
+    expect(html).not.toContain('</section>');
+    expect(html).toContain('text');
+  });
+});
+
 describe('style via attribute syntax takes priority over position attrs (issue #82, decision 5)', () => {
   test('an author-set style on a positioned block wins on overlapping properties', () => {
     const src = 'text {left=10 top=5 style="--emiljs-pos-x: 99%"}\n';
