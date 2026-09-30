@@ -18,7 +18,9 @@ import { Deck } from '@emiljs/react';
 
 ## CSS
 
-Unlike `@emiljs/cli` (which always injects the full stack), this package emits no CSS of its own — bring your own bundler and import what you need, in cascade order: `@emiljs/core/base.css`, then `@emiljs/themes/base/rules.css`, `@emiljs/themes/themes/<name>.css`, and `@emiljs/themes/vocabulary.css` (issue #74) if you want the bundled class vocabulary (the location grid, `bleed-*`/`full-bleed`, `fit-cover`/`fit-contain`/`fit-slide`).
+`<Deck>` auto-injects the same always-loaded layer `@emiljs/cli` does (`base.css`, then `@emiljs/themes`'s shared rules + default token values, then its bundled class vocabulary unless the deck's frontmatter sets `vocabulary: false`, issue #74): a client-side effect upserts one `<style id="emiljs-theme-css">` tag in `document.head` on mount, shared across every mounted `<Deck>` on the page. This only runs client-side — `renderToStaticMarkup` never emits it, so the static contract DOM stays byte-identical to the vanilla emitter's (the conformance oracle's load-bearing guarantee).
+
+A `theme:` override (a bundled name, a local `.css` path, or an npm package specifier) is still the consumer's own concern: resolving a path/package needs a filesystem or module read the CLI does at build time in Node, which a browser bundle can't do. Bring your own bundler and import the resolved theme CSS after the always-loaded layer, same cascade position the CLI uses.
 
 ## Parity
 

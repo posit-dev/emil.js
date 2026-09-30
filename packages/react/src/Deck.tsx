@@ -47,9 +47,64 @@ import {
   type RuntimeOptions,
 } from '@emiljs/runtime';
 import { DeckContext, type EmilDeckContext } from './context.js';
+import {
+  CORE_BASE_CSS,
+  THEMES_DEFAULT_CSS,
+  THEMES_RULES_CSS,
+  VOCABULARY_CSS,
+} from './generated/themeCss.js';
 import { Slide } from './Slide.js';
 import { styleObject } from './style.js';
 import { useDeckController } from './useDeckController.js';
+
+/**
+ * The `id` a single `<style>` tag is upserted under in `document.head`
+ * (`injectThemeCss` below): every mounted `<Deck>` on the page shares it
+ * rather than each appending its own, since the always-loaded layer is
+ * identical CSS regardless of which deck last wrote it (the CLI has the same
+ * one-document-one-theme assumption). Last-mounted (or last-updated)
+ * `vocabulary` setting wins if multiple decks with different opt-outs share a
+ * page; that's an edge case the CLI itself doesn't need to handle either
+ * (one document, one frontmatter).
+ */
+const THEME_STYLE_ID = 'emiljs-theme-css';
+
+/**
+ * Mirrors `@emiljs/cli`'s `alwaysLoadedCss()` (packages/cli/src/theme.ts,
+ * issue #74): `base.css`, then the shared theme rules + default token
+ * values, then the bundled class vocabulary unless `vocabulary: false`
+ * opts it out. A `theme:` override, unlike the CLI, stays the consumer's own
+ * concern (react/README.md's CSS section) -- resolving a local `.css` path or
+ * an npm package specifier needs a filesystem/module read the CLI does at
+ * build time in Node, which a browser bundle can't do.
+ */
+function alwaysLoadedCss(vocabulary: boolean): string {
+  const layers = [CORE_BASE_CSS, THEMES_RULES_CSS, THEMES_DEFAULT_CSS];
+  if (vocabulary) layers.push(VOCABULARY_CSS);
+  return layers.join('\n');
+}
+
+/**
+ * Upsert the always-loaded CSS layer into `document.head` as a plain
+ * `<style>` tag. Called from a `useEffect` (below), so it never runs during
+ * `renderToStaticMarkup` (react.md §6's SSR story): the static contract DOM
+ * stays byte-identical to the vanilla emitter's (the conformance oracle's
+ * load-bearing guarantee, react/README.md), and this is a client-side
+ * progressive enhancement on top of it, same spirit as deck-mode JS itself
+ * (DESIGN 5.2). Left in place on unmount: harmless to leave styled, and
+ * avoids a flash-of-unstyled-content if another `<Deck>` mounts next.
+ */
+function injectThemeCss(vocabulary: boolean): void {
+  let style = document.getElementById(
+    THEME_STYLE_ID,
+  ) as HTMLStyleElement | null;
+  if (!style) {
+    style = document.createElement('style');
+    style.id = THEME_STYLE_ID;
+    document.head.appendChild(style);
+  }
+  style.textContent = alwaysLoadedCss(vocabulary);
+}
 
 export interface DeckProps {
   /** Markdown source (parsed via `@emiljs/core.parse`) or a pre-parsed `Deck`. */
@@ -249,6 +304,11 @@ export function Deck({
   const lang = deck.frontmatter.lang ?? 'en';
   const dir = deck.frontmatter.dir ?? 'ltr';
   const total = deck.slides.length;
+
+  const vocabulary = deck.frontmatter.vocabulary ?? true;
+  useEffect(() => {
+    injectThemeCss(vocabulary);
+  }, [vocabulary]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   // `rootRef.current` alone wouldn't reliably reach `ctx` below: it's a plain
