@@ -75,3 +75,30 @@ test('video and iframe embeds are present in the DOM', async ({ page }) => {
     page.frameLocator('iframe').getByText('Embedded content'),
   ).toBeVisible();
 });
+
+test('.columns/.column lay out as a row flexbox, ratio via width', async ({
+  page,
+}) => {
+  const columns = page.locator('div.columns').first();
+  await expect(columns).toHaveCSS('display', 'flex');
+  const cols = columns.locator('> .column');
+  await expect(cols).toHaveCount(2);
+  const [narrow, wide] = await Promise.all([
+    cols.nth(0).boundingBox(),
+    cols.nth(1).boundingBox(),
+  ]);
+  // The unstyled first column gets more than the width=30 second column.
+  expect(narrow!.width).toBeGreaterThan(wide!.width);
+});
+
+test('.rows/.row lay out as a column flexbox and can nest .columns', async ({
+  page,
+}) => {
+  const rows = page.locator('div.rows');
+  await expect(rows).toHaveCSS('display', 'flex');
+  await expect(rows).toHaveCSS('flex-direction', 'column');
+  const rowChildren = rows.locator('> .row');
+  await expect(rowChildren).toHaveCount(2);
+  // The second .row nests a .columns, proving either direction of nesting.
+  await expect(rowChildren.nth(1).locator('> .columns')).toHaveCount(1);
+});
