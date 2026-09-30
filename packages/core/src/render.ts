@@ -569,11 +569,16 @@ function tokenEntries(
 }
 
 /**
- * A slide's inline style declarations, in contract order: the per-slide
- * background (`--slide-bg`, SPEC A3) first, then `style:` token overrides.
+ * A slide's inline style declarations, in contract order: the resolved
+ * `writing-mode` (issue #81) first, since it reorients the slide's block/inline
+ * axes that everything else below is laid out against, then the per-slide
+ * background (`--slide-bg`, SPEC A3), then `style:` token overrides.
  */
 export function slideStyleEntries(slide: Slide): StyleEntry[] {
   const entries: StyleEntry[] = [];
+  if (slide.config.writingMode) {
+    entries.push(['writing-mode', slide.config.writingMode]);
+  }
   if (slide.config.background) {
     entries.push(['--slide-bg', slide.config.background]);
   }
@@ -582,12 +587,16 @@ export function slideStyleEntries(slide: Slide): StyleEntry[] {
 }
 
 /**
- * Document-scope inline style declarations on the container: canvas `aspect`
- * (as `--emiljs-aspect`) first, then document-scope `style:` token overrides
- * (the top of the cascade, DESIGN 5.6).
+ * Document-scope inline style declarations on the container: base
+ * `writing-mode` (issue #81) first, then canvas `aspect` (as
+ * `--emiljs-aspect`), then document-scope `style:` token overrides (the top
+ * of the cascade, DESIGN 5.6).
  */
 export function containerStyleEntries(deck: Deck): StyleEntry[] {
   const entries: StyleEntry[] = [];
+  if (deck.frontmatter['writing-mode']) {
+    entries.push(['writing-mode', deck.frontmatter['writing-mode']]);
+  }
   if (deck.frontmatter.aspect != null) {
     entries.push(['--emiljs-aspect', String(deck.frontmatter.aspect)]);
   }

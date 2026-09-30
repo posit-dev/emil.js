@@ -36,6 +36,7 @@ describe('document schema', () => {
       theme: 'default',
       lang: 'en',
       dir: 'ltr',
+      'writing-mode': 'vertical-rl',
       autoplay: 5,
       'self-contained': true,
       aspect: 1.7778,
@@ -52,6 +53,10 @@ describe('document schema', () => {
 
   test('rejects a bad dir enum', () => {
     expect(validate({ dir: 'sideways' })).toBe(false);
+  });
+
+  test('rejects a bad writing-mode enum', () => {
+    expect(validate({ 'writing-mode': 'sideways-rl' })).toBe(false);
   });
 
   test('rejects a non-positive autoplay interval', () => {
@@ -110,5 +115,13 @@ describe('slide schema', () => {
 
   test('rejects a bad dir enum', () => {
     expect(validate({ dir: 'sideways' })).toBe(false);
+  });
+
+  test('accepts a per-slide writing-mode override', () => {
+    expect(validate({ 'writing-mode': 'vertical-lr' })).toBe(true);
+  });
+
+  test('rejects a bad writing-mode enum', () => {
+    expect(validate({ 'writing-mode': 'sideways-rl' })).toBe(false);
   });
 });

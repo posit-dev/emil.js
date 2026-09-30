@@ -82,6 +82,14 @@ build(join(root, 'deck-grammar.md'), {
   out: join(root, 'dist-grammar'),
 });
 
+// The writing-mode reference (issue #81): a document-level `vertical-rl`
+// deck plus a per-slide override back to `horizontal-tb`, so the browser e2e
+// gate checks the real reflow (block/inline axis reorientation, logical
+// properties), not just the jsdom-level string fixtures in packages/contract.
+build(join(root, 'deck-writing-mode.md'), {
+  out: join(root, 'dist-writing-mode'),
+});
+
 // A single-file build (CSS + runtime + assets inlined) for the Stage 3
 // self-contained gate: the e2e opens this over file:// with the network off
 // and asserts it renders identically to the linked build (M3.a).

@@ -14,6 +14,7 @@ export type {
   ElementPosition,
   Mode,
   SlideConfig,
+  WritingMode,
 } from './types.js';
 
 export {
