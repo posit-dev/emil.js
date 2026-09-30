@@ -371,6 +371,38 @@ describe('fenced divs (issue #117)', () => {
   });
 });
 
+describe('bundled columns/rows split primitive (issue #79)', () => {
+  test('.columns/.column is just two nested fenced divs, outer fence with more colons', () => {
+    const html = renderMarkdown(
+      ':::: {.columns}\n::: {.column}\nLeft\n:::\n\n::: {.column}\nRight\n:::\n::::\n',
+      false,
+    );
+    expect(html).toContain('<div class="columns" data-emiljs-anchor="b0">');
+    expect(html).toContain('<div class="column">\n<p>Left</p>\n</div>');
+    expect(html).toContain('<div class="column">\n<p>Right</p>\n</div>');
+  });
+
+  test('a ratio is authored via the existing width attribute (A13), same as any other block', () => {
+    const html = renderMarkdown(
+      ':::: {.rows}\n::: {.row width=60}\nTop\n:::\n\n::: {.row}\nBottom\n:::\n::::\n',
+      false,
+    );
+    expect(html).toContain('data-emiljs-positioned="true"');
+    expect(html).toContain('style="--emiljs-pos-w: 60%"');
+  });
+
+  test('.columns and .rows classes survive sanitizing mode, same as any other class', () => {
+    const html = renderMarkdown(
+      ':::::: {.rows}\n::::: {.row}\n:::: {.columns}\n::: {.column}\ntext\n:::\n::::\n:::::\n::::::\n',
+      true,
+    );
+    expect(html).toContain('class="rows"');
+    expect(html).toContain('class="row"');
+    expect(html).toContain('class="columns"');
+    expect(html).toContain('class="column"');
+  });
+});
+
 describe('structural raw HTML survives --sanitize (issue #83)', () => {
   test('a div + figure/figcaption wrapper builds identically with and without --sanitize', () => {
     const src =

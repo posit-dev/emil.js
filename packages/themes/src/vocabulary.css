@@ -211,6 +211,64 @@
   height: 100%;
 }
 
+/* ==== Columns / rows (issue #79) ==== */
+/* Bundled split primitives, authored via the fenced-div wrapper (A14) nested
+ * two levels deep, e.g. `::: {.columns}` containing `:::: {.column}` children
+ * -- no core or contract change, since a fenced div's `{.class}` and `width`
+ * attribute (A13) are already fully specified. `.columns` is a row flexbox,
+ * `.rows` its column-axis counterpart (naming/shape follows the user's own
+ * `quarto-revealjs-rows`, itself modeled on Quarto's built-in `.columns`);
+ * either can nest inside the other's `.column`/`.row` child for an arbitrary
+ * grid, since an unstyled nested container is just another flex item and
+ * falls back to `flex: 1 1 0` like any other unsized child.
+ *
+ * `.rows` sizes itself with `100cqh` rather than `100%`: `.emiljs-surface`
+ * (base.css) establishes a size container at the slide's fixed pixel basis
+ * *before* the deck-mode scale transform is applied, so `cqh` is a stable
+ * available-height unit regardless of how many unsized flex ancestors (e.g.
+ * a `.column` with no explicit height) sit between `.rows` and that
+ * container -- unlike reveal.js, whose transform-scaled slide breaks a
+ * plain `height: 100%` cascade and needs a JS height patch that emil.js does
+ * not. */
+.emiljs .slide .columns {
+  display: flex;
+  gap: var(--emiljs-gap);
+}
+.emiljs .slide .columns > .column {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.emiljs .slide .rows {
+  display: flex;
+  flex-direction: column;
+  height: 100cqh;
+  gap: var(--emiljs-gap);
+}
+.emiljs .slide .rows > .row {
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* Ratio: A13's per-block `width` attribute, already expressible on a fenced
+ * div (A14), is reused as the flex-basis on whichever axis the container
+ * actually splits -- `--emiljs-pos-w` on `.column` (its own row axis),
+ * `--emiljs-pos-w` again on `.row` (there is no separate "height" attribute;
+ * the one numeric attribute drives whichever axis its container needs).
+ * `position: static` undoes the generic `[data-emiljs-positioned]` rule
+ * above so the block stays in normal flex flow instead of being pulled out
+ * of it. */
+.emiljs .slide .columns > .column[data-emiljs-positioned='true'] {
+  position: static;
+  flex: 0 0 var(--emiljs-pos-w, auto);
+  width: auto;
+  height: auto;
+}
+.emiljs .slide .rows > .row[data-emiljs-positioned='true'] {
+  position: static;
+  flex: 0 0 var(--emiljs-pos-w, auto);
+  width: auto;
+  height: auto;
+}
+
 /* ==== Image sizing ==== */
 /* Default stays intrinsic (base.css: max-width:100%; height:auto). Opt-in fits
  * make an image fill a region; `fit-cover`/`fit-contain` fill the whole slide
