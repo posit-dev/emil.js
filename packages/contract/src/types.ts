@@ -40,6 +40,10 @@ export interface SlideConfig {
   background?: string;
   /** Per-slide token overrides drawn from the theme vocabulary. Authored as the `style:` key; emitted as `--emiljs-*` custom properties (the underlying tokens). */
   style?: Record<string, unknown>;
+  /** BCP-47 language tag for this slide, overriding the deck-level `lang`; emitted as `lang` on the `<section>` (issue #88). */
+  lang?: string;
+  /** Text direction for this slide, overriding the deck-level `dir`; emitted as `dir` on the `<section>` (issue #88). */
+  dir?: Dir;
 }
 
 /** Document-wide configuration (top-of-deck frontmatter). */
