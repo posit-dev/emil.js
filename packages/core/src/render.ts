@@ -181,9 +181,16 @@ const SANITIZE_OPTIONS: IOptions = {
     'br',
     // `div` (issue #117's fenced-div wrapper) needs `class`/`id` from the
     // existing `'*'` allowedAttributes entry below to survive `--sanitize`.
-    // `figure`/`figcaption` are a separate, still-open ask (issue #83) and
-    // out of scope here.
     'div',
+    // `figure`/`figcaption` (issue #83): the other structural wrapper an
+    // author or importer needs alongside `div` for arrangement/captioning.
+    // `section` is deliberately not in this list: the emitter's own
+    // slide-per-`<section>` contract (SPEC, `emit.ts`) means an author- or
+    // import-supplied `<section>` inside slide content would be structurally
+    // ambiguous with the slide boundary itself, not just an extra tag to
+    // allow.
+    'figure',
+    'figcaption',
     // Definition lists (markdown-it-deflist) and superscript/subscript
     // (markdown-it-sup/-sub): Quarto-parity content, implementation/CONTENT-TYPES.md.
     'dl',
