@@ -27,6 +27,11 @@
       "description": "Base text direction. Emitted as `dir` on the container.",
       "default": "ltr"
     },
+    "writing-mode": {
+      "type": "string",
+      "enum": ["horizontal-tb", "vertical-rl", "vertical-lr"],
+      "description": "Base CSS writing mode for the deck (issue #81). Emitted as a `writing-mode` declaration on the container's inline style; omitted (rather than defaulted) when unset, since `horizontal-tb` is the CSS initial value already."
+    },
     "autoplay": {
       "description": "Auto-advance. `false` (default) disables; a number is the per-slide interval in seconds; `true` uses the theme/runtime default.",
       "anyOf": [

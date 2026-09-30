@@ -44,6 +44,7 @@ function resolveConfig(
     style: d.style || s.style ? { ...d.style, ...s.style } : undefined,
     lang: s.lang ?? d.lang,
     dir: s.dir ?? d.dir,
+    writingMode: s['writing-mode'] ?? d['writing-mode'],
   };
 }
 

@@ -6,6 +6,9 @@
 
 export type Dir = 'ltr' | 'rtl';
 
+/** CSS `writing-mode` values the contract exposes (issue #81). */
+export type WritingMode = 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+
 /** Auto-advance: false = off, number = per-slide seconds, true = theme default. */
 export type Autoplay = boolean | number;
 
@@ -44,6 +47,14 @@ export interface SlideConfig {
   lang?: string;
   /** Text direction for this slide, overriding the deck-level `dir`; emitted as `dir` on the `<section>` (issue #88). */
   dir?: Dir;
+  /**
+   * CSS writing mode for this slide, overriding the deck-level `writing-mode`
+   * (issue #81); emitted as the `writing-mode` declaration on the slide's
+   * inline style. Unlike `lang`/`dir`, this is a real CSS property (not an
+   * HTML attribute), so it flows through the slide's `style=` entries rather
+   * than a plain attribute.
+   */
+  'writing-mode'?: WritingMode;
 }
 
 /** Document-wide configuration (top-of-deck frontmatter). */
@@ -57,6 +68,8 @@ export interface DocumentConfig {
   theme?: string | string[];
   lang?: string;
   dir?: Dir;
+  /** Base CSS writing mode for the deck; emitted as `writing-mode` on the container (issue #81). */
+  'writing-mode'?: WritingMode;
   autoplay?: Autoplay;
   'self-contained'?: boolean;
   /** Canvas aspect ratio (width/height); emitted as `--emiljs-aspect` on the container. */

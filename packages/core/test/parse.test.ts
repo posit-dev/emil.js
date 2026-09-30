@@ -54,6 +54,14 @@ describe('parse', () => {
     });
   });
 
+  test('applies the writing-mode cascade, per-slide overriding defaults (issue #81)', () => {
+    const deck = parse(
+      `---\ndefaults:\n  writing-mode: vertical-rl\n---\n\n# One\n\n***\n\n---\nwriting-mode: horizontal-tb\n---\n\n# Two\n`,
+    );
+    expect(deck.slides[0]!.config.writingMode).toBe('vertical-rl');
+    expect(deck.slides[1]!.config.writingMode).toBe('horizontal-tb');
+  });
+
   test('parses document-level aspect and style', () => {
     const deck = parse(
       `---\naspect: 1.3333\nstyle:\n  accent: "#3b82f6"\n---\n\n# One\n`,
@@ -64,6 +72,9 @@ describe('parse', () => {
 
   test('rejects invalid frontmatter', () => {
     expect(() => parse(`---\ndir: sideways\n---\n\n# x\n`)).toThrow(
+      /document frontmatter/,
+    );
+    expect(() => parse(`---\nwriting-mode: sideways-rl\n---\n\n# x\n`)).toThrow(
       /document frontmatter/,
     );
     expect(() => parse(`---\naspect: -1\n---\n\n# x\n`)).toThrow(
