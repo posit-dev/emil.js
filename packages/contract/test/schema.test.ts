@@ -103,4 +103,12 @@ describe('slide schema', () => {
   test('rejects an unknown key', () => {
     expect(validate({ colour: 'red' })).toBe(false);
   });
+
+  test('accepts a per-slide lang/dir override', () => {
+    expect(validate({ lang: 'ja', dir: 'ltr' })).toBe(true);
+  });
+
+  test('rejects a bad dir enum', () => {
+    expect(validate({ dir: 'sideways' })).toBe(false);
+  });
 });
