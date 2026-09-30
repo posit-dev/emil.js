@@ -18,24 +18,35 @@ import {
   TauriStorageAdapter,
 } from '../../src/storage/tauriAdapter.js';
 
-const { openMock, readDirMock, readFileMock, writeFileMock, joinMock } =
-  vi.hoisted(() => ({
-    openMock: vi.fn(),
-    readDirMock: vi.fn(),
-    readFileMock: vi.fn(),
-    writeFileMock: vi.fn(),
-    joinMock: vi.fn(async (...parts: string[]) => parts.join('/')),
-  }));
+const {
+  openMock,
+  readDirMock,
+  readFileMock,
+  writeFileMock,
+  mkdirMock,
+  joinMock,
+} = vi.hoisted(() => ({
+  openMock: vi.fn(),
+  readDirMock: vi.fn(),
+  readFileMock: vi.fn(),
+  writeFileMock: vi.fn(),
+  mkdirMock: vi.fn(),
+  joinMock: vi.fn(async (...parts: string[]) => parts.join('/')),
+}));
 
 vi.mock('@tauri-apps/plugin-dialog', () => ({ open: openMock }));
 vi.mock('@tauri-apps/plugin-fs', () => ({
   readDir: readDirMock,
   readFile: readFileMock,
   writeFile: writeFileMock,
+  mkdir: mkdirMock,
 }));
 vi.mock('@tauri-apps/api/path', () => ({
   join: joinMock,
   basename: vi.fn(async (path: string) => path.split('/').pop()!),
+  dirname: vi.fn(async (path: string) =>
+    path.split('/').slice(0, -1).join('/'),
+  ),
   normalize: vi.fn(async (path: string) => path),
   sep: vi.fn(async () => '/'),
 }));
@@ -111,6 +122,22 @@ describe('TauriStorageAdapter', () => {
 
     expect(readFileMock).toHaveBeenCalledWith('/deck/photo.png');
     expect(writeFileMock).toHaveBeenCalledWith('/deck/photo.png', data);
+  });
+
+  // The editor-config sidecar (issue #229) is the first file written under a
+  // subdirectory; writeFile has to create it first since the fs plugin won't.
+  test('writeFile creates the destination directory before writing to a nested path', async () => {
+    const adapter = new TauriStorageAdapter('/deck');
+
+    await adapter.writeFile('.emiljs/editor.json', new Uint8Array([1]));
+
+    expect(mkdirMock).toHaveBeenCalledWith('/deck/.emiljs', {
+      recursive: true,
+    });
+    expect(writeFileMock).toHaveBeenCalledWith(
+      '/deck/.emiljs/editor.json',
+      new Uint8Array([1]),
+    );
   });
 });
 

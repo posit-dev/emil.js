@@ -15,10 +15,11 @@
     }
   },
   "scripts": {
-    "build": "tsup",
-    "test": "vitest run",
+    "generate:css": "node scripts/generate-theme-css.mjs",
+    "build": "node scripts/generate-theme-css.mjs && tsup",
+    "test": "node scripts/generate-theme-css.mjs && vitest run",
     "lint": "eslint src",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node scripts/generate-theme-css.mjs && tsc --noEmit"
   },
   "peerDependencies": {
     "react": ">=18",
