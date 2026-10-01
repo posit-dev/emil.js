@@ -101,6 +101,16 @@ importers:
         specifier: workspace:*
         version: link:../../packages/cli
 
+  examples/showcase-deck:
+    dependencies:
+      '@emiljs/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+    devDependencies:
+      '@emiljs/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+
   packages/cli:
     dependencies:
       '@emiljs/contract':
