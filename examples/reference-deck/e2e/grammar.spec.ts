@@ -101,12 +101,14 @@ test('a media-variant slide pairs with the full-bleed/fit-cover classes', async 
   await expect(slide.locator('.emiljs-surface')).toHaveCSS('padding', '0px');
 });
 
-test('a two-col-variant slide round-trips the variant attribute (fence pending, phase 5)', async ({
+test('a two-col-variant slide pairs the variant attribute with a .columns split', async ({
   page,
 }) => {
-  await expect(
-    page.locator('section.slide[data-variant="two-col"]'),
-  ).toHaveCount(1);
+  const slide = page.locator('section.slide[data-variant="two-col"]');
+  await expect(slide).toHaveCount(1);
+  const columns = slide.locator('.columns');
+  await expect(columns).toHaveCSS('display', 'flex');
+  await expect(columns.locator('> .column')).toHaveCount(2);
 });
 
 test('a per-slide style: override of a role token wins over its fallback chain', async ({

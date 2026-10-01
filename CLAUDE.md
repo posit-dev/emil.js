@@ -40,6 +40,7 @@ Keep `pnpm -r {typecheck,test,lint,build}` + `pnpm format:check` green before pu
 - **Do not rely on the `emiljs` bin inside a workspace build script** (not on `PATH` under `pnpm -r build` in CI) — call `@emiljs/cli`'s `build()` API directly.
 - **Do not hand-edit generated output**: `packages/contract/fixtures/**` (regenerate via its generator) is prettier-ignored; theme schema JSON is generated too.
 - The theme token bridge is a load-bearing 1:1 rule (`$emiljs-<stem>` ↔ `style:` key `<stem>` ↔ `--emiljs-<stem>`); a divergence lint enforces it. `src/tokens.ts` in `@emiljs/themes` is the source of truth.
+- **`examples/showcase-deck/deck.md`** is the canonical "show everything" tech-demo/debugging deck (issue #250) and doubles as `@emiljs/editor-app`'s default `tauri dev` deck (imported via a Vite `?raw` import in `src/App.tsx`, not duplicated). Whenever a new author-facing Markdown/frontmatter construct lands (a new `SPEC.md` letter, token, class, or variant), add a slide demonstrating it here, or add it to the "Deliberately not demonstrated here" list if it's still unimplemented.
 
 ## Docs site (`docs/`)
 
