@@ -1,0 +1,407 @@
+---
+title: emil.js showcase
+lang: en
+theme: default
+aspect: 1.7778
+defaults:
+  footer: "emil.js showcase"
+  slide-number: true
+style:
+  quote-color: "#0f766e"
+---
+
+# emil.js showcase
+
+A tour of (almost) everything the grammar of slides can do -- also the deck
+the canvas editor opens with (`pnpm --filter @emiljs/editor-app tauri dev`),
+grown into a tech-demo and debugging tool. Not exhaustive: slides further
+down call out what's deliberately left out, and why.
+
+***
+
+# Welcome to the emil.js canvas editor
+
+Click a block, drag or resize it, or double-click to edit its text.
+
+***
+
+# Second slide
+
+- Try dragging this list
+
+***
+
+# Third slide
+
+Drag a thumbnail in the filmstrip to reorder slides.
+
+***
+
+# Fourth slide
+
+- Reordering writes back through the parser
+- The deck's Markdown source updates to match
+
+***
+
+# Fifth slide
+
+Thanks for trying the editor. Everything below is the rest of the showcase.
+
+***
+
+---
+variant: section
+---
+
+# Layout variants
+
+***
+
+---
+variant: title
+---
+
+# emil.js
+A grammar for slide styling and layout
+
+***
+
+---
+variant: statement
+---
+
+> Ship it anyway and the pager goes off at 3am.
+
+***
+
+## A quote outside `statement`
+
+> The same blockquote, undecorated by a hero-text variant, renders as the
+> `quote` content role at ordinary body size -- distinguished from a plain
+> paragraph by color/font-family alone.
+>
+> -- Emil
+
+***
+
+---
+variant: media
+---
+
+![A wide vista, full-bleed and cropped to fill the slide](assets/city.svg){.full-bleed .fit-cover}
+
+***
+
+---
+variant: two-col
+---
+
+## Two columns
+
+`two-col` is a chrome hint (padding, header treatment); the split itself
+comes from the bundled `.columns`/`.column` primitive below.
+
+:::: {.columns}
+::: {.column}
+Left column, ordinary prose.
+:::
+
+::: {.column width=30}
+Right column, narrower via `width` on the child block.
+:::
+::::
+
+***
+
+---
+variant: section
+---
+
+# Content types
+
+***
+
+## Tables
+
+| Left | Center | Right |
+| :--- | :---: | ---: |
+| a | b | c |
+| 1 | 2 | 3 |
+
+***
+
+## Text formatting
+
+This is ~~wrong~~ correct. Water is H~2~O and E = mc^2^.
+
+"Smart quotes" and an em dash -- like this -- and an ellipsis...
+
+***
+
+## Lists
+
+- [x] Ship tables, strikethrough, and typographer
+- [x] Ship task lists, definition lists, and sup/sub
+- [ ] Ship the math emitter hook (tracked: issue #191)
+
+Term
+: A definition list entry.
+: A second definition for the same term.
+
+***
+
+## Aside
+
+::: {.aside}
+An aside: a fenced div with an `.aside` class (SPEC A14 + A5), no new mechanism.
+:::
+
+The aside above renders as plain content today; styling it is a
+themes-package concern.
+
+***
+
+## Callouts
+
+::: {.callout-note}
+A callout: same fenced-div mechanism as the aside above, styled as a
+Quarto-style callout would be once a theme defines `.callout-note`.
+:::
+
+***
+
+---
+class: smaller
+---
+
+# Content overflow
+
+This slide carries a per-slide `smaller` class (SPEC A5), the same mechanism
+Quarto's `.smaller`/`.scrollable` classes use. No new mechanism; the bundled
+theme doesn't define a `smaller` treatment yet.
+
+***
+
+## An embed
+
+<iframe src="assets/embed.html" width="480" height="120">
+</iframe>
+
+Raw `<video src="..." controls><source .../></video>` works the same way
+(SPEC A21); omitted here since this package ships no sample video asset.
+
+***
+
+## Rows nesting columns
+
+:::::: {.rows}
+::::: {.row}
+`.rows`/`.row` is the vertical counterpart to `.columns`/`.column`.
+:::::
+
+::::: {.row}
+:::: {.columns}
+::: {.column}
+Either can nest inside the other's child for an arbitrary grid.
+:::
+
+::: {.column}
+No JS height patch is needed, unlike reveal.js's version.
+:::
+::::
+:::::
+::::::
+
+***
+
+---
+variant: section
+---
+
+# Styling and tokens
+
+***
+
+---
+style:
+  header-color: "#7c3aed"
+  h2-color: "#0f766e"
+---
+
+## Per-slide style tokens
+
+This heading's color comes from a per-slide `style: { h2-color }` override,
+beating the fallback chain (`h2-color` -> `header-color` -> `fg`). The
+document-level `quote-color` set in this deck's own frontmatter still applies
+to any quote that doesn't set its own -- same cascade, just at a different
+level.
+
+> A quote on this slide, colored by the document-level `quote-color`.
+
+***
+
+## Background image
+
+::: {.aside}
+The slide after this one sets `background: url(assets/city.svg)` in its own
+frontmatter (SPEC A3) -- an image or CSS gradient backdrop, distinct from the
+`style: { bg }` flat-color token.
+:::
+
+***
+
+---
+background: url(assets/city.svg)
+style:
+  fg: "#ffffff"
+---
+
+# Background-image slide
+
+***
+
+---
+variant: section
+---
+
+# Positioning and fragments
+
+***
+
+## Per-block position
+
+::: {left=5 top=15 width=40 height=30}
+Positioned block one (SPEC A13): `left`/`top`/`width`/`height` on a fenced
+div, consumed as `--emiljs-pos-*` custom properties.
+:::
+
+::: {left=55 top=55 width=40 height=30}
+Positioned block two, same mechanism, different coordinates.
+:::
+
+***
+
+## Fragments
+
+- Always visible in the static DOM
+- <li data-fragment data-fragment-index="1">Stepped only in deck mode, one at a time</li>
+- <li data-fragment data-fragment-index="2">No Markdown shorthand yet -- raw `data-fragment`/`data-fragment-index` attributes only</li>
+
+***
+
+---
+variant: section
+---
+
+# Document chrome, i18n, and themes
+
+***
+
+---
+date: "2024-01-01"
+---
+
+## Footer, date, and slide-number chrome
+
+This deck's `defaults:` set a document-wide footer and slide number (SPEC
+A24), visible on every slide so far. This slide adds a per-slide `date` on
+top of that, so its footer bar shows all three: footer text, date, and slide
+number.
+
+***
+
+---
+footer: false
+---
+
+## Opting out of the whole footer bar
+
+`footer: false` doesn't just blank the footer text -- it drops the entire
+generated `.emiljs-footer` element for this slide, slide number included.
+`date: false` is narrower: it suppresses only the date, leaving footer text
+and slide number alone.
+
+***
+
+---
+lang: ar
+dir: rtl
+---
+
+## A per-slide language/direction override
+
+This single slide overrides the document's `lang: en` with `lang: ar` /
+`dir: rtl`; everything else in the deck stays left-to-right English.
+
+***
+
+---
+lang: ja
+writing-mode: vertical-rl
+---
+
+# 縦書きタイトル
+
+A per-slide `writing-mode: vertical-rl` override (issue #81): this slide's
+text flows top-to-bottom, columns progressing right-to-left, while every
+other slide in this deck keeps the document's default `horizontal-tb`. A
+document-level `writing-mode:` key applies the same override deck-wide (see
+`examples/reference-deck/deck-writing-mode.md`).
+
+***
+
+## Themes
+
+This deck uses the bundled `default` theme. Three bundled themes ship
+(`default`, `dark`, `editorial`), selected via `theme: <name>`; a deck can
+also point at a local CSS file (`theme: ./themes/brand.css`), an npm
+package, or layer several (`theme: [dark, ./themes/brand.css]`, last wins).
+See `examples/reference-deck/deck-{dark,editorial,custom,layered}.md` for a
+live example of each.
+
+***
+
+## Build/export options (not visible in this rendering)
+
+- `self-contained: true` frontmatter (or `--self-contained`) -- one portable
+  `.html` with CSS/runtime/assets inlined
+- `ogImage: auto` frontmatter (or `--og-image`) -- a generated 1200x630 social
+  card plus `<meta>` og/twitter tags
+- CLI flags export to PDF, PNG, and PPTX
+- `vocabulary: false` frontmatter opts a whole document out of the bundled
+  class vocabulary (location grid, edge-clipping, `.columns`/`.rows`, etc.)
+- This deck itself sets a widescreen `aspect: 1.7778` in its frontmatter
+  (SPEC A11's `--emiljs-aspect`)
+
+***
+
+---
+variant: section
+---
+
+# Not built yet
+
+***
+
+## Deliberately not demonstrated here
+
+- Math (inline/display, TeX macros) -- issues #191, #190
+- Speaker notes -- issues #77, #142
+- Syntax-highlighted code blocks -- hook exists (SPEC A20), no bundled
+  highlighter chosen yet -- issue #23
+- Markdown sugar for fragments/incremental lists (`.incremental`) -- issue #185
+- Mermaid/Graphviz diagrams, tabsets, image captions -- not yet implemented
+
+A plain, unhighlighted code block still renders fine:
+
+```js
+const deck = parse(source);
+```
+
+***
+
+# That's the showcase
+
+Most of what's landed, in one deck. Open this file's source
+(`examples/showcase-deck/deck.md`) to see every trigger syntax used above.

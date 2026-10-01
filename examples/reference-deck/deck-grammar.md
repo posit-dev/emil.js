@@ -81,12 +81,22 @@ variant: media
 variant: two-col
 ---
 
-## Two columns (variant only, for now)
+## Two columns
 
 `two-col` is a chrome hint the variant itself supplies (padding, header
-treatment); the actual side-by-side split is the not-yet-built
-`:::{.columns}` fence (Grammar of Slides phase 5). Until that lands, a
-`two-col` slide looks the same as an ordinary content slide.
+treatment); the side-by-side split itself comes from the bundled
+`.columns`/`.column` primitive (issue #79), nested fenced divs (A14) styled
+as a flexbox in `@emiljs/themes` -- no new core or contract mechanism.
+
+:::: {.columns}
+::: {.column}
+Left column, ordinary prose.
+:::
+
+::: {.column width=30}
+Right column, narrower via `width` on the child block.
+:::
+::::
 
 ***
 

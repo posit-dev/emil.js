@@ -38,6 +38,19 @@ vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({ setFullscreen: vi.fn(async () => {}) }),
 }));
 
+// EditorCanvas's folder-relative image/background resolution (issues
+// #136/#151) calls these directly, not through the mocked tauriAdapter.js
+// above; the showcase deck (issue #250) this app now opens with carries both
+// a relative image and a `background: url(...)`, so this test's "open a
+// folder" flow reaches that code path for the first time. Same stub shape as
+// test/storage/resolveFolderImages.test.ts and resolveFolderBackgrounds.test.ts.
+vi.mock('@tauri-apps/api/path', () => ({
+  join: vi.fn(async (root: string, path: string) => `${root}/${path}`),
+}));
+vi.mock('@tauri-apps/api/core', () => ({
+  convertFileSrc: vi.fn((path: string) => `asset://localhost/${path}`),
+}));
+
 const { App } = await import('../src/App.js');
 
 /**
