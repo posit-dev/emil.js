@@ -38,6 +38,19 @@ export function go(
   return { index: next, step: 0 };
 }
 
+/** Jump to a slide at a specific fragment step (step clamped to the slide's range). */
+export function goToStep(
+  state: NavState,
+  config: NavConfig,
+  index: number,
+  step: number,
+): NavState {
+  const next = normalizeIndex(index, config.total, config.loop);
+  const clampedStep = Math.max(0, Math.min(step, config.stepsAt(next)));
+  if (next === state.index && clampedStep === state.step) return state;
+  return { index: next, step: clampedStep };
+}
+
 /** Advance one slide (no-op at the last slide unless looping). */
 export function next(state: NavState, config: NavConfig): NavState {
   if (!config.loop && state.index === config.total - 1) return state;

@@ -70,3 +70,49 @@
     );
   }
 }
+
+/*
+ * Fragment sub-frames (issue #286): a slide's main (base-state) tile and its
+ * per-step tiles form one visual group, PowerPoint/Keynote-style -- the step
+ * tiles stack beneath the main tile, indented and shrunk, each numbered via a
+ * `::before` badge (`counter-increment`/`counter-reset` would need a value
+ * per `<button>`, so each tile sets `--emiljs-filmstrip-step` inline instead
+ * of relying on CSS counters, which can't be fed a dynamic start value).
+ */
+.filmstrip-slide-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.filmstrip-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-inline-start: 1.5rem;
+}
+
+.filmstrip-step-thumb {
+  box-sizing: border-box;
+  container-type: size;
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+  background: #fff;
+  cursor: pointer;
+  text-align: initial;
+  position: relative;
+}
+
+.filmstrip-step-thumb::before {
+  content: attr(data-emiljs-step-label);
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 1;
+  padding: 0 0.3em;
+  border-radius: 0.2em;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+  font: 0.65rem/1.4 sans-serif;
+}

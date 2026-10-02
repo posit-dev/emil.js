@@ -375,6 +375,7 @@ export function Deck({
     total: controller.total,
     steps: controller.steps,
     go: controller.go,
+    goToStep: controller.goToStep,
     next: controller.next,
     prev: controller.prev,
     nextStep: controller.nextStep,
