@@ -366,6 +366,7 @@ export function App(): React.JSX.Element {
             <Deck
               source={source}
               mode="deck"
+              options={presentMode ? undefined : { transition: false }}
               onChange={(next) => setDeck(next)}
             >
               {!presentMode && (
