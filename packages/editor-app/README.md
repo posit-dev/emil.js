@@ -21,3 +21,25 @@ pnpm --filter @emiljs/editor-app tauri dev
 This opens the same web app in a native Tauri window (`src-tauri/`) with two extra toolbar buttons: **Open folder** (native folder picker; reads that folder's `deck.md` via `@emiljs/core.parse` and lists its referenced assets) and **Save** (writes the current in-memory deck back to that folder's `deck.md` via `@emiljs/core.serialize`). Both buttons only appear under the desktop shell (`isTauriRuntime()`); the plain web build has no folder-scoped storage yet, so it still opens with the hardcoded starter deck. `pnpm --filter @emiljs/editor-app tauri build` produces a native bundle/installer.
 
 The storage adapter (`src/storage/`) is a small interface (`listFiles`/`readFile`/`writeFile`) implemented today by `TauriStorageAdapter` (native fs via `@tauri-apps/plugin-fs`/`@tauri-apps/plugin-dialog`, no bespoke Rust commands needed) and, for tests, an in-memory double — a browser-storage adapter (OPFS/File System Access API) is later-phase work per the architecture plan.
+
+## Dev-mode introspection (issue #253)
+
+An AI agent driving `tauri dev` has no way to see what's on screen short of the human relaying it by hand. Set `EMILJS_EDITOR_INTROSPECT` to start a small local HTTP server alongside the app:
+
+```sh
+EMILJS_EDITOR_INTROSPECT=1 pnpm --filter @emiljs/editor-app tauri dev
+```
+
+It listens on `http://127.0.0.1:4319` and serves:
+
+- `GET /state` — navigation/document state as JSON (`currentIndex`, `slideCount`, `presentMode`, `currentFile`, `sourceMarkdown`, `currentSlideMarkdown`), pushed from `App.tsx` whenever it changes. `currentSlideMarkdown` is just the current slide's own Markdown, precomputed so a consumer never has to split `sourceMarkdown` on `***` (and risk miscounting, or tripping over a literal `***` inside a slide's own content) to figure out "what does this slide say".
+- `GET /screenshot/slide` — a PNG of just the active slide's own DOM node (`.emiljs .slide[data-emiljs-current]`), captured in the frontend via `html-to-image`.
+- `GET /screenshot/window` — a PNG of the whole app window (chrome included), captured natively via the `xcap` crate.
+
+```sh
+curl http://127.0.0.1:4319/state
+curl http://127.0.0.1:4319/screenshot/slide -o slide.png
+curl http://127.0.0.1:4319/screenshot/window -o window.png
+```
+
+This is dev-only in two ways: `src-tauri/src/introspection.rs` is entirely `#[cfg(debug_assertions)]`, so none of it links into a `tauri build` release bundle, and even in a debug build it only starts listening when `EMILJS_EDITOR_INTROSPECT` is set — a plain `tauri dev` session never opens this socket.
