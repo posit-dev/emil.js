@@ -150,3 +150,78 @@ describe('FilmStrip', () => {
     expect(screen.getByTestId('current-index').textContent).toBe('2');
   });
 });
+
+describe('FilmStrip fragment sub-frames (issue #286)', () => {
+  const SRC_FRAGMENTS = `# One\n\n<ul>\n<li data-fragment>First</li>\n<li data-fragment data-fragment-index="2">Second</li>\n</ul>\n\n***\n\n# Two\n`;
+
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+  });
+
+  test('a slide with N fragments renders N+1 step tiles, a fragment-free slide renders just its one tile', () => {
+    render(<Harness source={SRC_FRAGMENTS} />);
+
+    expect(screen.getByLabelText('Slide 1, base state')).toBeTruthy();
+    expect(screen.getByLabelText('Slide 1, step 1 of 2')).toBeTruthy();
+    expect(screen.getByLabelText('Slide 1, step 2 of 2')).toBeTruthy();
+    expect(screen.getByLabelText('Slide 2')).toBeTruthy();
+  });
+
+  test('the base-state tile hides every fragment; each step tile reveals progressively more', () => {
+    render(<Harness source={SRC_FRAGMENTS} />);
+
+    const base = screen.getByLabelText('Slide 1, base state');
+    expect(base.querySelectorAll('[data-emiljs-fragment-hidden]')).toHaveLength(
+      2,
+    );
+
+    const step1 = screen.getByLabelText('Slide 1, step 1 of 2');
+    expect(
+      step1.querySelectorAll('[data-emiljs-fragment-hidden]'),
+    ).toHaveLength(1);
+
+    const step2 = screen.getByLabelText('Slide 1, step 2 of 2');
+    expect(
+      step2.querySelectorAll('[data-emiljs-fragment-hidden]'),
+    ).toHaveLength(0);
+  });
+
+  test('clicking a step tile jumps the canvas to that slide at that fragment step', () => {
+    render(<Harness source={SRC_FRAGMENTS} />);
+
+    fireEvent.click(screen.getByLabelText('Slide 1, step 1 of 2'));
+
+    expect(screen.getByTestId('current-index').textContent).toBe('0');
+    expect(
+      screen
+        .getByLabelText('Slide 1, step 1 of 2')
+        .getAttribute('aria-current'),
+    ).toBe('true');
+    expect(
+      screen.getByLabelText('Slide 1, base state').getAttribute('aria-current'),
+    ).toBeNull();
+  });
+
+  test('clicking the base-state tile while mid-fragment on the same slide still jumps back to step 0', () => {
+    render(<Harness source={SRC_FRAGMENTS} />);
+
+    // Land on step 1 first (same slide, same index as the base tile).
+    fireEvent.click(screen.getByLabelText('Slide 1, step 1 of 2'));
+    expect(
+      screen
+        .getByLabelText('Slide 1, step 1 of 2')
+        .getAttribute('aria-current'),
+    ).toBe('true');
+
+    fireEvent.click(screen.getByLabelText('Slide 1, base state'));
+
+    expect(
+      screen.getByLabelText('Slide 1, base state').getAttribute('aria-current'),
+    ).toBe('true');
+    expect(
+      screen
+        .getByLabelText('Slide 1, step 1 of 2')
+        .getAttribute('aria-current'),
+    ).toBeNull();
+  });
+});
