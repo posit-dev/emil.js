@@ -10,6 +10,7 @@ import { serialize } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import { DECK_FILENAME } from '@emiljs/core';
 import {
+  copyDeckAssets,
   listDeckFiles,
   loadDeckFolder,
   openDeckFolder,
@@ -107,6 +108,41 @@ describe('openDeckFolder', () => {
 
     expect(loaded).not.toBeNull();
     expect(loaded!.deck.slides).toHaveLength(2);
+  });
+});
+
+describe('copyDeckAssets', () => {
+  // The issue #255 scenario: a deck's `deck.md` is seeded into a destination
+  // folder (e.g. a scratch dev-deck folder) whose sibling assets never came
+  // along with it, since `saveDeckFolder` only writes the `.md`.
+  test('copies every asset the deck references from source into destination', async () => {
+    const source = new MemoryStorageAdapter({
+      [DECK_FILENAME]: SRC,
+      'assets/bg.png': 'bg-bytes',
+      'images/cat.png': 'cat-bytes',
+    });
+    const { deck } = await loadDeckFolder(source);
+    const destination = new MemoryStorageAdapter();
+
+    await copyDeckAssets(source, destination, deck);
+
+    expect(
+      new TextDecoder().decode(await destination.readFile('assets/bg.png')),
+    ).toBe('bg-bytes');
+    expect(
+      new TextDecoder().decode(await destination.readFile('images/cat.png')),
+    ).toBe('cat-bytes');
+  });
+
+  test('skips an asset ref missing from source instead of throwing', async () => {
+    const source = new MemoryStorageAdapter({ [DECK_FILENAME]: SRC });
+    const { deck } = await loadDeckFolder(source);
+    const destination = new MemoryStorageAdapter();
+
+    await expect(
+      copyDeckAssets(source, destination, deck),
+    ).resolves.toBeUndefined();
+    await expect(destination.readFile('assets/bg.png')).rejects.toThrow();
   });
 });
 

@@ -7,10 +7,11 @@
  * a folder can hold several sibling decks) out of a folder into a parsed
  * `Deck`, write a `Deck` back, and list the `.md` candidates a folder has.
  *
- * Copying the referenced asset files themselves (images, fonts, video) is not
- * done here yet: this app doesn't add or edit assets, only reads/writes the
- * `.md`, so `assetRefs` is surfaced for display (and for a future save/export
- * step to act on) rather than acted on automatically.
+ * Copying the referenced asset files themselves (images, fonts, video) is
+ * `copyDeckAssets`'s job below, driven by the same `assetRefs` this module
+ * already surfaces -- used so far only by the dev-seed effect in `App.tsx`
+ * (issue #255), which re-seeds a scratch folder from a deck whose assets live
+ * in a different source folder.
  */
 import type { Deck } from '@emiljs/core';
 import {
@@ -59,6 +60,32 @@ export async function saveDeckFolder(
  * more than one candidate deck instead of always reading the hardcoded
  * `DECK_FILENAME`.
  */
+/**
+ * Copy every relative asset `deck` references (`@emiljs/core.extractAssetRefs`)
+ * from `source` into `destination`, preserving its relative path. Used to
+ * carry a deck's sibling assets along when it's seeded into a folder other
+ * than the one it was originally read from (issue #255's dev-seed scratch
+ * folder, re-seeded from `examples/showcase-deck` on every `tauri dev`
+ * launch). A ref missing from `source` (a broken/orphaned reference, issue
+ * #176's concern, not this function's) is skipped rather than failing the
+ * whole copy over one bad path.
+ */
+export async function copyDeckAssets(
+  source: StorageAdapter,
+  destination: StorageAdapter,
+  deck: Deck,
+): Promise<void> {
+  for (const ref of extractAssetRefs(deck)) {
+    try {
+      const data = await source.readFile(ref);
+      await destination.writeFile(ref, data);
+    } catch {
+      // Missing/unreadable source asset: leave it out rather than abort the
+      // rest of the copy.
+    }
+  }
+}
+
 export async function listDeckFiles(
   adapter: StorageAdapter,
 ): Promise<string[]> {

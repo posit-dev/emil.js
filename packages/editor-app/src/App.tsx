@@ -38,6 +38,7 @@ import { FilmStrip } from './FilmStrip.js';
 import { MenuBar } from './MenuBar.js';
 import { setAppFullscreen } from './presentMode.js';
 import {
+  copyDeckAssets,
   listDeckFiles,
   openDeckFolder,
   saveDeckFolder,
@@ -192,6 +193,15 @@ export function App(): React.JSX.Element {
         await mkdir(__DEV_DECK_FOLDER__, { recursive: true });
         const devAdapter = new TauriStorageAdapter(__DEV_DECK_FOLDER__);
         await saveDeckFolder(devAdapter, deck);
+        // The showcase deck's assets (examples/showcase-deck/assets/*) live
+        // outside the scratch folder `saveDeckFolder` just wrote `deck.md`
+        // into, so copy them in too -- otherwise the deck's `<img>`/background
+        // references resolve against a folder that never had them (#255).
+        await copyDeckAssets(
+          new TauriStorageAdapter(__SHOWCASE_DECK_FOLDER__),
+          devAdapter,
+          deck,
+        );
         setAdapter(devAdapter);
         // Silent on success (this runs on every `tauri dev` launch, so a
         // status message here would just be permanent menu-bar noise); the
