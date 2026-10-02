@@ -47,8 +47,12 @@ vi.mock('@tauri-apps/api/window', () => ({
 vi.mock('@tauri-apps/api/path', () => ({
   join: vi.fn(async (root: string, path: string) => `${root}/${path}`),
 }));
+// Dev introspection (issue #253) invokes these two commands whenever state
+// changes, under the same `isTauriRuntime() === true` path stubbed above; no
+// real Tauri IPC bridge here, so stub them out rather than let them reject.
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: vi.fn((path: string) => `asset://localhost/${path}`),
+  invoke: vi.fn(async () => {}),
 }));
 
 const { App } = await import('../src/App.js');

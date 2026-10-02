@@ -31,6 +31,7 @@ import { Deck } from '@emiljs/react';
 import './deck-embed.css';
 import { AddElementMenu } from './AddElementMenu.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
+import { useDevIntrospection } from './devIntrospection.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
@@ -134,11 +135,23 @@ export function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [presentMode, exitPresentMode]);
 
-  const sourceLines = useMemo(() => serialize(deck).split('\n'), [deck]);
+  const sourceMarkdown = useMemo(() => serialize(deck), [deck]);
+  const sourceLines = useMemo(
+    () => sourceMarkdown.split('\n'),
+    [sourceMarkdown],
+  );
   const currentLine = useMemo(() => {
     const offset = getSlideSourceOffsets(deck)[currentIndex] ?? 0;
-    return serialize(deck).slice(0, offset).split('\n').length - 1;
-  }, [deck, currentIndex]);
+    return sourceMarkdown.slice(0, offset).split('\n').length - 1;
+  }, [sourceMarkdown, deck, currentIndex]);
+
+  useDevIntrospection({
+    currentIndex,
+    slideCount: deck.slides.length,
+    presentMode,
+    currentFile,
+    sourceMarkdown,
+  });
 
   // Scrolling only works once the modal's `<pre>` is mounted, so it has to
   // run after `showSource` flips true, not when `currentIndex` changes.
