@@ -54,7 +54,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { BlockAnchor } from '@emiljs/core';
-import { blockText, findSlideEl, isImageElement } from '@emiljs/editor';
+import { findSlideEl, isImageElement } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import './element-list.css';
 
@@ -87,9 +87,9 @@ function labelFor(el: Element | null): string {
   return TAG_LABELS[el.tagName] ?? 'Block';
 }
 
-/** A single-line, ellipsized preview of a block's raw source text. */
-function previewFor(source: string, block: BlockAnchor): string {
-  const text = blockText(source, block).replace(/\s+/g, ' ').trim();
+/** A single-line, ellipsized preview of a block's rendered plain text. */
+function previewFor(el: Element | null): string {
+  const text = (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
   return text.length > PREVIEW_LENGTH
     ? `${text.slice(0, PREVIEW_LENGTH).trimEnd()}…`
     : text;
@@ -361,7 +361,7 @@ export function ElementList({
               >
                 <span className="element-list-row-type">{label}</span>
                 <span className="element-list-row-preview">
-                  {previewFor(slide.source, block)}
+                  {previewFor(el)}
                 </span>
               </button>
               <button
