@@ -52,3 +52,4 @@ Built with **Quarto** (a separate install, not a pnpm dependency). Build the wor
 - Branch off `main`, implement one phase, keep checks green, verify a clean `pnpm install --frozen-lockfile`, push, open a PR. The maintainer merges between phases.
 - **Commit messages** use conventional-commit prefixes matching the existing history (e.g. `feat(react): ...`, `docs: ...`).
 - Design rationale lives in `DESIGN-emil-js.md`; the normative contract in `packages/contract/SPEC.md`; build status in `implementation/STATUS.md`; the roadmap in `implementation/ROADMAP.md`.
+- **When opening a GitHub issue with `gh issue create`, always label it** (e.g. `gh issue edit <n> --add-label "bug,area:editor"`): at least a type label (`bug`, `enhancement`, `documentation`, `question`) and the relevant `area:*` label(s) from `gh label list`. Before filing, search for an existing issue first (`gh issue list --search "..."`); if a near-duplicate exists, don't file a new one.
