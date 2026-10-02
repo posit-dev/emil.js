@@ -72,6 +72,24 @@ turndown.addRule('strikethrough', {
   },
 });
 
+// `@emiljs/core` renders `H~2~O`/`mc^2^` (markdown-it-sub/-sup) to
+// `<sub>`/`<sup>` (render.ts). Without rules here, Turndown's
+// `defaultReplacement` for an unregistered inline node returns its bare text
+// content, silently dropping the subscript/superscript markup on an
+// edit-mode round-trip (issue #261).
+turndown.addRule('subscript', {
+  filter: 'sub',
+  replacement(content) {
+    return `~${content}~`;
+  },
+});
+turndown.addRule('superscript', {
+  filter: 'sup',
+  replacement(content) {
+    return `^${content}^`;
+  },
+});
+
 /** A trailing `{...}` Markdown attribute block on a line, captured without the braces (mirrors `blocks.ts`'s identical regex). */
 const ATTR_BLOCK = /\{([^{}]*)\}\s*$/;
 

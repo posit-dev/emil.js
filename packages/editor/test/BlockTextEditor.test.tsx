@@ -121,6 +121,32 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  // Issue #261: `@emiljs/core`'s typographer (en/em dashes, smart quotes)
+  // already bakes substituted glyphs into the rendered DOM before edit mode
+  // even starts, so entering and leaving edit mode with zero keystrokes must
+  // never write back -- not even a "no-op" write of the already-substituted
+  // text -- or the slide's actual Markdown source silently rots on every
+  // bare double-click + blur.
+  test('entering and leaving edit mode with zero keystrokes does not corrupt typographic source into onChange (issue #261)', () => {
+    const TYPO_SRC = '# One\n\n"Smart quotes" and an em dash -- like this\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={TYPO_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const el = blockEl('b1');
+    // Confirms the DOM really does already contain the substituted glyphs
+    // before any edit, so this is a meaningful regression test.
+    expect(el.textContent).toContain('“Smart quotes”');
+    expect(el.textContent).toContain('–');
+
+    fireEvent.blur(el); // zero keystrokes
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   test('Enter inside a heading commits instead of inserting a line break', () => {
     render(
       <Deck source={SRC}>
