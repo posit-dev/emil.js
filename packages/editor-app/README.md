@@ -32,7 +32,7 @@ EMILJS_EDITOR_INTROSPECT=1 pnpm --filter @emiljs/editor-app tauri dev
 
 It listens on `http://127.0.0.1:4319` and serves:
 
-- `GET /state` — navigation/document state as JSON (`currentIndex`, `slideCount`, `presentMode`, `currentFile`, `sourceMarkdown`), pushed from `App.tsx` whenever it changes.
+- `GET /state` — navigation/document state as JSON (`currentIndex`, `slideCount`, `presentMode`, `currentFile`, `sourceMarkdown`, `currentSlideMarkdown`), pushed from `App.tsx` whenever it changes. `currentSlideMarkdown` is just the current slide's own Markdown, precomputed so a consumer never has to split `sourceMarkdown` on `***` (and risk miscounting, or tripping over a literal `***` inside a slide's own content) to figure out "what does this slide say".
 - `GET /screenshot/slide` — a PNG of just the active slide's own DOM node (`.emiljs .slide[data-emiljs-current]`), captured in the frontend via `html-to-image`.
 - `GET /screenshot/window` — a PNG of the whole app window (chrome included), captured natively via the `xcap` crate.
 

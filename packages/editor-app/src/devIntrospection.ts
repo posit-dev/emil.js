@@ -28,10 +28,30 @@ export interface IntrospectionState {
   presentMode: boolean;
   currentFile: string;
   sourceMarkdown: string;
+  /**
+   * Just the current slide's own Markdown (computed via `@emiljs/core`'s
+   * `getSlideSourceOffsets`, the same mechanism `App.tsx`'s "View source"
+   * modal uses to highlight the current slide) -- exposed separately from
+   * `sourceMarkdown` so a consumer never has to re-derive "which slide am I
+   * on" by splitting the full deck source on `***` itself, a fragile,
+   * easy-to-miscount operation (that string can also appear inside a
+   * slide's own content, e.g. a code block, with no special meaning there).
+   */
+  currentSlideMarkdown: string;
 }
 
-/** The selector for the one slide `@emiljs/core`'s deck-mode CSS currently shows (`base.css`'s `[data-emiljs-current]`). */
-const CURRENT_SLIDE_SELECTOR = '.emiljs .slide[data-emiljs-current]';
+/**
+ * The selector for the one slide the real editing canvas currently shows.
+ * Must be scoped to `[data-mode="deck"]` (the main `<Deck mode="deck">` in
+ * `App.tsx`), not just `.emiljs .slide[data-emiljs-current]`: `FilmStrip.tsx`
+ * renders every slide as its own mini preview, each wrapped in its own
+ * `.emiljs[data-mode="scroll"]`, and slide 0's thumbnail always carries a
+ * static `data-emiljs-current` (`Slide.tsx`'s `isDefaultCurrentSlide` is
+ * purely index-based, not live nav state) -- an unscoped `querySelector`
+ * finds that one first, not the actual current slide being edited.
+ */
+const CURRENT_SLIDE_SELECTOR =
+  '.emiljs[data-mode="deck"] .slide[data-emiljs-current]';
 
 export function useDevIntrospection(state: IntrospectionState): void {
   const enabled = import.meta.env.DEV && isTauriRuntime();
@@ -46,6 +66,7 @@ export function useDevIntrospection(state: IntrospectionState): void {
     state.presentMode,
     state.currentFile,
     state.sourceMarkdown,
+    state.currentSlideMarkdown,
   ]);
 
   useEffect(() => {

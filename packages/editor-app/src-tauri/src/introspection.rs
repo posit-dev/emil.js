@@ -43,6 +43,11 @@ pub struct IntrospectionState {
     pub present_mode: bool,
     pub current_file: String,
     pub source_markdown: String,
+    /// Just the current slide's own Markdown, so a consumer never has to
+    /// re-derive "which slide am I on" by splitting `source_markdown` on
+    /// `***` itself (fragile and easy to miscount -- that string can also
+    /// appear inside a slide's own content with no special meaning there).
+    pub current_slide_markdown: String,
 }
 
 #[derive(Default)]
@@ -191,11 +196,13 @@ mod tests {
             present_mode: true,
             current_file: "deck.md".into(),
             source_markdown: "# Title\n\n---\n\nSecond slide".into(),
+            current_slide_markdown: "Second slide".into(),
         };
 
         let json = serde_json::to_string(&state).unwrap();
         assert!(json.contains("\"currentIndex\":2"));
         assert!(json.contains("\"sourceMarkdown\""));
+        assert!(json.contains("\"currentSlideMarkdown\""));
 
         let round_tripped: IntrospectionState = serde_json::from_str(&json).unwrap();
         assert_eq!(round_tripped.current_index, state.current_index);
@@ -203,5 +210,9 @@ mod tests {
         assert_eq!(round_tripped.present_mode, state.present_mode);
         assert_eq!(round_tripped.current_file, state.current_file);
         assert_eq!(round_tripped.source_markdown, state.source_markdown);
+        assert_eq!(
+            round_tripped.current_slide_markdown,
+            state.current_slide_markdown
+        );
     }
 }

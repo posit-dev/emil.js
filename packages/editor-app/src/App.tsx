@@ -145,12 +145,24 @@ export function App(): React.JSX.Element {
     return sourceMarkdown.slice(0, offset).split('\n').length - 1;
   }, [sourceMarkdown, deck, currentIndex]);
 
+  const currentSlideMarkdown = useMemo(() => {
+    const offsets = getSlideSourceOffsets(deck);
+    const start = offsets[currentIndex] ?? 0;
+    const end = offsets[currentIndex + 1] ?? sourceMarkdown.length;
+    // Ends at the next slide's own offset, so (short of the last slide) this
+    // still carries the `\n\n***\n\n` separator serialize() joins slides
+    // with (serialize.ts): strip it back off rather than hardcode its exact
+    // length here, which would couple this to that internal literal.
+    return sourceMarkdown.slice(start, end).replace(/\n*\*\*\*\s*$/, '').trim();
+  }, [sourceMarkdown, deck, currentIndex]);
+
   useDevIntrospection({
     currentIndex,
     slideCount: deck.slides.length,
     presentMode,
     currentFile,
     sourceMarkdown,
+    currentSlideMarkdown,
   });
 
   // Scrolling only works once the modal's `<pre>` is mounted, so it has to
