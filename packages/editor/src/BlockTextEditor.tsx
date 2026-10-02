@@ -223,6 +223,20 @@ export function BlockTextEditor({
     editEl.focus();
     placeCaretAt(editEl, caretPoint);
 
+    // Snapshot of the editable content as it stood the moment edit mode was
+    // entered, so `commit` below can tell a real edit from a bare
+    // double-click + blur with zero keystrokes. This has to be a snapshot of
+    // `editEl`'s own content (not an `input`-event flag): markdown-it's
+    // render-only typographic substitution -- smart quotes, en/em dashes,
+    // ellipses (`@emiljs/core`'s `typographer`/`replacements`/`smartquotes`,
+    // `render.ts`) -- is already baked into this DOM at render time, before
+    // edit mode even starts, so the corruption (issue #261) happens on commit
+    // regardless of whether anything was typed. Comparing before/after
+    // content here means an unedited session skips the lossy HTML->Markdown
+    // conversion entirely, rather than only skipping the write-back after
+    // the conversion has already happened.
+    const initialContent = rich ? editEl.innerHTML : editEl.textContent;
+
     // Writes back whatever is currently in `editEl`, but never calls
     // `onDone` -- this also runs from the effect's cleanup (below), which
     // fires on every unmount, including React StrictMode's dev-only
@@ -235,6 +249,8 @@ export function BlockTextEditor({
       if (committed) return;
       committed = true;
       editEl.removeAttribute('contenteditable');
+      const currentContent = rich ? editEl.innerHTML : editEl.textContent;
+      if (currentContent === initialContent) return;
       const nextInner = rich
         ? elementToMarkdown(editEl)
         : (editEl.textContent ?? '');
