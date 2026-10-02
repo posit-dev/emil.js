@@ -36,6 +36,16 @@ describe('elementToMarkdown', () => {
     },
   );
 
+  test('a <sub> round-trips to "~text~" instead of being silently dropped (issue #261)', () => {
+    const el = elFromHtml('<p>Water is H<sub>2</sub>O</p>');
+    expect(elementToMarkdown(el)).toBe('Water is H~2~O');
+  });
+
+  test('a <sup> round-trips to "^text^" instead of being silently dropped (issue #261)', () => {
+    const el = elFromHtml('<p>E = mc<sup>2</sup></p>');
+    expect(elementToMarkdown(el)).toBe('E = mc^2^');
+  });
+
   test('a paragraph with an inline text-align style gets a trailing markdown-it-attrs marker (contextual toolbar alignment)', () => {
     const el = elFromHtml('<p style="text-align: center;">centered text</p>');
     expect(elementToMarkdown(el)).toBe(
