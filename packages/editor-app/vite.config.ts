@@ -22,10 +22,24 @@ const devDeckFolder = path.join(
   'dev-deck',
 );
 
+// The showcase deck's own folder (not just its `deck.md`, already imported
+// via `?raw` in App.tsx), so the dev-seed effect can copy its sibling assets
+// (`assets/city.svg` etc.) into the scratch folder alongside it -- otherwise
+// the deck's `<img>`/background references point at files that were never
+// copied (issue #255).
+const showcaseDeckFolder = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  'examples',
+  'showcase-deck',
+);
+
 export default defineConfig({
   plugins: [react()],
   define: {
     __DEV_DECK_FOLDER__: JSON.stringify(devDeckFolder),
+    __SHOWCASE_DECK_FOLDER__: JSON.stringify(showcaseDeckFolder),
   },
   build: {
     outDir: 'dist',
