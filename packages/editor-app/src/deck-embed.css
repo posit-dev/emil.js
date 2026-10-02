@@ -1,27 +1,42 @@
 /*
  * @emiljs/core's base.css fits the slide to the true browser viewport
  * (`100vw`/`100dvh`), assuming the deck owns the whole page. editor-app embeds
- * the deck under a menu bar and next to a sidebar, so the true viewport is
- * bigger than the space actually available to it. These rules re-target the
- * fit calculation at `.deck-embed`'s own box (via CSS container queries)
- * instead, and shrink the result by 25% (SHRINK below) on top of that fit.
+ * the deck under a menu bar and next to a sidebar (shrunk by 25% on top, SHRINK
+ * below), or -- in present mode (issue #294) -- under a `position: fixed;
+ * inset: 0` toggle instead of real OS/browser fullscreen (whose async
+ * resolution `100vw`/`100dvh` can't be relied on to track). Both cases re-target
+ * the fit calculation at this wrapper's own box via CSS container queries
+ * instead of `100vw`/`100dvh`.
+ *
+ * One class, `.deck-fit`, covers both: only `--deck-fit-shrink` (an inline
+ * style on the wrapper div in App.tsx) differs between them (1 in present
+ * mode, 0.75 embedded). Deliberately NOT two classes each writing their own
+ * `--emiljs-scale` rule (`.deck-embed`/`.present-mode`, an earlier version of
+ * this fix): switching which *selector* wins the cascade for a
+ * container-query-driven custom property, on every present-mode toggle,
+ * tripped a WebKit layout-invalidation bug where descendant text blocks kept
+ * their old (pre-toggle) measured width instead of re-flowing against the
+ * surface's new padding -- reproduced and confirmed via this app's own dev
+ * introspection server, and it did NOT reproduce with a constant selector and
+ * only the custom property's *value* changing, which is what this shape now
+ * does instead.
  */
-.deck-embed {
+.deck-fit {
   container-type: size;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
 }
 
-.deck-embed .emiljs[data-mode='deck'],
-.deck-embed .emiljs[data-mode='scroll'] {
+.deck-fit .emiljs[data-mode='deck'],
+.deck-fit .emiljs[data-mode='scroll'] {
   block-size: 100cqh;
 }
 
 @media screen {
-  .deck-embed .emiljs .slide {
+  .deck-fit .emiljs .slide {
     --emiljs-scale: calc(
-      0.75 *
+      var(--deck-fit-shrink, 1) *
         min(
           100cqw / var(--emiljs-basis),
           100cqh / (var(--emiljs-basis) / var(--emiljs-aspect))

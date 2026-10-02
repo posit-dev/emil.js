@@ -17,6 +17,7 @@
  * never bleed into the next. Production builds never do this.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { mkdir, remove } from '@tauri-apps/plugin-fs';
 import type { Deck as DeckModel } from '@emiljs/core';
@@ -27,7 +28,7 @@ import {
   serialize,
 } from '@emiljs/core';
 import { DocumentThemeEditor, SlidePropertyEditor } from '@emiljs/editor';
-import { Deck } from '@emiljs/react';
+import { Deck, useEmilDeck } from '@emiljs/react';
 import './deck-embed.css';
 import { AddElementMenu } from './AddElementMenu.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
@@ -57,8 +58,39 @@ import { UndoRedoControls } from './UndoRedoControls.js';
 // with their own e2e fixtures.
 import INITIAL_SOURCE from '../../../examples/showcase-deck/deck.md?raw';
 
+/**
+ * Keeps "which slide the user is on" alive across a present-mode toggle, in
+ * both directions. The toggle force-remounts `<Deck>` (see the big comment on
+ * `deckSeed`/`enterPresentMode` in `App`), which always starts navigation
+ * back at slide 0, so on mount this jumps straight to `initialIndex` instead.
+ * `EditorCanvas` (unmounted in present mode, per its own `useEmilDeck`-backed
+ * `onIndexChange`) is the only other thing that reports index changes
+ * upward, so this also reports them continuously itself, covering the
+ * present-mode gap (and harmlessly duplicating `EditorCanvas`'s own report
+ * outside present mode). Renders nothing; it only exists to call
+ * `useEmilDeck()` from inside `<Deck>`.
+ */
+function PresentNavSync({
+  initialIndex,
+  onIndexChange,
+}: {
+  initialIndex: number;
+  onIndexChange: (index: number) => void;
+}): null {
+  const { index, go } = useEmilDeck();
+  useEffect(() => {
+    if (initialIndex > 0) go(initialIndex);
+    // Intentionally once per mount only (a fresh `<Deck>` instance each
+    // time, per its `key`): re-running on every `index`/`go` change would
+    // fight the user's own in-present-mode navigation.
+  }, []);
+  useEffect(() => {
+    onIndexChange(index);
+  }, [index, onIndexChange]);
+  return null;
+}
+
 export function App(): React.JSX.Element {
-  const [source, setSource] = useState<string | DeckModel>(INITIAL_SOURCE);
   const [deck, setDeck] = useState<DeckModel>(() => parse(INITIAL_SOURCE));
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
   const [currentFile, setCurrentFile] = useState<string>(DECK_FILENAME);
@@ -112,17 +144,49 @@ export function App(): React.JSX.Element {
     };
   }, []);
 
+  /**
+   * The `<Deck>` instance is force-remounted (via `key`, below) on every
+   * present-mode toggle rather than updated in place: switching the fit
+   * calculation between the embedded (shrunk, container-relative) and
+   * present-mode (full, fixed-viewport-relative) scale -- whichever of
+   * `.deck-embed`/`.present-mode` or now `--deck-fit-shrink` drives it --
+   * reproducibly left some slides' text blocks laid out at their *previous*
+   * mode's width instead of the current one (issue #294, confirmed via this
+   * app's own dev introspection server: `getComputedStyle` reported the
+   * surface's padding updated correctly, but a child `<p>`'s measured width
+   * stayed stuck at the old value). That's a WebKit layout-invalidation bug
+   * in this specific combination (container-query-driven custom property +
+   * `transform: scale` + percentage padding), not something fixable by
+   * forcing a reflow from here (tried: toggling `display` on the stale
+   * element alone fixed it, but the same toggle one element further up, or
+   * alongside a sibling's own toggle, did not -- not a dependable workaround).
+   * A full remount sidesteps it unconditionally: fresh DOM, fresh layout, no
+   * stale box to inherit. `deckSeed` snapshots the live-edited `deck` right
+   * before the toggle so the new instance starts from the latest edits (it's
+   * also `<Deck>`'s `source` prop the rest of the time, e.g. on opening a
+   * folder, same as a plain `source` state would be), and `RestoreIndex`
+   * (below) jumps the fresh instance back to the slide the user was on. The
+   * one accepted
+   * regression: `<Deck>`'s own undo/redo history resets on toggle, since
+   * that stack lives inside the remounted instance -- presenting isn't an
+   * editing action, so losing "undo into before I presented" is a reasonable
+   * trade for correct layout.
+   */
+  const [deckSeed, setDeckSeed] = useState<DeckModel>(deck);
+
   /** Enter present mode (issue #134): hides the editing chrome and asks the OS/browser for real fullscreen, best-effort. */
   const enterPresentMode = useCallback((): void => {
+    setDeckSeed(deck);
     setPresentMode(true);
     void setAppFullscreen(true);
-  }, []);
+  }, [deck]);
 
   /** Exit present mode back to the editing canvas, restoring the previous (non-fullscreen) window/viewport state. */
   const exitPresentMode = useCallback((): void => {
+    setDeckSeed(deck);
     setPresentMode(false);
     void setAppFullscreen(false);
-  }, []);
+  }, [deck]);
 
   // Escape is the only way out once the menu bar is hidden (issue #134's exit
   // affordance requirement) -- no separate visible exit button, same as any
@@ -227,7 +291,7 @@ export function App(): React.JSX.Element {
     setCurrentFile(filename);
     const loaded = await openDeckFolder(picked, filename);
     if (loaded) {
-      setSource(loaded.deck);
+      setDeckSeed(loaded.deck);
       setDeck(loaded.deck);
       showStatus(`Opened ${filename} in ${picked.root}`);
     } else {
@@ -368,17 +432,28 @@ export function App(): React.JSX.Element {
                 }
           }
         >
-          {/* No `deck-embed` class in present mode (see deck-embed.css's doc
-              comment): the deck now really does own the whole viewport, so
-              @emiljs/core's default 100vw/100dvh fit applies instead of the
-              editor's shrunk-to-fit-around-the-chrome sizing. */}
-          <div className={presentMode ? undefined : 'deck-embed'}>
+          {/* One constant class (`deck-fit`) in both modes, not a class swap
+              (issue #294, deck-embed.css's doc comment): only
+              `--deck-fit-shrink` differs via inline style. */}
+          <div
+            className="deck-fit"
+            style={
+              {
+                '--deck-fit-shrink': presentMode ? 1 : 0.75,
+              } as CSSProperties
+            }
+          >
             <Deck
-              source={source}
+              key={presentMode ? 'present' : 'editor'}
+              source={deckSeed}
               mode="deck"
               options={presentMode ? undefined : { transition: false }}
               onChange={(next) => setDeck(next)}
             >
+              <PresentNavSync
+                initialIndex={currentIndex}
+                onIndexChange={setCurrentIndex}
+              />
               {!presentMode && (
                 <>
                   <EditorCanvas

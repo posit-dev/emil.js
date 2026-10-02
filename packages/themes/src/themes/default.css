@@ -23,7 +23,19 @@
   --emiljs-scale-ratio: 1.25;
   --emiljs-header-weight: 700;
 
-  --emiljs-padding: 5%;
+  /*
+   * A `%` here would resolve against `.slide`'s *scaled* width (padding
+   * percentages always resolve against the containing block's width, per
+   * CSS -- and `.emiljs-surface`'s containing block is `.slide`, sized to
+   * `basis * scale`, not the surface's own fixed-basis box). That would make
+   * the surface's actual content width, in basis units, vary with
+   * `--emiljs-scale` -- breaking base.css's "layout is identical at every
+   * viewport size" contract and changing word wrap at different scales
+   * (issue #294 follow-up: a word wrapped differently between the editor
+   * canvas's shrunk view and present mode's full-scale view). Basis-relative
+   * `calc()`, like every other token here, keeps it scale-invariant.
+   */
+  --emiljs-padding: calc(var(--emiljs-basis) * 0.05);
   --emiljs-gap: 0.75em;
   --emiljs-radius: 0.25em;
 }
