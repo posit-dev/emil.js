@@ -12,9 +12,9 @@
  *
  * `data:`/`http(s):`/`blob:`/`asset:`/absolute-path `src` values are left
  * alone: they already resolve without the deck folder. Only `<img>` is
- * covered for now; `<video>`/`<iframe>`/CSS `background-image` references
- * (SPEC's other asset-bearing constructs, per `@emiljs/core`'s
- * `extractAssetRefs`) are a follow-up, not touched by this pass.
+ * covered here; `<video>`/`<iframe>`/`<source>` are `resolveFolderEmbeds`'s
+ * job and CSS `background-image` is `resolveFolderBackgrounds`'s (SPEC's
+ * other asset-bearing constructs, per `@emiljs/core`'s `extractAssetRefs`).
  *
  * `EditorCanvas`'s drop/paste import wraps the Markdown destination in
  * `<...>` so filenames with spaces (e.g. an OS screenshot's default name)
