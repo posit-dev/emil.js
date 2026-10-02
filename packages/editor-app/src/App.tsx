@@ -153,7 +153,10 @@ export function App(): React.JSX.Element {
     // still carries the `\n\n***\n\n` separator serialize() joins slides
     // with (serialize.ts): strip it back off rather than hardcode its exact
     // length here, which would couple this to that internal literal.
-    return sourceMarkdown.slice(start, end).replace(/\n*\*\*\*\s*$/, '').trim();
+    return sourceMarkdown
+      .slice(start, end)
+      .replace(/\n*\*\*\*\s*$/, '')
+      .trim();
   }, [sourceMarkdown, deck, currentIndex]);
 
   useDevIntrospection({
