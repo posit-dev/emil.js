@@ -31,6 +31,7 @@ import { Deck } from '@emiljs/react';
 import './deck-embed.css';
 import { AddElementMenu } from './AddElementMenu.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
+import { useDevIntrospection } from './devIntrospection.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
@@ -134,11 +135,38 @@ export function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [presentMode, exitPresentMode]);
 
-  const sourceLines = useMemo(() => serialize(deck).split('\n'), [deck]);
+  const sourceMarkdown = useMemo(() => serialize(deck), [deck]);
+  const sourceLines = useMemo(
+    () => sourceMarkdown.split('\n'),
+    [sourceMarkdown],
+  );
   const currentLine = useMemo(() => {
     const offset = getSlideSourceOffsets(deck)[currentIndex] ?? 0;
-    return serialize(deck).slice(0, offset).split('\n').length - 1;
-  }, [deck, currentIndex]);
+    return sourceMarkdown.slice(0, offset).split('\n').length - 1;
+  }, [sourceMarkdown, deck, currentIndex]);
+
+  const currentSlideMarkdown = useMemo(() => {
+    const offsets = getSlideSourceOffsets(deck);
+    const start = offsets[currentIndex] ?? 0;
+    const end = offsets[currentIndex + 1] ?? sourceMarkdown.length;
+    // Ends at the next slide's own offset, so (short of the last slide) this
+    // still carries the `\n\n***\n\n` separator serialize() joins slides
+    // with (serialize.ts): strip it back off rather than hardcode its exact
+    // length here, which would couple this to that internal literal.
+    return sourceMarkdown
+      .slice(start, end)
+      .replace(/\n*\*\*\*\s*$/, '')
+      .trim();
+  }, [sourceMarkdown, deck, currentIndex]);
+
+  useDevIntrospection({
+    currentIndex,
+    slideCount: deck.slides.length,
+    presentMode,
+    currentFile,
+    sourceMarkdown,
+    currentSlideMarkdown,
+  });
 
   // Scrolling only works once the modal's `<pre>` is mounted, so it has to
   // run after `showSource` flips true, not when `currentIndex` changes.
