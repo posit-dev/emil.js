@@ -18,6 +18,9 @@
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::Emitter;
 
+#[cfg(debug_assertions)]
+mod introspection;
+
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let undo = MenuItem::with_id(app, "editor-undo", "Undo", true, Some("CmdOrCtrl+Z"))?;
     let redo = MenuItem::with_id(app, "editor-redo", "Redo", true, Some("CmdOrCtrl+Shift+Z"))?;
@@ -70,12 +73,22 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 }
 
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_dialog::init());
+
+    #[cfg(debug_assertions)]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        introspection::report_state,
+        introspection::submit_slide_screenshot,
+    ]);
+
+    builder
         .setup(|app| {
             let menu = build_menu(app.handle())?;
             app.set_menu(menu)?;
+            #[cfg(debug_assertions)]
+            introspection::start(app.handle());
             Ok(())
         })
         .on_menu_event(|app, event| {
