@@ -30,6 +30,7 @@ export type {
 // so `@emiljs/react` drives the identical behavior instead of reimplementing it.
 export {
   go as navGo,
+  goToStep as navGoToStep,
   next as navNext,
   prev as navPrev,
   nextStep as navNextStep,

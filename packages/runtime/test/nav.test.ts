@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   go,
+  goToStep,
   next,
   nextStep,
   prev,
@@ -63,5 +64,27 @@ describe('nav state machine (DOM-free)', () => {
   test('prevStep is a no-op at the very start without loop', () => {
     const c = cfg(3, 2);
     expect(prevStep(INITIAL_NAV, c)).toBe(INITIAL_NAV);
+  });
+
+  test('goToStep jumps directly to an (index, step) pair', () => {
+    const c = cfg(3, 2);
+    expect(goToStep(INITIAL_NAV, c, 1, 1)).toEqual({ index: 1, step: 1 });
+  });
+
+  test("goToStep clamps the step to the target slide's range", () => {
+    const c = cfg(3, 2);
+    expect(goToStep(INITIAL_NAV, c, 1, 5)).toEqual({ index: 1, step: 2 });
+    expect(goToStep(INITIAL_NAV, c, 1, -1)).toEqual({ index: 1, step: 0 });
+  });
+
+  test('goToStep clamps the index like go', () => {
+    const c = cfg(3, 2);
+    expect(goToStep(INITIAL_NAV, c, 9, 1)).toEqual({ index: 2, step: 1 });
+  });
+
+  test('goToStep is a no-op (same identity) when nothing changes', () => {
+    const c = cfg(3, 2);
+    const at = { index: 1, step: 1 };
+    expect(goToStep(at, c, 1, 1)).toBe(at);
   });
 });

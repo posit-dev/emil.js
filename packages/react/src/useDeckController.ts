@@ -32,6 +32,7 @@ import {
   injectStyle,
   mediaHorizon,
   navGo,
+  navGoToStep,
   navNext,
   navNextStep,
   navPrev,
@@ -51,6 +52,7 @@ export interface DeckController {
   total: number;
   steps: number;
   go(index: number): void;
+  goToStep(index: number, step: number): void;
   next(): void;
   prev(): void;
   nextStep(): void;
@@ -97,6 +99,10 @@ export function useDeckController(
 
   const go = useCallback(
     (i: number) => apply((s, c) => navGo(s, c, i)),
+    [apply],
+  );
+  const goToStep = useCallback(
+    (i: number, step: number) => apply((s, c) => navGoToStep(s, c, i, step)),
     [apply],
   );
   const next = useCallback(() => apply(navNext), [apply]);
@@ -221,6 +227,7 @@ export function useDeckController(
     total,
     steps,
     go,
+    goToStep,
     next,
     prev,
     nextStep,

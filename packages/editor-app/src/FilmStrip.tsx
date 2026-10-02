@@ -47,12 +47,35 @@
  * `to` index driving the eventual `moveSlide` call, so the moment the drop
  * commits and the real array reorders, the settled DOM position lands
  * exactly where the live offset already had it — no snap.
+ *
+ * Fragment sub-frames (issue #286): a slide with N `[data-fragment]`
+ * elements (SPEC A8) renders as N+1 tiles — the main tile at the top (base
+ * state, step 0, the only one that's draggable/reorderable) followed by one
+ * smaller indented `.filmstrip-step-thumb` per subsequent reveal, mirroring
+ * PowerPoint/Keynote's stacked build thumbnails. Each tile is its own
+ * `.emiljs[data-mode="scroll"]` tree (same exact-fit rendering as the main
+ * tile) with `applyFragmentStep` (`@emiljs/runtime`, the same ordering/hiding
+ * logic the deck-mode controller uses) applied imperatively once over a ref,
+ * since fragment visibility isn't a `<Slide>` render prop (Slide.tsx is
+ * memoized precisely so nav-step changes don't re-render slide content).
+ * Clicking a step tile calls `goToStep(i, step)` rather than `go(i)` (which
+ * always resets to step 0), landing the main canvas at that exact state.
+ * The slide's fragment count must be known before the first render decides
+ * how many tiles to lay out, so it's derived statically per slide (not by
+ * mounting and measuring) via `renderMarkdown`/`fragmentCount` against a
+ * detached container — the same HTML `<Slide>` itself renders, just not
+ * attached to the live DOM.
  */
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Deck as DeckModel } from '@emiljs/core';
-import { containerStyleEntries } from '@emiljs/core';
+import type { Deck as DeckModel, Slide as SlideModel } from '@emiljs/core';
+import {
+  containerStyleEntries,
+  renderMarkdown,
+  slideVariant,
+} from '@emiljs/core';
 import { Slide, useEmilDeck } from '@emiljs/react';
+import { applyFragmentStep, fragmentCount, getSlides } from '@emiljs/runtime';
 import './filmstrip.css';
 
 const REF_WIDTH = 640;
@@ -65,6 +88,14 @@ function containerStyle(deck: DeckModel): React.CSSProperties | undefined {
   return entries.length
     ? (Object.fromEntries(entries) as React.CSSProperties)
     : undefined;
+}
+
+/** How many `[data-fragment]` steps a slide has, without mounting it — renders the same HTML `<Slide>` would, into a detached container, and counts via the shared runtime ordering logic. */
+function countFragments(slide: SlideModel): number {
+  const html = renderMarkdown(slide.source, false, slideVariant(slide));
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  return fragmentCount(container);
 }
 
 interface ThumbRect {
@@ -115,20 +146,126 @@ function shiftFor(from: number, to: number, i: number): -1 | 0 | 1 {
   return 0;
 }
 
+interface StepThumbProps {
+  slide: SlideModel;
+  slideIndex: number;
+  slideTotal: number;
+  deckLang: string;
+  step: number;
+  aspect: number;
+  cStyle: React.CSSProperties | undefined;
+  active: boolean;
+  label: string;
+  className: string;
+  /** Badge text (e.g. "2/3") rendered by `filmstrip.css`'s `::before` on step tiles. */
+  stepLabel?: string;
+  style?: React.CSSProperties;
+  onClick: () => void;
+  onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onPointerMove?: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onPointerUp?: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  grabbed?: boolean;
+}
+
+/**
+ * One preview tile rendered at a fixed fragment step: a real `<Slide>` in its
+ * own `.emiljs[data-mode="scroll"]` tree, with `applyFragmentStep` applied
+ * imperatively over a ref once mounted (fragment visibility isn't a `<Slide>`
+ * render prop — see this file's header comment). Shared by the main (step 0,
+ * draggable) tile and the per-fragment step tiles below it.
+ */
+function StepThumb({
+  slide,
+  slideIndex,
+  slideTotal,
+  deckLang,
+  step,
+  aspect,
+  cStyle,
+  active,
+  label,
+  className,
+  stepLabel,
+  style,
+  onClick,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  grabbed,
+}: StepThumbProps): React.JSX.Element {
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const slideEl = getSlides(root)[0];
+    if (slideEl) applyFragmentStep(slideEl, step);
+  }, [step, slide]);
+
+  return (
+    <button
+      type="button"
+      role="listitem"
+      aria-label={label}
+      aria-current={active ? 'true' : undefined}
+      aria-grabbed={grabbed ? 'true' : undefined}
+      data-emiljs-step-label={stepLabel}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onClick={onClick}
+      className={className}
+      style={{
+        aspectRatio: String(aspect),
+        border: active ? '2px solid #3b82f6' : '1px solid #ddd',
+        touchAction: onPointerDown ? 'none' : undefined,
+        ...style,
+      }}
+    >
+      <div
+        className="filmstrip-thumb-scaler"
+        style={{ width: REF_WIDTH, height: REF_WIDTH / aspect }}
+      >
+        <div className="filmstrip-thumb-ref">
+          <div
+            ref={rootRef}
+            className="emiljs"
+            data-mode="scroll"
+            style={cStyle}
+          >
+            <Slide
+              slide={slide}
+              index={slideIndex}
+              total={slideTotal}
+              deckLang={deckLang}
+            />
+          </div>
+        </div>
+      </div>
+    </button>
+  );
+}
+
 export function FilmStrip({
   sidebarEl,
 }: {
   sidebarEl: HTMLDivElement | null;
 }): React.JSX.Element | null {
-  const { deck, index, go, moveSlide } = useEmilDeck();
+  const { deck, index, step, go, goToStep, moveSlide } = useEmilDeck();
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
   const [drag, setDrag] = useState<DragVisual | null>(null);
 
+  const stepCounts = useMemo(
+    () => deck.slides.map(countFragments),
+    [deck.slides],
+  );
+
   if (!sidebarEl) return null;
 
   const aspect = deck.frontmatter.aspect ?? 1.7778;
+  const cStyle = containerStyle(deck);
 
   function beginDrag(
     e: React.PointerEvent<HTMLButtonElement>,
@@ -188,7 +325,6 @@ export function FilmStrip({
       style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
     >
       {deck.slides.map((slide, i) => {
-        const active = i === index;
         const dragging = drag?.from === i;
         const shift = drag && !dragging ? shiftFor(drag.from, drag.to, i) : 0;
         const transform = dragging
@@ -196,58 +332,70 @@ export function FilmStrip({
           : shift !== 0
             ? `translateY(${shift * drag!.step}px)`
             : undefined;
+        const steps = stepCounts[i] ?? 0;
+        const mainActive = i === index && (steps === 0 || step === 0);
         return (
-          <button
-            key={slide.id}
-            type="button"
-            role="listitem"
-            aria-label={`Slide ${i + 1}`}
-            aria-current={active ? 'true' : undefined}
-            aria-grabbed={dragging ? 'true' : undefined}
-            onPointerDown={(e) => beginDrag(e, i)}
-            onPointerMove={onPointerMove}
-            onPointerUp={endDrag}
-            onClick={() => {
-              if (suppressClickRef.current) {
-                suppressClickRef.current = false;
-                return;
+          <div key={slide.id} className="filmstrip-slide-group">
+            <StepThumb
+              slide={slide}
+              slideIndex={i}
+              slideTotal={deck.slides.length}
+              deckLang={deck.frontmatter.lang ?? 'en'}
+              step={0}
+              aspect={aspect}
+              cStyle={cStyle}
+              active={mainActive}
+              label={
+                steps === 0 ? `Slide ${i + 1}` : `Slide ${i + 1}, base state`
               }
-              go(i);
-            }}
-            className="filmstrip-thumb"
-            style={{
-              aspectRatio: String(aspect),
-              border: active ? '2px solid #3b82f6' : '1px solid #ddd',
-              transform,
-              // The dragged thumbnail tracks the pointer instantly; every
-              // other thumbnail eases into its shifted (or settled) slot, so
-              // the gap opens and closes fluidly rather than jumping.
-              transition: dragging ? 'none' : 'transform 150ms ease',
-              position: dragging ? 'relative' : undefined,
-              zIndex: dragging ? 1 : undefined,
-              touchAction: 'none',
-            }}
-          >
-            <div
-              className="filmstrip-thumb-scaler"
-              style={{ width: REF_WIDTH, height: REF_WIDTH / aspect }}
-            >
-              <div className="filmstrip-thumb-ref">
-                <div
-                  className="emiljs"
-                  data-mode="scroll"
-                  style={containerStyle(deck)}
-                >
-                  <Slide
+              className="filmstrip-thumb"
+              style={{
+                transform,
+                // The dragged thumbnail tracks the pointer instantly; every
+                // other thumbnail eases into its shifted (or settled) slot, so
+                // the gap opens and closes fluidly rather than jumping.
+                transition: dragging ? 'none' : 'transform 150ms ease',
+                position: dragging ? 'relative' : undefined,
+                zIndex: dragging ? 1 : undefined,
+              }}
+              grabbed={dragging}
+              onPointerDown={(e) => beginDrag(e, i)}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onClick={() => {
+                if (suppressClickRef.current) {
+                  suppressClickRef.current = false;
+                  return;
+                }
+                go(i);
+              }}
+            />
+            {steps > 0 && (
+              <div
+                className="filmstrip-steps"
+                role="list"
+                aria-label={`Slide ${i + 1} fragment steps`}
+              >
+                {Array.from({ length: steps }, (_, s) => s + 1).map((s) => (
+                  <StepThumb
+                    key={s}
                     slide={slide}
-                    index={i}
-                    total={deck.slides.length}
+                    slideIndex={i}
+                    slideTotal={deck.slides.length}
                     deckLang={deck.frontmatter.lang ?? 'en'}
+                    step={s}
+                    aspect={aspect}
+                    cStyle={cStyle}
+                    active={i === index && step === s}
+                    label={`Slide ${i + 1}, step ${s} of ${steps}`}
+                    className="filmstrip-step-thumb"
+                    stepLabel={`${s}/${steps}`}
+                    onClick={() => goToStep(i, s)}
                   />
-                </div>
+                ))}
               </div>
-            </div>
-          </button>
+            )}
+          </div>
         );
       })}
     </div>,
