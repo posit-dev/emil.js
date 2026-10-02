@@ -1,6 +1,6 @@
 /**
  * The left-sidebar slide navigator (issue #121): one scaled-down preview per
- * slide, click-to-jump via `useEmilDeck().go`, with the current slide
+ * slide, click-to-jump via `useEmilDeck().goToStep`, with the current slide
  * highlighted. Renders as `children` of `<Deck>` (react.md §2) so it can read
  * `deck`/`index` and drive navigation, but portals its DOM into the sidebar
  * slot `App.tsx` reserves outside `.emiljs`, the same way `EditorCanvas`
@@ -35,7 +35,7 @@
  * per-move `getBoundingClientRect` reflow). A small movement threshold tells
  * a click from a drag, the same disambiguation `DragResizeOverlay` uses (its
  * `CLICK_THRESHOLD_PX`/#129) — below it the gesture still navigates via
- * `go(i)`; at or past it, it commits a reorder via `useEmilDeck().moveSlide`,
+ * `goToStep(i, 0)`; at or past it, it commits a reorder via `useEmilDeck().moveSlide`,
  * which writes back through the parser (structure -> source, DESIGN 5.8)
  * rather than reordering only the in-memory/DOM list.
  *
@@ -251,7 +251,7 @@ export function FilmStrip({
 }: {
   sidebarEl: HTMLDivElement | null;
 }): React.JSX.Element | null {
-  const { deck, index, step, go, goToStep, moveSlide } = useEmilDeck();
+  const { deck, index, step, goToStep, moveSlide } = useEmilDeck();
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
@@ -367,7 +367,11 @@ export function FilmStrip({
                   suppressClickRef.current = false;
                   return;
                 }
-                go(i);
+                // Not `go(i)`: that's a no-op when `i` is already the current
+                // slide (it only resets the step on an actual index change),
+                // so clicking the base-state tile while mid-fragment on the
+                // same slide would otherwise do nothing.
+                goToStep(i, 0);
               }}
             />
             {steps > 0 && (

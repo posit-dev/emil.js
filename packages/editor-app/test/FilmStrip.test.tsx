@@ -201,4 +201,27 @@ describe('FilmStrip fragment sub-frames (issue #286)', () => {
       screen.getByLabelText('Slide 1, base state').getAttribute('aria-current'),
     ).toBeNull();
   });
+
+  test('clicking the base-state tile while mid-fragment on the same slide still jumps back to step 0', () => {
+    render(<Harness source={SRC_FRAGMENTS} />);
+
+    // Land on step 1 first (same slide, same index as the base tile).
+    fireEvent.click(screen.getByLabelText('Slide 1, step 1 of 2'));
+    expect(
+      screen
+        .getByLabelText('Slide 1, step 1 of 2')
+        .getAttribute('aria-current'),
+    ).toBe('true');
+
+    fireEvent.click(screen.getByLabelText('Slide 1, base state'));
+
+    expect(
+      screen.getByLabelText('Slide 1, base state').getAttribute('aria-current'),
+    ).toBe('true');
+    expect(
+      screen
+        .getByLabelText('Slide 1, step 1 of 2')
+        .getAttribute('aria-current'),
+    ).toBeNull();
+  });
 });
