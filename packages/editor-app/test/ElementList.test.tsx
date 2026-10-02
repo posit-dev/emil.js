@@ -99,6 +99,16 @@ describe('ElementList', () => {
     );
   });
 
+  test('issue #263: the preview strips Markdown syntax instead of showing raw source', () => {
+    const src = `- [x] Ship tables\n`;
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    const preview = screen
+      .getByLabelText('List block')
+      .querySelector('.element-list-row-preview');
+    expect(preview?.textContent).toBe('Ship tables');
+  });
+
   test('clicking a row reports the block anchor via onSelectChange', () => {
     const onSelectChange = vi.fn();
     render(
