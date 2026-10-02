@@ -30,6 +30,7 @@ import {
 import { DocumentThemeEditor, SlidePropertyEditor } from '@emiljs/editor';
 import { Deck, useEmilDeck } from '@emiljs/react';
 import './deck-embed.css';
+import './sidebar-tabs.css';
 import { AddElementMenu } from './AddElementMenu.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
 import { useDevIntrospection } from './devIntrospection.js';
@@ -384,6 +385,7 @@ export function App(): React.JSX.Element {
             <div
               role="tablist"
               aria-label="Sidebar view"
+              className="sidebar-tablist"
               style={{ display: 'flex', borderBottom: '1px solid #ddd' }}
             >
               <button
@@ -391,6 +393,7 @@ export function App(): React.JSX.Element {
                 role="tab"
                 aria-selected={sidebarView === 'slides'}
                 onClick={() => setSidebarView('slides')}
+                className="sidebar-tab"
                 style={{ flex: 1, padding: '0.4rem' }}
               >
                 Slides
@@ -400,6 +403,7 @@ export function App(): React.JSX.Element {
                 role="tab"
                 aria-selected={sidebarView === 'elements'}
                 onClick={() => setSidebarView('elements')}
+                className="sidebar-tab"
                 style={{ flex: 1, padding: '0.4rem' }}
               >
                 Elements
