@@ -39,6 +39,7 @@ import {
   resetPositionAttrs,
 } from '@emiljs/editor';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
+import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
 import { resolveFolderImages } from './storage/resolveFolderImages.js';
 import { importImageFile } from './storage/tauriAdapter.js';
 import type { StorageAdapter } from './storage/adapter.js';
@@ -133,14 +134,16 @@ export function EditorCanvas({
   });
 
   // Every render regenerates each slide's DOM fresh from its Markdown source
-  // (dangerouslySetInnerHTML), so a freshly rendered `<img src="relative.png">`
-  // or a slide's `--slide-bg: url(relative.png)` (issue #136's background
-  // picker) needs re-resolving against the folder root every time, not just
-  // once.
+  // (dangerouslySetInnerHTML), so a freshly rendered `<img src="relative.png">`,
+  // a slide's `--slide-bg: url(relative.png)` (issue #136's background
+  // picker), or a raw `<iframe src="relative.html">`/`<video src="...">`
+  // embed (SPEC A21, issue #283) needs re-resolving against the folder root
+  // every time, not just once.
   useEffect(() => {
     if (!rootEl || !folderRoot) return;
     void resolveFolderImages(folderRoot, rootEl);
     void resolveFolderBackgrounds(folderRoot, rootEl);
+    void resolveFolderEmbeds(folderRoot, rootEl);
   });
 
   // Copies each dropped/pasted image file into the deck folder and appends
