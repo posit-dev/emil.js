@@ -80,6 +80,23 @@ const TAG_LABELS: Record<string, string> = {
   DIV: 'Container',
 };
 
+/** A short, non-pictographic glyph distinguishing a row's type at a glance, matched to its `TAG_LABELS`/`labelFor` label rather than the DOM tag directly (so "Image" -- a `<p>` wrapping only an `<img>` -- gets its own icon distinct from "Paragraph"). */
+const TYPE_ICONS: Record<string, string> = {
+  Heading: 'H',
+  Paragraph: '¶',
+  List: '•',
+  'Definition list': '≡',
+  Table: '▦',
+  Quote: '"',
+  'Code block': '</>',
+  Container: '▢',
+  Image: '▣',
+};
+
+function iconFor(label: string): string {
+  return TYPE_ICONS[label] ?? '•';
+}
+
 /** A human label for a block's type, read off its live DOM node's tag (a `<p>` wrapping only an `<img>` is labeled "Image" rather than "Paragraph"). */
 function labelFor(el: Element | null): string {
   if (!el) return 'Block';
@@ -359,9 +376,14 @@ export function ElementList({
                   touchAction: 'none',
                 }}
               >
-                <span className="element-list-row-type">{label}</span>
-                <span className="element-list-row-preview">
-                  {previewFor(el)}
+                <span className="element-list-row-icon" aria-hidden="true">
+                  {iconFor(label)}
+                </span>
+                <span className="element-list-row-text">
+                  <span className="element-list-row-type">{label}</span>
+                  <span className="element-list-row-preview">
+                    {previewFor(el)}
+                  </span>
                 </span>
               </button>
               <button
