@@ -287,7 +287,7 @@ describe('FilmStrip section grouping/collapse (issue #154)', () => {
     ).toBeTruthy();
   });
 
-  test('collapsing a section hides its member thumbnails but keeps the section slide itself visible', () => {
+  test('collapsing a section hides the section slide itself along with its members', () => {
     render(<Harness source={SRC_GROUPED} />);
 
     const divider = screen.getByRole('button', {
@@ -297,24 +297,25 @@ describe('FilmStrip section grouping/collapse (issue #154)', () => {
 
     // Collapsed is a distinct visual state, not just the thumbnails
     // vanishing: the divider itself flags it (for styling) and reports how
-    // many slides it's hiding.
+    // many slides it's hiding (the section slide plus its member).
     expect(divider.getAttribute('data-emiljs-collapsed')).toBe('true');
-    expect(divider.textContent).toContain('1 hidden');
+    expect(divider.textContent).toContain('2 hidden');
 
-    // The section slide's own thumbnail stays visible/interactive.
+    // The section slide's own thumbnail hides too -- only the divider stays
+    // put as the re-expand control.
     const sectionThumb = screen.getByLabelText('Slide 2, section');
     expect(
       sectionThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
         .display,
-    ).not.toBe('none');
+    ).toBe('none');
 
-    // Its member (slide 3, "One A") hides.
+    // Its member (slide 3, "One A") hides too.
     const memberThumb = screen.getByLabelText('Slide 3');
     expect(
       memberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
     ).toBe('none');
 
-    // An unrelated section's member stays visible.
+    // An unrelated section's slides stay visible.
     const otherMemberThumb = screen.getByLabelText('Slide 5');
     expect(
       otherMemberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
@@ -324,11 +325,15 @@ describe('FilmStrip section grouping/collapse (issue #154)', () => {
     // Toggling again re-expands.
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Expand section: Chapter One (1 hidden)',
+        name: 'Expand section: Chapter One (2 hidden)',
       }),
     );
     expect(
       memberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
+    ).not.toBe('none');
+    expect(
+      sectionThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
+        .display,
     ).not.toBe('none');
   });
 

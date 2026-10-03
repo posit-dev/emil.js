@@ -86,17 +86,23 @@
  * Grammar of Slides phase 1) via the same detached-render-and-query pattern
  * `countFragments` uses for fragment counts, rather than a new frontmatter
  * `title` key (SPEC has none, and this reuses what's already authored).
- * Collapsing hides a group's member thumbnails (`display: none`, not
+ * Collapsing hides every thumbnail in the group (`display: none`, not
  * unmounted — so collapsed slides are still real DOM nodes for
- * `querySelectorAll`, just filtered out of drag rects below) but keeps the
- * section slide's own thumbnail visible, since it's both the divider's
- * anchor and still a valid jump target. The `display: none` lands on each
- * slide's own flex-item wrapper (`.filmstrip-slide-entry`), not the inner
- * `.filmstrip-slide-group` — the outer list is a flex column with a `gap`,
- * and a flex item with hidden-but-present *content* still reserves a gap on
- * each side of itself, so hiding only the content (not the item) made the
- * gap after a collapsed section grow with its hidden member count instead
- * of collapsing away. Collapse state is plain in-memory
+ * `querySelectorAll`, just filtered out of drag rects below), including the
+ * section slide's own thumbnail: only the divider stays put, as the one
+ * thing collapsing can't strand the user without (it's the re-expand
+ * control). The divider is rendered as a sibling *before* the hideable
+ * per-slide wrapper (`.filmstrip-slide-entry`), not inside it, specifically
+ * so hiding that wrapper for the section slide doesn't take the divider
+ * down with it — `deck.slides.map` returns an array of two elements per
+ * slide (`[divider, entry]`, `divider` is `false` for a non-section slide)
+ * rather than one wrapping element. `display: none` lands on
+ * `.filmstrip-slide-entry` itself, not the inner `.filmstrip-slide-group` —
+ * the outer list is a flex column with a `gap`, and a flex item with
+ * hidden-but-present *content* still reserves a gap on each side of itself,
+ * so hiding only the content (not the item) made the gap after a collapsed
+ * section grow with its hidden count instead of collapsing away. Collapse
+ * state is plain in-memory
  * component state (`collapsedSections`), not persisted: no other
  * editor-app UI state persists across reloads yet either (`sidebarView`
  * etc. in `App.tsx` are all plain `useState`).
@@ -379,16 +385,15 @@ export function FilmStrip({
   const cStyle = containerStyle(deck);
 
   /**
-   * A section's own slide stays visible even when its section is collapsed
-   * (it carries the "Section" badge and is still a valid navigation target
-   * — only the slides *after* it in the group hide), so "hidden" here means
-   * strictly a non-start member of a collapsed group.
+   * Whether slide `i`'s own thumbnail is hidden by a collapsed section --
+   * every slide in the group, including the section slide itself: the
+   * divider is the one thing that stays put as the re-expand control (it's
+   * rendered outside the hideable entry below, not inside it), so hiding the
+   * section slide's thumbnail too doesn't strand the user with no way back in.
    */
-  function isHiddenMember(i: number): boolean {
+  function isHidden(i: number): boolean {
     const start = groupStart[i];
-    return start !== undefined && start !== -1 && start !== i
-      ? collapsedSections.has(start)
-      : false;
+    return start !== undefined && start !== -1 && collapsedSections.has(start);
   }
 
   function toggleSection(i: number): void {
@@ -493,47 +498,50 @@ export function FilmStrip({
         const steps = stepCounts[i] ?? 0;
         const mainActive = i === index && (steps === 0 || step === 0);
         const collapsed = collapsedSections.has(i);
-        const hiddenMember = isHiddenMember(i);
-        return (
+        const hidden = isHidden(i);
+        const divider =
+          sectionFlags[i] &&
+          (() => {
+            // +1: the section slide's own thumbnail hides along with its
+            // members (see `isHidden`), so the whole group is what a collapsed
+            // divider is reporting as hidden, not just the members after it.
+            const totalHidden = (groupMemberCounts.get(i) ?? 0) + 1;
+            const hiddenNote = collapsed ? ` (${totalHidden} hidden)` : '';
+            return (
+              <button
+                key={`${slide.id}-divider`}
+                type="button"
+                className="filmstrip-section-divider"
+                data-emiljs-collapsed={collapsed ? 'true' : undefined}
+                aria-expanded={!collapsed}
+                aria-label={`${collapsed ? 'Expand' : 'Collapse'} section: ${sectionTitles[i]}${hiddenNote}`}
+                onClick={() => toggleSection(i)}
+              >
+                <span
+                  className="filmstrip-section-divider-chevron"
+                  aria-hidden="true"
+                />
+                <span className="filmstrip-section-divider-title">
+                  {sectionTitles[i]}
+                </span>
+                {collapsed && (
+                  <span
+                    className="filmstrip-section-divider-count"
+                    aria-hidden="true"
+                  >
+                    {totalHidden} hidden
+                  </span>
+                )}
+              </button>
+            );
+          })();
+        return [
+          divider,
           <div
             key={slide.id}
             className="filmstrip-slide-entry"
-            style={{ display: hiddenMember ? 'none' : undefined }}
+            style={{ display: hidden ? 'none' : undefined }}
           >
-            {sectionFlags[i] &&
-              (() => {
-                const memberCount = groupMemberCounts.get(i) ?? 0;
-                const hiddenNote =
-                  collapsed && memberCount > 0
-                    ? ` (${memberCount} hidden)`
-                    : '';
-                return (
-                  <button
-                    type="button"
-                    className="filmstrip-section-divider"
-                    data-emiljs-collapsed={collapsed ? 'true' : undefined}
-                    aria-expanded={!collapsed}
-                    aria-label={`${collapsed ? 'Expand' : 'Collapse'} section: ${sectionTitles[i]}${hiddenNote}`}
-                    onClick={() => toggleSection(i)}
-                  >
-                    <span
-                      className="filmstrip-section-divider-chevron"
-                      aria-hidden="true"
-                    />
-                    <span className="filmstrip-section-divider-title">
-                      {sectionTitles[i]}
-                    </span>
-                    {hiddenNote && (
-                      <span
-                        className="filmstrip-section-divider-count"
-                        aria-hidden="true"
-                      >
-                        {memberCount} hidden
-                      </span>
-                    )}
-                  </button>
-                );
-              })()}
             <div className="filmstrip-slide-group">
               <StepThumb
                 slide={slide}
@@ -604,8 +612,8 @@ export function FilmStrip({
                 </div>
               )}
             </div>
-          </div>
-        );
+          </div>,
+        ];
       })}
     </div>,
     sidebarEl,
