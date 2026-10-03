@@ -358,6 +358,17 @@ export function FilmStrip({
     }
     return starts;
   }, [deck.slides, sectionFlags]);
+  /** How many slides after a section's own slide belong to its group — the count a collapsed divider reports as hidden. */
+  const groupMemberCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (let i = 0; i < deck.slides.length; i++) {
+      const start = groupStart[i];
+      if (start !== undefined && start !== -1 && start !== i) {
+        counts.set(start, (counts.get(start) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [deck.slides, groupStart]);
   const [collapsedSections, setCollapsedSections] = useState<Set<number>>(
     () => new Set(),
   );
@@ -489,21 +500,40 @@ export function FilmStrip({
             className="filmstrip-slide-entry"
             style={{ display: hiddenMember ? 'none' : undefined }}
           >
-            {sectionFlags[i] && (
-              <button
-                type="button"
-                className="filmstrip-section-divider"
-                aria-expanded={!collapsed}
-                aria-label={`${collapsed ? 'Expand' : 'Collapse'} section: ${sectionTitles[i]}`}
-                onClick={() => toggleSection(i)}
-              >
-                <span
-                  className="filmstrip-section-divider-chevron"
-                  aria-hidden="true"
-                />
-                {sectionTitles[i]}
-              </button>
-            )}
+            {sectionFlags[i] &&
+              (() => {
+                const memberCount = groupMemberCounts.get(i) ?? 0;
+                const hiddenNote =
+                  collapsed && memberCount > 0
+                    ? ` (${memberCount} hidden)`
+                    : '';
+                return (
+                  <button
+                    type="button"
+                    className="filmstrip-section-divider"
+                    data-emiljs-collapsed={collapsed ? 'true' : undefined}
+                    aria-expanded={!collapsed}
+                    aria-label={`${collapsed ? 'Expand' : 'Collapse'} section: ${sectionTitles[i]}${hiddenNote}`}
+                    onClick={() => toggleSection(i)}
+                  >
+                    <span
+                      className="filmstrip-section-divider-chevron"
+                      aria-hidden="true"
+                    />
+                    <span className="filmstrip-section-divider-title">
+                      {sectionTitles[i]}
+                    </span>
+                    {hiddenNote && (
+                      <span
+                        className="filmstrip-section-divider-count"
+                        aria-hidden="true"
+                      >
+                        {memberCount} hidden
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
             <div className="filmstrip-slide-group">
               <StepThumb
                 slide={slide}

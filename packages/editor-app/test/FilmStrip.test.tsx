@@ -290,9 +290,16 @@ describe('FilmStrip section grouping/collapse (issue #154)', () => {
   test('collapsing a section hides its member thumbnails but keeps the section slide itself visible', () => {
     render(<Harness source={SRC_GROUPED} />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Collapse section: Chapter One' }),
-    );
+    const divider = screen.getByRole('button', {
+      name: 'Collapse section: Chapter One',
+    });
+    fireEvent.click(divider);
+
+    // Collapsed is a distinct visual state, not just the thumbnails
+    // vanishing: the divider itself flags it (for styling) and reports how
+    // many slides it's hiding.
+    expect(divider.getAttribute('data-emiljs-collapsed')).toBe('true');
+    expect(divider.textContent).toContain('1 hidden');
 
     // The section slide's own thumbnail stays visible/interactive.
     const sectionThumb = screen.getByLabelText('Slide 2, section');
@@ -316,7 +323,9 @@ describe('FilmStrip section grouping/collapse (issue #154)', () => {
 
     // Toggling again re-expands.
     fireEvent.click(
-      screen.getByRole('button', { name: 'Expand section: Chapter One' }),
+      screen.getByRole('button', {
+        name: 'Expand section: Chapter One (1 hidden)',
+      }),
     );
     expect(
       memberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
