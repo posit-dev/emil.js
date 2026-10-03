@@ -1,9 +1,10 @@
 /**
  * Issue #271 acceptance: clicking "Add layout" opens a popover listing the
- * default theme's named layout skeletons (SPEC A27); picking one inserts
- * that skeleton as a whole new slide immediately after the current one
- * (write-back through `insertSlideAfter`), lands focus on it, and closes the
- * popover. Escape and an outside click both dismiss the popover without
+ * default theme's named layout skeletons (SPEC A27), merged with
+ * `@emiljs/themes`'s theme-agnostic baseline set (issue #279); picking one
+ * inserts that skeleton as a whole new slide immediately after the current
+ * one (write-back through `insertSlideAfter`), lands focus on it, and closes
+ * the popover. Escape and an outside click both dismiss the popover without
  * inserting anything.
  */
 import { useState } from 'react';
@@ -63,6 +64,8 @@ describe('LayoutPicker', () => {
       'Comparison',
       'Statement',
       'Quote',
+      'Title Only',
+      'Blank',
     ]);
   });
 

@@ -19,6 +19,7 @@ export {
   insertBlock,
   insertSlideAfter,
   mapIndexAfterMove,
+  mergeLayoutSkeletons,
   moveBlock,
   moveSlide,
   removeBlock,

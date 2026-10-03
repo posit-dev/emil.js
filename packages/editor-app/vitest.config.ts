@@ -44,6 +44,10 @@ export default defineConfig({
         find: /^@emiljs\/themes\/themes\/default\.template\.md(\?.*)?$/,
         replacement: themesSrc('themes/default.template.md') + '$1',
       },
+      {
+        find: /^@emiljs\/themes\/shared\.template\.md(\?.*)?$/,
+        replacement: themesSrc('shared.template.md') + '$1',
+      },
       { find: '@emiljs/themes', replacement: themesSrc('index.ts') },
     ],
   },
