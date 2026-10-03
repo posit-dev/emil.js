@@ -6,14 +6,17 @@
  * one (`useEmilDeck().insertSlideAfter`, a narrow slice of issue #126's
  * fuller add/delete/duplicate-slide feature built just for this).
  *
- * The template deck is a static Vite `?raw` import of the bundled `default`
- * theme's `default.template.md` (`examples/showcase-deck/deck.md`'s own
- * `?raw` import in `App.tsx` is the precedent) rather than a runtime
- * `resolveTemplateDeck` (`@emiljs/cli`'s Node-`fs`-based resolver): this app
- * has no theme-switching UI yet (`main.tsx` statically imports
- * `@emiljs/themes/themes/default.css`), so "the active theme" is always
- * `default` here. Swapping this for a real per-document theme lookup is a
- * follow-up once editor-app itself supports choosing a theme.
+ * The template deck is the bundled `default` theme's `default.template.md`
+ * layered on top of `@emiljs/themes`'s theme-agnostic `shared.template.md`
+ * baseline (`mergeLayoutSkeletons`, issue #279), both static Vite `?raw`
+ * imports (`examples/showcase-deck/deck.md`'s own `?raw` import in `App.tsx`
+ * is the precedent) rather than a runtime `resolveTemplateDeck` (`@emiljs/cli`'s
+ * Node-`fs`-based resolver): this app has no theme-switching UI yet
+ * (`main.tsx` statically imports `@emiljs/themes/themes/default.css`), so "the
+ * active theme" is always `default` here. Swapping this for a real
+ * per-document theme lookup is a follow-up once editor-app itself supports
+ * choosing a theme; the baseline-merge step itself is not theme-specific and
+ * stays as-is once that lands.
  *
  * Each entry's thumbnail is a real rendered `<Slide>` (not a schematic sketch
  * — there is no render-to-image utility in the repo, matching `FilmStrip`'s
@@ -24,9 +27,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Deck as DeckModel, Slide as SlideModel } from '@emiljs/core';
-import { containerStyleEntries, parse } from '@emiljs/core';
+import {
+  containerStyleEntries,
+  mergeLayoutSkeletons,
+  parse,
+} from '@emiljs/core';
 import { Slide, useEmilDeck } from '@emiljs/react';
 import DEFAULT_TEMPLATE_SOURCE from '@emiljs/themes/themes/default.template.md?raw';
+import SHARED_TEMPLATE_SOURCE from '@emiljs/themes/shared.template.md?raw';
 
 const REF_WIDTH = 640;
 
@@ -57,7 +65,14 @@ export function LayoutPicker({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const templateDeck = useMemo(() => parse(DEFAULT_TEMPLATE_SOURCE), []);
+  const templateDeck = useMemo(
+    () =>
+      mergeLayoutSkeletons(
+        parse(SHARED_TEMPLATE_SOURCE),
+        parse(DEFAULT_TEMPLATE_SOURCE),
+      ),
+    [],
+  );
   const layouts = useMemo(() => namedLayouts(templateDeck), [templateDeck]);
 
   useEffect(() => {

@@ -110,16 +110,16 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
   const cwd = process.cwd();
 
   test.skipIf(!bundledReady)(
-    'resolves a bundled theme name to its own layout-skeleton deck',
+    'resolves a bundled theme name to its own layout-skeleton deck, baseline included',
     () => {
       const md = resolveTemplateDeck('default', cwd);
-      expect(md).toContain('layout-name: "Title"');
-      expect(md).toContain('layout-name: "Quote"');
+      expect(md).toContain('layout-name: Title');
+      expect(md).toContain('layout-name: Quote');
     },
   );
 
   test.skipIf(!bundledReady)(
-    'a local theme with no sibling .template.md falls back to shared.template.md',
+    'a local theme with no sibling .template.md falls back to shared.template.md as-is',
     () => {
       const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
       writeFileSync(join(dir, 'brand.css'), '.emiljs{color:red}');
@@ -129,7 +129,7 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
   );
 
   test.skipIf(!bundledReady)(
-    'a local theme with its own sibling .template.md uses it instead of the shared fallback',
+    "a local theme's own sibling .template.md is layered on top of the shared baseline (issue #279): its own skeletons win, but the baseline still fills in everything it doesn't define",
     () => {
       const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
       writeFileSync(join(dir, 'brand.css'), '.emiljs{color:red}');
@@ -138,13 +138,29 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
         '---\n---\n\n---\nlayout-name: "Custom"\n---\n\n# Custom\n',
       );
       const md = resolveTemplateDeck('./brand.css', dir);
-      expect(md).toContain('layout-name: "Custom"');
-      expect(md).not.toContain('layout-name: "Title"');
+      expect(md).toContain('layout-name: Custom');
+      expect(md).toContain('layout-name: Title');
     },
   );
 
   test.skipIf(!bundledReady)(
-    'a layered theme list resolves the last (cascade-active) source',
+    "a local theme's own skeleton with the same name as a baseline one replaces it instead of duplicating it",
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
+      writeFileSync(join(dir, 'brand.css'), '.emiljs{color:red}');
+      writeFileSync(
+        join(dir, 'brand.template.md'),
+        '---\n---\n\n---\nlayout-name: "Title"\n---\n\n# Branded title\n',
+      );
+      const md = resolveTemplateDeck('./brand.css', dir);
+      expect(md.match(/layout-name: Title$/gm)).toHaveLength(1);
+      expect(md).toContain('# Branded title');
+      expect(md).not.toContain('Click to add subtitle'); // only the baseline Title skeleton has this line
+    },
+  );
+
+  test.skipIf(!bundledReady)(
+    'a layered theme list resolves the last (cascade-active) source, still merged with the baseline',
     () => {
       const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
       writeFileSync(join(dir, 'over.css'), '.emiljs{color:red}');
@@ -153,7 +169,8 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
         '---\n---\n\n---\nlayout-name: "Override"\n---\n\n# Override\n',
       );
       const md = resolveTemplateDeck(['default', './over.css'], dir);
-      expect(md).toContain('layout-name: "Override"');
+      expect(md).toContain('layout-name: Override');
+      expect(md).toContain('layout-name: Title');
     },
   );
 });
