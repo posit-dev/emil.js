@@ -364,17 +364,35 @@ export function FilmStrip({
     }
     return starts;
   }, [deck.slides, sectionFlags]);
-  /** How many slides after a section's own slide belong to its group — the count a collapsed divider reports as hidden. */
+  /**
+   * How many slides belong to each group, keyed by `groupStart`: for a real
+   * section (key >= 0) this is members *after* the section slide, since that
+   * slide counts itself separately (the divider's "N hidden" adds 1 for it);
+   * for the virtual `INTRO_GROUP` (key -1, below) there is no section slide
+   * of its own to add, so this is already the group's full hidden count.
+   */
   const groupMemberCounts = useMemo(() => {
     const counts = new Map<number, number>();
     for (let i = 0; i < deck.slides.length; i++) {
       const start = groupStart[i];
-      if (start !== undefined && start !== -1 && start !== i) {
+      if (start !== undefined && start !== i) {
         counts.set(start, (counts.get(start) ?? 0) + 1);
       }
     }
     return counts;
   }, [deck.slides, groupStart]);
+  /**
+   * A pseudo group key for the slides before the deck's first section slide
+   * (issue #154 follow-up): those slides have no section slide of their own
+   * to anchor a divider on, so a synthetic "Intro" divider (rendered above
+   * the list below, not tied to any one slide's key) fills that role instead
+   * -- only shown when there's at least one real section to collapse away
+   * *from* (a sectionless deck has nothing for an "Intro" label to contrast
+   * against).
+   */
+  const INTRO_GROUP = -1;
+  const hasIntroGroup =
+    sectionFlags.some(Boolean) && groupStart[0] === INTRO_GROUP;
   const [collapsedSections, setCollapsedSections] = useState<Set<number>>(
     () => new Set(),
   );
@@ -385,24 +403,65 @@ export function FilmStrip({
   const cStyle = containerStyle(deck);
 
   /**
-   * Whether slide `i`'s own thumbnail is hidden by a collapsed section --
-   * every slide in the group, including the section slide itself: the
+   * Whether slide `i`'s own thumbnail is hidden by a collapsed group --
+   * every slide in the group, including a real section's own slide: the
    * divider is the one thing that stays put as the re-expand control (it's
    * rendered outside the hideable entry below, not inside it), so hiding the
    * section slide's thumbnail too doesn't strand the user with no way back in.
    */
   function isHidden(i: number): boolean {
     const start = groupStart[i];
-    return start !== undefined && start !== -1 && collapsedSections.has(start);
+    return start !== undefined && collapsedSections.has(start);
   }
 
-  function toggleSection(i: number): void {
+  function toggleSection(groupKey: number): void {
     setCollapsedSections((prev) => {
       const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
+      if (next.has(groupKey)) next.delete(groupKey);
+      else next.add(groupKey);
       return next;
     });
+  }
+
+  /**
+   * One collapsible group divider, shared by a real section's own named
+   * divider and the virtual `INTRO_GROUP` one -- `accessibleName` carries
+   * whatever phrasing fits each (`section: Chapter One` vs. `intro slides`),
+   * and `ownSlideIncluded` is whether this group's hidden count needs the +1
+   * for a section's own slide (the virtual intro group has no such slide).
+   */
+  function renderDivider(
+    groupKey: number,
+    visibleText: string,
+    accessibleName: string,
+    ownSlideIncluded: boolean,
+  ): React.JSX.Element {
+    const collapsed = collapsedSections.has(groupKey);
+    const totalHidden =
+      (groupMemberCounts.get(groupKey) ?? 0) + (ownSlideIncluded ? 1 : 0);
+    const hiddenNote = collapsed ? ` (${totalHidden} hidden)` : '';
+    return (
+      <button
+        key={`divider-${groupKey}`}
+        type="button"
+        className="filmstrip-section-divider"
+        data-emiljs-collapsed={collapsed ? 'true' : undefined}
+        aria-expanded={!collapsed}
+        aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${accessibleName}${hiddenNote}`}
+        onClick={() => toggleSection(groupKey)}
+      >
+        <span
+          className="filmstrip-section-divider-chevron"
+          aria-hidden="true"
+        />
+        <span className="filmstrip-section-divider-title">{visibleText}</span>
+        {collapsed && (
+          <span className="filmstrip-section-divider-count" aria-hidden="true">
+            {totalHidden} hidden
+          </span>
+        )}
+      </button>
+    );
   }
 
   function beginDrag(
@@ -487,6 +546,8 @@ export function FilmStrip({
       aria-label="Slides"
       style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
     >
+      {hasIntroGroup &&
+        renderDivider(INTRO_GROUP, 'Intro', 'intro slides', false)}
       {deck.slides.map((slide, i) => {
         const dragging = drag?.from === i;
         const shift = drag && !dragging ? shiftFor(drag.from, drag.to, i) : 0;
@@ -497,44 +558,15 @@ export function FilmStrip({
             : undefined;
         const steps = stepCounts[i] ?? 0;
         const mainActive = i === index && (steps === 0 || step === 0);
-        const collapsed = collapsedSections.has(i);
         const hidden = isHidden(i);
         const divider =
           sectionFlags[i] &&
-          (() => {
-            // +1: the section slide's own thumbnail hides along with its
-            // members (see `isHidden`), so the whole group is what a collapsed
-            // divider is reporting as hidden, not just the members after it.
-            const totalHidden = (groupMemberCounts.get(i) ?? 0) + 1;
-            const hiddenNote = collapsed ? ` (${totalHidden} hidden)` : '';
-            return (
-              <button
-                key={`${slide.id}-divider`}
-                type="button"
-                className="filmstrip-section-divider"
-                data-emiljs-collapsed={collapsed ? 'true' : undefined}
-                aria-expanded={!collapsed}
-                aria-label={`${collapsed ? 'Expand' : 'Collapse'} section: ${sectionTitles[i]}${hiddenNote}`}
-                onClick={() => toggleSection(i)}
-              >
-                <span
-                  className="filmstrip-section-divider-chevron"
-                  aria-hidden="true"
-                />
-                <span className="filmstrip-section-divider-title">
-                  {sectionTitles[i]}
-                </span>
-                {collapsed && (
-                  <span
-                    className="filmstrip-section-divider-count"
-                    aria-hidden="true"
-                  >
-                    {totalHidden} hidden
-                  </span>
-                )}
-              </button>
-            );
-          })();
+          renderDivider(
+            i,
+            sectionTitles[i]!,
+            `section: ${sectionTitles[i]}`,
+            true,
+          );
         return [
           divider,
           <div

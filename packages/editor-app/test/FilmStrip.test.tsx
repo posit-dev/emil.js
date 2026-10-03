@@ -384,3 +384,67 @@ describe('FilmStrip section grouping/collapse (issue #154)', () => {
     ]);
   });
 });
+
+describe('FilmStrip intro-group divider (issue #154 follow-up)', () => {
+  const SRC_GROUPED = `# Intro\n\n***\n\n---\nvariant: section\n---\n\n# Chapter One\n\n***\n\n# One A\n\n***\n\n---\nvariant: section\n---\n\n# Chapter Two\n\n***\n\n# Two A\n`;
+  const SRC_NO_SECTIONS = `# One\n\n***\n\n# Two\n`;
+  // Authored with an explicit empty document fence ahead of slide 1's own
+  // fence (parse.test.ts's "slide 1 frontmatter is not swallowed as document
+  // frontmatter" pattern), since a leading fence with no document fence
+  // ahead of it is otherwise read as document frontmatter instead.
+  const SRC_STARTS_WITH_SECTION = `---\n---\n\n---\nvariant: section\n---\n\n# Chapter One\n\n***\n\n# One A\n`;
+
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+  });
+
+  test('a deck with slides before its first section gets a collapsible "Intro" divider', () => {
+    render(<Harness source={SRC_GROUPED} />);
+
+    expect(
+      screen.getByRole('button', { name: 'Collapse intro slides' }),
+    ).toBeTruthy();
+  });
+
+  test('a deck with no sections at all gets no intro divider', () => {
+    render(<Harness source={SRC_NO_SECTIONS} />);
+
+    expect(screen.queryByRole('button', { name: /intro slides/ })).toBeNull();
+  });
+
+  test('a deck whose first slide is already a section gets no intro divider', () => {
+    render(<Harness source={SRC_STARTS_WITH_SECTION} />);
+
+    expect(screen.queryByRole('button', { name: /intro slides/ })).toBeNull();
+  });
+
+  test('collapsing the intro divider hides every pre-section slide and leaves sections untouched', () => {
+    render(<Harness source={SRC_GROUPED} />);
+
+    const divider = screen.getByRole('button', {
+      name: 'Collapse intro slides',
+    });
+    fireEvent.click(divider);
+
+    expect(divider.getAttribute('data-emiljs-collapsed')).toBe('true');
+    expect(divider.textContent).toContain('1 hidden');
+
+    const introThumb = screen.getByLabelText('Slide 1');
+    expect(
+      introThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
+    ).toBe('none');
+
+    const sectionThumb = screen.getByLabelText('Slide 2, section');
+    expect(
+      sectionThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
+        .display,
+    ).not.toBe('none');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Expand intro slides (1 hidden)' }),
+    );
+    expect(
+      introThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
+    ).not.toBe('none');
+  });
+});
