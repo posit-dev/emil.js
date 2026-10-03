@@ -53,6 +53,10 @@
     "slide-number": {
       "type": "boolean",
       "description": "Show a visible \"N / M\" slide-number span in the footer block (issue #78, SPEC A24). Independent of the existing SPEC A7 `aria-label=\"Slide N of M\"`, which is always emitted regardless of this setting."
+    },
+    "layout-name": {
+      "type": "string",
+      "description": "Names this slide as a layout skeleton when the deck is resolved as a theme's `*.template.md` (SPEC A27, issue #271). Inert at the contract level: parsed and round-tripped like any other frontmatter key, never emitted onto the DOM. Read only by picker tooling that lists a theme's named skeletons."
     }
   },
   "additionalProperties": false

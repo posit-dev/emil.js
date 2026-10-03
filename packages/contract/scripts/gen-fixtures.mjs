@@ -459,6 +459,33 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  '32-placeholder-image-empty-src': {
+    input: `![Click to add a picture](){placeholder="Click to add a picture"}\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<p data-emiljs-anchor="b0"><img src="" alt="Click to add a picture" data-emiljs-placeholder="true" data-emiljs-placeholder-text="Click to add a picture"></p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '33-placeholder-image-nonempty-src': {
+    input: `![Click to add a picture](real.jpg){placeholder="Click to add a picture"}\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<p data-emiljs-anchor="b0"><img src="real.jpg" alt="Click to add a picture"></p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '34-layout-name-frontmatter': {
+    input: `# Title slide\n\n***\n\n---\nlayout-name: "Two Content"\n---\n\n# Content\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Title slide</h1>
+</section>
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-anchor="b0">Content</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**

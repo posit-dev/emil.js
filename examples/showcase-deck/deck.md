@@ -151,6 +151,25 @@ Term
 
 ***
 
+## Placeholder blocks
+
+A `placeholder` attribute marks a block as unfilled scaffolding (SPEC A25):
+the heading below is empty, so the editor shows its prompt text as chrome
+instead of literal boilerplate.
+
+### {placeholder="Click to add a subtitle"}
+
+The same mechanism covers an image's `src` (SPEC A26): the picture below has
+no source yet, so it renders as an unfilled picture slot rather than a
+broken image, leaving its `alt` text (here, the prompt itself) intact.
+
+![Click to add a picture](){placeholder="Click to add a picture"}
+
+A block with real content ignores the attribute entirely -- content always
+wins over a prompt that was never cleared.
+
+***
+
 ## Aside
 
 ::: {.aside}
@@ -392,6 +411,10 @@ variant: section
   highlighter chosen yet -- issue #23
 - Markdown sugar for fragments/incremental lists (`.incremental`) -- issue #185
 - Mermaid/Graphviz diagrams, tabsets, image captions -- not yet implemented
+- Layout-skeleton decks and `layout-name` (SPEC A27, issue #271) -- a
+  theme-authoring/tooling convention (naming a slide for a picker to list),
+  not an author-facing Markdown construct an end-user deck would ever use, so
+  it has no demo slide here by design
 
 A plain, unhighlighted code block still renders fine:
 

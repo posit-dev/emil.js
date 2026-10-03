@@ -61,6 +61,8 @@ export interface SlideConfig {
   date?: string | false;
   /** Show a visible "N / M" slide-number span in the footer block (issue #78, SPEC A24), independent of the always-emitted `aria-label` (SPEC A7). */
   'slide-number'?: boolean;
+  /** Names this slide as a layout skeleton when the deck is resolved as a theme's `*.template.md` (SPEC A27, issue #271). Inert: never emitted onto the DOM, read only by picker tooling. */
+  'layout-name'?: string;
 }
 
 /** Document-wide configuration (top-of-deck frontmatter). */
