@@ -254,3 +254,197 @@ describe('FilmStrip section-variant indicator (issue #257)', () => {
     expect(step1.getAttribute('data-emiljs-section')).toBeNull();
   });
 });
+
+describe('FilmStrip section grouping/collapse (issue #154)', () => {
+  const SRC_GROUPED = `# Intro\n\n***\n\n---\nvariant: section\n---\n\n# Chapter One\n\n***\n\n# One A\n\n***\n\n---\nvariant: section\n---\n\n# Chapter Two\n\n***\n\n# Two A\n`;
+
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+  });
+
+  test('a section slide gets a labeled divider named from its heading, a plain slide does not', () => {
+    render(<Harness source={SRC_GROUPED} />);
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Collapse section: Chapter One',
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: 'Collapse section: Chapter Two',
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /section: Intro/ })).toBeNull();
+  });
+
+  test('a section slide with no heading falls back to a generic label', () => {
+    const src = `# One\n\n***\n\n---\nvariant: section\n---\n\nno heading here\n`;
+    render(<Harness source={src} />);
+
+    expect(
+      screen.getByRole('button', { name: 'Collapse section: Section' }),
+    ).toBeTruthy();
+  });
+
+  test('collapsing a section hides the section slide itself along with its members', () => {
+    render(<Harness source={SRC_GROUPED} />);
+
+    const divider = screen.getByRole('button', {
+      name: 'Collapse section: Chapter One',
+    });
+    fireEvent.click(divider);
+
+    // Collapsed is a distinct visual state, not just the thumbnails
+    // vanishing: the divider itself flags it (for styling) and reports how
+    // many slides it's hiding (the section slide plus its member).
+    expect(divider.getAttribute('data-emiljs-collapsed')).toBe('true');
+    expect(divider.textContent).toContain('2 hidden');
+
+    // The section slide's own thumbnail hides too -- only the divider stays
+    // put as the re-expand control.
+    const sectionThumb = screen.getByLabelText('Slide 2, section');
+    expect(
+      sectionThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
+        .display,
+    ).toBe('none');
+
+    // Its member (slide 3, "One A") hides too.
+    const memberThumb = screen.getByLabelText('Slide 3');
+    expect(
+      memberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
+    ).toBe('none');
+
+    // An unrelated section's slides stay visible.
+    const otherMemberThumb = screen.getByLabelText('Slide 5');
+    expect(
+      otherMemberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
+        .display,
+    ).not.toBe('none');
+
+    // Toggling again re-expands.
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Expand section: Chapter One (2 hidden)',
+      }),
+    );
+    expect(
+      memberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
+    ).not.toBe('none');
+    expect(
+      sectionThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
+        .display,
+    ).not.toBe('none');
+  });
+
+  test('dragging past a collapsed section reorders against real slide indices, not visible slot count', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC_GROUPED} onChange={onChange} />);
+    stubThumbRects();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Collapse section: Chapter One' }),
+    );
+    // Rects are stubbed by DOM order post-collapse; re-stub so only visible
+    // thumbs (slide 3 "One A" is now hidden) get sequential rects.
+    stubThumbRects();
+
+    const thumb1 = screen.getByLabelText('Slide 1');
+    // Drag "Intro" (slide 1) down past the last visible thumbnail.
+    const visibleThumbs = screen
+      .getAllByRole('listitem')
+      .filter(
+        (el) =>
+          el.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display !==
+          'none',
+      );
+    const lastRect =
+      visibleThumbs[visibleThumbs.length - 1]!.getBoundingClientRect();
+
+    fireEvent.pointerDown(thumb1, { clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(thumb1, {
+      clientY: lastRect.top + lastRect.height,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(thumb1, {
+      clientY: lastRect.top + lastRect.height,
+      pointerId: 1,
+    });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    // "Intro" lands at the very end, after the real (not just visible) slides
+    // -- including the hidden "One A" slide 3, which must still shift left.
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# Chapter One',
+      '# One A',
+      '# Chapter Two',
+      '# Two A',
+      '# Intro',
+    ]);
+  });
+});
+
+describe('FilmStrip intro-group divider (issue #154 follow-up)', () => {
+  const SRC_GROUPED = `# Intro\n\n***\n\n---\nvariant: section\n---\n\n# Chapter One\n\n***\n\n# One A\n\n***\n\n---\nvariant: section\n---\n\n# Chapter Two\n\n***\n\n# Two A\n`;
+  const SRC_NO_SECTIONS = `# One\n\n***\n\n# Two\n`;
+  // Authored with an explicit empty document fence ahead of slide 1's own
+  // fence (parse.test.ts's "slide 1 frontmatter is not swallowed as document
+  // frontmatter" pattern), since a leading fence with no document fence
+  // ahead of it is otherwise read as document frontmatter instead.
+  const SRC_STARTS_WITH_SECTION = `---\n---\n\n---\nvariant: section\n---\n\n# Chapter One\n\n***\n\n# One A\n`;
+
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+  });
+
+  test('a deck with slides before its first section gets a collapsible "Intro" divider', () => {
+    render(<Harness source={SRC_GROUPED} />);
+
+    expect(
+      screen.getByRole('button', { name: 'Collapse intro slides' }),
+    ).toBeTruthy();
+  });
+
+  test('a deck with no sections at all gets no intro divider', () => {
+    render(<Harness source={SRC_NO_SECTIONS} />);
+
+    expect(screen.queryByRole('button', { name: /intro slides/ })).toBeNull();
+  });
+
+  test('a deck whose first slide is already a section gets no intro divider', () => {
+    render(<Harness source={SRC_STARTS_WITH_SECTION} />);
+
+    expect(screen.queryByRole('button', { name: /intro slides/ })).toBeNull();
+  });
+
+  test('collapsing the intro divider hides every pre-section slide and leaves sections untouched', () => {
+    render(<Harness source={SRC_GROUPED} />);
+
+    const divider = screen.getByRole('button', {
+      name: 'Collapse intro slides',
+    });
+    fireEvent.click(divider);
+
+    expect(divider.getAttribute('data-emiljs-collapsed')).toBe('true');
+    expect(divider.textContent).toContain('1 hidden');
+
+    const introThumb = screen.getByLabelText('Slide 1');
+    expect(
+      introThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
+    ).toBe('none');
+
+    const sectionThumb = screen.getByLabelText('Slide 2, section');
+    expect(
+      sectionThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
+        .display,
+    ).not.toBe('none');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Expand intro slides (1 hidden)' }),
+    );
+    expect(
+      introThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
+    ).not.toBe('none');
+  });
+});
