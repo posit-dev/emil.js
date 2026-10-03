@@ -27,6 +27,7 @@ export { emit } from './emit.js';
 export {
   renderMarkdown,
   blockAnchors,
+  nestedTextRegions,
   slideStyleEntries,
   containerStyleEntries,
   slideClasses,

@@ -325,6 +325,146 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  // Issue #302: a `.columns` div with two `.column` children used to hit the
+  // ambiguous-wrapper (zero-or-multiple-children) raw-text fallback for the
+  // *whole* wrapper -- clicking either placeholder edited the entire
+  // `:::: {.columns} ... ::::` block as one literal text blob. Now
+  // `caretPoint` is hit-tested against each `.column`'s own rect to resolve
+  // down to the specific placeholder that was actually clicked.
+  describe('a .columns wrapper with two .column children (issue #302)', () => {
+    const COLUMNS_SRC =
+      '# Title\n\n:::: {.columns}\n::: {.column}\nLeft text\n:::\n\n' +
+      '::: {.column}\nRight text\n:::\n::::\n';
+
+    const LEFT_RECT = { left: 0, top: 0, width: 100, height: 50 };
+    const RIGHT_RECT = { left: 100, top: 0, width: 100, height: 50 };
+
+    function stubColumnRects(): void {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: Element) {
+          const rect =
+            this.textContent?.trim() === 'Right text' ? RIGHT_RECT : LEFT_RECT;
+          return {
+            ...rect,
+            right: rect.left + rect.width,
+            bottom: rect.top + rect.height,
+            x: rect.left,
+            y: rect.top,
+            toJSON: () => rect,
+          } as DOMRect;
+        },
+      );
+    }
+
+    test('a caretPoint inside the right column edits just that column, leaving the left one and the wrapper untouched', () => {
+      stubColumnRects();
+      const onChange = vi.fn();
+      render(
+        <Deck source={COLUMNS_SRC} onChange={onChange}>
+          <BlockTextEditor
+            index={0}
+            anchor="b1"
+            caretPoint={{ x: 150, y: 10 }}
+          />
+        </Deck>,
+      );
+
+      const editEl = document.querySelector<HTMLElement>(
+        '[contenteditable="true"]',
+      )!;
+      expect(editEl.textContent).toBe('Right text');
+      // Not the whole wrapper falling back to raw-text/plaintext editing.
+      expect(editEl.getAttribute('contenteditable')).not.toBe('plaintext-only');
+
+      editEl.textContent = 'Right edited';
+      fireEvent.blur(editEl);
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const next = onChange.mock.calls[0]![0];
+      expect(next.slides[0].source).toBe(
+        '# Title\n\n:::: {.columns}\n::: {.column}\nLeft text\n:::\n\n' +
+          '::: {.column}\nRight edited\n:::\n::::',
+      );
+    });
+
+    test('a caretPoint inside the left column edits just that column', () => {
+      stubColumnRects();
+      const onChange = vi.fn();
+      render(
+        <Deck source={COLUMNS_SRC} onChange={onChange}>
+          <BlockTextEditor
+            index={0}
+            anchor="b1"
+            caretPoint={{ x: 10, y: 10 }}
+          />
+        </Deck>,
+      );
+
+      const editEl = document.querySelector<HTMLElement>(
+        '[contenteditable="true"]',
+      )!;
+      expect(editEl.textContent).toBe('Left text');
+    });
+
+    test('with no caretPoint, falls back to the old whole-wrapper raw-text behavior', () => {
+      stubColumnRects();
+      render(
+        <Deck source={COLUMNS_SRC}>
+          <BlockTextEditor index={0} anchor="b1" caretPoint={null} />
+        </Deck>,
+      );
+
+      const wrapper = blockEl('b1');
+      expect(wrapper.getAttribute('contenteditable')).toBe('plaintext-only');
+      expect(wrapper.textContent).toBe(
+        ':::: {.columns}\n::: {.column}\nLeft text\n:::\n\n::: {.column}\nRight text\n:::',
+      );
+    });
+
+    // The exact reproduction from the issue: the bundled "Title with
+    // Picture" layout-skeleton (SPEC A27, issue #271/#272/#303)'s
+    // `{placeholder=...}` text and image placeholders, each in their own
+    // `.column`.
+    test("resolves a placeholder inside one .column without touching the other .column's placeholder (issue #302 repro)", () => {
+      const TITLE_WITH_PICTURE_SRC =
+        '## {placeholder="Click to add title"}\n\n:::: {.columns}\n' +
+        '::: {.column}\n{placeholder="Click to add text"}\n:::\n\n' +
+        '::: {.column}\n![Click to add a picture](){placeholder="Click to add a picture"}\n:::\n::::\n';
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: Element) {
+          const rect = this.querySelector('img') ? RIGHT_RECT : LEFT_RECT;
+          return {
+            ...rect,
+            right: rect.left + rect.width,
+            bottom: rect.top + rect.height,
+            x: rect.left,
+            y: rect.top,
+            toJSON: () => rect,
+          } as DOMRect;
+        },
+      );
+
+      render(
+        <Deck source={TITLE_WITH_PICTURE_SRC}>
+          <BlockTextEditor
+            index={0}
+            anchor="b1"
+            caretPoint={{ x: 150, y: 10 }}
+          />
+        </Deck>,
+      );
+
+      const editEl = document.querySelector<HTMLElement>(
+        '[contenteditable="true"]',
+      )!;
+      // The picture column's own <p>, not the text column's placeholder,
+      // and not the whole .columns wrapper.
+      const img = editEl.querySelector('img');
+      expect(img).not.toBeNull();
+      expect(img!.hasAttribute('data-emiljs-placeholder')).toBe(true);
+    });
+  });
+
   test('caretPoint places the caret at the resolved position, not the end of the text (#57/#129)', () => {
     // happy-dom implements neither caretRangeFromPoint (WebKit/Blink) nor
     // caretPositionFromPoint (the standard, Firefox/newer Chromium), so this

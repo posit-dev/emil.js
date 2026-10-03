@@ -616,6 +616,48 @@ export function blockAnchors(source: string): BlockAnchor[] {
   return attachBlockAnchors(tokens);
 }
 
+/**
+ * A fenced-div wrapper's (SPEC A14) own direct children, as their own line
+ * ranges within `source` -- used by `@emiljs/editor`'s `BlockTextEditor`
+ * (issue #302) to resolve a click inside a wrapper with more than one
+ * element child (ambiguous for A12's single-anchor-per-top-level-block
+ * scheme) down to the specific child that was actually clicked, instead of
+ * only ever falling back to raw-source editing of the whole wrapper.
+ *
+ * Children are *not* given their own `data-emiljs-anchor` (A12/A14's
+ * contract is unchanged: nested content still isn't anchored in the
+ * rendered DOM) -- this is purely a source-text lookup the editor package
+ * consults at edit time, keyed to DOM position by array index/source order
+ * rather than by attribute, since rendering is deterministic in order.
+ *
+ * Works by re-parsing `block`'s own line range in isolation: a fenced div's
+ * body is always valid standalone Markdown (never dependent on surrounding
+ * context), so this reuses the exact same tokenizer/plugin stack as the
+ * main parse, just scoped to the substring, and reads off the resulting
+ * top-level (`token.level === 1`, one level deeper than the substring's own
+ * level-0 wrapper) children's `token.map`, offset by `block.startLine` so
+ * the result lines up with `source`'s own line numbers rather than the
+ * substring's.
+ */
+export function nestedTextRegions(
+  source: string,
+  block: BlockAnchor,
+): Array<{ startLine: number; endLine: number }> {
+  const lines = source.split('\n').slice(block.startLine, block.endLine);
+  const tokens = md.parse(lines.join('\n'), {});
+  const regions: Array<{ startLine: number; endLine: number }> = [];
+  for (const token of tokens) {
+    if (token.type === 'html_block') continue;
+    if (token.level === 1 && token.nesting !== -1 && token.map) {
+      regions.push({
+        startLine: block.startLine + token.map[0],
+        endLine: block.startLine + token.map[1],
+      });
+    }
+  }
+  return regions;
+}
+
 /** One inline custom-property declaration as an ordered [property, value] pair. */
 export type StyleEntry = readonly [property: string, value: string];
 

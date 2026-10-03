@@ -5,7 +5,11 @@
  * is the entire point: mapping a rendered element back to its source node.
  */
 import { describe, expect, test } from 'vitest';
-import { blockAnchors, renderMarkdown } from '../src/render.js';
+import {
+  blockAnchors,
+  nestedTextRegions,
+  renderMarkdown,
+} from '../src/render.js';
 
 describe('blockAnchors', () => {
   test('anchors each top-level block in source order, scoped per call', () => {
@@ -462,6 +466,37 @@ describe('fenced divs (issue #117)', () => {
     );
     expect(html).toContain('data-emiljs-positioned="true"');
     expect(html).toContain('style="--emiljs-pos-x: 10%; --emiljs-pos-y: 5%"');
+  });
+});
+
+describe('nestedTextRegions (issue #302)', () => {
+  test('gives each direct child of a fenced-div wrapper its own line range', () => {
+    const src = '::: {.panes}\nOne\n\nTwo\n:::\n';
+    const block = blockAnchors(src)[0]!;
+    const regions = nestedTextRegions(src, block);
+    const lines = src.split('\n');
+    expect(
+      regions.map((r) => lines.slice(r.startLine, r.endLine).join('\n')),
+    ).toEqual(['One', 'Two']);
+  });
+
+  test('a .columns wrapper reports each .column div as its own (still-fenced) region', () => {
+    const src =
+      ':::: {.columns}\n::: {.column}\nLeft\n:::\n\n::: {.column}\nRight\n:::\n::::\n';
+    const block = blockAnchors(src)[0]!;
+    const regions = nestedTextRegions(src, block);
+    const lines = src.split('\n');
+    expect(
+      regions.map((r) => lines.slice(r.startLine, r.endLine).join('\n')),
+    ).toEqual(['::: {.column}\nLeft', '::: {.column}\nRight']);
+  });
+
+  test("line ranges are absolute (offset by the wrapper block's own startLine), not relative to the wrapper", () => {
+    const src = '# Title\n\n::: {.panes}\nOne\n\nTwo\n:::\n';
+    const block = blockAnchors(src)[1]!;
+    expect(block.startLine).toBe(2);
+    const regions = nestedTextRegions(src, block);
+    expect(regions[0]!.startLine).toBe(3);
   });
 });
 
