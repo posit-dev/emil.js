@@ -19,6 +19,30 @@
    * otherwise inherit down into the slide's own (usually left-aligned)
    * content — this isn't a preview affordance, just an unwanted default. */
   text-align: initial;
+  position: relative;
+}
+
+/*
+ * Section-variant badge (issue #257): a corner pill marking a slide whose
+ * resolved `variant` list includes the themes-layer `"section"` convention
+ * (SPEC A5 / Grammar of Slides phase 2), so authors can spot divider slides
+ * while scanning the filmstrip without opening each one. Right corner
+ * (the fragment step-count badge above sits in the left corner on
+ * `.filmstrip-step-thumb`, a different element this never shares a tile
+ * with) so the two conventions never collide if both land on one tile later.
+ */
+.filmstrip-thumb[data-emiljs-section]::after {
+  content: 'Section';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 1;
+  padding: 0 0.3em;
+  border-radius: 0.2em;
+  background: rgb(37 99 235 / 85%);
+  color: #fff;
+  font: 0.65rem/1.4 sans-serif;
+  letter-spacing: 0.02em;
 }
 
 .filmstrip-thumb-scaler {

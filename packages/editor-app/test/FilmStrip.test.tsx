@@ -225,3 +225,32 @@ describe('FilmStrip fragment sub-frames (issue #286)', () => {
     ).toBeNull();
   });
 });
+
+describe('FilmStrip section-variant indicator (issue #257)', () => {
+  const SRC_SECTION = `# One\n\n***\n\n---\nvariant: section\n---\n\n# Two\n`;
+
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+  });
+
+  test('a section-variant slide carries the section badge attribute and label, a plain slide does not', () => {
+    render(<Harness source={SRC_SECTION} />);
+
+    const sectionThumb = screen.getByLabelText('Slide 2, section');
+    expect(sectionThumb.getAttribute('data-emiljs-section')).toBe('true');
+
+    const plainThumb = screen.getByLabelText('Slide 1');
+    expect(plainThumb.getAttribute('data-emiljs-section')).toBeNull();
+  });
+
+  test('a section slide with fragment steps only badges its main tile, not its step tiles', () => {
+    const src = `# One\n\n***\n\n---\nvariant: section\n---\n\n# Two\n\n<ul>\n<li data-fragment>First</li>\n</ul>\n`;
+    render(<Harness source={src} />);
+
+    const base = screen.getByLabelText('Slide 2, base state');
+    expect(base.getAttribute('data-emiljs-section')).toBe('true');
+
+    const step1 = screen.getByLabelText('Slide 2, step 1 of 1');
+    expect(step1.getAttribute('data-emiljs-section')).toBeNull();
+  });
+});
