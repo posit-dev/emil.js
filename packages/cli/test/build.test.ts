@@ -7,9 +7,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, test, vi } from 'vitest';
 import { build } from '../src/commands/build.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
+import { tryPlaywrightDriver } from './helpers/playwright-driver.js';
 
 // build() copies core's base.css and the runtime bundle from their dist. Those
 // exist only after `pnpm -r build`, so this integration test runs when the
@@ -198,3 +200,101 @@ describe.skipIf(!ready)('build', () => {
     }
   });
 });
+
+// Browser-gated: confirms a theme:<ref> image actually *loads* on a real
+// rendered page (img.complete + a real decoded width), not just that the
+// right path/data URI string landed in the output HTML — the string-level
+// assertions above can't tell a correctly-formed data URI from one with
+// truncated/garbled bytes, or a copied-in relative path that happens to
+// 404 from the served root.
+describe.skipIf(!ready)(
+  'theme: asset rendering (issue #270, browser-gated)',
+  () => {
+    test('a resolvable theme:<ref> renders as a real, loaded image (linked build)', async () => {
+      const driver = await tryPlaywrightDriver();
+      if (!driver) return; // Playwright/Chromium not available; skip.
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+      writeFileSync(
+        join(dir, 'deck.md'),
+        '---\ntitle: T\ntheme: default\n---\n\n![pic](theme:placeholder-photo.jpg)\n',
+      );
+      const outFile = build(join(dir, 'deck.md'), { out: join(dir, 'dist') });
+
+      const loaded = await driver.withPage(
+        pathToFileURL(outFile).href,
+        (page) =>
+          page.evaluate(() => {
+            const img = document.querySelector('img');
+            return {
+              found: img != null,
+              complete: img?.complete ?? false,
+              naturalWidth: img?.naturalWidth ?? 0,
+            };
+          }),
+      );
+      expect(loaded).toEqual({
+        found: true,
+        complete: true,
+        naturalWidth: 800,
+      });
+    }, 30_000);
+
+    test('a resolvable theme:<ref> renders as a real, loaded image (--self-contained)', async () => {
+      const driver = await tryPlaywrightDriver();
+      if (!driver) return;
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+      writeFileSync(
+        join(dir, 'deck.md'),
+        '---\ntitle: T\ntheme: default\n---\n\n![pic](theme:placeholder-photo.jpg)\n',
+      );
+      const outFile = build(join(dir, 'deck.md'), {
+        out: join(dir, 'dist'),
+        selfContained: true,
+      });
+
+      const loaded = await driver.withPage(
+        pathToFileURL(outFile).href,
+        (page) =>
+          page.evaluate(() => {
+            const img = document.querySelector('img');
+            return {
+              complete: img?.complete ?? false,
+              naturalWidth: img?.naturalWidth ?? 0,
+            };
+          }),
+      );
+      expect(loaded).toEqual({ complete: true, naturalWidth: 800 });
+    }, 30_000);
+
+    test('a theme:<ref> the active theme has no asset for renders as a broken image, not silently something else', async () => {
+      const driver = await tryPlaywrightDriver();
+      if (!driver) return;
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+      writeFileSync(
+        join(dir, 'deck.md'),
+        '---\ntitle: T\ntheme: default\n---\n\n![pic](theme:does-not-exist.jpg)\n',
+      );
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      let outFile: string;
+      try {
+        outFile = build(join(dir, 'deck.md'), { out: join(dir, 'dist') });
+      } finally {
+        warn.mockRestore();
+      }
+
+      const loaded = await driver.withPage(
+        pathToFileURL(outFile!).href,
+        (page) =>
+          page.evaluate(() => {
+            const img = document.querySelector('img');
+            return {
+              src: img?.getAttribute('src'),
+              naturalWidth: img?.naturalWidth ?? 0,
+            };
+          }),
+      );
+      expect(loaded.src).toBe('theme:does-not-exist.jpg');
+      expect(loaded.naturalWidth).toBe(0);
+    }, 30_000);
+  },
+);

@@ -47,8 +47,14 @@ export interface MissingThemeAsset {
   ref: string;
 }
 
-/** Rewrite every `theme:<ref>` reference in `html` (the three surfaces above) via `replace(ref)`, which returns the already-resolved replacement text (a `data:` URI or a copied-in relative path). */
-function rewriteThemeRefs(
+/**
+ * Rewrite every `theme:<ref>` reference in `html` (the three surfaces above)
+ * via `replace(ref)`, which returns the already-resolved replacement text (a
+ * `data:` URI, a copied-in relative path, or — `emiljs dev`'s own use,
+ * `dev.ts`'s `renderDevDocument` — a dev-server route path resolved
+ * per-request rather than at render time).
+ */
+export function rewriteThemeRefs(
   html: string,
   replace: (ref: string) => string,
 ): string {
