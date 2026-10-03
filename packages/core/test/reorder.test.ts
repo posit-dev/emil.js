@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { parse } from '../src/parse.js';
 import {
   insertBlock,
+  insertSlideAfter,
   mapIndexAfterMove,
   moveBlock,
   moveSlide,
@@ -44,6 +45,52 @@ describe('moveSlide', () => {
 
     const reparsed = parse(serialize(next));
     expect(serialize(reparsed)).toBe(serialize(next));
+  });
+});
+
+describe('insertSlideAfter (issue #271)', () => {
+  test('inserts a new slide immediately after the given index', () => {
+    const deck = parse(`# One\n\n***\n\n# Two\n`);
+    const next = insertSlideAfter(
+      deck,
+      0,
+      { 'layout-name': 'Content' },
+      '## New\n',
+    );
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# One',
+      '## New',
+      '# Two',
+    ]);
+  });
+
+  test('inserting at the last index appends at the end', () => {
+    const deck = parse(`# One\n\n***\n\n# Two\n`);
+    const next = insertSlideAfter(deck, 1, null, '# Three\n');
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# One',
+      '# Two',
+      '# Three',
+    ]);
+  });
+
+  test('is a no-op for negative or out-of-range indices', () => {
+    const deck = parse(`# One\n\n***\n\n# Two\n`);
+    expect(insertSlideAfter(deck, -1, null, '# X\n')).toBe(deck);
+    expect(insertSlideAfter(deck, 2, null, '# X\n')).toBe(deck);
+  });
+
+  test('round-trips through serialize/parse into a fully valid deck (fresh ids, cascaded config)', () => {
+    const deck = parse(`# One\n\n***\n\n# Two\n`);
+    const draft = insertSlideAfter(deck, 0, { variant: 'section' }, '# New\n');
+    const next = parse(serialize(draft));
+    expect(next.slides.map((s) => s.id)).toEqual(['s1', 's2', 's3']);
+    expect(next.slides[1]!.config.variant).toEqual(['section']);
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# One',
+      '# New',
+      '# Two',
+    ]);
   });
 });
 

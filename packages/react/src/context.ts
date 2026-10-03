@@ -70,6 +70,23 @@ export interface EmilDeckContext {
    */
   moveSlide(from: number, to: number): void;
   /**
+   * Insert a new slide, given its raw per-slide `frontmatter` (or `null`) and
+   * Markdown `source`, immediately after `afterIndex`, then re-resolve the
+   * whole deck through `serialize`/`parse` (`@emiljs/core`'s
+   * `insertSlideAfter`) — same pattern as `moveSlide`, needed because the
+   * inserted slide's `id`/cascaded `config` can only be correctly computed
+   * once the whole deck's resulting order is known. A narrow, #271-specific
+   * slice of issue #126's fuller add/delete/duplicate-slide feature: just
+   * enough for a layout-skeleton picker (SPEC A27) to drop a chosen skeleton
+   * into the deck. Lands focus on the newly inserted slide. A no-op for an
+   * out-of-range `afterIndex`.
+   */
+  insertSlideAfter(
+    afterIndex: number,
+    frontmatter: SlideConfig | null,
+    source: string,
+  ): void;
+  /**
    * Move the block at `from` to `to` within the slide at `index`, splicing
    * the underlying Markdown text (`@emiljs/core`'s `moveBlock`) and
    * re-deriving `blocks` via the same `editSlide` seam a body write-back

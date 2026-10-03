@@ -37,6 +37,7 @@ import { useDevIntrospection } from './devIntrospection.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
+import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
 import { setAppFullscreen } from './presentMode.js';
 import {
@@ -479,6 +480,7 @@ export function App(): React.JSX.Element {
                     selected={selected}
                     onSelectChange={setSelected}
                   />
+                  <LayoutPicker menuEl={menuEndEl} />
                   <AddElementMenu
                     menuEl={menuEndEl}
                     onSelectChange={setSelected}

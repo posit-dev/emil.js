@@ -34,6 +34,7 @@ import {
   blockAnchors,
   containerStyleEntries,
   insertBlock as insertBlockInSource,
+  insertSlideAfter as insertSlideAfterInDeck,
   mapIndexAfterMove,
   moveBlock as moveBlockInSource,
   moveSlide as moveSlideInDeck,
@@ -367,6 +368,29 @@ export function Deck({
     [deck, onChange, controller],
   );
 
+  const insertSlideAfter = useCallback(
+    (afterIndex: number, frontmatter: SlideConfig | null, source: string) => {
+      const draft = insertSlideAfterInDeck(
+        deck,
+        afterIndex,
+        frontmatter as Record<string, unknown> | null,
+        source,
+      );
+      if (draft === deck) return;
+      // Same round-trip as `moveSlide`: the inserted slide's `id`/`config`
+      // are placeholders (`@emiljs/core`'s `insertSlideAfter` doc comment),
+      // recomputed correctly in one pass here rather than patched by hand.
+      const next = parse(serialize(draft));
+      pastRef.current.push(deck);
+      futureRef.current = [];
+      setDeck(next);
+      // Land on the newly inserted slide, not wherever the viewer was before.
+      controller.go(afterIndex + 1);
+      onChange?.(next);
+    },
+    [deck, onChange, controller],
+  );
+
   const ctx: EmilDeckContext = {
     deck,
     rootEl,
@@ -384,6 +408,7 @@ export function Deck({
     editSlideConfig,
     editDocConfig,
     moveSlide,
+    insertSlideAfter,
     moveBlock,
     insertBlock,
     removeBlock,
