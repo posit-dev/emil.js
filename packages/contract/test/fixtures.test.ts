@@ -35,6 +35,7 @@ describe('fixtures are consumable by an external runner', () => {
       '28-columns',
       '29-rows',
       '30-columns-in-row',
+      '31-placeholder-block',
     ]);
   });
 

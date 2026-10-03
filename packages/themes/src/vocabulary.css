@@ -211,6 +211,20 @@
   height: 100%;
 }
 
+/* ==== Placeholder blocks (contract SPEC A25, issue #274) ==== */
+/* An unfilled layout-skeleton/block-template block (`{placeholder="…"}`) has
+ * no real content of its own; its prompt text is shown here as `::before`
+ * generated content (never a real text node) so it's never picked up by the
+ * editor's HTML->Markdown write-back (`elementToMarkdown`, `@emiljs/editor`)
+ * and never ships as real exported content -- committing an untouched
+ * placeholder block writes back empty content, not the prompt string. */
+.emiljs .slide [data-emiljs-placeholder='true']::before {
+  content: attr(data-emiljs-placeholder-text);
+  color: var(--emiljs-muted);
+  font-style: italic;
+  pointer-events: none;
+}
+
 /* ==== Columns / rows (issue #79) ==== */
 /* Bundled split primitives, authored via the fenced-div wrapper (A14) nested
  * two levels deep, e.g. `::: {.columns}` containing `:::: {.column}` children

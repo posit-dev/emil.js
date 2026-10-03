@@ -109,6 +109,16 @@ describe('ElementList', () => {
     expect(preview?.textContent).toBe('Ship tables');
   });
 
+  test('contract SPEC A25: an unfilled placeholder block shows its prompt text, not an empty preview, and is announced as such', () => {
+    const src = `## {placeholder="Click to add a heading"}\n\ntext one\n`;
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    const row = screen.getByLabelText('Heading block, placeholder');
+    const preview = row.querySelector('.element-list-row-preview');
+    expect(preview?.textContent).toBe('Click to add a heading');
+    expect(preview?.getAttribute('data-placeholder')).toBe('true');
+  });
+
   test('clicking a row reports the block anchor via onSelectChange', () => {
     const onSelectChange = vi.fn();
     render(

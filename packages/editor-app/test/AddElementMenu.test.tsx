@@ -113,6 +113,20 @@ describe('AddElementMenu', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  test('Heading and Paragraph insert as placeholder blocks (contract SPEC A25), not literal boilerplate text', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Heading' }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0]!.source).toContain(
+      '## {placeholder="Click to add a heading"}',
+    );
+  });
+
   test('the button is enabled once a slide is present', () => {
     // `parse` (which every `<Deck source>` string goes through) always
     // yields at least one slide, so "no current slide" isn't reachable via

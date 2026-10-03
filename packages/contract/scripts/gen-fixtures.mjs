@@ -451,6 +451,14 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  '31-placeholder-block': {
+    input: `# {placeholder="Click to add a title"}\n\nIn flow.\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-placeholder="true" data-emiljs-placeholder-text="Click to add a title" data-emiljs-anchor="b0"></h1>
+<p data-emiljs-anchor="b1">In flow.</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**

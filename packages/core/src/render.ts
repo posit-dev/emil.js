@@ -218,6 +218,8 @@ const SANITIZE_OPTIONS: IOptions = {
       'data-fragment-index',
       'data-emiljs-anchor',
       'data-emiljs-positioned',
+      'data-emiljs-placeholder',
+      'data-emiljs-placeholder-text',
       'data-role',
       'style',
     ],
@@ -337,9 +339,15 @@ const POSITION_ATTRS = {
  *   the author's value is appended after the position declarations, so it
  *   wins on any overlapping property while the rest of the position still
  *   applies (issue #82 plan, decision 5).
+ * - translates `placeholder` (SPEC A25) into `data-emiljs-placeholder="true"`
+ *   plus `data-emiljs-placeholder-text`, but only when the block has no
+ *   literal content of its own — a block with both the attribute and real
+ *   content silently drops the attribute (content always wins over a prompt
+ *   that was never cleared).
  */
 function processAttributeTokens(tokens: Token[]): void {
-  for (const token of tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]!;
     const classAttr = token.attrGet('class');
     if (classAttr) {
       const classes = classAttr.split(/\s+/).filter(Boolean);
@@ -393,6 +401,31 @@ function processAttributeTokens(tokens: Token[]): void {
         'style',
         authorStyle ? `${posStyle}; ${authorStyle}` : posStyle,
       );
+    }
+
+    const placeholderAttr = token.attrGet('placeholder');
+    if (placeholderAttr != null) {
+      const attrs = token.attrs!;
+      attrs.splice(
+        attrs.findIndex(([name]) => name === 'placeholder'),
+        1,
+      );
+      const inlineToken = tokens[i + 1];
+      // `inline.content` is the token's raw (pre-children-parse) source text,
+      // which still includes the literal `{...}` attribute syntax when the
+      // block has no other content (markdown-it-attrs strips it from the
+      // parsed `children` text, not from `.content` itself) — check the
+      // rendered children text instead, the same text the renderer emits.
+      const isEmpty =
+        inlineToken?.type === 'inline' &&
+        (inlineToken.children ?? [])
+          .map((child) => child.content)
+          .join('')
+          .trim() === '';
+      if (isEmpty) {
+        token.attrSet('data-emiljs-placeholder', 'true');
+        token.attrSet('data-emiljs-placeholder-text', placeholderAttr);
+      }
     }
   }
 }
