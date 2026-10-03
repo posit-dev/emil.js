@@ -207,6 +207,33 @@ export function removeBlock(
   return [...preamble, ...body, ...trailing].join('\n');
 }
 
+/**
+ * Layers one layout-skeleton deck's named slides (SPEC A27, `layout-name`
+ * frontmatter) on top of another's, for issue #279's baseline-plus-theme
+ * picker: `base` (conventionally `@emiljs/themes`'s theme-agnostic
+ * `shared.template.md`) supplies every skeleton a theme doesn't define itself,
+ * and any `overrides` slide sharing a `layout-name` with a `base` slide
+ * replaces it in place (same position in the merged order) rather than
+ * duplicating it — a theme only needs to author the skeletons it wants to
+ * customize, not the full reference set. `overrides` slides with a
+ * `layout-name` `base` doesn't have are appended after all of `base`'s slides,
+ * in their own relative order. Slides with no `layout-name` in either deck
+ * (ordinary, non-skeleton content) are dropped, matching A27's own framing of
+ * `layout-name` as the only thing that makes a slide a picker entry.
+ */
+export function mergeLayoutSkeletons(base: Deck, overrides: Deck): Deck {
+  const named = (deck: Deck): [string, Slide][] =>
+    deck.slides.flatMap((slide) => {
+      const name = slide.frontmatter?.['layout-name'];
+      return typeof name === 'string' ? ([[name, slide]] as const) : [];
+    });
+
+  const merged = new Map(named(base));
+  for (const [name, slide] of named(overrides)) merged.set(name, slide);
+
+  return { ...base, slides: [...merged.values()] };
+}
+
 export function insertBlock(
   source: string,
   blocks: BlockAnchor[],

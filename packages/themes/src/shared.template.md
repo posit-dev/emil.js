@@ -108,3 +108,20 @@ variant: statement
 > {placeholder="Click to add quote"}
 
 {placeholder="Click to add attribution"}
+
+***
+
+---
+layout-name: "Title Only"
+variant: content
+---
+
+## {placeholder="Click to add title"}
+
+***
+
+---
+layout-name: "Blank"
+---
+
+{placeholder="Click to add content"}

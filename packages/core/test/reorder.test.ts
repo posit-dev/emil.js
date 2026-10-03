@@ -4,6 +4,7 @@ import {
   insertBlock,
   insertSlideAfter,
   mapIndexAfterMove,
+  mergeLayoutSkeletons,
   moveBlock,
   moveSlide,
   removeBlock,
@@ -91,6 +92,40 @@ describe('insertSlideAfter (issue #271)', () => {
       '# New',
       '# Two',
     ]);
+  });
+});
+
+describe('mergeLayoutSkeletons (issue #279)', () => {
+  const base = parse(
+    `---\n---\n\n---\nlayout-name: "Title"\n---\n\n# Base title\n\n***\n\n---\nlayout-name: "Content"\n---\n\n## Base content\n`,
+  );
+
+  test('keeps every base skeleton when overrides defines none of the same names', () => {
+    const overrides = parse(`---\n---\n\n---\nlayout-name: "Blank"\n---\n\n`);
+    const merged = mergeLayoutSkeletons(base, overrides);
+    expect(merged.slides.map((s) => s.frontmatter?.['layout-name'])).toEqual([
+      'Title',
+      'Content',
+      'Blank',
+    ]);
+  });
+
+  test('a same-named override replaces the base skeleton in place', () => {
+    const overrides = parse(
+      `---\n---\n\n---\nlayout-name: "Content"\n---\n\n## Themed content\n`,
+    );
+    const merged = mergeLayoutSkeletons(base, overrides);
+    expect(merged.slides.map((s) => s.frontmatter?.['layout-name'])).toEqual([
+      'Title',
+      'Content',
+    ]);
+    expect(merged.slides[1]!.source.trim()).toBe('## Themed content');
+  });
+
+  test('drops slides with no layout-name from either deck', () => {
+    const overrides = parse(`# Ordinary, unexceptional content\n`);
+    const merged = mergeLayoutSkeletons(base, overrides);
+    expect(merged.slides).toHaveLength(2);
   });
 });
 
