@@ -1,24 +1,24 @@
 /**
  * Phase 2 acceptance (plan: contextual-formatting-toolbar): the table
- * toolbar's row/column/alignment controls mutate the overlaid textarea's raw
- * Markdown (see `BlockTextEditor`'s table-editing path), and stay disabled
- * until that textarea actually exists (i.e. until the table is being
- * edited, not just selected).
+ * toolbar's row/column/alignment controls mutate the active table grid
+ * (`BlockTextEditor`'s input-grid table editor, issue #259), and stay
+ * disabled until that grid actually exists and has focus (i.e. until the
+ * table is being edited, not just selected).
  */
-import { BlockTextEditor } from '@emiljs/editor';
+import { BlockTextEditor, getActiveTableGrid } from '@emiljs/editor';
 import { Deck } from '@emiljs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { TableToolbar } from '../src/TableToolbar.js';
 
 afterEach(cleanup);
 
 const SRC = '# Title\n\n| a | b |\n| :--- | :--- |\n| 1 | 2 |\n';
 
-function tableTextarea(): HTMLTextAreaElement {
-  const textarea = document.body.querySelector('textarea');
-  if (!textarea) throw new Error('no table-edit textarea found');
-  return textarea;
+function tableCellInputs(): HTMLInputElement[] {
+  const inputs = Array.from(document.body.querySelectorAll('input'));
+  if (inputs.length === 0) throw new Error('no table-edit inputs found');
+  return inputs;
 }
 
 function Harness(): React.JSX.Element {
@@ -31,7 +31,7 @@ function Harness(): React.JSX.Element {
 }
 
 describe('TableToolbar', () => {
-  test('every control is disabled when there is no active table-edit textarea', () => {
+  test('every control is disabled when there is no active table-edit grid', () => {
     render(
       <Deck source={SRC}>
         <TableToolbar anchor="b1" />
@@ -55,82 +55,102 @@ describe('TableToolbar', () => {
     ).not.toBeNull();
   });
 
-  test('Add row appends a blank row to the textarea', () => {
+  test('Add row appends a blank row to the grid', () => {
     render(<Harness />);
-    const textarea = tableTextarea();
-    expect(textarea.value).toBe('| a | b |\n| :--- | :--- |\n| 1 | 2 |');
+    expect(tableCellInputs().map((input) => input.value)).toEqual([
+      'a',
+      'b',
+      '1',
+      '2',
+    ]);
 
     const button = screen.getByRole('button', { name: 'Add row' });
     fireEvent.mouseDown(button);
     fireEvent.click(button);
 
-    expect(textarea.value).toBe(
-      '| a | b |\n| :--- | :--- |\n| 1 | 2 |\n|  |  |',
-    );
+    expect(tableCellInputs().map((input) => input.value)).toEqual([
+      'a',
+      'b',
+      '1',
+      '2',
+      '',
+      '',
+    ]);
   });
 
-  test('Delete row removes the last row but never the header/alignment rows', () => {
+  test('Delete row removes the last row but never the header row', () => {
     render(<Harness />);
-    const textarea = tableTextarea();
     const button = screen.getByRole('button', { name: 'Delete row' });
 
     fireEvent.mouseDown(button);
     fireEvent.click(button);
-    expect(textarea.value).toBe('| a | b |\n| :--- | :--- |');
+    expect(tableCellInputs().map((input) => input.value)).toEqual(['a', 'b']);
 
-    // Nothing left to delete without losing the header/alignment rows.
+    // Nothing left to delete without losing the header row.
     fireEvent.mouseDown(button);
     fireEvent.click(button);
-    expect(textarea.value).toBe('| a | b |\n| :--- | :--- |');
+    expect(tableCellInputs().map((input) => input.value)).toEqual(['a', 'b']);
   });
 
   test('Add column appends a blank column to every row', () => {
     render(<Harness />);
-    const textarea = tableTextarea();
     const button = screen.getByRole('button', { name: 'Add column' });
 
     fireEvent.mouseDown(button);
     fireEvent.click(button);
 
-    expect(textarea.value).toBe(
-      '| a | b |  |\n| :--- | :--- | :--- |\n| 1 | 2 |  |',
-    );
+    expect(tableCellInputs().map((input) => input.value)).toEqual([
+      'a',
+      'b',
+      '',
+      '1',
+      '2',
+      '',
+    ]);
   });
 
   test('Delete column removes the last column but never the last remaining one', () => {
     render(<Harness />);
-    const textarea = tableTextarea();
     const button = screen.getByRole('button', { name: 'Delete column' });
 
     fireEvent.mouseDown(button);
     fireEvent.click(button);
-    expect(textarea.value).toBe('| a |\n| :--- |\n| 1 |');
+    expect(tableCellInputs().map((input) => input.value)).toEqual(['a', '1']);
 
     fireEvent.mouseDown(button);
     fireEvent.click(button);
-    expect(textarea.value).toBe('| a |\n| :--- |\n| 1 |');
+    expect(tableCellInputs().map((input) => input.value)).toEqual(['a', '1']);
   });
 
   test('Align all columns center rewrites the alignment row for every column', () => {
-    render(<Harness />);
-    const textarea = tableTextarea();
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+        <TableToolbar anchor="b1" />
+      </Deck>,
+    );
     const button = screen.getByRole('button', {
       name: 'Align all columns center',
     });
 
     fireEvent.mouseDown(button);
     fireEvent.click(button);
+    fireEvent.blur(tableCellInputs()[0]!);
 
-    expect(textarea.value).toBe('| a | b |\n| :---: | :---: |\n| 1 | 2 |');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe(
+      '# Title\n\n| a | b |\n| :---: | :---: |\n| 1 | 2 |',
+    );
   });
 
-  test('clicking a button keeps focus on the textarea, not the button', () => {
+  test('clicking a button keeps focus inside the grid, not on the button', () => {
     render(<Harness />);
-    const textarea = tableTextarea();
-    expect(document.activeElement).toBe(textarea);
-
     const button = screen.getByRole('button', { name: 'Add row' });
+
     fireEvent.mouseDown(button);
-    expect(document.activeElement).toBe(textarea);
+
+    expect(getActiveTableGrid()).not.toBeNull();
   });
 });

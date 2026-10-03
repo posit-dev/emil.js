@@ -56,6 +56,14 @@ import {
 import { getElementKind } from './elementKind.js';
 import { findSlideEl } from './useBlockBoxes.js';
 import { elementToMarkdown } from './richText.js';
+import {
+  cellAlignFromStyle,
+  registerActiveTableGrid,
+  tableMarkdown,
+  unregisterActiveTableGrid,
+  type TableAlign,
+  type TableGridHandle,
+} from './tableGrid.js';
 
 export interface BlockTextEditorProps {
   /** Slide index to edit; defaults to the deck's current nav index. */
@@ -149,59 +157,261 @@ export function BlockTextEditor({
         ? (wrapperEl.children[0] as HTMLElement)
         : wrapperEl;
 
-    // A <table> is never made contentEditable itself, in any mode: WebKit
-    // (Tauri's macOS webview) shows its own native table-resize chrome on any
-    // editable table regardless of contenteditable="true" vs "plaintext-only",
-    // and a bare text node isn't valid table content -- setting `textContent`
-    // on it makes the browser wrap that text in synthetic anonymous
-    // table-row/cell boxes per the CSS table layout algorithm, which is where
-    // the stray padding above the table came from. So a table's raw Markdown
-    // source is edited in a plain `<textarea>` overlaid on its rect instead,
-    // never touching the real node's content or contenteditable state.
+    // A <table> is never made contentEditable itself, in any mode (issue
+    // #193): WebKit (Tauri's macOS webview) shows its own native
+    // table-resize chrome on any editable table regardless of
+    // contenteditable="true" vs "plaintext-only", and a bare text node isn't
+    // valid table content -- setting `textContent` on it makes the browser
+    // wrap that text in synthetic anonymous table-row/cell boxes per the CSS
+    // table layout algorithm, which is where the stray padding above the
+    // table came from. So instead of making the real node editable, a grid
+    // of plain `<input>`s is overlaid on top of it (issue #259), one per
+    // rendered `<th>`/`<td>`, sized/positioned to match that cell's own rect
+    // so the table still *looks* like a table (real font, borders, column
+    // widths) while being edited, rather than a raw pipe-table textarea.
+    //
+    // The grid's own cell-value/alignment state (not the original rendered
+    // `<table>`, which is never touched again after this initial read) is
+    // what gets serialized on commit (`tableMarkdown`), so structural edits
+    // (`TableGridHandle`'s add/delete row/column, alignment -- driven by
+    // `@emiljs/editor-app`'s `TableToolbar`, issues #150/#194) can resize the
+    // grid itself without needing a matching DOM shape to clone from.
     if (getElementKind(editEl) === 'table') {
-      const rect = editEl.getBoundingClientRect();
-      const initialText = wrapped
-        ? blockText(slide.source, block).split('\n').slice(1).join('\n')
-        : blockText(slide.source, block);
+      const tableEl = editEl as HTMLTableElement;
+      const rect = tableEl.getBoundingClientRect();
+      // The slide canvas is laid out at a fixed authoring size (SPEC/base.css
+      // `--emiljs-basis`) and CSS-`transform: scale()`'d as a unit to fit the
+      // viewport (DESIGN 5.2's "scale-not-reflow"), so the table's *visual*
+      // size (`rect`, above) is usually smaller than its own untransformed
+      // layout size (`offsetWidth`/`offsetHeight`, which `transform` never
+      // affects). This overlay lives outside that scaled container
+      // (`position: fixed` on `document.body`), so it has to redo the same
+      // scale itself -- sized/laid out in the table's own unscaled
+      // dimensions (so the real computed font/padding below need no manual
+      // rescaling), then visually shrunk to `rect`'s footprint with a
+      // matching `transform: scale()`.
+      const scaleX = tableEl.offsetWidth ? rect.width / tableEl.offsetWidth : 1;
+      const scaleY = tableEl.offsetHeight
+        ? rect.height / tableEl.offsetHeight
+        : 1;
+      const initialRows = Array.from(tableEl.rows);
+      const sampleCell = initialRows[0]?.cells[0] ?? null;
+      const cellFont = sampleCell
+        ? getComputedStyle(sampleCell).font
+        : 'inherit';
+      const cellColor = sampleCell
+        ? getComputedStyle(sampleCell).color
+        : 'inherit';
+      const cellPadding = sampleCell
+        ? getComputedStyle(sampleCell).padding
+        : '0.2em 0.4em';
 
-      const textarea = document.createElement('textarea');
-      textarea.value = initialText;
-      textarea.spellcheck = false;
-      Object.assign(textarea.style, {
+      let values: string[][] = initialRows.map((row) =>
+        Array.from(row.cells).map((cell) => cell.textContent ?? ''),
+      );
+      let aligns: TableAlign[] = Array.from(initialRows[0]?.cells ?? []).map(
+        (cell) => cellAlignFromStyle(cell.style.textAlign),
+      );
+      const colWidths = Array.from(initialRows[0]?.cells ?? []).map(
+        (cell) => (cell as HTMLElement).offsetWidth,
+      );
+      const rowHeights = initialRows.map(
+        (row) => (row as HTMLElement).offsetHeight,
+      );
+      let inputs: HTMLInputElement[][] = [];
+      let suppressBlur = false;
+
+      const overlay = document.createElement('div');
+      // `EditorCanvas`'s global "clicked outside, exit edit mode" pointerdown
+      // listener allowlists clicks inside `[data-emiljs-anchor="<selected>"]`
+      // -- normally the real block node itself, but this overlay is a
+      // separate element appended to `document.body`, not a descendant of
+      // it, so without also carrying the same attribute, clicking any cell
+      // other than whichever one already has focus reads as "clicked
+      // outside" and immediately exits edit mode instead of moving focus.
+      overlay.setAttribute('data-emiljs-anchor', anchor);
+      Object.assign(overlay.style, {
         position: 'fixed',
         left: `${rect.left}px`,
         top: `${rect.top}px`,
-        width: `${rect.width}px`,
-        height: `${rect.height}px`,
-        resize: 'none',
-        boxSizing: 'border-box',
-        font: 'inherit',
+        width: `${tableEl.offsetWidth}px`,
+        height: `${tableEl.offsetHeight}px`,
+        transform: `scale(${scaleX}, ${scaleY})`,
+        transformOrigin: 'top left',
+        display: 'grid',
         zIndex: '2147483647',
       });
-      document.body.appendChild(textarea);
-      textarea.focus();
-      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+
+      function onCellBlur(e: FocusEvent): void {
+        if (suppressBlur) return;
+        // `blur` doesn't bubble, so every cell gets its own listener rather
+        // than one on the overlay; a commit only fires once focus has
+        // actually left the whole grid (not just tabbed from one cell to
+        // the next), checked via `relatedTarget` (set to the newly-focused
+        // cell on a real browser focus change -- absent for a synthetic
+        // `blur` with no paired focus change, e.g. in tests, which always
+        // commits).
+        const next = e.relatedTarget as Node | null;
+        if (next && overlay.contains(next)) return;
+        commitTableAndNotify();
+      }
+
+      // (Re)builds the overlay's `<input>` grid from `values`/`aligns`, one
+      // `<input>` per cell, styled off the real table's own font/color/
+      // padding and each column's own `text-align` (SPEC A15) so the grid
+      // reads as the real table, not a generic form. Called once up front,
+      // then again after any structural edit (`TableGridHandle`), since a
+      // row/column count change has no single DOM node to patch in place.
+      function renderGrid(): void {
+        overlay.replaceChildren();
+        overlay.style.gridTemplateColumns = colWidths
+          .map((w) => `${w}px`)
+          .join(' ');
+        overlay.style.gridTemplateRows = rowHeights
+          .map((h) => `${h}px`)
+          .join(' ');
+        inputs = values.map((row) =>
+          row.map((value, ci) => {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = value;
+            input.spellcheck = false;
+            Object.assign(input.style, {
+              boxSizing: 'border-box',
+              width: '100%',
+              // A grid item's default automatic minimum size
+              // (`min-width: auto`) falls back to its content's intrinsic
+              // preferred width for a replaced/form element like `<input>`
+              // -- a fixed-width pixel track (`colWidths` above) doesn't
+              // shrink it below that, so without this it overflows into
+              // neighboring cells whenever a column is narrower than the
+              // input's own natural size (most visibly the bold/larger-font
+              // header row).
+              minWidth: '0',
+              height: '100%',
+              margin: '0',
+              border: 'none',
+              background: 'transparent',
+              font: cellFont,
+              color: cellColor,
+              padding: cellPadding,
+              textAlign: aligns[ci] ?? 'left',
+            });
+            input.addEventListener('blur', onCellBlur);
+            overlay.appendChild(input);
+            return input;
+          }),
+        );
+      }
+
+      function syncValuesFromInputs(): void {
+        values = inputs.map((row) => row.map((input) => input.value));
+      }
+
+      function refocus(ri: number, ci: number): void {
+        const row = inputs[Math.min(ri, inputs.length - 1)];
+        row?.[Math.min(ci, row.length - 1)]?.focus();
+      }
+
+      /** Runs a structural mutation without the grid's own DOM replacement (`renderGrid`) committing/exiting edit mode via a spurious blur. */
+      function mutateGrid(
+        focusRow: number,
+        focusCol: number,
+        mutate: () => void,
+      ): void {
+        suppressBlur = true;
+        syncValuesFromInputs();
+        mutate();
+        renderGrid();
+        refocus(focusRow, focusCol);
+        suppressBlur = false;
+      }
+
+      const handle: TableGridHandle = {
+        addRow() {
+          mutateGrid(values.length, 0, () => {
+            values.push(new Array(values[0]?.length ?? 1).fill(''));
+            rowHeights.push(rowHeights[rowHeights.length - 1] ?? 24);
+          });
+        },
+        deleteRow() {
+          if (values.length <= 1) return; // Always keep the header row.
+          mutateGrid(values.length - 2, 0, () => {
+            values.pop();
+            rowHeights.pop();
+          });
+        },
+        addColumn() {
+          mutateGrid(0, values[0]?.length ?? 0, () => {
+            values = values.map((row) => [...row, '']);
+            aligns.push('left');
+            colWidths.push(colWidths[colWidths.length - 1] ?? 80);
+          });
+        },
+        deleteColumn() {
+          if ((values[0]?.length ?? 0) <= 1) return; // Always keep at least one column.
+          mutateGrid(0, (values[0]?.length ?? 1) - 2, () => {
+            values = values.map((row) => row.slice(0, -1));
+            aligns.pop();
+            colWidths.pop();
+          });
+        },
+        setAllColumnsAlign(align) {
+          mutateGrid(0, 0, () => {
+            aligns = aligns.map(() => align);
+          });
+        },
+      };
+
+      // The real `<table>` node is still in the live slide DOM underneath
+      // this overlay (never made `contentEditable`, never removed -- see
+      // above), so it has to be hidden for as long as the grid is editing
+      // it, or its own text would show through the grid's transparent
+      // `<input>` backgrounds, doubled up with the grid's own values.
+      // `visibility: hidden` (not `display: none`) keeps its layout box, and
+      // so the overlay's rect, intact.
+      tableEl.style.visibility = 'hidden';
+
+      renderGrid();
+      document.body.appendChild(overlay);
+      inputs[0]?.[0]?.focus();
+      registerActiveTableGrid(overlay, handle);
 
       let tableCommitted = false;
       function commitTable(): void {
         if (tableCommitted) return;
         tableCommitted = true;
-        const nextInner = textarea.value;
+        syncValuesFromInputs();
+        const nextInner = tableMarkdown(values, aligns);
         const nextBlockText = wrapped
           ? wrapBlockText(slide.source, block!, nextInner)
           : nextInner;
         const next = replaceBlockText(slide.source, block!, nextBlockText);
-        textarea.remove();
+        unregisterActiveTableGrid(overlay);
+        // Removing the overlay while one of its `<input>`s still has focus
+        // (always true for a real exit, since the whole point of this
+        // commit is that focus just left the grid) synchronously fires a
+        // *real* `blur` on it as a side effect of detaching the node -- not
+        // of any further user action -- reentrantly hitting `onCellBlur`
+        // before this very call returns. `commitTableAndNotify` below relies
+        // on `tableCommitted` (already flipped true above) to recognize that
+        // reentrant call as redundant and skip `onDone`.
+        overlay.remove();
         if (next !== slide.source) editSlide(activeIndex, next);
       }
       function commitTableAndNotify(): void {
+        const alreadyCommitted = tableCommitted;
         commitTable();
-        onDone?.();
+        if (!alreadyCommitted) onDone?.();
       }
-      textarea.addEventListener('blur', commitTableAndNotify);
       return () => {
-        textarea.removeEventListener('blur', commitTableAndNotify);
+        unregisterActiveTableGrid(overlay);
         commitTable();
+        // A no-op edit (`next === slide.source` above) never triggers a
+        // re-render that would recreate this real node, so its visibility
+        // has to be restored explicitly rather than relying on the commit
+        // to replace it.
+        tableEl.style.visibility = '';
       };
     }
 

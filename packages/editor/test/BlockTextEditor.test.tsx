@@ -193,17 +193,17 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
    * "plaintext-only", and setting `textContent` directly on a `<table>` isn't
    * valid table content -- the browser wraps that bare text in synthetic
    * anonymous table-row/cell boxes, which is where a stray padding gap above
-   * the table came from. So a table's raw Markdown source is edited in a
-   * plain `<textarea>` overlaid on its rect instead, leaving the real
+   * the table came from. So instead a grid of plain `<input>`s is overlaid on
+   * top of it (issue #259), one per rendered cell, leaving the real
    * `<table>` node's content/contenteditable state untouched throughout.
    */
-  function tableTextarea(): HTMLTextAreaElement {
-    const textarea = document.body.querySelector('textarea');
-    if (!textarea) throw new Error('no table-edit textarea found');
-    return textarea;
+  function tableCellInputs(): HTMLInputElement[] {
+    const inputs = Array.from(document.body.querySelectorAll('input'));
+    if (inputs.length === 0) throw new Error('no table-edit inputs found');
+    return inputs;
   }
 
-  test('a table block edits via an overlaid plain-text textarea, not rich contentEditable (#table-editing)', () => {
+  test('a table block edits via an overlaid grid of plain-text inputs, not rich contentEditable (#table-editing)', () => {
     const TABLE_SRC =
       '# One\n\n| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |\n';
     render(
@@ -217,9 +217,17 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(el.contentEditable).not.toBe('plaintext-only');
     expect(el.getAttribute('contenteditable')).toBeNull();
 
-    expect(tableTextarea().value).toBe(
-      '| Left | Center | Right |\n| :--- | :---: | ---: |\n| a | b | c |\n| 1 | 2 | 3 |',
-    );
+    expect(tableCellInputs().map((input) => input.value)).toEqual([
+      'Left',
+      'Center',
+      'Right',
+      'a',
+      'b',
+      'c',
+      '1',
+      '2',
+      '3',
+    ]);
   });
 
   test('a table block round-trips through edit/blur without losing its structure', () => {
@@ -232,7 +240,7 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
       </Deck>,
     );
 
-    fireEvent.blur(tableTextarea()); // no-op edit
+    fireEvent.blur(tableCellInputs()[0]!); // no-op edit
 
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -247,13 +255,10 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
       </Deck>,
     );
 
-    const textarea = tableTextarea();
-    fireEvent.change(textarea, {
-      target: {
-        value: textarea.value.replace('| a | b | c |', '| edited | b | c |'),
-      },
-    });
-    fireEvent.blur(textarea);
+    const inputs = tableCellInputs();
+    const cellA = inputs.find((input) => input.value === 'a')!;
+    fireEvent.change(cellA, { target: { value: 'edited' } });
+    fireEvent.blur(cellA);
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
@@ -263,7 +268,7 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     );
   });
 
-  test('a positioned table edits just its content child via the overlaid textarea, restoring the fenced-div wrapper on commit (#table-editing)', () => {
+  test('a positioned table edits just its content child via the overlaid input grid, restoring the fenced-div wrapper on commit (#table-editing)', () => {
     const POSITIONED_TABLE_SRC =
       '::: {left=10 top=20 width=50 height=30}\n| a | b |\n| :--- | :--- |\n| 1 | 2 |\n:::\n';
     const onChange = vi.fn();
@@ -279,13 +284,12 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(table.tagName).toBe('TABLE');
     expect(table.getAttribute('contenteditable')).toBeNull();
 
-    const textarea = tableTextarea();
-    expect(textarea.value).toBe('| a | b |\n| :--- | :--- |\n| 1 | 2 |');
+    const inputs = tableCellInputs();
+    expect(inputs.map((input) => input.value)).toEqual(['a', 'b', '1', '2']);
 
-    fireEvent.change(textarea, {
-      target: { value: '| a | b |\n| :--- | :--- |\n| 9 | 2 |' },
-    });
-    fireEvent.blur(textarea);
+    const cellOne = inputs.find((input) => input.value === '1')!;
+    fireEvent.change(cellOne, { target: { value: '9' } });
+    fireEvent.blur(cellOne);
 
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[0].source).toBe(
