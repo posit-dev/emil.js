@@ -90,7 +90,13 @@
  * unmounted — so collapsed slides are still real DOM nodes for
  * `querySelectorAll`, just filtered out of drag rects below) but keeps the
  * section slide's own thumbnail visible, since it's both the divider's
- * anchor and still a valid jump target. Collapse state is plain in-memory
+ * anchor and still a valid jump target. The `display: none` lands on each
+ * slide's own flex-item wrapper (`.filmstrip-slide-entry`), not the inner
+ * `.filmstrip-slide-group` — the outer list is a flex column with a `gap`,
+ * and a flex item with hidden-but-present *content* still reserves a gap on
+ * each side of itself, so hiding only the content (not the item) made the
+ * gap after a collapsed section grow with its hidden member count instead
+ * of collapsing away. Collapse state is plain in-memory
  * component state (`collapsedSections`), not persisted: no other
  * editor-app UI state persists across reloads yet either (`sidebarView`
  * etc. in `App.tsx` are all plain `useState`).
@@ -393,7 +399,7 @@ export function FilmStrip({
       list.querySelectorAll<HTMLElement>('.filmstrip-thumb'),
     ).filter(
       (el) =>
-        el.closest<HTMLElement>('.filmstrip-slide-group')?.style.display !==
+        el.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display !==
         'none',
     );
     const rects = thumbEls.map((el): ThumbRect => {
@@ -476,8 +482,13 @@ export function FilmStrip({
         const steps = stepCounts[i] ?? 0;
         const mainActive = i === index && (steps === 0 || step === 0);
         const collapsed = collapsedSections.has(i);
+        const hiddenMember = isHiddenMember(i);
         return (
-          <div key={slide.id}>
+          <div
+            key={slide.id}
+            className="filmstrip-slide-entry"
+            style={{ display: hiddenMember ? 'none' : undefined }}
+          >
             {sectionFlags[i] && (
               <button
                 type="button"
@@ -493,10 +504,7 @@ export function FilmStrip({
                 {sectionTitles[i]}
               </button>
             )}
-            <div
-              className="filmstrip-slide-group"
-              style={{ display: isHiddenMember(i) ? 'none' : undefined }}
-            >
+            <div className="filmstrip-slide-group">
               <StepThumb
                 slide={slide}
                 slideIndex={i}

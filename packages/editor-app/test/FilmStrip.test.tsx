@@ -297,20 +297,20 @@ describe('FilmStrip section grouping/collapse (issue #154)', () => {
     // The section slide's own thumbnail stays visible/interactive.
     const sectionThumb = screen.getByLabelText('Slide 2, section');
     expect(
-      sectionThumb.closest<HTMLElement>('.filmstrip-slide-group')?.style
+      sectionThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
         .display,
     ).not.toBe('none');
 
     // Its member (slide 3, "One A") hides.
     const memberThumb = screen.getByLabelText('Slide 3');
     expect(
-      memberThumb.closest<HTMLElement>('.filmstrip-slide-group')?.style.display,
+      memberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
     ).toBe('none');
 
     // An unrelated section's member stays visible.
     const otherMemberThumb = screen.getByLabelText('Slide 5');
     expect(
-      otherMemberThumb.closest<HTMLElement>('.filmstrip-slide-group')?.style
+      otherMemberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style
         .display,
     ).not.toBe('none');
 
@@ -319,7 +319,7 @@ describe('FilmStrip section grouping/collapse (issue #154)', () => {
       screen.getByRole('button', { name: 'Expand section: Chapter One' }),
     );
     expect(
-      memberThumb.closest<HTMLElement>('.filmstrip-slide-group')?.style.display,
+      memberThumb.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display,
     ).not.toBe('none');
   });
 
@@ -341,7 +341,7 @@ describe('FilmStrip section grouping/collapse (issue #154)', () => {
       .getAllByRole('listitem')
       .filter(
         (el) =>
-          el.closest<HTMLElement>('.filmstrip-slide-group')?.style.display !==
+          el.closest<HTMLElement>('.filmstrip-slide-entry')?.style.display !==
           'none',
       );
     const lastRect =
