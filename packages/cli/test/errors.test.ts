@@ -43,9 +43,15 @@ describe('toErrorPayload', () => {
   });
 
   test('maps core frontmatter errors to stable codes', () => {
-    const doc = toErrorPayload('build', new Error('Invalid document frontmatter: /x'));
+    const doc = toErrorPayload(
+      'build',
+      new Error('Invalid document frontmatter: /x'),
+    );
     expect(doc.error.code).toBe('DOCUMENT_FRONTMATTER_INVALID');
-    const slide = toErrorPayload('build', new Error('Invalid frontmatter on slide 2: /y'));
+    const slide = toErrorPayload(
+      'build',
+      new Error('Invalid frontmatter on slide 2: /y'),
+    );
     expect(slide.error.code).toBe('SLIDE_FRONTMATTER_INVALID');
   });
 
