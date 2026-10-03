@@ -269,6 +269,23 @@ describe('insertSlideAfter write-back (issue #271)', () => {
     expect(serialize(parse(text))).toBe(text);
   });
 
+  test('regression: inserting after the last slide still lands focus on it, not slide 1', () => {
+    // The target index (old total, i.e. one past the last valid index) is
+    // out of range against the *pre-insert* deck -- `controller.go` must not
+    // run until the post-insert render's controller (with the grown total)
+    // exists, or this index gets clamped and focus snaps back to the start.
+    render(
+      <Deck source={SRC}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.insertSlideAfter(2, null, '# Four\n'));
+
+    expect(ctx!.index).toBe(3);
+    expect(sections()[3]!.querySelector('h1')!.textContent).toBe('Four');
+  });
+
   test('is a no-op for an out-of-range afterIndex', () => {
     const onChange = vi.fn();
     render(

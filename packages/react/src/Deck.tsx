@@ -145,6 +145,14 @@ export function Deck({
   // which re-renders `Deck` and re-reads `.length` off these anyway.
   const pastRef = useRef<DeckModel[]>([]);
   const futureRef = useRef<DeckModel[]>([]);
+  // `insertSlideAfter`'s "land on the new slide" index, applied in an effect
+  // (below) rather than synchronously at the call site: `controller.go` at
+  // that point still closes over the *pre-insert* `total` (this render's
+  // `useDeckController` call hasn't re-run yet), so a slide inserted at the
+  // end would be an out-of-range index against the stale total and get
+  // clamped back — the same "wait for the DOM/state this needs to already
+  // reflect the edit" shape as `AddElementMenu`'s `pendingScrollAnchorRef`.
+  const pendingGoIndexRef = useRef<number | null>(null);
 
   // Re-seed from the prop only when its identity actually changes (an external
   // replacement), so in-component edits are not clobbered on every render.
@@ -384,12 +392,24 @@ export function Deck({
       pastRef.current.push(deck);
       futureRef.current = [];
       setDeck(next);
-      // Land on the newly inserted slide, not wherever the viewer was before.
-      controller.go(afterIndex + 1);
+      // Land on the newly inserted slide, not wherever the viewer was before
+      // -- deferred to the effect below (see `pendingGoIndexRef`'s comment).
+      pendingGoIndexRef.current = afterIndex + 1;
       onChange?.(next);
     },
-    [deck, onChange, controller],
+    [deck, onChange],
   );
+
+  // Runs after every render (no deps, mirroring `AddElementMenu`'s identical
+  // pending-scroll effect): by the time it fires, `controller` is the one
+  // from the post-insert render, whose `go` closes over the now-correct
+  // (grown) `total`.
+  useEffect(() => {
+    const target = pendingGoIndexRef.current;
+    if (target == null) return;
+    pendingGoIndexRef.current = null;
+    controller.go(target);
+  });
 
   const ctx: EmilDeckContext = {
     deck,
