@@ -104,8 +104,23 @@ function labelFor(el: Element | null): string {
   return TAG_LABELS[el.tagName] ?? 'Block';
 }
 
-/** A single-line, ellipsized preview of a block's rendered plain text. */
+/** Whether a block is unfilled layout-skeleton/template scaffolding, not real authored content (contract SPEC A25). */
+function isPlaceholder(el: Element | null): boolean {
+  return el?.getAttribute('data-emiljs-placeholder') === 'true';
+}
+
+/**
+ * A single-line, ellipsized preview of a block's rendered plain text. A
+ * placeholder block (SPEC A25) has no real text of its own -- its prompt is
+ * CSS-generated content (`::before`, never a real text node), so
+ * `el.textContent` is empty for it -- shows the prompt string instead, read
+ * straight off `data-emiljs-placeholder-text`, so the row doesn't look like
+ * an empty/broken block.
+ */
 function previewFor(el: Element | null): string {
+  if (isPlaceholder(el)) {
+    return el?.getAttribute('data-emiljs-placeholder-text') ?? '';
+  }
   const text = (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
   return text.length > PREVIEW_LENGTH
     ? `${text.slice(0, PREVIEW_LENGTH).trimEnd()}…`
@@ -344,12 +359,13 @@ export function ElementList({
               ? `translateY(${shift * drag!.step}px)`
               : undefined;
           const label = labelFor(el);
+          const placeholder = isPlaceholder(el);
           return (
             <div key={block.anchor} className="element-list-row-wrap">
               <button
                 type="button"
                 role="listitem"
-                aria-label={`${label} block`}
+                aria-label={`${label} block${placeholder ? ', placeholder' : ''}`}
                 aria-current={active ? 'true' : undefined}
                 aria-grabbed={dragging ? 'true' : undefined}
                 onPointerDown={(e) => beginDrag(e, i)}
@@ -381,7 +397,10 @@ export function ElementList({
                 </span>
                 <span className="element-list-row-text">
                   <span className="element-list-row-type">{label}</span>
-                  <span className="element-list-row-preview">
+                  <span
+                    className="element-list-row-preview"
+                    data-placeholder={placeholder ? 'true' : undefined}
+                  >
                     {previewFor(el)}
                   </span>
                 </span>

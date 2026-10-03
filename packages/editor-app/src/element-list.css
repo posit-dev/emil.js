@@ -145,3 +145,12 @@
   white-space: nowrap;
   max-width: 100%;
 }
+
+/* An unfilled placeholder block (contract SPEC A25) shows its prompt text
+ * here (`previewFor`'s only text source for it, since the real node has no
+ * text content of its own) -- styled distinctly so it doesn't read as real
+ * authored content. */
+.element-list-row-preview[data-placeholder] {
+  color: #888;
+  font-style: italic;
+}

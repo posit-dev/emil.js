@@ -66,6 +66,52 @@ function warnSkipped(skipped: SkippedAsset[]): void {
   }
 }
 
+/** An unfilled placeholder block (contract SPEC A25), found in the emitted fragment. */
+interface UnfilledPlaceholder {
+  slideId: string;
+  text: string;
+}
+
+/** `sanitize-html`/markdown-it's own renderer both HTML-escape attribute values; undo that for a readable console warning (not a trust boundary — this only touches the CLI's own stdout). */
+function decodeAttrEntities(s: string): string {
+  return s
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+/**
+ * Finds every unfilled placeholder block (SPEC A25) in the emitted fragment,
+ * grouped by the slide `<section>` it's in. Scans the final HTML string
+ * rather than re-parsing each slide's Markdown separately, since `emit()`'s
+ * output is already the single source of truth for what actually shipped.
+ */
+function findPlaceholders(fragment: string): UnfilledPlaceholder[] {
+  const found: UnfilledPlaceholder[] = [];
+  const sectionRe = /<section[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g;
+  for (const [, slideId, body] of fragment.matchAll(sectionRe)) {
+    const textRe = /data-emiljs-placeholder-text="([^"]*)"/g;
+    for (const [, text] of (body ?? '').matchAll(textRe)) {
+      found.push({ slideId: slideId!, text: decodeAttrEntities(text ?? '') });
+    }
+  }
+  return found;
+}
+
+/** Flags unfilled placeholders at build time (contract SPEC A25, issue #274): non-blocking — the build still ships normally — so an author notices before presenting/publishing rather than silently shipping literal scaffolding prompt text as real content. */
+function warnPlaceholders(placeholders: UnfilledPlaceholder[]): void {
+  if (placeholders.length === 0) return;
+  console.warn(
+    `${placeholders.length} unfilled placeholder(s) in this deck ` +
+      `(not blocking, build shipped anyway):`,
+  );
+  for (const p of placeholders) {
+    console.warn(`  - ${p.slideId}: "${p.text}"`);
+  }
+}
+
 export function build(input: string, options: BuildOptions = {}): string {
   const mode = options.mode ?? 'deck';
   const inputPath = resolve(input);
@@ -102,6 +148,7 @@ export function build(input: string, options: BuildOptions = {}): string {
     mode: emittedMode,
     sanitize: options.sanitize ?? false,
   });
+  warnPlaceholders(findPlaceholders(fragment));
 
   // Resolve the active theme (CLI override wins over frontmatter) and combine
   // with the aspect print size; theme CSS follows base.css so it wins.

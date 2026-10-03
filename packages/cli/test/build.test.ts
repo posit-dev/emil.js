@@ -7,7 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { build } from '../src/commands/build.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 
@@ -104,5 +104,48 @@ describe.skipIf(!ready)('build', () => {
     build(input, { out, selfContained: true, assetInlineLimit: 1 });
     // bg.svg exceeds the 1-byte limit, so it stays a file reference on disk.
     expect(existsSync(join(out, 'assets', 'bg.svg'))).toBe(true);
+  });
+
+  test('contract SPEC A25: a deck with an unfilled placeholder warns at build time but still ships', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+    writeFileSync(
+      join(dir, 'deck.md'),
+      '---\ntitle: T\n---\n\n# {placeholder="Click to add a title"}\n',
+    );
+    const out = join(dir, 'dist');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const outFile = build(join(dir, 'deck.md'), { out });
+      expect(existsSync(outFile)).toBe(true);
+      const html = readFileSync(outFile, 'utf8');
+      expect(html).toContain('data-emiljs-placeholder="true"');
+      expect(
+        warn.mock.calls.some(([msg]) =>
+          String(msg).includes('1 unfilled placeholder(s)'),
+        ),
+      ).toBe(true);
+      expect(
+        warn.mock.calls.some(([msg]) =>
+          String(msg).includes('Click to add a title'),
+        ),
+      ).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('a deck with no placeholders warns about nothing', () => {
+    const { input, out } = scaffoldDeck();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      build(input, { out });
+      expect(
+        warn.mock.calls.some(([msg]) =>
+          String(msg).includes('unfilled placeholder'),
+        ),
+      ).toBe(false);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
