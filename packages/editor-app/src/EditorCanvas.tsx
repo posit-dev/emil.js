@@ -36,6 +36,9 @@ import {
   BlockTextEditor,
   DragResizeOverlay,
   findSlideEl,
+  nextPlaceholder,
+  placeholderEditTarget,
+  placeholdersInSlide,
   resetPositionAttrs,
 } from '@emiljs/editor';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
@@ -105,17 +108,78 @@ export function EditorCanvas({
     setEditPoint(null);
   }, [index]);
 
+  // PowerPoint-style placeholder navigation (issue #275): Tab/Shift+Tab jump
+  // edit mode straight to the next/previous unfilled placeholder block,
+  // wrapping around at either end. `goToPlaceholder` walks the live slide
+  // DOM (not `Slide.blocks`, which only has top-level anchors -- a nested
+  // `.column` placeholder has no anchor of its own, see placeholderNav.ts)
+  // in document order, so it finds nested placeholders too.
+  function goToPlaceholder(direction: 1 | -1): void {
+    const slide = deck.slides[index];
+    if (!slide) return;
+    const sectionEl = findSlideEl(rootEl, slide.id);
+    if (!sectionEl) return;
+    const placeholders = placeholdersInSlide(sectionEl);
+    const target = nextPlaceholder(
+      placeholders,
+      document.activeElement,
+      direction,
+    );
+    const resolved = target && placeholderEditTarget(target);
+    if (!resolved) return;
+    onSelectChange(resolved.anchor);
+    onEditingChange(true);
+    setEditPoint(resolved.point);
+  }
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent): void {
       if (e.key === 'Escape') {
         onSelectChange(null);
         onEditingChange(false);
         setEditPoint(null);
+        return;
+      }
+      if (e.key === 'Tab') {
+        // Don't hijack Tab out of an unrelated input elsewhere in the app
+        // (a sidebar field, a toolbar text box) -- only within the slide
+        // canvas itself (an editing block, or nothing focused there yet).
+        const target = e.target as Element | null;
+        if (
+          isEditableTarget(target) &&
+          !target?.closest('[data-emiljs-anchor]')
+        ) {
+          return;
+        }
+        const slide = deck.slides[index];
+        if (!slide) return;
+        const sectionEl = findSlideEl(rootEl, slide.id);
+        if (!sectionEl || placeholdersInSlide(sectionEl).length === 0) return;
+        e.preventDefault();
+        // If a block is actively being edited, force its commit to happen
+        // *now*, synchronously, by blurring it, rather than letting
+        // `goToPlaceholder`'s `selected`/`editing` state change trigger it
+        // indirectly (via `BlockTextEditor`'s own cleanup effect when its
+        // `anchor` prop changes). That indirect path runs the next
+        // placeholder's own edit-mode effect in an *earlier* React render
+        // pass than the one that commits the just-typed text and
+        // regenerates the whole slide's DOM (`dangerouslySetInnerHTML`) --
+        // so the next placeholder would get focused, then have its own DOM
+        // node immediately replaced out from under it, leaving it
+        // unresponsive to typing. Blurring here instead commits inline, in
+        // the same synchronous call stack as this keydown handler, so both
+        // state changes land in one React batch together, same as the
+        // Enter-to-advance path (`onAdvance`) already does via its own
+        // `editEl.blur()` call.
+        if (target instanceof HTMLElement && target.isContentEditable) {
+          target.blur();
+        }
+        goToPlaceholder(e.shiftKey ? -1 : 1);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onSelectChange]);
+  }, [onSelectChange, onEditingChange, deck, index, rootEl]);
 
   // Scrolls a just-inserted image block into view once its DOM node exists,
   // same pattern (and same reasoning for running as a dep-less effect) as
@@ -306,6 +370,7 @@ export function EditorCanvas({
           anchor={selected}
           caretPoint={editPoint}
           onDone={() => onEditingChange(false)}
+          onAdvance={() => goToPlaceholder(1)}
         />
       )}
     </>

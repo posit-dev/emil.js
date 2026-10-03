@@ -36,10 +36,15 @@ const src = readFileSync(qmd, 'utf8');
 const fm = src.match(/^---\n([\s\S]*?)\n---/);
 const frontmatter = fm ? fm[1] : '';
 const titleLine = frontmatter.match(/^title:\s*(.+)$/m);
-const title = titleLine ? titleLine[1].replace(/^["']|["']$/g, '').trim() : null;
+const title = titleLine
+  ? titleLine[1].replace(/^["']|["']$/g, '').trim()
+  : null;
 
 // 2. Let Quarto execute the document and write plain CommonMark + figure files.
-execFileSync('quarto', ['render', qmd, '--to', 'gfm'], { stdio: 'inherit', cwd: dir });
+execFileSync('quarto', ['render', qmd, '--to', 'gfm'], {
+  stdio: 'inherit',
+  cwd: dir,
+});
 const mdPath = join(dir, `${stem}.md`);
 let md = readFileSync(mdPath, 'utf8');
 
@@ -76,7 +81,9 @@ const outDir = (() => {
   return i >= 0 ? resolve(rest[i + 1]) : join(dir, 'dist');
 })();
 const outFlags = rest.length ? rest : ['--out', outDir, '--self-contained'];
-execFileSync(process.execPath, [cli, 'build', outMd, ...outFlags], { stdio: 'inherit' });
+execFileSync(process.execPath, [cli, 'build', outMd, ...outFlags], {
+  stdio: 'inherit',
+});
 
 // 5. Re-inject each extracted widget verbatim, replacing its placeholder (which
 //    emil.js rendered as a `<p>EMILJSWIDGET…</p>`).

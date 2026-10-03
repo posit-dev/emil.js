@@ -78,6 +78,14 @@ export interface BlockTextEditorProps {
   caretPoint?: { x: number; y: number } | null;
   /** Called once the edit has committed (on blur, or any other exit). */
   onDone?: () => void;
+  /**
+   * Called instead of `onDone` when editing commits via a single-line
+   * (heading) block's own Enter-to-commit shortcut -- lets a caller doing
+   * Tab-style placeholder navigation (issue #275) advance edit mode straight
+   * to the next placeholder rather than just exiting. Never called for a
+   * blur/Escape/other exit, only this specific Enter shortcut.
+   */
+  onAdvance?: () => void;
 }
 
 /**
@@ -212,6 +220,7 @@ export function BlockTextEditor({
   anchor,
   caretPoint,
   onDone,
+  onAdvance,
 }: BlockTextEditorProps): React.JSX.Element | null {
   const { deck, rootEl, index: navIndex, editSlide } = useEmilDeck();
   const activeIndex = index ?? navIndex;
@@ -571,15 +580,22 @@ export function BlockTextEditor({
     // once, for a real exit.
     function commitAndNotify(): void {
       commit();
-      onDone?.();
+      if (advanceRequested && onAdvance) onAdvance();
+      else onDone?.();
     }
 
     // A heading is single-line by contract; Enter commits instead of
     // inserting a line break (which would have no sensible Markdown meaning
-    // inside a heading block).
+    // inside a heading block). When a caller wired up placeholder navigation
+    // (`onAdvance`, issue #275), this doubles as "confirm and move to the
+    // next placeholder" -- there's no sensible "insert a line break" meaning
+    // for Enter in a single-line block anyway, so advancing instead of just
+    // exiting matches PowerPoint's placeholder-filling flow.
+    let advanceRequested = false;
     function onKeyDown(e: KeyboardEvent): void {
       if (e.key === 'Enter' && /^H[1-6]$/.test(editEl.tagName)) {
         e.preventDefault();
+        advanceRequested = true;
         editEl.blur();
       }
     }
@@ -623,7 +639,12 @@ export function BlockTextEditor({
       // call `onDone` (see `commit` above).
       commit();
     };
-  }, [anchor, rootEl, slide.id, activeIndex]);
+    // `caretPoint`'s own x/y (not `anchor`) is what distinguishes two
+    // placeholders nested in the same top-level wrapper (e.g. two `.column`
+    // placeholders sharing one `.columns` anchor) -- Tab-navigating between
+    // them (issue #275) keeps `anchor` unchanged, so without these in the
+    // dependency list this effect wouldn't re-run to resolve the new target.
+  }, [anchor, rootEl, slide.id, activeIndex, caretPoint?.x, caretPoint?.y]);
 
   if (anchor != null) return null;
 

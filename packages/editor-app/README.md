@@ -8,7 +8,7 @@ The canvas-based slide editor app (slides-editor-app-architecture plan, Phase 2)
 pnpm --filter @emiljs/editor-app dev
 ```
 
-Open the printed URL. Click a block to select it (drag its dashed box to move, its corner handles to resize), double-click a selected block to edit its text in place, or edit a slide's `class`/`variant`/`background` in the side panel. Escape or the Deselect button clears the current selection.
+Open the printed URL. Click a block to select it (drag its dashed box to move, its corner handles to resize), double-click a selected block to edit its text in place, or edit a slide's `class`/`variant`/`background` in the side panel. Escape or the Deselect button clears the current selection. Tab/Shift+Tab jump edit mode straight to the next/previous unfilled placeholder in the slide (e.g. after inserting a layout skeleton via Add layout), wrapping around at either end; Enter on a single-line placeholder commits and advances the same way.
 
 ## Run it (desktop, Phase 3)
 
