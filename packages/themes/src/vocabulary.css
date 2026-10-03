@@ -225,6 +225,28 @@
   pointer-events: none;
 }
 
+/* ==== Placeholder image blocks (contract SPEC A26, issue #271) ==== */
+/* An unfilled image placeholder (`![alt](){placeholder="…"}`, empty `src`)
+ * is a replaced element: `::before`/`::after` generated content is not
+ * rendered on `img` by any shipping browser, so the rule above is a no-op
+ * here -- this is a second, `img`-specific rule rather than an extension of
+ * it. The element itself gets a visible empty-slot box (dashed border, a
+ * minimum size so an unsized placeholder isn't a zero-height sliver); the
+ * prompt text is not duplicated as CSS content here because the browser's
+ * own broken-image fallback already renders the `alt` text (A26: an
+ * author-facing, real `alt` the author wrote, independent of placeholder
+ * status) inside the image's box. */
+.emiljs .slide img[data-emiljs-placeholder='true'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 8em;
+  min-height: 6em;
+  border: 2px dashed var(--emiljs-muted);
+  color: var(--emiljs-muted);
+  font-style: italic;
+}
+
 /* ==== Columns / rows (issue #79) ==== */
 /* Bundled split primitives, authored via the fenced-div wrapper (A14) nested
  * two levels deep, e.g. `::: {.columns}` containing `:::: {.column}` children

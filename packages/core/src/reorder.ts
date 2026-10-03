@@ -4,8 +4,9 @@
  * No React/editor dependency, so an MCP tool, the CLI, or a test can call the
  * same primitive the editor's write-back layer uses.
  */
+import { blockAnchors } from './render.js';
 import type { BlockAnchor } from './render.js';
-import type { Deck } from './types.js';
+import type { Deck, Slide } from './types.js';
 
 /**
  * Moves the slide at `from` to `to`, shifting the slides between them.
@@ -27,6 +28,40 @@ export function moveSlide(deck: Deck, from: number, to: number): Deck {
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved!);
 
+  return { ...deck, slides: next };
+}
+
+/**
+ * Inserts a new slide (given raw per-slide `frontmatter` + Markdown `source`,
+ * the same two pieces `serialize`'s `buildSlideBlocks` reads) immediately
+ * after `afterIndex` (a narrow, #271-specific slice of issue #126's full
+ * add/delete/duplicate feature: just enough for a layout-skeleton picker to
+ * drop a chosen skeleton into the deck). `id`/`config`/`blocks` on the
+ * inserted slide are placeholders a caller re-derives by round-tripping the
+ * result through `serialize`/`parse` (the same pattern `moveSlide` callers
+ * already use) — this function doesn't recompute them itself since it has no
+ * way to assign correct positional ids without seeing the whole deck's
+ * resulting order, which a serialize/parse pass already does for free.
+ * Out-of-range `afterIndex` returns `deck` unchanged.
+ */
+export function insertSlideAfter(
+  deck: Deck,
+  afterIndex: number,
+  frontmatter: Record<string, unknown> | null,
+  source: string,
+): Deck {
+  const { slides } = deck;
+  if (afterIndex < 0 || afterIndex >= slides.length) return deck;
+
+  const inserted: Slide = {
+    id: '',
+    config: { class: [], variant: [] },
+    source,
+    frontmatter,
+    blocks: blockAnchors(source),
+  };
+  const next = slides.slice();
+  next.splice(afterIndex + 1, 0, inserted);
   return { ...deck, slides: next };
 }
 

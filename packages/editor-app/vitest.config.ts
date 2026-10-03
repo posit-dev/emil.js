@@ -40,6 +40,10 @@ export default defineConfig({
       { find: '@emiljs/runtime', replacement: runtimeSrc('index.ts') },
       { find: '@emiljs/react', replacement: reactSrc('index.ts') },
       { find: '@emiljs/editor', replacement: editorSrc('index.ts') },
+      {
+        find: /^@emiljs\/themes\/themes\/default\.template\.md(\?.*)?$/,
+        replacement: themesSrc('themes/default.template.md') + '$1',
+      },
       { find: '@emiljs/themes', replacement: themesSrc('index.ts') },
     ],
   },

@@ -139,6 +139,61 @@ describe('renderMarkdown placeholder attribute (contract SPEC A25)', () => {
   });
 });
 
+describe('renderMarkdown image placeholder attribute (contract SPEC A26)', () => {
+  test('an empty-src image with the attribute gets the marker + prompt text', () => {
+    const html = renderMarkdown(
+      '![Click to add a picture](){placeholder="Click to add a picture"}\n',
+      false,
+    );
+    expect(html).toContain('data-emiljs-placeholder="true"');
+    expect(html).toContain(
+      'data-emiljs-placeholder-text="Click to add a picture"',
+    );
+    expect(html).toContain('<img src=""');
+  });
+
+  test("the image's alt text is unaffected by placeholder status", () => {
+    const html = renderMarkdown(
+      '![Click to add a picture](){placeholder="Click to add a picture"}\n',
+      false,
+    );
+    expect(html).toContain('alt="Click to add a picture"');
+  });
+
+  test('the placeholder attr itself does not pass through as a literal attribute', () => {
+    const html = renderMarkdown(
+      '![Click to add a picture](){placeholder="Click to add a picture"}\n',
+      false,
+    );
+    expect(html).not.toMatch(/(?<!data-emiljs-)placeholder=/);
+  });
+
+  test('an image with a real src ignores the attribute entirely', () => {
+    const html = renderMarkdown(
+      '![Click to add a picture](real.jpg){placeholder="Click to add a picture"}\n',
+      false,
+    );
+    expect(html).not.toContain('data-emiljs-placeholder');
+    expect(html).toContain('src="real.jpg"');
+  });
+
+  test('no placeholder attr leaves images unaffected', () => {
+    const html = renderMarkdown('![alt](real.jpg)\n', false);
+    expect(html).not.toContain('data-emiljs-placeholder');
+  });
+
+  test('the image placeholder attribute survives sanitizing mode', () => {
+    const html = renderMarkdown(
+      '![Click to add a picture](){placeholder="Click to add a picture"}\n',
+      true,
+    );
+    expect(html).toContain('data-emiljs-placeholder="true"');
+    expect(html).toContain(
+      'data-emiljs-placeholder-text="Click to add a picture"',
+    );
+  });
+});
+
 describe('attribute syntax (issue #82)', () => {
   test('a heading gets a trailing {.class} on itself', () => {
     const html = renderMarkdown('# Header {.style-me}\n', false);
