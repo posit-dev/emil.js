@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,7 @@ import {
   aspectPrintCss,
   normalizeTheme,
   resolveTemplateDeck,
+  resolveThemeAssetPath,
   resolveThemeCss,
 } from '../src/theme.js';
 
@@ -173,6 +174,63 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
       expect(md).toContain('layout-name: Title');
     },
   );
+});
+
+describe('resolveThemeAssetPath (issue #270)', () => {
+  const cwd = process.cwd();
+
+  test.skipIf(!bundledReady)(
+    "resolves a theme:<ref> against the bundled default theme's own assets/ directory",
+    () => {
+      const abs = resolveThemeAssetPath(
+        'default',
+        cwd,
+        'placeholder-photo.jpg',
+      );
+      expect(abs).toBeDefined();
+      expect(existsSync(abs!)).toBe(true);
+      expect(abs).toContain('default.assets');
+    },
+  );
+
+  test.skipIf(!bundledReady)(
+    'returns undefined for a ref the active theme has no matching asset for',
+    () => {
+      expect(
+        resolveThemeAssetPath('default', cwd, 'does-not-exist.jpg'),
+      ).toBeUndefined();
+    },
+  );
+
+  test('returns undefined for a bundled theme with no assets/ directory at all', () => {
+    expect(
+      resolveThemeAssetPath('dark', cwd, 'placeholder-photo.jpg'),
+    ).toBeUndefined();
+  });
+
+  test('resolves against a local theme source’s sibling <name>.assets/ directory', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-assets-'));
+    writeFileSync(join(dir, 'brand.css'), '.emiljs{color:red}');
+    mkdirSync(join(dir, 'brand.assets'));
+    writeFileSync(join(dir, 'brand.assets', 'logo.png'), 'fake-png');
+    expect(resolveThemeAssetPath('./brand.css', dir, 'logo.png')).toBe(
+      join(dir, 'brand.assets', 'logo.png'),
+    );
+  });
+
+  test('a layered theme list resolves against the last (active) source only', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-assets-'));
+    writeFileSync(join(dir, 'over.css'), '.emiljs{color:red}');
+    mkdirSync(join(dir, 'over.assets'));
+    writeFileSync(join(dir, 'over.assets', 'logo.png'), 'fake-png');
+    expect(
+      resolveThemeAssetPath(['default', './over.css'], dir, 'logo.png'),
+    ).toBe(join(dir, 'over.assets', 'logo.png'));
+  });
+
+  test('returns undefined when no theme source resolves at all', () => {
+    expect(resolveThemeAssetPath('drak', cwd, 'logo.png')).toBeUndefined();
+  });
 });
 
 describe('aspectPrintCss', () => {

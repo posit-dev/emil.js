@@ -36,7 +36,7 @@ variant: media
 :::
 
 ::: {.column}
-![Click to add a picture](){placeholder="Click to add a picture"}
+![Placeholder picture](theme:placeholder-photo.jpg)
 :::
 ::::
 

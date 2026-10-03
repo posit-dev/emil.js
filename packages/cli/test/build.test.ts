@@ -148,4 +148,53 @@ describe.skipIf(!ready)('build', () => {
       warn.mockRestore();
     }
   });
+
+  test('issue #270: a theme:<ref> in a deck resolves against the active (bundled default) theme’s own assets, copied into theme-assets/', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+    writeFileSync(
+      join(dir, 'deck.md'),
+      '---\ntitle: T\ntheme: default\n---\n\n![a default picture](theme:placeholder-photo.jpg)\n',
+    );
+    const out = join(dir, 'dist');
+    const outFile = build(join(dir, 'deck.md'), { out });
+    const html = readFileSync(outFile, 'utf8');
+    expect(html).toContain('src="theme-assets/placeholder-photo.jpg"');
+    expect(existsSync(join(out, 'theme-assets', 'placeholder-photo.jpg'))).toBe(
+      true,
+    );
+  });
+
+  test('issue #270: --self-contained inlines a theme:<ref> as a data URI too', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+    writeFileSync(
+      join(dir, 'deck.md'),
+      '---\ntitle: T\ntheme: default\n---\n\n![a default picture](theme:placeholder-photo.jpg)\n',
+    );
+    const out = join(dir, 'dist');
+    const outFile = build(join(dir, 'deck.md'), { out, selfContained: true });
+    const html = readFileSync(outFile, 'utf8');
+    expect(html).toContain('src="data:image/jpeg;base64,');
+    expect(html).not.toContain('theme:placeholder-photo.jpg');
+  });
+
+  test('issue #270: a theme:<ref> the active theme has no asset for warns but still ships', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+    writeFileSync(
+      join(dir, 'deck.md'),
+      '---\ntitle: T\ntheme: default\n---\n\n![missing](theme:does-not-exist.jpg)\n',
+    );
+    const out = join(dir, 'dist');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const outFile = build(join(dir, 'deck.md'), { out });
+      expect(existsSync(outFile)).toBe(true);
+      expect(
+        warn.mock.calls.some(([msg]) =>
+          String(msg).includes('theme:does-not-exist.jpg'),
+        ),
+      ).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

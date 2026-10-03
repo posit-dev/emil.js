@@ -214,3 +214,61 @@ export function resolveTemplateDeck(
   const own = parse(readFileSync(ownPath, 'utf8'));
   return serialize(mergeLayoutSkeletons(parse(sharedSource), own));
 }
+
+/**
+ * Resolve one `theme:<ref>` asset reference (issue #270) to an absolute path
+ * under one theme source's own bundled assets directory: `<name>.assets/`,
+ * sibling to its CSS entry — the same sibling-file convention `resolveTemplatePath`
+ * already uses for `<name>.template.md` (SPEC A27). Mirrors that function's
+ * three theme forms; returns `undefined` (not a throw) when the source has no
+ * matching asset file, since a missing default asset is the caller's (build's)
+ * warning to raise, not a hard error.
+ */
+function resolveAssetPath(
+  source: string,
+  deckDir: string,
+  ref: string,
+): string | undefined {
+  if (BUNDLED.has(source)) {
+    try {
+      const abs = fileURLToPath(
+        import.meta.resolve(`@emiljs/themes/themes/${source}.assets/${ref}`),
+      );
+      return existsSync(abs) ? abs : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  if (isPathForm(source)) {
+    const cssAbs = isAbsolute(source) ? source : resolve(deckDir, source);
+    const abs = resolve(cssAbs.replace(/\.css$/, '.assets'), ref);
+    return existsSync(abs) ? abs : undefined;
+  }
+  // npm package specifier: same sibling-directory convention, once the
+  // package's own CSS entry is located on disk.
+  try {
+    const cssPath = fileURLToPath(
+      import.meta.resolve(source, `file://${deckDir}/`),
+    );
+    const abs = resolve(cssPath.replace(/\.css$/, '.assets'), ref);
+    return existsSync(abs) ? abs : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Resolve a `theme:<ref>` asset reference against the *active* theme source
+ * (the last entry in a layered `theme` list, mirroring `resolveThemeCss`'s and
+ * `resolveTemplateDeck`'s "last wins" cascade rule) — a deck authored against
+ * one active theme gets that theme's own default/placeholder assets (issue
+ * #270), never a stale earlier layer's.
+ */
+export function resolveThemeAssetPath(
+  theme: string | string[] | undefined,
+  deckDir: string,
+  ref: string,
+): string | undefined {
+  const sources = normalizeTheme(theme);
+  return resolveAssetPath(sources[sources.length - 1]!, deckDir, ref);
+}
