@@ -1,0 +1,191 @@
+---
+title: "Building a template package"
+---
+
+A **template package** is the unit a theme author ships: CSS tokens/rules (a "theme" in the sense of [Themes](../reference/themes.qmd)) plus, optionally, a set of named [layout skeletons](#layout-skeletons-templatemd) that feed the editor's "new slide from template" picker. Bundled fonts and default/placeholder assets are part of the same concept but aren't implemented yet — see [Planned, not yet available](#planned-not-yet-available).
+
+This page walks through the parts that exist today, then builds a small worked example.
+
+## Package shape
+
+A template package is an ordinary npm package. `@emiljs/cli`'s theme resolver (`packages/cli/src/theme.ts`) treats any `theme:` value that isn't a bundled name (`default`, `dark`, `editorial`) or a local path (starts with `.`/`/`, or ends in `.css`) as an npm specifier, and resolves it with Node's own package resolution — which means the package's `"."` export must point at the theme's compiled CSS file directly, not a JS entry point:
+
+```json
+{
+  "name": "my-theme",
+  "type": "module",
+  "exports": {
+    ".": "./dist/my-theme.css"
+  },
+  "files": ["dist"]
+}
+```
+
+A deck then opts in with:
+
+```md
+---
+theme: my-theme
+---
+```
+
+`theme` also accepts a list (`theme: [my-theme, ./local-overrides.css]`), layered in order with later entries winning — see [Themes](../reference/themes.qmd#selecting-a-theme) for the full cascade rules.
+
+## Authoring the theme CSS
+
+The CSS itself (tokens + rules) is covered in full in [Themes → Authoring a theme](../reference/themes.qmd#authoring-a-theme): declare the `--emiljs-*` tokens you want to override, consume them with `var()`, and keep content inside the slide's bounding box. Nothing about packaging changes that — a template package's CSS file is exactly the file a `theme:` path/bundled-name entry would point to; it's `package.json#exports["."]` that makes it resolvable by package name instead of by path.
+
+## Layout skeletons (`template.md`)
+
+Alongside the CSS entry, a template package may ship a **sibling** Markdown file with the same base name — `my-theme.css` → `my-theme.template.md`, resolved by replacing the `.css` extension once the CSS file's own path is known (`resolveTemplatePath` in `packages/cli/src/theme.ts`). It does not need its own `package.json#exports` entry: the resolver locates it on disk next to wherever the CSS file resolved to, so it just has to ship in the same published directory (e.g. both under `dist/`).
+
+A `template.md` is an **ordinary deck** — same parser, same slide-splitting (`***`), same per-slide frontmatter — nothing new to learn. The one addition is a `layout-name` frontmatter key naming each slide as a reusable layout (contract assertion A27):
+
+```md
+---
+layout-name: "Title with Picture"
+variant: media
+---
+
+## {placeholder="Click to add title"}
+
+:::: {.columns}
+::: {.column}
+{placeholder="Click to add text"}
+:::
+
+::: {.column}
+![Click to add a picture](){placeholder="Click to add a picture"}
+:::
+::::
+```
+
+A few things worth calling out:
+
+- **`placeholder="…"` marks unfilled scaffolding**, on either a text block (A25) or an empty-`src` image (A26). The value is the prompt text shown in editor chrome; it's never emitted as literal content, and is silently dropped if the block already has real content — so previewing a skeleton as a normal deck and a half-filled-in one both render exactly as you'd expect.
+- **`variant`** sets the slide's styling hook (the same `variant:` key any slide can use); a layout skeleton typically pairs one named layout with one variant your theme CSS targets via `[data-variant~="…"]`.
+- **`.columns`/`.column`** fenced divs are the standard way to give a skeleton multiple regions — nothing template-specific about them either.
+- `layout-name` itself has no rendering effect; it's inert at the contract level and read only by tooling (the editor's layout picker).
+
+### Layering on top of the baseline
+
+`@emiljs/themes` ships a theme-agnostic `shared.template.md` with a baseline set of layouts (Title, Content, Title with Picture, Section Header, Two Content, Comparison, Statement, Quote). This is always loaded first, so **a theme that ships no `template.md` of its own still has a full picker** — nothing to author unless you want to customize. If your package does ship a `my-theme.template.md`, its skeletons are merged on top of the baseline by `layout-name`: a same-named skeleton replaces the baseline one in place, and the baseline's remaining layouts stand for everything you don't redefine. You never need to author the whole set — just the layouts your theme wants to style or reshape differently.
+
+## Testing locally
+
+Point a deck at the package by local path while developing, before publishing:
+
+```md
+---
+theme: ./packages/my-theme/dist/my-theme.css
+---
+```
+
+```sh
+emiljs build deck.md
+```
+
+The local-path form resolves `template.md` the same way (sibling file, `.css` → `.template.md`), so you can iterate on layouts without publishing. Switch `theme:` to the package name once it's installed from the registry.
+
+## Planned, not yet available
+
+The rest of what "template package" is meant to cover is still open work:
+
+- **Manifest + bundled fonts** ([issue #269](https://github.com/EmilHvitfeldt/emil.js/issues/269)) — a metadata format for a theme package and real `@font-face` bundling. Today a theme can only declare font *stacks* as token values (e.g. `--emiljs-header-font-family: 'Fraunces', Georgia, serif`); there's no mechanism to ship the font file itself.
+- **Default/placeholder assets** ([issue #270](https://github.com/EmilHvitfeldt/emil.js/issues/270)) — a theme supplying its own default image for an unfilled picture placeholder (A26 explicitly leaves this unaddressed at the contract level, deferring to this issue).
+- **Scaffold + validation tooling** ([issue #281](https://github.com/EmilHvitfeldt/emil.js/issues/281)) — a CLI command to generate a starter template package, and a lint step that checks a `template.md`'s skeletons against the paired theme's declared tokens/classes.
+
+This page will gain sections for each once they ship — see the [template-system epic (#268)](https://github.com/EmilHvitfeldt/emil.js/issues/268) for the overall plan.
+
+## Worked example
+
+A minimal "sunrise" theme package with three layouts: Title, Content, and a custom "Title with Picture" that overrides the baseline one.
+
+```
+my-sunrise-theme/
+├── package.json
+├── src/
+│   ├── sunrise.css
+│   └── sunrise.template.md
+└── dist/              # built output, published
+    ├── sunrise.css
+    └── sunrise.template.md
+```
+
+`package.json`:
+
+```json
+{
+  "name": "sunrise-theme",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./dist/sunrise.css"
+  },
+  "files": ["dist"]
+}
+```
+
+`src/sunrise.css`:
+
+```css
+.emiljs {
+  --emiljs-bg: #fff7ed;
+  --emiljs-fg: #431407;
+  --emiljs-accent: #ea580c;
+  --emiljs-header-color: #9a3412;
+  --emiljs-header-font-family: Georgia, serif;
+}
+
+[data-variant~="title"] h1 {
+  color: var(--emiljs-accent);
+}
+```
+
+`src/sunrise.template.md`:
+
+```md
+---
+---
+
+---
+layout-name: "Title"
+variant: title
+---
+
+# {placeholder="Click to add title"}
+
+{placeholder="Click to add subtitle"}
+
+***
+
+---
+layout-name: "Content"
+variant: content
+---
+
+## {placeholder="Click to add title"}
+
+{placeholder="Click to add text"}
+
+***
+
+---
+layout-name: "Title with Picture"
+variant: media
+---
+
+## {placeholder="Click to add title"}
+
+:::: {.columns}
+::: {.column}
+{placeholder="Click to add text"}
+:::
+
+::: {.column}
+![Click to add a picture](){placeholder="Click to add a picture"}
+:::
+::::
+```
+
+With this package installed (or referenced locally during development), `theme: sunrise-theme` picks up the custom colors and fonts, and the layout picker shows "Title" and "Content" styled by `sunrise.css`, "Title with Picture" replaced by this package's own version, and every other baseline layout (Section Header, Two Content, Comparison, Statement, Quote) falling through from `shared.template.md` unchanged.
