@@ -65,6 +65,16 @@
  * mounting and measuring) via `renderMarkdown`/`fragmentCount` against a
  * detached container — the same HTML `<Slide>` itself renders, just not
  * attached to the live DOM.
+ *
+ * Section-variant badge (issue #257): a slide whose resolved `variant` list
+ * (`slide.config.variant`, already cascaded/normalized by `@emiljs/core`'s
+ * parser) includes `"section"` gets a small corner badge on its *main* tile
+ * only — `"section"` is a slide-level property, not a per-fragment-step one,
+ * so the per-step sub-tiles below it don't repeat it. Styled the same
+ * data-attribute-in/`::before`-out way as the fragment step-count badge
+ * above, so the two can coexist without fighting over the same corner (the
+ * step badge lives on `.filmstrip-step-thumb`, which never carries the
+ * section badge).
  */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -96,6 +106,11 @@ function countFragments(slide: SlideModel): number {
   const container = document.createElement('div');
   container.innerHTML = html;
   return fragmentCount(container);
+}
+
+/** Whether a slide's resolved `variant` list includes the themes-layer `"section"` convention (SPEC A5 / Grammar of Slides phase 2). */
+function isSectionSlide(slide: SlideModel): boolean {
+  return slide.config.variant.includes('section');
 }
 
 interface ThumbRect {
@@ -159,6 +174,8 @@ interface StepThumbProps {
   className: string;
   /** Badge text (e.g. "2/3") rendered by `filmstrip.css`'s `::before` on step tiles. */
   stepLabel?: string;
+  /** Whether to render the `"section"`-variant corner badge (issue #257). Main tile only. */
+  sectionBadge?: boolean;
   style?: React.CSSProperties;
   onClick: () => void;
   onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
@@ -186,6 +203,7 @@ function StepThumb({
   label,
   className,
   stepLabel,
+  sectionBadge,
   style,
   onClick,
   onPointerDown,
@@ -210,6 +228,7 @@ function StepThumb({
       aria-current={active ? 'true' : undefined}
       aria-grabbed={grabbed ? 'true' : undefined}
       data-emiljs-step-label={stepLabel}
+      data-emiljs-section={sectionBadge ? 'true' : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -259,6 +278,10 @@ export function FilmStrip({
 
   const stepCounts = useMemo(
     () => deck.slides.map(countFragments),
+    [deck.slides],
+  );
+  const sectionFlags = useMemo(
+    () => deck.slides.map(isSectionSlide),
     [deck.slides],
   );
 
@@ -346,9 +369,14 @@ export function FilmStrip({
               cStyle={cStyle}
               active={mainActive}
               label={
-                steps === 0 ? `Slide ${i + 1}` : `Slide ${i + 1}, base state`
+                steps === 0
+                  ? sectionFlags[i]
+                    ? `Slide ${i + 1}, section`
+                    : `Slide ${i + 1}`
+                  : `Slide ${i + 1}, base state`
               }
               className="filmstrip-thumb"
+              sectionBadge={sectionFlags[i]}
               style={{
                 transform,
                 // The dragged thumbnail tracks the pointer instantly; every
