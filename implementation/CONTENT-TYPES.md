@@ -44,6 +44,8 @@ Status legend:
 
 Incremental lists (`.incremental`) are deferred, out of this doc's scope for now — fragment/stepping work isn't being picked up currently. Tracked as [issue #185](https://github.com/EmilHvitfeldt/emil.js/issues/185).
 
+**Decided (issue #186): no `. . .` pause syntax.** Quarto's reveal.js format also supports a `. . .` (three spaced dots) line as pause/fragment-break sugar, distinct from `.fragment` (SPEC A8). emil.js does not add this as authoring sugar; `.fragment` is the one supported spelling for a fragment, and this is a documented difference from Quarto rather than a parity gap to close.
+
 ## Tables and layout
 
 - **Pipe tables with alignment** — Done. _Quarto MD basics._ `md.enable(['table'])` (`packages/core/src/render.ts`); alignment renders as inline `text-align` styles on `th`/`td`, which needed a sanitizer `allowedStyles` addition (was previously stripped on the untrusted path — a real bug caught while implementing this, not just a missing test). Fixture: [`14-tables`](../packages/contract/fixtures/14-tables); unit tests: `packages/core/test/markdown-constructs.test.ts`.
