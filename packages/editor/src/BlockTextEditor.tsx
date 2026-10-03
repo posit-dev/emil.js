@@ -45,7 +45,7 @@
  * jumping to the end of the text.
  */
 import { useLayoutEffect } from 'react';
-import type { BlockAnchor } from '@emiljs/core';
+import { nestedTextRegions, type BlockAnchor } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
 import {
   blockText,
@@ -126,6 +126,87 @@ function placeCaretAt(
   selection.addRange(range);
 }
 
+/** A resolved in-place edit target: the specific block/element to make editable, and whether it's rich (real HTML/Turndown) or plain-text (SPEC A14's ambiguous-wrapper fallback). */
+interface EditTarget {
+  block: BlockAnchor;
+  editEl: HTMLElement;
+  wrapped: boolean;
+  rich: boolean;
+}
+
+/**
+ * Resolves the actual element/line-range to edit for a top-level anchor,
+ * descending into a fenced-div wrapper's (SPEC A14) nested content when
+ * possible instead of only ever falling back to raw-source editing of the
+ * whole wrapper (issue #302: a `.columns` div with two `.column` children
+ * hit exactly that fallback, so clicking either placeholder edited the
+ * entire wrapper as one literal text blob).
+ *
+ * - Not a fenced wrapper at all, or a wrapper with exactly one element
+ *   child: unchanged from before this fix -- that single child (or the
+ *   plain block itself) is the real rendered node, made directly
+ *   contentEditable, in place.
+ * - A wrapper with more than one element child (ambiguous which part is
+ *   "the text"): `caretPoint` (the double-click's own viewport
+ *   coordinates) is hit-tested against each direct child's rect to find
+ *   which specific one was actually clicked. `nestedTextRegions` (SPEC
+ *   A14) gives that child's own line range by re-parsing the wrapper's own
+ *   source in isolation -- nested content still carries no
+ *   `data-emiljs-anchor` of its own (the DOM contract is unchanged), so the
+ *   match is positional: `nestedTextRegions`' array order mirrors
+ *   `wrapperEl.children` order, both being the same source/render order.
+ *   The resolved child is then itself resolved recursively (it may be a
+ *   nested wrapper of its own, e.g. a `.column` wrapping a single
+ *   placeholder paragraph), so arbitrarily nested wrappers (e.g. rows
+ *   nesting columns) resolve down to the real leaf content.
+ * - No `caretPoint`, no matching child, zero children, or a child-count/
+ *   region-count mismatch (should not normally happen): falls back to the
+ *   pre-fix behavior, plain-text editing of the whole wrapper's raw
+ *   Markdown source.
+ */
+function resolveEditTarget(
+  source: string,
+  block: BlockAnchor,
+  wrapperEl: HTMLElement,
+  caretPoint: { x: number; y: number } | null | undefined,
+): EditTarget {
+  const wrapped = isFencedWrapper(source, block);
+  if (!wrapped) {
+    return { block, editEl: wrapperEl, wrapped: false, rich: true };
+  }
+  if (wrapperEl.children.length === 1) {
+    return {
+      block,
+      editEl: wrapperEl.children[0] as HTMLElement,
+      wrapped: true,
+      rich: true,
+    };
+  }
+  if (wrapperEl.children.length > 1 && caretPoint) {
+    const regions = nestedTextRegions(source, block);
+    if (regions.length === wrapperEl.children.length) {
+      const childIndex = Array.from(wrapperEl.children).findIndex((child) => {
+        const r = child.getBoundingClientRect();
+        return (
+          caretPoint.x >= r.left &&
+          caretPoint.x <= r.right &&
+          caretPoint.y >= r.top &&
+          caretPoint.y <= r.bottom
+        );
+      });
+      if (childIndex !== -1) {
+        const childBlock: BlockAnchor = {
+          anchor: block.anchor,
+          ...regions[childIndex]!,
+        };
+        const childEl = wrapperEl.children[childIndex] as HTMLElement;
+        return resolveEditTarget(source, childBlock, childEl, caretPoint);
+      }
+    }
+  }
+  return { block, editEl: wrapperEl, wrapped: true, rich: false };
+}
+
 export function BlockTextEditor({
   index,
   anchor,
@@ -150,12 +231,13 @@ export function BlockTextEditor({
     );
     if (!block || !wrapperEl) return;
 
-    const wrapped = isFencedWrapper(slide.source, block);
-    const singleChild = wrapperEl.children.length === 1;
-    const editEl =
-      wrapped && singleChild
-        ? (wrapperEl.children[0] as HTMLElement)
-        : wrapperEl;
+    const target = resolveEditTarget(
+      slide.source,
+      block,
+      wrapperEl,
+      caretPoint,
+    );
+    const { editEl, wrapped, rich } = target;
 
     // A <table> is never made contentEditable itself, in any mode (issue
     // #193): WebKit (Tauri's macOS webview) shows its own native
@@ -384,9 +466,13 @@ export function BlockTextEditor({
         syncValuesFromInputs();
         const nextInner = tableMarkdown(values, aligns);
         const nextBlockText = wrapped
-          ? wrapBlockText(slide.source, block!, nextInner)
+          ? wrapBlockText(slide.source, target.block, nextInner)
           : nextInner;
-        const next = replaceBlockText(slide.source, block!, nextBlockText);
+        const next = replaceBlockText(
+          slide.source,
+          target.block,
+          nextBlockText,
+        );
         unregisterActiveTableGrid(overlay);
         // Removing the overlay while one of its `<input>`s still has focus
         // (always true for a real exit, since the whole point of this
@@ -415,15 +501,15 @@ export function BlockTextEditor({
       };
     }
 
-    const rich = !wrapped || singleChild;
-
     if (rich) {
       editEl.setAttribute('contenteditable', 'true');
     } else {
-      // Ambiguous wrapper shape (zero or multiple children): fall back to
-      // plain-text editing of the block's raw Markdown source, still on the
-      // real node, in place -- just not rich for this rare case.
-      editEl.textContent = blockText(slide.source, block);
+      // Ambiguous wrapper shape (zero children, or multiple children with
+      // no caretPoint/matching child to descend into, issue #302): fall
+      // back to plain-text editing of the block's raw Markdown source,
+      // still on the real node, in place -- just not rich for this rare
+      // case.
+      editEl.textContent = blockText(slide.source, target.block);
       editEl.setAttribute('contenteditable', 'plaintext-only');
       if (editEl.contentEditable !== 'plaintext-only') {
         editEl.setAttribute('contenteditable', 'true');
@@ -474,9 +560,9 @@ export function BlockTextEditor({
         ? elementToMarkdown(editEl)
         : (editEl.textContent ?? '');
       const nextBlockText = wrapped
-        ? wrapBlockText(slide.source, block!, nextInner)
+        ? wrapBlockText(slide.source, target.block, nextInner)
         : nextInner;
-      const next = replaceBlockText(slide.source, block!, nextBlockText);
+      const next = replaceBlockText(slide.source, target.block, nextBlockText);
       if (next !== slide.source) editSlide(activeIndex, next);
     }
 
