@@ -75,6 +75,25 @@
  * above, so the two can coexist without fighting over the same corner (the
  * step badge lives on `.filmstrip-step-thumb`, which never carries the
  * section badge).
+ *
+ * Section grouping/collapse (issue #154): a group is every slide from one
+ * `variant: section` slide up to (not including) the next one; there is no
+ * new contract-level marker for this (issue #154 asked for one) because the
+ * already-shipped `section` variant (issue #257) already *is* an authored
+ * slide-break marker, just not yet read as one. Each group gets a labeled,
+ * collapsible divider above its section slide, named from that slide's
+ * `data-role="title"` heading (`@emiljs/core`'s `attachContentRoles`,
+ * Grammar of Slides phase 1) via the same detached-render-and-query pattern
+ * `countFragments` uses for fragment counts, rather than a new frontmatter
+ * `title` key (SPEC has none, and this reuses what's already authored).
+ * Collapsing hides a group's member thumbnails (`display: none`, not
+ * unmounted — so collapsed slides are still real DOM nodes for
+ * `querySelectorAll`, just filtered out of drag rects below) but keeps the
+ * section slide's own thumbnail visible, since it's both the divider's
+ * anchor and still a valid jump target. Collapse state is plain in-memory
+ * component state (`collapsedSections`), not persisted: no other
+ * editor-app UI state persists across reloads yet either (`sidebarView`
+ * etc. in `App.tsx` are all plain `useState`).
  */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -113,6 +132,25 @@ function isSectionSlide(slide: SlideModel): boolean {
   return slide.config.variant.includes('section');
 }
 
+/**
+ * A section slide's display name (issue #154), reusing `@emiljs/core`'s
+ * existing `data-role="title"` tagging (Grammar of Slides phase 1,
+ * `attachContentRoles`) rather than inventing a parallel per-slide
+ * frontmatter `title` key: a `section`-variant slide's first top-level
+ * heading is already tagged `data-role="title"` in the rendered HTML, so
+ * this is the same detached-container render-and-query pattern
+ * `countFragments` above uses, just reading text instead of counting nodes.
+ * Falls back to a generic "Section" label for a section slide authored with
+ * no heading.
+ */
+function sectionTitle(slide: SlideModel): string {
+  const html = renderMarkdown(slide.source, false, slideVariant(slide));
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  const text = container.querySelector('[data-role="title"]')?.textContent;
+  return text?.trim() || 'Section';
+}
+
 interface ThumbRect {
   top: number;
   height: number;
@@ -121,6 +159,14 @@ interface ThumbRect {
 interface DragState {
   from: number;
   rects: ThumbRect[];
+  /**
+   * The real `deck.slides` index backing each entry in `rects`, in the same
+   * order (issue #154): collapsing a section (see below) hides its member
+   * thumbnails without unmounting them, so `rects` only covers the visible
+   * subset and can no longer be assumed to line up 1:1 with real slide
+   * indices the way it did before collapsing existed.
+   */
+  visibleIndexes: number[];
   /** One slot's cached top-to-top distance (height + gap), for the live push animation. */
   step: number;
   startClientY: number;
@@ -229,6 +275,7 @@ function StepThumb({
       aria-grabbed={grabbed ? 'true' : undefined}
       data-emiljs-step-label={stepLabel}
       data-emiljs-section={sectionBadge ? 'true' : undefined}
+      data-emiljs-slide-index={slideIndex}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -284,11 +331,57 @@ export function FilmStrip({
     () => deck.slides.map(isSectionSlide),
     [deck.slides],
   );
+  const sectionTitles = useMemo(
+    () => deck.slides.map((s, i) => (sectionFlags[i] ? sectionTitle(s) : null)),
+    [deck.slides, sectionFlags],
+  );
+  /**
+   * The nearest preceding (or own) section-slide index for slide `i` — its
+   * group (issue #154), or -1 for the ungrouped prefix before any section
+   * slide exists. Grouping and naming both ride the already-shipped
+   * `variant: section` convention (issue #257) rather than a new contract
+   * key: a section boundary is simply a section-variant slide, and
+   * everything up to (not including) the next one is its group.
+   */
+  const groupStart = useMemo(() => {
+    const starts: number[] = [];
+    let current = -1;
+    for (let i = 0; i < deck.slides.length; i++) {
+      if (sectionFlags[i]) current = i;
+      starts.push(current);
+    }
+    return starts;
+  }, [deck.slides, sectionFlags]);
+  const [collapsedSections, setCollapsedSections] = useState<Set<number>>(
+    () => new Set(),
+  );
 
   if (!sidebarEl) return null;
 
   const aspect = deck.frontmatter.aspect ?? 1.7778;
   const cStyle = containerStyle(deck);
+
+  /**
+   * A section's own slide stays visible even when its section is collapsed
+   * (it carries the "Section" badge and is still a valid navigation target
+   * — only the slides *after* it in the group hide), so "hidden" here means
+   * strictly a non-start member of a collapsed group.
+   */
+  function isHiddenMember(i: number): boolean {
+    const start = groupStart[i];
+    return start !== undefined && start !== -1 && start !== i
+      ? collapsedSections.has(start)
+      : false;
+  }
+
+  function toggleSection(i: number): void {
+    setCollapsedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
+  }
 
   function beginDrag(
     e: React.PointerEvent<HTMLButtonElement>,
@@ -296,12 +389,20 @@ export function FilmStrip({
   ): void {
     const list = listRef.current;
     if (!list) return;
-    const rects = Array.from(
+    const thumbEls = Array.from(
       list.querySelectorAll<HTMLElement>('.filmstrip-thumb'),
-    ).map((el): ThumbRect => {
+    ).filter(
+      (el) =>
+        el.closest<HTMLElement>('.filmstrip-slide-group')?.style.display !==
+        'none',
+    );
+    const rects = thumbEls.map((el): ThumbRect => {
       const r = el.getBoundingClientRect();
       return { top: r.top, height: r.height };
     });
+    const visibleIndexes = thumbEls.map((el) =>
+      Number(el.dataset.emiljsSlideIndex),
+    );
     // Consecutive tops already include the flex gap, so their difference is
     // exactly one slot's travel distance for the push animation below.
     const step = rects.length > 1 ? rects[1]!.top - rects[0]!.top : 0;
@@ -309,10 +410,27 @@ export function FilmStrip({
     dragRef.current = {
       from: i,
       rects,
+      visibleIndexes,
       step,
       startClientY: e.clientY,
       pointerId: e.pointerId,
     };
+  }
+
+  /**
+   * Translate "insert before visible slot `raw`" (an index into the
+   * collapse-filtered `rects`/`visibleIndexes` arrays) to a real
+   * `deck.slides` index `toIndex` can consume exactly as it always has —
+   * when nothing is collapsed `visibleIndexes` is just the identity mapping,
+   * so this is a no-op extension of the pre-#154 behavior, not a parallel
+   * path.
+   */
+  function targetIndex(state: DragState, raw: number): number {
+    const insertBeforeReal =
+      raw < state.visibleIndexes.length
+        ? state.visibleIndexes[raw]!
+        : deck.slides.length;
+    return toIndex(state.from, insertBeforeReal, deck.slides.length);
   }
 
   function onPointerMove(e: React.PointerEvent<HTMLButtonElement>): void {
@@ -321,7 +439,7 @@ export function FilmStrip({
     const dy = e.clientY - state.startClientY;
     if (Math.abs(dy) < CLICK_THRESHOLD_PX && drag === null) return;
     const rawTarget = slotAtY(state.rects, e.clientY);
-    const to = toIndex(state.from, rawTarget, state.rects.length);
+    const to = targetIndex(state, rawTarget);
     setDrag({ from: state.from, to, dy, step: state.step });
   }
 
@@ -336,7 +454,7 @@ export function FilmStrip({
 
     suppressClickRef.current = true;
     const rawTarget = slotAtY(state.rects, e.clientY);
-    const to = toIndex(state.from, rawTarget, state.rects.length);
+    const to = targetIndex(state, rawTarget);
     if (to !== state.from) moveSlide(state.from, to);
   }
 
@@ -357,76 +475,97 @@ export function FilmStrip({
             : undefined;
         const steps = stepCounts[i] ?? 0;
         const mainActive = i === index && (steps === 0 || step === 0);
+        const collapsed = collapsedSections.has(i);
         return (
-          <div key={slide.id} className="filmstrip-slide-group">
-            <StepThumb
-              slide={slide}
-              slideIndex={i}
-              slideTotal={deck.slides.length}
-              deckLang={deck.frontmatter.lang ?? 'en'}
-              step={0}
-              aspect={aspect}
-              cStyle={cStyle}
-              active={mainActive}
-              label={
-                steps === 0
-                  ? sectionFlags[i]
-                    ? `Slide ${i + 1}, section`
-                    : `Slide ${i + 1}`
-                  : `Slide ${i + 1}, base state`
-              }
-              className="filmstrip-thumb"
-              sectionBadge={sectionFlags[i]}
-              style={{
-                transform,
-                // The dragged thumbnail tracks the pointer instantly; every
-                // other thumbnail eases into its shifted (or settled) slot, so
-                // the gap opens and closes fluidly rather than jumping.
-                transition: dragging ? 'none' : 'transform 150ms ease',
-                position: dragging ? 'relative' : undefined,
-                zIndex: dragging ? 1 : undefined,
-              }}
-              grabbed={dragging}
-              onPointerDown={(e) => beginDrag(e, i)}
-              onPointerMove={onPointerMove}
-              onPointerUp={endDrag}
-              onClick={() => {
-                if (suppressClickRef.current) {
-                  suppressClickRef.current = false;
-                  return;
-                }
-                // Not `go(i)`: that's a no-op when `i` is already the current
-                // slide (it only resets the step on an actual index change),
-                // so clicking the base-state tile while mid-fragment on the
-                // same slide would otherwise do nothing.
-                goToStep(i, 0);
-              }}
-            />
-            {steps > 0 && (
-              <div
-                className="filmstrip-steps"
-                role="list"
-                aria-label={`Slide ${i + 1} fragment steps`}
+          <div key={slide.id}>
+            {sectionFlags[i] && (
+              <button
+                type="button"
+                className="filmstrip-section-divider"
+                aria-expanded={!collapsed}
+                aria-label={`${collapsed ? 'Expand' : 'Collapse'} section: ${sectionTitles[i]}`}
+                onClick={() => toggleSection(i)}
               >
-                {Array.from({ length: steps }, (_, s) => s + 1).map((s) => (
-                  <StepThumb
-                    key={s}
-                    slide={slide}
-                    slideIndex={i}
-                    slideTotal={deck.slides.length}
-                    deckLang={deck.frontmatter.lang ?? 'en'}
-                    step={s}
-                    aspect={aspect}
-                    cStyle={cStyle}
-                    active={i === index && step === s}
-                    label={`Slide ${i + 1}, step ${s} of ${steps}`}
-                    className="filmstrip-step-thumb"
-                    stepLabel={`${s}/${steps}`}
-                    onClick={() => goToStep(i, s)}
-                  />
-                ))}
-              </div>
+                <span
+                  className="filmstrip-section-divider-chevron"
+                  aria-hidden="true"
+                />
+                {sectionTitles[i]}
+              </button>
             )}
+            <div
+              className="filmstrip-slide-group"
+              style={{ display: isHiddenMember(i) ? 'none' : undefined }}
+            >
+              <StepThumb
+                slide={slide}
+                slideIndex={i}
+                slideTotal={deck.slides.length}
+                deckLang={deck.frontmatter.lang ?? 'en'}
+                step={0}
+                aspect={aspect}
+                cStyle={cStyle}
+                active={mainActive}
+                label={
+                  steps === 0
+                    ? sectionFlags[i]
+                      ? `Slide ${i + 1}, section`
+                      : `Slide ${i + 1}`
+                    : `Slide ${i + 1}, base state`
+                }
+                className="filmstrip-thumb"
+                sectionBadge={sectionFlags[i]}
+                style={{
+                  transform,
+                  // The dragged thumbnail tracks the pointer instantly; every
+                  // other thumbnail eases into its shifted (or settled) slot, so
+                  // the gap opens and closes fluidly rather than jumping.
+                  transition: dragging ? 'none' : 'transform 150ms ease',
+                  position: dragging ? 'relative' : undefined,
+                  zIndex: dragging ? 1 : undefined,
+                }}
+                grabbed={dragging}
+                onPointerDown={(e) => beginDrag(e, i)}
+                onPointerMove={onPointerMove}
+                onPointerUp={endDrag}
+                onClick={() => {
+                  if (suppressClickRef.current) {
+                    suppressClickRef.current = false;
+                    return;
+                  }
+                  // Not `go(i)`: that's a no-op when `i` is already the current
+                  // slide (it only resets the step on an actual index change),
+                  // so clicking the base-state tile while mid-fragment on the
+                  // same slide would otherwise do nothing.
+                  goToStep(i, 0);
+                }}
+              />
+              {steps > 0 && (
+                <div
+                  className="filmstrip-steps"
+                  role="list"
+                  aria-label={`Slide ${i + 1} fragment steps`}
+                >
+                  {Array.from({ length: steps }, (_, s) => s + 1).map((s) => (
+                    <StepThumb
+                      key={s}
+                      slide={slide}
+                      slideIndex={i}
+                      slideTotal={deck.slides.length}
+                      deckLang={deck.frontmatter.lang ?? 'en'}
+                      step={s}
+                      aspect={aspect}
+                      cStyle={cStyle}
+                      active={i === index && step === s}
+                      label={`Slide ${i + 1}, step ${s} of ${steps}`}
+                      className="filmstrip-step-thumb"
+                      stepLabel={`${s}/${steps}`}
+                      onClick={() => goToStep(i, s)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         );
       })}

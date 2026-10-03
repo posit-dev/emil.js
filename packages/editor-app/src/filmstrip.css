@@ -128,6 +128,46 @@
   position: relative;
 }
 
+/*
+ * Section divider (issue #154): a labeled, collapsible group header sitting
+ * above a `section`-variant slide's own thumbnail (the section-variant badge
+ * on that thumbnail, above, already marks it individually -- this marks the
+ * *group* of slides following it). A plain button rather than a
+ * `<details>`/`<summary>` disclosure: `aria-expanded` on a button is the
+ * same disclosure-widget pattern without `<details>`'s default marker and
+ * block-level content model, which would fight the flex column layout here.
+ */
+.filmstrip-section-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  margin-block: 0.5rem 0.25rem;
+  padding: 0.3em 0.5em;
+  border: none;
+  border-radius: 0.25em;
+  background: #e5e7eb;
+  color: #1f2937;
+  font: 600 0.75rem/1.4 sans-serif;
+  text-align: initial;
+  cursor: pointer;
+}
+
+.filmstrip-section-divider-chevron {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-inline-start: 0.3em solid currentcolor;
+  border-block: 0.22em solid transparent;
+  transform: rotate(90deg);
+  transition: transform 150ms ease;
+}
+
+.filmstrip-section-divider[aria-expanded='false']
+  .filmstrip-section-divider-chevron {
+  transform: rotate(0deg);
+}
+
 .filmstrip-step-thumb::before {
   content: attr(data-emiljs-step-label);
   position: absolute;
