@@ -105,8 +105,8 @@ export function createCli() {
 
           // Render the linked social card, if one was requested (browser-bound).
           const deck = parse(readFileSync(input, 'utf8'));
-          const fmOg = (deck.frontmatter as Record<string, unknown>)
-            .ogImage as string | number | boolean | undefined;
+          const fmOg = (deck.frontmatter as Record<string, unknown>).ogImage as
+            string | number | boolean | undefined;
           const slide = resolveOgSlide(options.ogImage ?? fmOg);
           if (slide != null) {
             const card = await generateOgImage(outFile, {

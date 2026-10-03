@@ -33,7 +33,10 @@ export class EmiljsError extends Error {
   readonly location?: ErrorLocation;
 
   constructor(code: string, message: string, options: EmiljsErrorOptions = {}) {
-    super(message, options.cause != null ? { cause: options.cause } : undefined);
+    super(
+      message,
+      options.cause != null ? { cause: options.cause } : undefined,
+    );
     this.name = 'EmiljsError';
     this.code = code;
     this.input = options.input;

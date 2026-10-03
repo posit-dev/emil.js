@@ -12,8 +12,8 @@ project:
     - examples/*.qmd
 
 website:
-  title: "emil.js"
-  description: "Accessible-by-default HTML slides. Markdown in, static HTML out."
+  title: 'emil.js'
+  description: 'Accessible-by-default HTML slides. Markdown in, static HTML out.'
   repo-url: https://github.com/EmilHvitfeldt/emil.js
   repo-actions: [edit, issue]
   navbar:

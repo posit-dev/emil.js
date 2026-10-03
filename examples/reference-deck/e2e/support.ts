@@ -44,9 +44,8 @@ export function grammarUrl(): string {
 
 /** The CLI-built writing-mode reference deck (issue #81). */
 export function writingModeUrl(): string {
-  return pathToFileURL(
-    join(distDir, '..', 'dist-writing-mode', 'index.html'),
-  ).href;
+  return pathToFileURL(join(distDir, '..', 'dist-writing-mode', 'index.html'))
+    .href;
 }
 
 /** Evaluated in the browser: index of the runtime-marked current slide, or -1. */
