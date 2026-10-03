@@ -34,9 +34,26 @@ interface ElementTemplate {
   markdown: string;
 }
 
+// Heading/Paragraph insert as placeholder blocks (contract SPEC A25) rather
+// than literal boilerplate text: the inserted block is genuinely empty, so
+// the attribute's "empty content only" rule (`@emiljs/core`'s
+// `processAttributeTokens`) applies and the author gets placeholder chrome
+// (grayed prompt, auto-select-all, clear-on-first-edit -- `BlockTextEditor`)
+// instead of literal text they have to select and delete. List/Table stay
+// literal: a list/table needs real structural content (at least one item/
+// row) to be valid Markdown at all, so there's no "empty" state for a single
+// `placeholder` attribute to describe.
 const TEMPLATES: ElementTemplate[] = [
-  { label: 'Heading', icon: 'H', markdown: '## Heading' },
-  { label: 'Paragraph', icon: '¶', markdown: 'Paragraph text.' },
+  {
+    label: 'Heading',
+    icon: 'H',
+    markdown: '## {placeholder="Click to add a heading"}',
+  },
+  {
+    label: 'Paragraph',
+    icon: '¶',
+    markdown: '{placeholder="Click to add text"}',
+  },
   { label: 'List', icon: '☰', markdown: '- Item 1\n- Item 2\n- Item 3' },
   {
     label: 'Table',

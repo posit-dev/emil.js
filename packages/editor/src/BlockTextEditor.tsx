@@ -431,7 +431,16 @@ export function BlockTextEditor({
     }
 
     editEl.focus();
-    placeCaretAt(editEl, caretPoint);
+    // A placeholder block (SPEC A25) has no real content to place a caret
+    // inside of -- select it whole (PowerPoint's "click a placeholder,
+    // start typing to replace it" behavior) rather than positioning a caret
+    // that would otherwise land at the very start of empty content.
+    const isPlaceholder = editEl.hasAttribute('data-emiljs-placeholder');
+    if (isPlaceholder) {
+      window.getSelection()?.selectAllChildren(editEl);
+    } else {
+      placeCaretAt(editEl, caretPoint);
+    }
 
     // Snapshot of the editable content as it stood the moment edit mode was
     // entered, so `commit` below can tell a real edit from a bare
@@ -499,14 +508,28 @@ export function BlockTextEditor({
       document.execCommand('insertText', false, text);
     }
 
+    // Placeholder status (SPEC A25) clears on the very first keystroke, not
+    // on blur/commit -- the prompt chrome (a CSS `::before`, driven by
+    // `data-emiljs-placeholder-text`; never a real text node `editEl` itself
+    // holds) has to disappear the moment the author starts typing, matching
+    // PowerPoint, rather than lingering underneath/alongside what they type
+    // until they click away.
+    function onInput(): void {
+      if (!editEl.hasAttribute('data-emiljs-placeholder')) return;
+      editEl.removeAttribute('data-emiljs-placeholder');
+      editEl.removeAttribute('data-emiljs-placeholder-text');
+    }
+
     editEl.addEventListener('blur', commitAndNotify);
     editEl.addEventListener('keydown', onKeyDown);
     editEl.addEventListener('paste', onPaste);
+    editEl.addEventListener('input', onInput);
 
     return () => {
       editEl.removeEventListener('blur', commitAndNotify);
       editEl.removeEventListener('keydown', onKeyDown);
       editEl.removeEventListener('paste', onPaste);
+      editEl.removeEventListener('input', onInput);
       // No separate cancel path yet (issue #130): any other exit (Escape,
       // selecting a different block, the caller unmounting this component,
       // React StrictMode's dev-only synthetic double-invoke, …) commits too,

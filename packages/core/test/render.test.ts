@@ -100,6 +100,45 @@ describe('renderMarkdown position attributes (contract SPEC A13)', () => {
   });
 });
 
+describe('renderMarkdown placeholder attribute (contract SPEC A25)', () => {
+  test('an empty block with the attribute gets the marker + prompt text', () => {
+    const html = renderMarkdown(
+      '# {placeholder="Click to add title"}\n',
+      false,
+    );
+    expect(html).toContain('data-emiljs-placeholder="true"');
+    expect(html).toContain('data-emiljs-placeholder-text="Click to add title"');
+  });
+
+  test('the placeholder attr itself does not pass through as a literal attribute', () => {
+    const html = renderMarkdown(
+      '# {placeholder="Click to add title"}\n',
+      false,
+    );
+    expect(html).not.toMatch(/(?<!data-emiljs-)placeholder=/);
+  });
+
+  test('a block with literal content ignores the attribute entirely', () => {
+    const html = renderMarkdown(
+      '# Real title {placeholder="Click to add title"}\n',
+      false,
+    );
+    expect(html).not.toContain('data-emiljs-placeholder');
+    expect(html).toContain('Real title');
+  });
+
+  test('no placeholder attr leaves blocks unaffected', () => {
+    const html = renderMarkdown('# Title\n', false);
+    expect(html).not.toContain('data-emiljs-placeholder');
+  });
+
+  test('the placeholder attribute survives sanitizing mode', () => {
+    const html = renderMarkdown('# {placeholder="Click to add title"}\n', true);
+    expect(html).toContain('data-emiljs-placeholder="true"');
+    expect(html).toContain('data-emiljs-placeholder-text="Click to add title"');
+  });
+});
+
 describe('attribute syntax (issue #82)', () => {
   test('a heading gets a trailing {.class} on itself', () => {
     const html = renderMarkdown('# Header {.style-me}\n', false);

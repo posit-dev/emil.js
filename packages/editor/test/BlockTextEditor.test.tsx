@@ -388,3 +388,71 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(screen.queryByLabelText('Block b1')).not.toBeNull();
   });
 });
+
+describe('BlockTextEditor placeholder blocks (contract SPEC A25)', () => {
+  const PLACEHOLDER_SRC = `# {placeholder="Click to add a title"}\n\ntext one\n`;
+
+  test('entering edit mode on a placeholder block selects it whole, rather than placing a caret', () => {
+    render(
+      <Deck source={PLACEHOLDER_SRC}>
+        <BlockTextEditor index={0} anchor="b0" caretPoint={null} />
+      </Deck>,
+    );
+
+    const el = blockEl('b0');
+    expect(el.hasAttribute('data-emiljs-placeholder')).toBe(true);
+    const range = window.getSelection()?.getRangeAt(0);
+    expect(range?.startContainer).toBe(el);
+    expect(range?.endContainer).toBe(el);
+  });
+
+  test('typing clears the placeholder markers immediately (before blur/commit)', () => {
+    render(
+      <Deck source={PLACEHOLDER_SRC}>
+        <BlockTextEditor index={0} anchor="b0" />
+      </Deck>,
+    );
+
+    const el = blockEl('b0');
+    el.textContent = 'R';
+    fireEvent.input(el);
+
+    expect(el.hasAttribute('data-emiljs-placeholder')).toBe(false);
+    expect(el.hasAttribute('data-emiljs-placeholder-text')).toBe(false);
+  });
+
+  test('committing an untouched placeholder block writes back empty content, not the prompt text', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={PLACEHOLDER_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b0" />
+      </Deck>,
+    );
+
+    const el = blockEl('b0');
+    fireEvent.blur(el);
+
+    // No edit happened (the prompt is CSS-generated content, never a real
+    // text node in `el`), so the unchanged-content check skips write-back
+    // entirely -- the source keeps the untouched `{placeholder="…"}` block.
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('editing and committing a placeholder block writes back only the typed text', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={PLACEHOLDER_SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b0" />
+      </Deck>,
+    );
+
+    const el = blockEl('b0');
+    el.textContent = 'Real title';
+    fireEvent.input(el);
+    fireEvent.blur(el);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe('# Real title\n\ntext one');
+  });
+});
