@@ -51,3 +51,5 @@ export type { Box, Rect, ResizeHandle } from './geometry.js';
 export { findSlideEl } from './useBlockBoxes.js';
 export { getElementKind, isImageElement } from './elementKind.js';
 export type { ElementKind } from './elementKind.js';
+export { getActiveTableGrid } from './tableGrid.js';
+export type { TableAlign, TableGridHandle } from './tableGrid.js';
