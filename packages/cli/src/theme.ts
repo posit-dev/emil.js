@@ -26,7 +26,7 @@
  * a theme that wants to own every class it renders; `base/rules.css` and the
  * default token layer are never optional.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUNDLED_THEMES } from '@emiljs/themes';
@@ -135,4 +135,60 @@ export function aspectPrintCss(aspect: number | undefined): string {
   const width = 13.333;
   const height = +(width / aspect).toFixed(3);
   return `@media print { @page { size: ${width}in ${height}in; margin: 0; } }`;
+}
+
+/**
+ * Resolve one `theme` source to the path of its layout-skeleton deck (SPEC
+ * A27, issue #271): `<theme-name>.template.md` sibling to the theme's own
+ * CSS, falling back to `@emiljs/themes`'s theme-agnostic `shared.template.md`
+ * when the theme has none. Mirrors `resolveSource`'s three theme forms, but
+ * each resolves to a file *path* here (not read file contents) since the
+ * fallback check needs to probe for existence first.
+ */
+function resolveTemplatePath(source: string, deckDir: string): string {
+  const shared = (): string =>
+    fileURLToPath(import.meta.resolve('@emiljs/themes/shared.template.md'));
+
+  if (BUNDLED.has(source)) {
+    try {
+      return fileURLToPath(
+        import.meta.resolve(`@emiljs/themes/themes/${source}.template.md`),
+      );
+    } catch {
+      return shared();
+    }
+  }
+  if (isPathForm(source)) {
+    const abs = isAbsolute(source) ? source : resolve(deckDir, source);
+    const templatePath = abs.replace(/\.css$/, '.template.md');
+    return existsSync(templatePath) ? templatePath : shared();
+  }
+  // npm package specifier: same sibling-file convention, once the package's
+  // own CSS entry is located on disk.
+  try {
+    const cssPath = fileURLToPath(
+      import.meta.resolve(source, `file://${deckDir}/`),
+    );
+    const templatePath = cssPath.replace(/\.css$/, '.template.md');
+    if (existsSync(templatePath)) return templatePath;
+  } catch {
+    // Falls through to the shared fallback below — an unresolvable `theme`
+    // source is `resolveThemeCss`'s error to raise, not this lookup's.
+  }
+  return shared();
+}
+
+/**
+ * Resolve `theme` frontmatter to its layout-skeleton deck source (SPEC A27):
+ * the *last* source in the (possibly layered) `theme` list, mirroring
+ * `resolveThemeCss`'s "last wins" cascade rule — a layout picker shows one
+ * theme's skeletons, the same one whose CSS is actually in effect.
+ */
+export function resolveTemplateDeck(
+  theme: string | string[] | undefined,
+  deckDir: string,
+): string {
+  const sources = normalizeTheme(theme);
+  const active = sources[sources.length - 1]!;
+  return readFileSync(resolveTemplatePath(active, deckDir), 'utf8');
 }

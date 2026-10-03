@@ -236,6 +236,71 @@ describe('moveSlide write-back', () => {
   });
 });
 
+describe('insertSlideAfter write-back (issue #271)', () => {
+  test('inserts a new slide and writes back through serialize', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.insertSlideAfter(0, { variant: 'section' }, '# Inserted\n'));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# One\n\ntext one',
+      '# Inserted',
+      '# Two\n\ntext two',
+      '# Three\n\ntext three',
+    ]);
+    // Positional ids reflect the new slide.
+    expect(next.slides.map((s) => s.id)).toEqual(['s1', 's2', 's3', 's4']);
+    // The cascaded config on the inserted slide resolved correctly.
+    expect(next.slides[1]!.config.variant).toEqual(['section']);
+    // Focus lands on the newly inserted slide.
+    expect(ctx!.index).toBe(1);
+    // The DOM reflects the new slide.
+    expect(sections()).toHaveLength(4);
+    expect(sections()[1]!.querySelector('h1')!.textContent).toBe('Inserted');
+
+    const text = serialize(next);
+    expect(serialize(parse(text))).toBe(text);
+  });
+
+  test('regression: inserting after the last slide still lands focus on it, not slide 1', () => {
+    // The target index (old total, i.e. one past the last valid index) is
+    // out of range against the *pre-insert* deck -- `controller.go` must not
+    // run until the post-insert render's controller (with the grown total)
+    // exists, or this index gets clamped and focus snaps back to the start.
+    render(
+      <Deck source={SRC}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.insertSlideAfter(2, null, '# Four\n'));
+
+    expect(ctx!.index).toBe(3);
+    expect(sections()[3]!.querySelector('h1')!.textContent).toBe('Four');
+  });
+
+  test('is a no-op for an out-of-range afterIndex', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.insertSlideAfter(-1, null, '# X\n'));
+    act(() => ctx!.insertSlideAfter(99, null, '# X\n'));
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('moveBlock write-back', () => {
   test('reorders blocks within a slide and writes back through editSlide', () => {
     const onChange = vi.fn<(d: DeckModel) => void>();

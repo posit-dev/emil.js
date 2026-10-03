@@ -36,6 +36,9 @@ describe('fixtures are consumable by an external runner', () => {
       '29-rows',
       '30-columns-in-row',
       '31-placeholder-block',
+      '32-placeholder-image-empty-src',
+      '33-placeholder-image-nonempty-src',
+      '34-layout-name-frontmatter',
     ]);
   });
 

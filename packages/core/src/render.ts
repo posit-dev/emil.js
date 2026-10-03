@@ -339,11 +339,17 @@ const POSITION_ATTRS = {
  *   the author's value is appended after the position declarations, so it
  *   wins on any overlapping property while the rest of the position still
  *   applies (issue #82 plan, decision 5).
- * - translates `placeholder` (SPEC A25) into `data-emiljs-placeholder="true"`
- *   plus `data-emiljs-placeholder-text`, but only when the block has no
- *   literal content of its own — a block with both the attribute and real
- *   content silently drops the attribute (content always wins over a prompt
- *   that was never cleared).
+ * - translates `placeholder` (SPEC A25) on a text block into
+ *   `data-emiljs-placeholder="true"` plus `data-emiljs-placeholder-text`, but
+ *   only when the block has no literal content of its own — a block with
+ *   both the attribute and real content silently drops the attribute
+ *   (content always wins over a prompt that was never cleared). A26 does the
+ *   same for an image block (`![alt](){placeholder="…"}`), except
+ *   `markdown-it-attrs` attaches that trailing `{...}` to the image token
+ *   itself rather than the wrapping paragraph, and emptiness is the image's
+ *   `src` rather than its rendered text (its `alt` is real, author-facing
+ *   content, independent of placeholder status) — handled in a second pass
+ *   below rather than sharing the text-block branch.
  */
 function processAttributeTokens(tokens: Token[]): void {
   for (let i = 0; i < tokens.length; i++) {
@@ -425,6 +431,32 @@ function processAttributeTokens(tokens: Token[]): void {
       if (isEmpty) {
         token.attrSet('data-emiljs-placeholder', 'true');
         token.attrSet('data-emiljs-placeholder-text', placeholderAttr);
+      }
+    }
+
+    // A26: `markdown-it-attrs` attaches a trailing `{...}` directly after an
+    // image (`![alt](){placeholder="…"}`) to the image token itself, not to
+    // the wrapping paragraph — unlike the text-block case above, so this
+    // can't share that branch. Scan this block's inline children (if any)
+    // for an image carrying `placeholder`.
+    if (token.type === 'inline') {
+      for (const child of token.children ?? []) {
+        if (child.type !== 'image') continue;
+        const imagePlaceholderAttr = child.attrGet('placeholder');
+        if (imagePlaceholderAttr == null) continue;
+        const childAttrs = child.attrs!;
+        childAttrs.splice(
+          childAttrs.findIndex(([name]) => name === 'placeholder'),
+          1,
+        );
+        // Emptiness is the image's `src`, not its `alt`: `alt` is real,
+        // author-facing content (the prompt shown as placeholder chrome is
+        // the separate `placeholder=` value), so a non-empty `alt` must not
+        // itself disqualify the placeholder.
+        if (!child.attrGet('src')) {
+          child.attrSet('data-emiljs-placeholder', 'true');
+          child.attrSet('data-emiljs-placeholder-text', imagePlaceholderAttr);
+        }
       }
     }
   }

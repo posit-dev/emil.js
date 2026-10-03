@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest';
 import {
   aspectPrintCss,
   normalizeTheme,
+  resolveTemplateDeck,
   resolveThemeCss,
 } from '../src/theme.js';
 
@@ -103,6 +104,58 @@ describe('resolveThemeCss', () => {
   test('throws a clear error for an unresolvable bare word (typo)', () => {
     expect(() => resolveThemeCss('drak', cwd)).toThrow(/Cannot resolve theme/);
   });
+});
+
+describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
+  const cwd = process.cwd();
+
+  test.skipIf(!bundledReady)(
+    'resolves a bundled theme name to its own layout-skeleton deck',
+    () => {
+      const md = resolveTemplateDeck('default', cwd);
+      expect(md).toContain('layout-name: "Title"');
+      expect(md).toContain('layout-name: "Quote"');
+    },
+  );
+
+  test.skipIf(!bundledReady)(
+    'a local theme with no sibling .template.md falls back to shared.template.md',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
+      writeFileSync(join(dir, 'brand.css'), '.emiljs{color:red}');
+      const md = resolveTemplateDeck('./brand.css', dir);
+      expect(md).toContain('layout-name: "Title"');
+    },
+  );
+
+  test.skipIf(!bundledReady)(
+    'a local theme with its own sibling .template.md uses it instead of the shared fallback',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
+      writeFileSync(join(dir, 'brand.css'), '.emiljs{color:red}');
+      writeFileSync(
+        join(dir, 'brand.template.md'),
+        '---\n---\n\n---\nlayout-name: "Custom"\n---\n\n# Custom\n',
+      );
+      const md = resolveTemplateDeck('./brand.css', dir);
+      expect(md).toContain('layout-name: "Custom"');
+      expect(md).not.toContain('layout-name: "Title"');
+    },
+  );
+
+  test.skipIf(!bundledReady)(
+    'a layered theme list resolves the last (cascade-active) source',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
+      writeFileSync(join(dir, 'over.css'), '.emiljs{color:red}');
+      writeFileSync(
+        join(dir, 'over.template.md'),
+        '---\n---\n\n---\nlayout-name: "Override"\n---\n\n# Override\n',
+      );
+      const md = resolveTemplateDeck(['default', './over.css'], dir);
+      expect(md).toContain('layout-name: "Override"');
+    },
+  );
 });
 
 describe('aspectPrintCss', () => {

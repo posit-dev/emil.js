@@ -17,6 +17,7 @@ export { parse } from './parse.js';
 export { getSlideSourceOffsets, serialize } from './serialize.js';
 export {
   insertBlock,
+  insertSlideAfter,
   mapIndexAfterMove,
   moveBlock,
   moveSlide,
