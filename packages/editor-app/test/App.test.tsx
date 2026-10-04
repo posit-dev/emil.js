@@ -272,6 +272,36 @@ describe('App', () => {
     expect(typeof original === 'string' ? original : '').toBe('# Default deck');
   });
 
+  // Issue #176: a "Check assets" scan surfaces both a broken reference and an
+  // unreferenced file in the open folder in one dialog.
+  test('Check assets reports missing and orphaned assets', async () => {
+    pickFolderMock.mockResolvedValueOnce(
+      fakeFolder({
+        'deck.md': '![cat](images/cat.png)\n\n![bg](assets/bg.png)\n',
+        'images/cat.png': 'cat-bytes',
+        'images/unused.png': 'unused-bytes',
+        // assets/bg.png deliberately absent
+      }),
+    );
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+    await waitFor(() => {
+      expect(screen.getByText(/Opened deck\.md/)).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check assets' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: 'Asset check' }),
+      ).not.toBeNull();
+    });
+    expect(screen.getByText('assets/bg.png')).not.toBeNull();
+    expect(screen.getByText('images/unused.png')).not.toBeNull();
+    expect(screen.queryByText('images/cat.png')).toBeNull();
+  });
+
   // Issue #134: present mode hides the editing chrome, leaving just the
   // deck; Escape (required since there's no menu bar left to click anything
   // from otherwise) is the only way back out.
