@@ -151,13 +151,19 @@ Term
 
 ***
 
-## Placeholder blocks
+## Placeholder blocks: empty headings
 
 A `placeholder` attribute marks a block as unfilled scaffolding (SPEC A25):
 the heading below is empty, so the editor shows its prompt text as chrome
-instead of literal boilerplate.
+instead of literal boilerplate. A block with real content ignores the
+attribute entirely -- content always wins over a prompt that was never
+cleared.
 
 ### {placeholder="Click to add a subtitle"}
+
+***
+
+## Placeholder blocks: empty images
 
 The same mechanism covers an image's `src` (SPEC A26): the picture below has
 no source yet, so it renders as an unfilled picture slot rather than a
@@ -165,29 +171,30 @@ broken image, leaving its `alt` text (here, the prompt itself) intact.
 
 ![Click to add a picture](){placeholder="Click to add a picture"}
 
-A block with real content ignores the attribute entirely -- content always
-wins over a prompt that was never cleared.
-
 ***
 
 ## Theme-bundled default assets
 
-A theme package can ship its own default/placeholder assets (issue #270):
-a bundled `assets/` directory sibling to its CSS entry, referenced from any
-deck via the `theme:<ref>` scheme -- resolved against the *active* theme, the
-same "last source wins" rule `theme:` frontmatter cascading already follows.
+A theme package can ship its own default/placeholder assets (issue #270): a
+bundled `assets/` directory sibling to its CSS entry, referenced from any
+deck via the `theme:<ref>` scheme -- resolved against the *active* theme,
+the same "last source wins" rule `theme:` frontmatter cascading follows.
+Unlike SPEC A26's empty-`src` placeholder, this is a real image the author
+can still replace like any other.
 
 ![a theme-bundled placeholder picture](theme:placeholder-photo.jpg)
 
-Unlike SPEC A26's empty-`src` placeholder above, a `theme:` reference is a
-real image: the active theme (here, the bundled `default` theme's own
+***
+
+## How `theme:` assets resolve
+
+The active theme (here, the bundled `default` theme's own
 `default.assets/placeholder-photo.jpg`) already supplies something sensible
 to show, the way a layout skeleton's picture placeholder can ship pre-filled
-rather than an empty box -- the author can still replace it like any other
-image. `@emiljs/cli` resolves it at build time (copied into `theme-assets/`
-for a linked build, inlined as a `data:` URI for `--self-contained`); a
-`theme:` ref the active theme has no matching asset for warns, non-blocking,
-the same as an unfilled placeholder (SPEC A25/A26).
+rather than an empty box. `@emiljs/cli` resolves it at build time (copied
+into `theme-assets/` for a linked build, inlined as a `data:` URI for
+`--self-contained`); a `theme:` ref the active theme has no matching asset
+for warns, non-blocking, the same as an unfilled placeholder (SPEC A25/A26).
 
 ***
 
@@ -418,11 +425,16 @@ live example of each.
 
 ## Build/export options (not visible in this rendering)
 
-- `self-contained: true` frontmatter (or `--self-contained`) -- one portable
-  `.html` with CSS/runtime/assets inlined
-- `ogImage: auto` frontmatter (or `--og-image`) -- a generated 1200x630 social
-  card plus `<meta>` og/twitter tags
+- `self-contained: true` (or `--self-contained`) -- one portable `.html`
+  with CSS/runtime/assets inlined
+- `ogImage: auto` (or `--og-image`) -- a generated 1200x630 social card plus
+  `<meta>` og/twitter tags
 - CLI flags export to PDF, PNG, and PPTX
+
+***
+
+## More build/export options
+
 - `vocabulary: false` frontmatter opts a whole document out of the bundled
   class vocabulary (location grid, edge-clipping, `.columns`/`.rows`, etc.)
 - This deck itself sets a widescreen `aspect: 1.7778` in its frontmatter
@@ -445,13 +457,17 @@ variant: section
 - Syntax-highlighted code blocks -- hook exists (SPEC A20), no bundled
   highlighter chosen yet -- issue #23
 - Markdown sugar for fragments/incremental lists (`.incremental`) -- issue #185
-- Mermaid/Graphviz diagrams, tabsets, image captions -- not yet implemented
+- Mermaid/Graphviz diagrams, tabsets -- not yet implemented
 - Layout-skeleton decks and `layout-name` (SPEC A27, issue #271) -- a
-  theme-authoring/tooling convention (naming a slide for a picker to list),
-  not an author-facing Markdown construct an end-user deck would ever use, so
-  it has no demo slide here by design
+  theme-authoring/tooling convention, not an author-facing Markdown
+  construct, so it has no demo slide here by design
 
-A plain, unhighlighted code block still renders fine:
+***
+
+## A plain code block
+
+No bundled syntax highlighter yet (see above), but a plain, unhighlighted
+code block still renders fine:
 
 ```js
 const deck = parse(source);
