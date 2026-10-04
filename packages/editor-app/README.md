@@ -8,7 +8,7 @@ The canvas-based slide editor app (slides-editor-app-architecture plan, Phase 2)
 pnpm --filter @emiljs/editor-app dev
 ```
 
-Open the printed URL. Click a block to select it (drag its dashed box to move, its corner handles to resize), double-click a selected block to edit its text in place, or edit a slide's `class`/`variant`/`background` in the side panel. Escape or the Deselect button clears the current selection. Tab/Shift+Tab jump edit mode straight to the next/previous unfilled placeholder in the slide (e.g. after inserting a layout skeleton via Add layout), wrapping around at either end; Enter on a single-line placeholder commits and advances the same way.
+Open the printed URL. Click a block to select it (drag its dashed box to move, its corner handles to resize), double-click a selected block to edit its text in place, or edit a slide's `class`/`variant`/`background` in the side panel. Escape or the Deselect button clears the current selection. Tab/Shift+Tab jump edit mode straight to the next/previous unfilled placeholder in the slide (e.g. after inserting a layout skeleton via Add layout), wrapping around at either end; Enter on a single-line placeholder commits and advances the same way. An unfilled image placeholder is the exception to "double-click to edit text" -- there's no text to edit, so double-clicking it (or clicking it again once already selected) opens a file picker to fill it directly, the same as dropping or pasting an image onto it or using the contextual Image toolbar's "Add image" button; "Add element" can also insert a fresh, empty image placeholder the same way it does for a heading or paragraph.
 
 ## Run it (desktop, Phase 3)
 

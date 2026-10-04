@@ -8,13 +8,13 @@
  * block into view, sharing the same `selected`/`onSelectChange` state
  * `EditorCanvas`/`ElementList` already drive.
  *
- * Image isn't in the curated list: this menu only ever inserts fixed
- * placeholder Markdown, and an image needs a real file rather than
- * boilerplate text. Dropping a file onto the canvas or pasting one from the
- * clipboard (issues #151/#163, see `EditorCanvas`) insert an image block
- * through this same `insertBlock` seam instead; a dialog-driven "Image" menu
- * entry (needing a file picker, or #162's asset-library picker) is left for
- * later.
+ * Image inserts an *empty* placeholder (SPEC A26, issue #318), the same way
+ * Heading/Paragraph do for text: it doesn't need a file picker at insert
+ * time, since filling it in afterwards (toolbar click, drag, paste, or the
+ * direct click/double-click gesture -- all `EditorCanvas`/`ImageToolbar`,
+ * issue #318) is a separate, already-solved concern. Picking an *existing*
+ * asset instead of importing a new file is #162's still-open asset-library
+ * picker, not this menu's job.
  *
  * Code block is also left out for now (not yet wired up in this iteration).
  *
@@ -34,12 +34,13 @@ interface ElementTemplate {
   markdown: string;
 }
 
-// Heading/Paragraph insert as placeholder blocks (contract SPEC A25) rather
-// than literal boilerplate text: the inserted block is genuinely empty, so
-// the attribute's "empty content only" rule (`@emiljs/core`'s
-// `processAttributeTokens`) applies and the author gets placeholder chrome
-// (grayed prompt, auto-select-all, clear-on-first-edit -- `BlockTextEditor`)
-// instead of literal text they have to select and delete. List/Table stay
+// Heading/Paragraph/Image insert as placeholder blocks (contract SPEC
+// A25/A26) rather than literal boilerplate text: the inserted block is
+// genuinely empty, so the attribute's "empty content only" rule
+// (`@emiljs/core`'s `processAttributeTokens`) applies and the author gets
+// placeholder chrome (grayed prompt, auto-select-all/click-to-fill --
+// `BlockTextEditor`/`EditorCanvas`/`ImageToolbar`) instead of literal
+// text/an empty image they have to replace by hand. List/Table stay
 // literal: a list/table needs real structural content (at least one item/
 // row) to be valid Markdown at all, so there's no "empty" state for a single
 // `placeholder` attribute to describe.
@@ -53,6 +54,12 @@ const TEMPLATES: ElementTemplate[] = [
     label: 'Paragraph',
     icon: '¶',
     markdown: '{placeholder="Click to add text"}',
+  },
+  {
+    label: 'Image',
+    icon: '▣',
+    markdown:
+      '![Click to add a picture](){placeholder="Click to add a picture"}',
   },
   { label: 'List', icon: '☰', markdown: '- Item 1\n- Item 2\n- Item 3' },
   {

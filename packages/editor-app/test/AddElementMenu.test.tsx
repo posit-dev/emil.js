@@ -44,7 +44,7 @@ describe('AddElementMenu', () => {
     const menu = screen.getByRole('menu', { name: 'Add element' });
     expect(menu).not.toBeNull();
     expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(
-      ['HHeading', '¶Paragraph', '☰List', '▦Table'],
+      ['HHeading', '¶Paragraph', '▣Image', '☰List', '▦Table'],
     );
   });
 
@@ -124,6 +124,23 @@ describe('AddElementMenu', () => {
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[0]!.source).toContain(
       '## {placeholder="Click to add a heading"}',
+    );
+  });
+
+  // Issue #318: Image inserts an empty placeholder (SPEC A26), not a file
+  // picker at insert time -- filling it in is a separate, already-solved
+  // concern (toolbar/drag/paste/click, see EditorCanvas/ImageToolbar).
+  test('Image inserts an empty image placeholder block (SPEC A26)', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Image' }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0]!.source).toContain(
+      '![Click to add a picture](){placeholder="Click to add a picture"}',
     );
   });
 
