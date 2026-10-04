@@ -35,11 +35,14 @@ It listens on `http://127.0.0.1:4319` and serves:
 - `GET /state` — navigation/document state as JSON (`currentIndex`, `slideCount`, `presentMode`, `currentFile`, `sourceMarkdown`, `currentSlideMarkdown`), pushed from `App.tsx` whenever it changes. `currentSlideMarkdown` is just the current slide's own Markdown, precomputed so a consumer never has to split `sourceMarkdown` on `***` (and risk miscounting, or tripping over a literal `***` inside a slide's own content) to figure out "what does this slide say".
 - `GET /screenshot/slide` — a PNG of just the active slide's own DOM node (`.emiljs .slide[data-emiljs-current]`), captured in the frontend via `html-to-image`.
 - `GET /screenshot/window` — a PNG of the whole app window (chrome included), captured natively via the `xcap` crate.
+- `POST /slide` — a co-writing agent's edit path, prototyped alongside the read-only endpoints above. Body is JSON `{"markdown": "..."}` (replaces the currently-shown slide) or `{"index": 2, "markdown": "..."}` (replaces a specific slide, 0-indexed). The Markdown is spliced into the live deck and re-parsed the same way a manual canvas edit would be (`setDeck`, same undo/redo stack) — it does **not** save to disk; use the app's own Save button/command for that afterwards. Responds `200 {"ok":true}` on success, `422` with an error message if the index is out of range or the result fails to parse, `400` for a malformed request body, or `504` if the frontend doesn't answer within 5s.
 
 ```sh
 curl http://127.0.0.1:4319/state
 curl http://127.0.0.1:4319/screenshot/slide -o slide.png
 curl http://127.0.0.1:4319/screenshot/window -o window.png
+curl http://127.0.0.1:4319/slide -X POST -H 'Content-Type: application/json' \
+  -d '{"markdown": "# New title\n\nNew body text"}'
 ```
 
 This is dev-only in two ways: `src-tauri/src/introspection.rs` is entirely `#[cfg(debug_assertions)]`, so none of it links into a `tauri build` release bundle, and even in a debug build it only starts listening when `EMILJS_EDITOR_INTROSPECT` is set — a plain `tauri dev` session never opens this socket.

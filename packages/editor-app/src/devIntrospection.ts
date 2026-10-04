@@ -15,6 +15,14 @@
  * fired-and-forgotten (`.catch(() => {})`): in a production build, or a plain
  * browser tab that isn't Tauri at all, the command doesn't exist and the
  * rejection is simply swallowed rather than surfaced as app-breaking noise.
+ *
+ * `POST /slide` (a co-writing agent's edit path) is the same round trip in
+ * reverse: the Rust HTTP handler emits `introspect:write-slide` with the
+ * target slide index and new Markdown, this module hands it to the
+ * `onWriteSlide` callback `App.tsx` supplies (which splices it into
+ * `sourceMarkdown` and calls the same `setDeck` a manual canvas edit would),
+ * and reports the result back via `submit_slide_write` so the blocked HTTP
+ * request can resolve.
  */
 import { useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
@@ -53,7 +61,29 @@ export interface IntrospectionState {
 const CURRENT_SLIDE_SELECTOR =
   '.emiljs[data-mode="deck"] .slide[data-emiljs-current]';
 
-export function useDevIntrospection(state: IntrospectionState): void {
+interface WriteSlideEvent {
+  requestId: string;
+  index: number;
+  markdown: string;
+}
+
+/**
+ * Applies an agent-submitted slide edit to the live document, the same way a
+ * manual canvas edit would (i.e. by calling `setDeck`), and reports back
+ * `null` on success or an error message (e.g. an out-of-range index, or
+ * Markdown that fails to parse) otherwise. Synchronous: splicing Markdown and
+ * re-parsing it is cheap, and keeping this synchronous means the caller
+ * doesn't have to worry about two writes racing each other.
+ */
+export type WriteSlideHandler = (
+  index: number,
+  markdown: string,
+) => string | null;
+
+export function useDevIntrospection(
+  state: IntrospectionState,
+  onWriteSlide: WriteSlideHandler,
+): void {
   const enabled = import.meta.env.DEV && isTauriRuntime();
 
   useEffect(() => {
@@ -79,6 +109,17 @@ export function useDevIntrospection(state: IntrospectionState): void {
       void unlistenPromise.then((unlisten) => unlisten());
     };
   }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const unlistenPromise = listen<WriteSlideEvent>(
+      'introspect:write-slide',
+      (event) => void handleWriteSlide(event.payload, onWriteSlide),
+    );
+    return () => {
+      void unlistenPromise.then((unlisten) => unlisten());
+    };
+  }, [enabled, onWriteSlide]);
 }
 
 /** Captures `.slide[data-emiljs-current]` as a PNG and hands it back to the Rust-side HTTP handler waiting on `requestId`; the handler times out on its own if this never arrives. */
@@ -92,4 +133,21 @@ async function captureCurrentSlide(requestId: string): Promise<void> {
   } catch {
     // Best-effort capture; the HTTP request on the other end simply times out.
   }
+}
+
+/** Runs `onWriteSlide` and hands its result back to the Rust-side HTTP handler waiting on `requestId`; the handler times out on its own if this never arrives. */
+async function handleWriteSlide(
+  event: WriteSlideEvent,
+  onWriteSlide: WriteSlideHandler,
+): Promise<void> {
+  let error: string | null;
+  try {
+    error = onWriteSlide(event.index, event.markdown);
+  } catch (err) {
+    error = err instanceof Error ? err.message : String(err);
+  }
+  await invoke('submit_slide_write', {
+    requestId: event.requestId,
+    error,
+  }).catch(() => {});
 }

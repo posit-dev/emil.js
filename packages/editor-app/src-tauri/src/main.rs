@@ -81,6 +81,7 @@ fn main() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         introspection::report_state,
         introspection::submit_slide_screenshot,
+        introspection::submit_slide_write,
     ]);
 
     builder

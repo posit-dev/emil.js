@@ -18,6 +18,16 @@
 //! `submit_slide_screenshot` delivers the PNG bytes back, or the request
 //! times out. The full-window screenshot needs no frontend involvement at
 //! all: it's OS-level pixel capture via `xcap`, keyed off this process's pid.
+//!
+//! `POST /slide` (a co-writing agent's edit path) follows the same
+//! ask-the-frontend-and-wait-on-a-channel shape as the screenshot round trip:
+//! an `introspect:write-slide` event carries the target slide index and new
+//! Markdown to `devIntrospection.ts`, which splices it into the live `deck`
+//! React state (the same `setDeck` a manual edit in the canvas would call, so
+//! it participates in the same undo/redo stack) and reports back success or a
+//! parse error via `submit_slide_write`. Deliberately in-memory only: it does
+//! not save to disk itself, same as any other canvas edit -- the existing
+//! Save button/command is still what persists it.
 
 use std::collections::HashMap;
 use std::io::Cursor;
@@ -32,6 +42,7 @@ use xcap::image::DynamicImage;
 
 const PORT: u16 = 4319;
 const SLIDE_SCREENSHOT_TIMEOUT: Duration = Duration::from_secs(5);
+const SLIDE_WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Mirrors the subset of `App.tsx`'s React state worth exposing to an agent.
 /// `camelCase` on the wire (both directions) to match the JS/JSON side.
@@ -54,6 +65,35 @@ pub struct IntrospectionState {
 struct Shared {
     state: Mutex<IntrospectionState>,
     pending_slide_screenshots: Mutex<HashMap<String, Sender<Vec<u8>>>>,
+    /// `None` on the channel means the write applied cleanly; `Some(message)`
+    /// carries back a parse/apply error from the frontend (e.g. an out-of-
+    /// range index, or Markdown that fails to round-trip through `parse()`).
+    pending_slide_writes: Mutex<HashMap<String, Sender<Option<String>>>>,
+}
+
+/// Body of `POST /slide`. `index` is optional -- omit it to target whatever
+/// slide the editor is currently showing (`IntrospectionState::current_index`
+/// as of the last `report_state` push).
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WriteSlideRequest {
+    index: Option<usize>,
+    markdown: String,
+}
+
+/// The `introspect:write-slide` event payload sent to the frontend.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WriteSlidePayload {
+    request_id: String,
+    index: usize,
+    markdown: String,
+}
+
+enum WriteOutcome {
+    Ok,
+    Error(String),
+    Timeout,
 }
 
 #[tauri::command]
@@ -78,6 +118,21 @@ pub fn submit_slide_screenshot(app: AppHandle, request_id: String, png_base64: S
         .remove(&request_id)
     {
         let _ = tx.send(bytes);
+    };
+}
+
+#[tauri::command]
+pub fn submit_slide_write(app: AppHandle, request_id: String, error: Option<String>) {
+    let Some(shared) = app.try_state::<Arc<Shared>>().map(|s| s.inner().clone()) else {
+        return;
+    };
+    if let Some(tx) = shared
+        .pending_slide_writes
+        .lock()
+        .unwrap()
+        .remove(&request_id)
+    {
+        let _ = tx.send(error);
     };
 }
 
@@ -109,24 +164,43 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-fn handle_request(app: &AppHandle, request: tiny_http::Request) {
+fn handle_request(app: &AppHandle, mut request: tiny_http::Request) {
     let shared = app.state::<Arc<Shared>>().inner().clone();
-    match request.url() {
-        "/state" => {
+    let method = request.method().clone();
+    let url = request.url().to_string();
+    match (method, url.as_str()) {
+        (tiny_http::Method::Get, "/state") => {
             let body = {
                 let state = shared.state.lock().unwrap();
                 serde_json::to_string(&*state).unwrap_or_else(|_| "{}".into())
             };
             respond_json(request, body);
         }
-        "/screenshot/slide" => match capture_slide(app, &shared) {
+        (tiny_http::Method::Get, "/screenshot/slide") => match capture_slide(app, &shared) {
             Some(png) => respond_png(request, png),
             None => respond_error(request, 504, "slide screenshot timed out"),
         },
-        "/screenshot/window" => match capture_window(app) {
+        (tiny_http::Method::Get, "/screenshot/window") => match capture_window(app) {
             Some(png) => respond_png(request, png),
             None => respond_error(request, 500, "window screenshot failed"),
         },
+        (tiny_http::Method::Post, "/slide") => {
+            let mut body = String::new();
+            if request.as_reader().read_to_string(&mut body).is_err() {
+                respond_error(request, 400, "failed to read request body");
+                return;
+            }
+            match serde_json::from_str::<WriteSlideRequest>(&body) {
+                Ok(req) => match write_slide(app, &shared, req) {
+                    WriteOutcome::Ok => respond_json(request, "{\"ok\":true}".into()),
+                    WriteOutcome::Error(message) => respond_error(request, 422, &message),
+                    WriteOutcome::Timeout => respond_error(request, 504, "slide write timed out"),
+                },
+                Err(err) => {
+                    respond_error(request, 400, &format!("invalid request body: {err}"));
+                }
+            }
+        }
         _ => respond_error(request, 404, "not found"),
     }
 }
@@ -168,6 +242,45 @@ fn capture_slide(app: &AppHandle, shared: &Shared) -> Option<Vec<u8>> {
         .unwrap()
         .remove(&request_id);
     result
+}
+
+/// Round-trips through the frontend: ask it to splice `req.markdown` into the
+/// live deck at `req.index` (or the current slide, if omitted) via `setDeck`,
+/// and wait (with a timeout) for `submit_slide_write` to report the result.
+fn write_slide(app: &AppHandle, shared: &Shared, req: WriteSlideRequest) -> WriteOutcome {
+    let index = req
+        .index
+        .unwrap_or_else(|| shared.state.lock().unwrap().current_index);
+
+    let request_id = format!("{}-{:?}", std::process::id(), std::time::Instant::now());
+    let (tx, rx) = channel();
+    shared
+        .pending_slide_writes
+        .lock()
+        .unwrap()
+        .insert(request_id.clone(), tx);
+
+    let _ = app.emit(
+        "introspect:write-slide",
+        &WriteSlidePayload {
+            request_id: request_id.clone(),
+            index,
+            markdown: req.markdown,
+        },
+    );
+    let result = rx.recv_timeout(SLIDE_WRITE_TIMEOUT).ok();
+
+    shared
+        .pending_slide_writes
+        .lock()
+        .unwrap()
+        .remove(&request_id);
+
+    match result {
+        Some(None) => WriteOutcome::Ok,
+        Some(Some(message)) => WriteOutcome::Error(message),
+        None => WriteOutcome::Timeout,
+    }
 }
 
 /// Pure OS-level pixel capture of the app's own window, matched by this
