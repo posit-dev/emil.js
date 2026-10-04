@@ -93,7 +93,9 @@ describe('ImageToolbar', () => {
 
     await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
     const next = onChange.mock.calls[0]![0] as DeckModel;
-    expect(next.slides[0]!.source).toBe('# Title\n\n![a cat](new-cat.png)');
+    expect(next.slides[0]!.source).toBe(
+      '# Title\n\n![a cat](assets/new-cat.png)',
+    );
   });
 
   test('Replace image without an adapter falls back to a data: URL', async () => {
