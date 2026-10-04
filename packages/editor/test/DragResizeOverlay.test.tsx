@@ -283,4 +283,59 @@ describe('DragResizeOverlay', () => {
     });
     expect(onEditRequest).toHaveBeenCalledWith('b0', { x: 42, y: 24 });
   });
+
+  // Issue #318: a plain click on a block that's already selected is a
+  // separate signal from the first click that selected it (onSelect).
+  test('clicking an already-selected block (no net movement) reports onClick, not onSelect', () => {
+    const onSelect = vi.fn();
+    const onClick = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay
+          index={0}
+          selected="b0"
+          onSelect={onSelect}
+          onClick={onClick}
+        />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+
+    expect(onClick).toHaveBeenCalledWith('b0');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  test('a real drag (movement past the click threshold) does not report onClick', () => {
+    const onClick = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay index={0} selected="b0" onClick={onClick} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  test('clicking a resize handle (no net movement) does not report onClick', () => {
+    const onClick = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay index={0} selected="b0" onClick={onClick} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Resize b0 se');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
 });
