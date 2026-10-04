@@ -6,6 +6,9 @@
  * one (write-back through `insertSlideAfter`), lands focus on it, and closes
  * the popover. Escape and an outside click both dismiss the popover without
  * inserting anything.
+ *
+ * Issue #278: the popover is an ARIA grid (`role="grid"`/`"row"`/`"gridcell"`)
+ * with roving-tabindex arrow-key navigation, covered below.
  */
 import { useState } from 'react';
 import type { Deck as DeckModel } from '@emiljs/core';
@@ -49,11 +52,11 @@ describe('LayoutPicker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
 
-    const menu = screen.getByRole('menu', { name: 'Add layout' });
-    expect(menu).not.toBeNull();
+    const grid = screen.getByRole('grid', { name: 'Add layout' });
+    expect(grid).not.toBeNull();
     expect(
       screen
-        .getAllByRole('menuitem')
+        .getAllByRole('gridcell')
         .map((el) => el.getAttribute('aria-label')),
     ).toEqual([
       'Title',
@@ -74,20 +77,20 @@ describe('LayoutPicker', () => {
     render(<Harness source={SRC} onChange={onChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Quote' }));
+    fireEvent.click(screen.getByRole('gridcell', { name: 'Quote' }));
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
     expect(next.slides).toHaveLength(3);
     expect(next.slides[1]!.source).toContain('Click to add quote');
-    expect(screen.queryByRole('menu', { name: 'Add layout' })).toBeNull();
+    expect(screen.queryByRole('grid', { name: 'Add layout' })).toBeNull();
   });
 
   test('lands focus on the newly inserted slide', () => {
     render(<Harness source={SRC} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Content' }));
+    fireEvent.click(screen.getByRole('gridcell', { name: 'Content' }));
 
     expect(ctx!.index).toBe(1);
   });
@@ -99,7 +102,7 @@ describe('LayoutPicker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
     fireEvent.keyDown(window, { key: 'Escape' });
 
-    expect(screen.queryByRole('menu', { name: 'Add layout' })).toBeNull();
+    expect(screen.queryByRole('grid', { name: 'Add layout' })).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -110,7 +113,63 @@ describe('LayoutPicker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
     fireEvent.pointerDown(document.body);
 
-    expect(screen.queryByRole('menu', { name: 'Add layout' })).toBeNull();
+    expect(screen.queryByRole('grid', { name: 'Add layout' })).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('opening the popover focuses the first tile, the only one in tab order', () => {
+    render(<Harness source={SRC} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
+
+    const tiles = screen.getAllByRole('gridcell');
+    expect(document.activeElement).toBe(tiles[0]);
+    expect(tiles[0]!.getAttribute('tabIndex')).toBe('0');
+    expect(
+      tiles.slice(1).every((el) => el.getAttribute('tabIndex') === '-1'),
+    ).toBe(true);
+  });
+
+  test('ArrowRight/ArrowDown move the roving tile and real focus across the grid', () => {
+    render(<Harness source={SRC} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+
+    let tiles = screen.getAllByRole('gridcell');
+    expect(document.activeElement).toBe(tiles[1]);
+    expect(tiles[1]!.getAttribute('aria-label')).toBe('Content');
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+
+    tiles = screen.getAllByRole('gridcell');
+    expect(document.activeElement).toBe(tiles[5]);
+    expect(tiles[5]!.getAttribute('aria-label')).toBe('Comparison');
+  });
+
+  test('ArrowLeft wraps from the first tile to the last', () => {
+    render(<Harness source={SRC} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+
+    const tiles = screen.getAllByRole('gridcell');
+    expect(document.activeElement).toBe(tiles.at(-1));
+    expect(tiles.at(-1)!.getAttribute('aria-label')).toBe('Blank');
+  });
+
+  test('End moves to the last tile, Home back to the first', () => {
+    render(<Harness source={SRC} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
+    fireEvent.keyDown(window, { key: 'End' });
+
+    let tiles = screen.getAllByRole('gridcell');
+    expect(document.activeElement).toBe(tiles.at(-1));
+
+    fireEvent.keyDown(window, { key: 'Home' });
+
+    tiles = screen.getAllByRole('gridcell');
+    expect(document.activeElement).toBe(tiles[0]);
   });
 });
