@@ -40,8 +40,10 @@ import { FilmStrip } from './FilmStrip.js';
 import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
 import { setAppFullscreen } from './presentMode.js';
+import type { AssetAudit } from './storage/deckFolder.js';
 import {
   copyDeckAssets,
+  findAssetIssues,
   listDeckFiles,
   openDeckFolder,
   saveDeckFolder,
@@ -100,6 +102,7 @@ export function App(): React.JSX.Element {
     adapter: TauriStorageAdapter;
     files: string[];
   } | null>(null);
+  const [assetAudit, setAssetAudit] = useState<AssetAudit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
   const [historyEl, setHistoryEl] = useState<HTMLDivElement | null>(null);
@@ -330,6 +333,13 @@ export function App(): React.JSX.Element {
     showStatus(`Saved to ${currentFile} in ${adapter.root}`);
   }
 
+  /** Issue #176: diff the deck's asset references against the open folder's actual files, surfaced as a dialog. */
+  async function handleCheckAssets(): Promise<void> {
+    if (!adapter) return;
+    const files = await adapter.listFiles();
+    setAssetAudit(findAssetIssues(deck, files));
+  }
+
   return (
     <div
       style={{
@@ -367,6 +377,13 @@ export function App(): React.JSX.Element {
                 disabled={!adapter}
               >
                 Save
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCheckAssets()}
+                disabled={!adapter}
+              >
+                Check assets
               </button>
             </div>
           )}
@@ -649,6 +666,85 @@ export function App(): React.JSX.Element {
                 </li>
               ))}
             </ul>
+          </div>
+        </div>
+      )}
+
+      {assetAudit && (
+        <div
+          role="dialog"
+          aria-label="Asset check"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          onClick={() => setAssetAudit(null)}
+        >
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: '8px',
+              padding: '1.5rem',
+              width: 'min(480px, 90vw)',
+              maxHeight: '80vh',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem',
+              overflow: 'auto',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <h2 style={{ fontSize: '1rem', margin: 0 }}>Asset check</h2>
+              <button type="button" onClick={() => setAssetAudit(null)}>
+                Close
+              </button>
+            </div>
+            {assetAudit.missing.length === 0 &&
+            assetAudit.orphaned.length === 0 ? (
+              <p style={{ margin: 0 }}>No missing or orphaned assets found.</p>
+            ) : (
+              <>
+                {assetAudit.missing.length > 0 && (
+                  <section>
+                    <h3 style={{ fontSize: '0.9rem', margin: '0 0 0.4rem' }}>
+                      Referenced but missing ({assetAudit.missing.length})
+                    </h3>
+                    <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
+                      {assetAudit.missing.map((ref) => (
+                        <li key={ref} style={{ fontFamily: 'monospace' }}>
+                          {ref}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {assetAudit.orphaned.length > 0 && (
+                  <section>
+                    <h3 style={{ fontSize: '0.9rem', margin: '0 0 0.4rem' }}>
+                      Unreferenced in folder ({assetAudit.orphaned.length})
+                    </h3>
+                    <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
+                      {assetAudit.orphaned.map((file) => (
+                        <li key={file} style={{ fontFamily: 'monospace' }}>
+                          {file}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}
