@@ -167,6 +167,16 @@
   border-radius: var(--emiljs-radius);
 }
 
+/* Image captions (SPEC A29, issue #85): a caption is secondary to the image
+ * it describes, so it gets the muted-text/smaller-step treatment already
+ * established for `subtitle`/`attribution` above, not a token of its own. */
+.emiljs .slide figcaption {
+  margin-block-start: calc(var(--emiljs-gap) / 2);
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  color: var(--emiljs-caption-color, var(--emiljs-muted));
+  text-align: center;
+}
+
 /* Theme-contributed helper classes (enumerated per theme; not the bundled
  * theme-independent vocabulary). Kept minimal in v0. */
 .emiljs .slide .muted {

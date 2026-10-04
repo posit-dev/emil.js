@@ -463,6 +463,102 @@ function processAttributeTokens(tokens: Token[]): void {
 }
 
 /**
+ * Wraps an image-only paragraph (A26's "paragraph whose sole content is a
+ * Markdown image") immediately followed by a `{.caption}`-marked paragraph
+ * into a single `<figure>`/`<figcaption>` top-level block (SPEC A29, issue
+ * #85). `.caption` is consumed -- stripped from the resulting figcaption's
+ * own class list, the same substitution A13/A25 already perform for their
+ * own attribute keys -- rather than passed through as a literal class, since
+ * its whole job here is to mark which of the two paragraphs is the caption,
+ * not to style it. `alt` (on the image itself) and the figcaption text are
+ * deliberately different, unmerged things: `alt` keeps describing the image
+ * for assistive tech exactly as before this wrapping existed, while the
+ * figcaption is the sighted, displayed caption -- a block carrying only one
+ * of the two is just as valid as one carrying both.
+ *
+ * Runs before `processAttributeTokens`/`attachBlockAnchors`: the merged
+ * `<figure>` becomes the one top-level, anchored block (A12) in the image
+ * paragraph's place, with the `<figcaption>` nested one level deeper and not
+ * anchored itself, the same rule A12 already applies to list items and
+ * blockquote children.
+ */
+function wrapImageCaptions(tokens: Token[]): void {
+  for (let i = 0; i < tokens.length; i++) {
+    const open = tokens[i]!;
+    if (open.type !== 'paragraph_open') continue;
+    const inline = tokens[i + 1];
+    const close = tokens[i + 2];
+    if (inline?.type !== 'inline' || close?.type !== 'paragraph_close') {
+      continue;
+    }
+    const content = (inline.children ?? []).filter(
+      (child) => !(child.type === 'text' && child.content.trim() === ''),
+    );
+    if (content.length !== 1 || content[0]!.type !== 'image') continue;
+
+    const captionOpen = tokens[i + 3];
+    if (
+      captionOpen?.type !== 'paragraph_open' ||
+      captionOpen.level !== open.level
+    ) {
+      continue;
+    }
+    const captionClassAttr = captionOpen.attrGet('class');
+    const classes = captionClassAttr
+      ? captionClassAttr.split(/\s+/).filter(Boolean)
+      : [];
+    const captionIdx = classes.indexOf('caption');
+    if (captionIdx === -1) continue;
+    const captionInline = tokens[i + 4];
+    const captionClose = tokens[i + 5];
+    if (
+      captionInline?.type !== 'inline' ||
+      captionClose?.type !== 'paragraph_close'
+    ) {
+      continue;
+    }
+
+    classes.splice(captionIdx, 1);
+    if (classes.length) {
+      captionOpen.attrSet('class', classes.join(' '));
+    } else {
+      // `captionClassAttr` was truthy, so `captionOpen.attrs` is known to
+      // exist and contain a `class` entry to remove.
+      const attrs = captionOpen.attrs!;
+      attrs.splice(
+        attrs.findIndex(([name]) => name === 'class'),
+        1,
+      );
+    }
+
+    const innerLevel = open.level + 1;
+    const figureMapEnd = captionOpen.map?.[1];
+    open.type = 'figure_open';
+    open.tag = 'figure';
+    inline.level = innerLevel;
+    captionOpen.type = 'figcaption_open';
+    captionOpen.tag = 'figcaption';
+    captionOpen.level = innerLevel;
+    captionInline.level = innerLevel;
+    captionClose.type = 'figcaption_close';
+    captionClose.tag = 'figcaption';
+    captionClose.level = innerLevel;
+    close.type = 'figure_close';
+    close.tag = 'figure';
+    if (open.map && figureMapEnd != null) {
+      open.map = [open.map[0], figureMapEnd];
+    }
+    // `close` (the image paragraph's own close token, originally the third of
+    // these six tokens) needs to move to the end -- `<figcaption>` nests
+    // *inside* `<figure>`, so `</figure>` comes after `</figcaption>`, not
+    // before `<figcaption>` the way the image paragraph's own close token was
+    // originally positioned.
+    tokens.splice(i + 2, 1);
+    tokens.splice(i + 5, 0, close);
+  }
+}
+
+/**
  * Retags `~~strikethrough~~`'s `s_open`/`s_close` tokens from `<s>`
  * (markdown-it's default) to `<del>`: GFM/Pandoc strikethrough is
  * semantically "deleted text", `<del>` is the matching HTML element, and it
@@ -601,6 +697,7 @@ export function renderMarkdown(
   variant: string | null = null,
 ): string {
   const tokens = md.parse(source, {});
+  wrapImageCaptions(tokens);
   processAttributeTokens(tokens);
   retagStrikethrough(tokens);
   attachBlockAnchors(tokens);
@@ -612,6 +709,7 @@ export function renderMarkdown(
 /** The block anchor/line-range map for a slide body (contract SPEC A12). */
 export function blockAnchors(source: string): BlockAnchor[] {
   const tokens = md.parse(source, {});
+  wrapImageCaptions(tokens);
   processAttributeTokens(tokens);
   return attachBlockAnchors(tokens);
 }

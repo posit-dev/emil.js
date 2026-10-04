@@ -105,6 +105,13 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
     tier: 'unstable',
     fallback: 'muted',
   },
+  // Image captions (SPEC A29, issue #85).
+  {
+    name: 'caption-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'muted',
+  },
   // Typography
   { name: 'font-family', group: 'typography', tier: 'stable' },
   { name: 'header-font-family', group: 'typography', tier: 'stable' },
