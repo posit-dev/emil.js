@@ -25,8 +25,23 @@
  * block" here -- `readImageBlock`'s shared parse matches its empty `src`
  * too -- so the file picker doubles as "Add image" for a placeholder
  * instead of disabling itself (issue #318).
+ *
+ * Issue #148: alt text (standard CommonMark `![alt](src)`, round-trips
+ * independently of placeholder status per SPEC A26) is edited via a
+ * first-class inline field here, not a blocking `window.prompt` -- a
+ * labelled text input, always visible in the toolbar rather than needing a
+ * click to even discover it exists. Uncontrolled (`defaultValue`, commit on
+ * blur, same pattern `@emiljs/editor`'s `SlidePropertyEditor` text fields
+ * already use) rather than a controlled `value`, so typing isn't fought by a
+ * render loop; `key={anchor}` remounts it (resetting to the new block's
+ * current `alt`) when the selected image changes, since switching which
+ * block is selected doesn't itself commit anything. Right after a
+ * placeholder is filled (`isPlaceholder` flips `true` -> `false` for the
+ * same anchor, not merely a selection change to an already-filled image),
+ * it's auto-focused: that's the moment a real `alt` choice first becomes
+ * possible, and it's the most natural next thing to fill in.
  */
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useEmilDeck } from '@emiljs/react';
 import {
   readAsDataUrl,
@@ -46,6 +61,10 @@ export function ImageToolbar({
 }): React.JSX.Element {
   const { deck, index, editSlide } = useEmilDeck();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const altInputRef = useRef<HTMLInputElement | null>(null);
+  const prevRef = useRef<{ anchor: string; isPlaceholder: boolean } | null>(
+    null,
+  );
 
   const slide = deck.slides[index];
   const block = slide?.blocks.find((b) => b.anchor === anchor);
@@ -59,17 +78,27 @@ export function ImageToolbar({
   // it's filled.
   const isPlaceholder = parsed?.src === '';
 
+  // Issue #148: focus the alt-text field the moment this exact block's
+  // placeholder gets filled (not on every selection change to an
+  // already-filled image, which would steal focus right after the user just
+  // clicked to select it).
+  useEffect(() => {
+    const prev = prevRef.current;
+    if (
+      prev &&
+      prev.anchor === anchor &&
+      prev.isPlaceholder &&
+      !isPlaceholder
+    ) {
+      altInputRef.current?.focus();
+    }
+    prevRef.current = { anchor, isPlaceholder };
+  }, [anchor, isPlaceholder]);
+
   function commit(alt: string, src: string): void {
     if (!slide || !block) return;
     const next = writeImageBlock(slide.source, block, wrapped, alt, src);
     if (next !== slide.source) editSlide(index, next);
-  }
-
-  function editAltText(): void {
-    if (!parsed) return;
-    const next = window.prompt('Alt text', parsed.alt);
-    if (next == null) return;
-    commit(next, parsed.src);
   }
 
   async function replaceImage(file: File): Promise<void> {
@@ -108,13 +137,21 @@ export function ImageToolbar({
           if (file) void replaceImage(file);
         }}
       />
-      <button
-        type="button"
-        disabled={!parsed || isPlaceholder}
-        onClick={editAltText}
-      >
-        Edit alt text
-      </button>
+      <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+        Alt text
+        <input
+          key={anchor}
+          ref={altInputRef}
+          type="text"
+          aria-label="Alt text"
+          disabled={!parsed || isPlaceholder}
+          defaultValue={parsed?.alt ?? ''}
+          onBlur={(e) => {
+            if (!parsed) return;
+            commit(e.target.value, parsed.src);
+          }}
+        />
+      </label>
     </div>
   );
 }
