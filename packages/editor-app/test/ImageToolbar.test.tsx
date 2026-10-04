@@ -4,6 +4,7 @@
  * DOM/selection dependency, unlike the other two toolbars -- an image block
  * has no meaningful edit-mode state of its own).
  */
+import { useState } from 'react';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
 import {
@@ -43,7 +44,7 @@ describe('ImageToolbar', () => {
         .disabled,
     ).toBe(false);
     expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Edit alt text' })
+      screen.getByRole<HTMLInputElement>('textbox', { name: 'Alt text' })
         .disabled,
     ).toBe(false);
   });
@@ -59,17 +60,25 @@ describe('ImageToolbar', () => {
         .disabled,
     ).toBe(true);
     expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Edit alt text' })
+      screen.getByRole<HTMLInputElement>('textbox', { name: 'Alt text' })
         .disabled,
     ).toBe(true);
   });
 
-  test('Edit alt text prompts and rewrites the block, keeping the same src', () => {
+  test("the alt-text field starts out with the image's current alt text", () => {
+    render(<Harness />);
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: 'Alt text' }).value,
+    ).toBe('a cat');
+  });
+
+  test('editing the alt-text field and blurring it rewrites the block, keeping the same src', () => {
     const onChange = vi.fn();
-    window.prompt = vi.fn().mockReturnValue('a very good cat');
     render(<Harness onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit alt text' }));
+    const input = screen.getByRole('textbox', { name: 'Alt text' });
+    fireEvent.change(input, { target: { value: 'a very good cat' } });
+    fireEvent.blur(input);
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0] as DeckModel;
@@ -78,12 +87,11 @@ describe('ImageToolbar', () => {
     );
   });
 
-  test('cancelling the alt-text prompt (null) makes no change', () => {
+  test('blurring without changing the value makes no change', () => {
     const onChange = vi.fn();
-    window.prompt = vi.fn().mockReturnValue(null);
     render(<Harness onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit alt text' }));
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Alt text' }));
 
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -169,18 +177,18 @@ describe('ImageToolbar', () => {
         }).disabled,
       ).toBe(false);
       expect(
-        screen.getByRole<HTMLButtonElement>('button', {
-          name: 'Edit alt text',
-        }).disabled,
+        screen.getByRole<HTMLInputElement>('textbox', { name: 'Alt text' })
+          .disabled,
       ).toBe(false);
     });
 
-    test('Edit alt text rewrites just the inner image line, keeping the wrapper intact', () => {
+    test('editing the alt-text field rewrites just the inner image line, keeping the wrapper intact', () => {
       const onChange = vi.fn();
-      window.prompt = vi.fn().mockReturnValue('a very good cat');
       render(<WrappedHarness onChange={onChange} />);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Edit alt text' }));
+      const input = screen.getByRole('textbox', { name: 'Alt text' });
+      fireEvent.change(input, { target: { value: 'a very good cat' } });
+      fireEvent.blur(input);
 
       expect(onChange).toHaveBeenCalledTimes(1);
       const next = onChange.mock.calls[0]![0] as DeckModel;
@@ -211,7 +219,7 @@ describe('ImageToolbar', () => {
       );
     }
 
-    test('shows "Add image" (enabled) instead of "Replace image", with alt-text editing disabled', () => {
+    test('shows "Add image" (enabled) instead of "Replace image", with the alt-text field disabled', () => {
       render(<PlaceholderHarness />);
       expect(
         screen.queryByRole('button', { name: 'Replace image' }),
@@ -221,7 +229,7 @@ describe('ImageToolbar', () => {
           .disabled,
       ).toBe(false);
       expect(
-        screen.getByRole<HTMLButtonElement>('button', { name: 'Edit alt text' })
+        screen.getByRole<HTMLInputElement>('textbox', { name: 'Alt text' })
           .disabled,
       ).toBe(true);
     });
@@ -238,6 +246,52 @@ describe('ImageToolbar', () => {
       await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
       const next = onChange.mock.calls[0]![0] as DeckModel;
       expect(next.slides[0]!.source).toBe('# Title\n\n![](assets/cat.png)');
+    });
+
+    // Issue #148: the alt-text field is the natural next thing to fill in
+    // right after a placeholder gets an image, so it's auto-focused the
+    // instant that happens -- not on an ordinary selection change to an
+    // already-filled image elsewhere.
+    test('filling the placeholder auto-focuses the now-enabled alt-text field', async () => {
+      const adapter = new MemoryStorageAdapter();
+      render(<PlaceholderHarness adapter={adapter} />);
+
+      const file = new File(['pixels'], 'cat.png', { type: 'image/png' });
+      const input = document.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+
+      await vi.waitFor(() =>
+        expect(
+          screen.getByRole<HTMLInputElement>('textbox', { name: 'Alt text' })
+            .disabled,
+        ).toBe(false),
+      );
+      expect(screen.getByRole('textbox', { name: 'Alt text' })).toBe(
+        document.activeElement,
+      );
+    });
+
+    test('selecting an already-filled image elsewhere does not steal focus', () => {
+      function SwitchableHarness(): React.JSX.Element {
+        const [anchor, setAnchor] = useState('b1');
+        return (
+          <Deck source={'# Title\n\n![a cat](cat.png)\n\n![a dog](dog.png)\n'}>
+            <button type="button" onClick={() => setAnchor('b2')}>
+              Select other image
+            </button>
+            <ImageToolbar anchor={anchor} />
+          </Deck>
+        );
+      }
+      render(<SwitchableHarness />);
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Select other image' }),
+      );
+
+      expect(screen.getByRole('textbox', { name: 'Alt text' })).not.toBe(
+        document.activeElement,
+      );
     });
 
     test('with existing image assets in the folder, "Add image" offers the library first', async () => {
