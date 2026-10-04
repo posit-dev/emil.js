@@ -486,6 +486,20 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  // issue #85: an image-only paragraph (A26) immediately followed by a
+  // `{.caption}`-marked paragraph merges into one `<figure>`/`<figcaption>`
+  // block (SPEC A29) -- `.caption` is consumed, not passed through as a
+  // literal class on the figcaption.
+  '35-figure-caption': {
+    input: `# Figure\n\n![A view of the bay](bay.jpg)\n\nThe bay at sunset {.caption}\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Figure</h1>
+<figure data-emiljs-anchor="b1"><img src="bay.jpg" alt="A view of the bay">
+<figcaption>The bay at sunset</figcaption>
+</figure>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**
