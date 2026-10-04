@@ -8,13 +8,14 @@
  * block into view, sharing the same `selected`/`onSelectChange` state
  * `EditorCanvas`/`ElementList` already drive.
  *
- * Image is special-cased, not a `TEMPLATES` entry: picking it opens the
- * native file picker immediately (same import/`data:`-URL-fallback copy as
- * `EditorCanvas`'s drag/drop/paste, issue #151/#163) rather than inserting a
- * placeholder block the author has to separately fill in afterwards --
- * there's no reason to interpose an empty placeholder step when the file
- * picker is right there. Picking an *existing* asset instead of importing a
- * new file is #162's still-open asset-library picker, not this menu's job.
+ * Image is special-cased, not a `TEMPLATES` entry: picking it offers the
+ * deck folder's existing image assets first (`ImagePicker.tsx`'s
+ * `useImagePicker`, issue #162), falling back to the native file picker
+ * immediately (same import/`data:`-URL-fallback copy as `EditorCanvas`'s
+ * drag/drop/paste, issue #151/#163) when there's nothing to choose from --
+ * rather than inserting a placeholder block the author has to separately
+ * fill in afterwards, there's no reason to interpose an empty placeholder
+ * step when a real image is already pickable.
  *
  * Code block is also left out for now (not yet wired up in this iteration).
  *
@@ -28,6 +29,7 @@ import { createPortal } from 'react-dom';
 import { findSlideEl } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import { readAsDataUrl } from './imageBlock.js';
+import { useImagePicker } from './ImagePicker.js';
 import type { StorageAdapter } from './storage/adapter.js';
 import { importImageFile } from './storage/tauriAdapter.js';
 
@@ -82,6 +84,8 @@ export function AddElementMenu({
   const containerRef = useRef<HTMLDivElement>(null);
   const pendingScrollAnchorRef = useRef<string | null>(null);
   const imageFileInputRef = useRef<HTMLInputElement | null>(null);
+  const { dialog: imageLibraryDialog, request: requestImage } =
+    useImagePicker(adapter);
 
   useEffect(() => {
     if (!open) return;
@@ -207,7 +211,10 @@ export function AddElementMenu({
             role="menuitem"
             onClick={() => {
               setOpen(false);
-              imageFileInputRef.current?.click();
+              requestImage({
+                onChoose: (path) => handleInsert(`![](<${path}>)`),
+                onImportNew: () => imageFileInputRef.current?.click(),
+              });
             }}
             style={{
               display: 'flex',
@@ -241,6 +248,7 @@ export function AddElementMenu({
           if (file) void handleImagePick(file);
         }}
       />
+      {imageLibraryDialog}
     </div>,
     menuEl,
   );

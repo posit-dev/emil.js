@@ -16,6 +16,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorCanvas } from '../src/EditorCanvas.js';
@@ -600,6 +601,114 @@ describe('EditorCanvas', () => {
 
       expect(onChange).not.toHaveBeenCalled();
       expect(screen.queryByLabelText('Resize b1 se')).not.toBeNull();
+    });
+  });
+
+  // Issue #162: the same placeholder-fill gesture offers the deck folder's
+  // existing image assets first, when there are any, instead of always
+  // re-opening the native file dialog.
+  describe('image library picker for a placeholder fill (#162)', () => {
+    const PLACEHOLDER_SRC =
+      '# One\n\ntext one\n\n![Click to add a picture](){placeholder="Click to add a picture"}\n\n***\n\n# Two\n\ntext two\n';
+
+    test('double-clicking a placeholder with existing assets in the folder opens the library dialog', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter({ 'assets/dog.png': 'bytes' });
+      render(
+        <Harness
+          source={PLACEHOLDER_SRC}
+          onChange={onChange}
+          adapter={adapter}
+        />,
+      );
+
+      fireEvent.pointerDown(screen.getByLabelText('Position b2'), {
+        clientX: 0,
+        clientY: 0,
+        pointerId: 1,
+      });
+      fireEvent.doubleClick(screen.getByLabelText('Position b2'));
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Choose an image',
+      });
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'assets/dog.png' }),
+      );
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const next = onChange.mock.calls[0]![0] as DeckModel;
+      expect(next.slides[0]!.source).toBe(
+        '# One\n\ntext one\n\n![](assets/dog.png)',
+      );
+    });
+
+    test('"Import new file..." in the library dialog falls through to the native file picker', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter({ 'assets/dog.png': 'bytes' });
+      render(
+        <Harness
+          source={PLACEHOLDER_SRC}
+          onChange={onChange}
+          adapter={adapter}
+        />,
+      );
+
+      fireEvent.pointerDown(screen.getByLabelText('Position b2'), {
+        clientX: 0,
+        clientY: 0,
+        pointerId: 1,
+      });
+      fireEvent.doubleClick(screen.getByLabelText('Position b2'));
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Choose an image',
+      });
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Import new file...' }),
+      );
+      expect(
+        screen.queryByRole('dialog', { name: 'Choose an image' }),
+      ).toBeNull();
+
+      const file = new File(['pixels'], 'cat.png', { type: 'image/png' });
+      const input = document.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toBe(
+        '# One\n\ntext one\n\n![](assets/cat.png)',
+      );
+    });
+
+    test('dismissing the library dialog without choosing lets a second gesture reopen it', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter({ 'assets/dog.png': 'bytes' });
+      render(
+        <Harness
+          source={PLACEHOLDER_SRC}
+          onChange={onChange}
+          adapter={adapter}
+        />,
+      );
+      const handle = screen.getByLabelText('Position b2');
+
+      fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+      fireEvent.doubleClick(handle);
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Choose an image',
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+      expect(
+        screen.queryByRole('dialog', { name: 'Choose an image' }),
+      ).toBeNull();
+
+      fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+      fireEvent.doubleClick(handle);
+      await screen.findByRole('dialog', { name: 'Choose an image' });
+
+      expect(onChange).not.toHaveBeenCalled();
     });
   });
 });
