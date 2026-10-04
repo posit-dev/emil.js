@@ -7,7 +7,13 @@
 import { useState } from 'react';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { ImageToolbar } from '../src/ImageToolbar.js';
 import { MemoryStorageAdapter } from './storage/memoryAdapter.js';
@@ -104,6 +110,28 @@ describe('ImageToolbar', () => {
     expect(next.slides[0]!.source).toBe(
       '# Title\n\n![a cat](assets/new-cat.png)',
     );
+  });
+
+  // Issue #162: when the folder already has other image assets, "Replace
+  // image" offers to reuse one via the library dialog before falling back to
+  // the native file dialog.
+  test('with existing image assets in the folder, "Replace image" offers the library first', async () => {
+    const onChange = vi.fn();
+    const adapter = new MemoryStorageAdapter({ 'assets/dog.png': 'bytes' });
+    render(<Harness onChange={onChange} adapter={adapter} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Replace image' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Choose an image',
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'assets/dog.png' }),
+    );
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0] as DeckModel;
+    expect(next.slides[0]!.source).toBe('# Title\n\n![a cat](assets/dog.png)');
   });
 
   test('Replace image without an adapter falls back to a data: URL', async () => {
@@ -264,6 +292,25 @@ describe('ImageToolbar', () => {
       expect(screen.getByRole('textbox', { name: 'Alt text' })).not.toBe(
         document.activeElement,
       );
+    });
+
+    test('with existing image assets in the folder, "Add image" offers the library first', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter({ 'assets/dog.png': 'bytes' });
+      render(<PlaceholderHarness onChange={onChange} adapter={adapter} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add image' }));
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Choose an image',
+      });
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'assets/dog.png' }),
+      );
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const next = onChange.mock.calls[0]![0] as DeckModel;
+      expect(next.slides[0]!.source).toBe('# Title\n\n![](assets/dog.png)');
     });
   });
 });

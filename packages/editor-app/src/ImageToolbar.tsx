@@ -40,6 +40,11 @@
  * same anchor, not merely a selection change to an already-filled image),
  * it's auto-focused: that's the moment a real `alt` choice first becomes
  * possible, and it's the most natural next thing to fill in.
+ *
+ * The replace/add-image button opens `ImagePicker.tsx`'s shared
+ * library-or-import flow (issue #162) rather than always going straight to
+ * the native file dialog: an existing deck-folder asset can be reused here
+ * too.
  */
 import { useEffect, useRef } from 'react';
 import { useEmilDeck } from '@emiljs/react';
@@ -48,6 +53,7 @@ import {
   readImageBlock,
   writeImageBlock,
 } from './imageBlock.js';
+import { useImagePicker } from './ImagePicker.js';
 import type { StorageAdapter } from './storage/adapter.js';
 import { importImageFile } from './storage/tauriAdapter.js';
 
@@ -65,6 +71,8 @@ export function ImageToolbar({
   const prevRef = useRef<{ anchor: string; isPlaceholder: boolean } | null>(
     null,
   );
+  const { dialog: imageLibraryDialog, request: requestImage } =
+    useImagePicker(adapter);
 
   const slide = deck.slides[index];
   const block = slide?.blocks.find((b) => b.anchor === anchor);
@@ -112,6 +120,14 @@ export function ImageToolbar({
     commit(isPlaceholder ? '' : parsed.alt, src);
   }
 
+  function openFilePicker(): void {
+    if (!parsed) return;
+    requestImage({
+      onChoose: (path) => commit(isPlaceholder ? '' : parsed.alt, path),
+      onImportNew: () => fileInputRef.current?.click(),
+    });
+  }
+
   return (
     <div
       role="toolbar"
@@ -119,11 +135,7 @@ export function ImageToolbar({
       data-anchor={anchor}
       style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}
     >
-      <button
-        type="button"
-        disabled={!parsed}
-        onClick={() => fileInputRef.current?.click()}
-      >
+      <button type="button" disabled={!parsed} onClick={openFilePicker}>
         {isPlaceholder ? 'Add image' : 'Replace image'}
       </button>
       <input
@@ -152,6 +164,7 @@ export function ImageToolbar({
           }}
         />
       </label>
+      {imageLibraryDialog}
     </div>
   );
 }
