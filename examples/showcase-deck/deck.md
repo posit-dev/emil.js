@@ -191,6 +191,20 @@ the same as an unfilled placeholder (SPEC A25/A26).
 
 ***
 
+## Image captions
+
+An image-only paragraph immediately followed by a `{.caption}`-marked
+paragraph merges into one `<figure>`/`<figcaption>` (SPEC A29, issue #85).
+`.caption` is consumed, not passed through as a literal class; `alt` (on the
+image) and the caption text stay independent -- a screen reader still reads
+the `alt`, and the caption is the separate, sighted text below the image.
+
+![a theme-bundled placeholder picture](theme:placeholder-photo.jpg)
+
+A theme-bundled placeholder, captioned {.caption}
+
+***
+
 ## Aside
 
 ::: {.aside}

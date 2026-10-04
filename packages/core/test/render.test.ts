@@ -198,6 +198,72 @@ describe('renderMarkdown image placeholder attribute (contract SPEC A26)', () =>
   });
 });
 
+describe('image captions (contract SPEC A29, issue #85)', () => {
+  const src = '![A view of the bay](bay.jpg)\n\nThe bay at sunset {.caption}\n';
+
+  test('an image paragraph followed by a {.caption} paragraph merges into one figure/figcaption', () => {
+    const html = renderMarkdown(src, false);
+    expect(html).toContain('<figure');
+    expect(html).toContain('<img src="bay.jpg" alt="A view of the bay"');
+    expect(html).toContain('<figcaption>The bay at sunset</figcaption>');
+    expect(html).toContain('</figure>');
+  });
+
+  test('the figure carries the one block anchor; the figcaption is not separately anchored', () => {
+    const html = renderMarkdown(src, false);
+    expect(html).toContain('<figure data-emiljs-anchor="b0">');
+    expect(html).not.toMatch(/data-emiljs-anchor="b1"/);
+  });
+
+  test('.caption is consumed, not passed through as a literal class', () => {
+    const html = renderMarkdown(src, false);
+    expect(html).not.toContain('class="caption"');
+  });
+
+  test('other classes alongside .caption survive on the figcaption', () => {
+    const html = renderMarkdown(
+      '![alt](bay.jpg)\n\nCaption text {.caption .note}\n',
+      false,
+    );
+    expect(html).toContain(
+      '<figcaption class="note">Caption text</figcaption>',
+    );
+  });
+
+  test('alt text is unaffected by the figure wrapping', () => {
+    const html = renderMarkdown(src, false);
+    expect(html).toContain('alt="A view of the bay"');
+  });
+
+  test('a two-paragraph image-then-text sequence with no .caption class is unaffected', () => {
+    const html = renderMarkdown(
+      '![alt](bay.jpg)\n\nJust a paragraph.\n',
+      false,
+    );
+    expect(html).not.toContain('<figure');
+    expect(html).toContain('<p data-emiljs-anchor="b0">');
+    expect(html).toContain('<p data-emiljs-anchor="b1">Just a paragraph.</p>');
+  });
+
+  test('a {.caption}-marked paragraph with no preceding image paragraph is unaffected', () => {
+    const html = renderMarkdown('Just text {.caption}\n', false);
+    expect(html).not.toContain('<figure');
+    expect(html).toContain('<p class="caption"');
+  });
+
+  test('survives sanitizing mode', () => {
+    const html = renderMarkdown(src, true);
+    expect(html).toContain('<figure');
+    expect(html).toContain('<figcaption>The bay at sunset</figcaption>');
+    expect(html).toContain('</figure>');
+  });
+
+  test('blockAnchors agrees with renderMarkdown on the single merged anchor', () => {
+    const blocks = blockAnchors(src);
+    expect(blocks.map((b) => b.anchor)).toEqual(['b0']);
+  });
+});
+
 describe('attribute syntax (issue #82)', () => {
   test('a heading gets a trailing {.class} on itself', () => {
     const html = renderMarkdown('# Header {.style-me}\n', false);

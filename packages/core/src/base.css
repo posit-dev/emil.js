@@ -169,6 +169,14 @@
   height: auto;
 }
 
+/* `<figure>` (image captions, SPEC A29, issue #85): a browser's UA stylesheet
+ * indents it by default (`margin: 1em 40px`); reset to the same flush box
+ * every other block starts from, consistent with the block-to-block rhythm
+ * living entirely in the `--emiljs-gap` rule above, not a per-element margin. */
+.emiljs .slide figure {
+  margin: 0;
+}
+
 /* ---- scroll mode: the static baseline (CSS scroll-snap) ---- */
 .emiljs[data-mode='scroll'] {
   display: block;
