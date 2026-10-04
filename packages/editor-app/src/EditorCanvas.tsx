@@ -47,10 +47,15 @@
  * specifically, instead of requiring the contextual Image toolbar's own "Add
  * image" button: double-clicking it, or clicking it again once it's already
  * selected (`DragResizeOverlay`'s `onClick`, a plain click distinct from the
- * first click that selects it), opens a native file picker straight away via
- * `openPlaceholderFilePicker`/`fillPlaceholderFile` below -- skipping
- * `BlockTextEditor`'s usual text-edit mode entirely, since there's no text to
- * edit on an image.
+ * first click that selects it), opens `ImagePicker.tsx`'s shared
+ * library-or-file-dialog flow straight away via
+ * `openPlaceholderFilePicker`/`fillPlaceholderFile`/`fillPlaceholderWithPath`
+ * below -- skipping `BlockTextEditor`'s usual text-edit mode entirely, since
+ * there's no text to edit on an image.
+ *
+ * Issue #162: that same flow offers the deck folder's existing image assets
+ * first, falling back to the native file dialog only when there's nothing to
+ * choose from (no adapter, or no assets yet).
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -71,6 +76,7 @@ import {
   readImageBlock,
   writeImageBlock,
 } from './imageBlock.js';
+import { useImagePicker } from './ImagePicker.js';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
 import { resolveFolderImages } from './storage/resolveFolderImages.js';
@@ -119,6 +125,8 @@ export function EditorCanvas({
   // dialog closes) knows which block to write the picked file into.
   const placeholderFillAnchorRef = useRef<string | null>(null);
   const placeholderFileInputRef = useRef<HTMLInputElement | null>(null);
+  const { dialog: imageLibraryDialog, request: requestImage } =
+    useImagePicker(adapter);
 
   useEffect(() => {
     onIndexChange?.(index);
@@ -317,11 +325,20 @@ export function EditorCanvas({
     // A real double-click (pointerdown/up twice) fires this component's own
     // `onClick` for the stationary first click, then `onEditRequest` for the
     // browser's `dblclick` right after -- both routed here for a
-    // placeholder, so guard against opening the native picker twice for one
+    // placeholder, so guard against opening the picker flow twice for one
     // gesture.
     if (placeholderFillAnchorRef.current === anchor) return;
     placeholderFillAnchorRef.current = anchor;
-    placeholderFileInputRef.current?.click();
+    requestImage({
+      onChoose: (path) => {
+        placeholderFillAnchorRef.current = null;
+        fillPlaceholderWithPath(anchor, path);
+      },
+      onImportNew: () => placeholderFileInputRef.current?.click(),
+      onCancel: () => {
+        placeholderFillAnchorRef.current = null;
+      },
+    });
   }
 
   async function fillPlaceholderFile(
@@ -337,6 +354,17 @@ export function EditorCanvas({
       ? await importImageFile(adapter, file, file.type)
       : await readAsDataUrl(file);
     const next = writeImageBlock(slide.source, block, wrapped, '', src);
+    if (next !== slide.source) editSlide(index, next);
+  }
+
+  /** Issue #162: fills a placeholder with an asset already in the folder, so (unlike `fillPlaceholderFile`) there's no import step -- `path` is already relative to the folder root. */
+  function fillPlaceholderWithPath(anchor: string, path: string): void {
+    const slide = deck.slides[index];
+    const block = slide?.blocks.find((b) => b.anchor === anchor);
+    if (!slide || !block) return;
+    const { wrapped, parsed } = readImageBlock(slide.source, block);
+    if (parsed?.src !== '') return;
+    const next = writeImageBlock(slide.source, block, wrapped, '', path);
     if (next !== slide.source) editSlide(index, next);
   }
 
@@ -516,6 +544,7 @@ export function EditorCanvas({
           return () => el.removeEventListener('cancel', onCancel);
         }}
       />
+      {imageLibraryDialog}
     </>
   );
 }

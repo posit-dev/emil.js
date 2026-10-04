@@ -15,6 +15,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { AddElementMenu } from '../src/AddElementMenu.js';
@@ -192,6 +193,76 @@ describe('AddElementMenu', () => {
       await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
       const next = onChange.mock.calls[0]![0];
       expect(next.slides[0]!.source).toContain('![](<data:image/png;base64,');
+    });
+
+    // Issue #162: when the folder already has image assets, offer to reuse
+    // one via a library dialog instead of always re-opening the native
+    // dialog.
+    test('with existing image assets in the folder, offers a library dialog instead of opening the file picker right away', async () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      const adapter = new MemoryStorageAdapter({ 'assets/cat.png': 'bytes' });
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Image' }));
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Choose an image',
+      });
+      expect(
+        within(dialog).getByRole('button', { name: 'assets/cat.png' }),
+      ).not.toBeNull();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    test('picking an existing asset from the library inserts it directly, with no re-import', async () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      const adapter = new MemoryStorageAdapter({ 'assets/cat.png': 'bytes' });
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Image' }));
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Choose an image',
+      });
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'assets/cat.png' }),
+      );
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const next = onChange.mock.calls[0]![0];
+      expect(next.slides[0]!.source).toContain('![](<assets/cat.png>)');
+      expect(
+        screen.queryByRole('dialog', { name: 'Choose an image' }),
+      ).toBeNull();
+    });
+
+    test('"Import new file..." in the library dialog falls through to the native file picker', async () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      const adapter = new MemoryStorageAdapter({ 'assets/cat.png': 'bytes' });
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Image' }));
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Choose an image',
+      });
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Import new file...' }),
+      );
+      expect(
+        screen.queryByRole('dialog', { name: 'Choose an image' }),
+      ).toBeNull();
+
+      const file = new File(['fake-bytes'], 'dog.png', { type: 'image/png' });
+      const input = document.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+
+      await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+      const next = onChange.mock.calls[0]![0];
+      expect(next.slides[0]!.source).toContain('![](<assets/dog.png>)');
     });
   });
 
