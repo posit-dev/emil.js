@@ -524,6 +524,13 @@ export function BlockTextEditor({
         editEl.setAttribute('contenteditable', 'true');
       }
     }
+    // `DragResizeOverlay` already draws its own dashed selection/edit outline
+    // for the selected block (issue #301); without this, the browser's
+    // default `contenteditable`-focus ring (solid, differently-colored,
+    // tight to the content box) shows up alongside it, most visibly on an
+    // empty placeholder (SPEC A25/A26) where there's no real text/image
+    // content to otherwise mask it.
+    editEl.style.outline = 'none';
 
     editEl.focus();
     // A placeholder block (SPEC A25) has no real content to place a caret
@@ -563,6 +570,7 @@ export function BlockTextEditor({
       if (committed) return;
       committed = true;
       editEl.removeAttribute('contenteditable');
+      editEl.style.removeProperty('outline');
       const currentContent = rich ? editEl.innerHTML : editEl.textContent;
       if (currentContent === initialContent) return;
       const nextInner = rich
