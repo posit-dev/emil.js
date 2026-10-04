@@ -1,0 +1,91 @@
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parse } from '@emiljs/core';
+import { afterEach, describe, expect, test } from 'vitest';
+import { createDevServer, renderDevDocument } from '../src/commands/dev.js';
+import { baseCssPath } from '../src/paths.js';
+
+// renderDevDocument/createDevServer resolve the bundled theme from
+// @emiljs/themes's dist, which exists only after `pnpm -r build` (the gates
+// CI job); skip pre-build, the same guard build.test.ts/theme.test.ts use.
+const ready = existsSync(baseCssPath());
+
+function scaffoldDeck(body: string): { input: string; dir: string } {
+  const dir = mkdtempSync(join(tmpdir(), 'emiljs-dev-'));
+  writeFileSync(join(dir, 'deck.md'), body);
+  return { input: join(dir, 'deck.md'), dir };
+}
+
+describe.skipIf(!ready)(
+  'renderDevDocument (issue #270: theme: refs in dev mode)',
+  () => {
+    test('rewrites a theme:<ref> to a /theme-assets/ dev-server route rather than leaving the raw scheme in place', () => {
+      const deck = parse(
+        '---\ntitle: T\ntheme: default\n---\n\n![pic](theme:placeholder-photo.jpg)\n',
+      );
+      const html = renderDevDocument(deck, process.cwd());
+      expect(html).toContain('src="/theme-assets/placeholder-photo.jpg"');
+      expect(html).not.toContain('theme:placeholder-photo.jpg');
+    });
+
+    test('leaves a deck with no theme: refs unaffected', () => {
+      const deck = parse('---\ntitle: T\n---\n\n# One\n');
+      const html = renderDevDocument(deck, process.cwd());
+      expect(html).not.toContain('/theme-assets/');
+    });
+  },
+);
+
+describe.skipIf(!ready)(
+  'createDevServer (issue #270: theme: asset serving)',
+  () => {
+    let cleanup: (() => Promise<void>) | undefined;
+
+    afterEach(async () => {
+      await cleanup?.();
+      cleanup = undefined;
+    });
+
+    test('serves a resolvable theme:<ref> at /theme-assets/<ref>, and the served page already points there', async () => {
+      const { input } = scaffoldDeck(
+        '---\ntitle: T\ntheme: default\n---\n\n![pic](theme:placeholder-photo.jpg)\n',
+      );
+      const server = await createDevServer(input, { port: 0 });
+      await server.listen();
+      cleanup = () => server.close();
+      const base = server.resolvedUrls?.local[0];
+      expect(base).toBeDefined();
+
+      const page = await fetch(base!);
+      expect(page.status).toBe(200);
+      const pageHtml = await page.text();
+      expect(pageHtml).toContain('src="/theme-assets/placeholder-photo.jpg"');
+
+      const asset = await fetch(
+        new URL('/theme-assets/placeholder-photo.jpg', base),
+      );
+      expect(asset.status).toBe(200);
+      expect(asset.headers.get('content-type')).toBe('image/jpeg');
+      const bytes = new Uint8Array(await asset.arrayBuffer());
+      expect(bytes.length).toBeGreaterThan(0);
+      // JPEG magic bytes.
+      expect([...bytes.subarray(0, 2)]).toEqual([0xff, 0xd8]);
+    });
+
+    test('a theme:<ref> the active theme has no asset for 404s instead of serving something wrong', async () => {
+      const { input } = scaffoldDeck(
+        '---\ntitle: T\ntheme: default\n---\n\n![pic](theme:does-not-exist.jpg)\n',
+      );
+      const server = await createDevServer(input, { port: 0 });
+      await server.listen();
+      cleanup = () => server.close();
+      const base = server.resolvedUrls?.local[0];
+
+      const asset = await fetch(
+        new URL('/theme-assets/does-not-exist.jpg', base!),
+      );
+      expect(asset.status).toBe(404);
+    });
+  },
+);

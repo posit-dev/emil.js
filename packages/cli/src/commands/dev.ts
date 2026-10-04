@@ -4,15 +4,29 @@
  * re-parses/emits and pushes the new `.emiljs` markup over Vite's websocket, so
  * the client swaps the deck and re-enhances **without a full page reload**.
  */
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emit, parse } from '@emiljs/core';
 import type { Deck } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
+import { MIME } from '../export/inline.js';
+import { rewriteThemeRefs } from '../export/themeAssets.js';
 import { baseCssPath } from '../paths.js';
-import { aspectPrintCss, resolveThemeCss } from '../theme.js';
+import {
+  aspectPrintCss,
+  resolveThemeAssetPath,
+  resolveThemeCss,
+} from '../theme.js';
+
+/** The dev-server route prefix a `theme:<ref>` is rewritten to (issue #270); resolved per-request by `createDevServer`'s middleware rather than at render time, so a frontmatter `theme:` change picks up the right theme's asset without a server restart. */
+const THEME_ASSET_PREFIX = '/theme-assets/';
+
+/** Rewrite `theme:<ref>` references (issue #270) in an emitted fragment to `THEME_ASSET_PREFIX` routes the dev server's own middleware resolves. */
+function rewriteThemeRefsForDev(fragment: string): string {
+  return rewriteThemeRefs(fragment, (ref) => `${THEME_ASSET_PREFIX}${ref}`);
+}
 
 // The client imports the runtime from the CLI's own dependencies, not the
 // user's deck project. Alias the workspace packages to their resolved entries
@@ -55,7 +69,7 @@ export function themeCssFor(deck: Deck, deckDir: string): string {
 export function renderDevDocument(deck: Deck, deckDir: string): string {
   const { html: fragment } = emit(deck, { mode: 'scroll' });
   return renderDocument({
-    fragment,
+    fragment: rewriteThemeRefsForDev(fragment),
     lang: deck.frontmatter.lang ?? 'en',
     title: deck.frontmatter.title ?? 'emil.js',
     css: { inline: readFileSync(baseCssPath(), 'utf8') },
@@ -102,7 +116,29 @@ export async function createDevServer(
         name: 'emiljs-dev',
         configureServer(s) {
           s.middlewares.use(async (req, res, next) => {
-            if (req.url && req.url.split('?')[0] !== '/') return next();
+            const path = req.url?.split('?')[0];
+            if (path?.startsWith(THEME_ASSET_PREFIX)) {
+              const ref = decodeURIComponent(
+                path.slice(THEME_ASSET_PREFIX.length),
+              );
+              const abs = resolveThemeAssetPath(
+                readDeck().frontmatter.theme,
+                root,
+                ref,
+              );
+              if (!abs || !existsSync(abs) || !statSync(abs).isFile()) {
+                res.statusCode = 404;
+                res.end();
+                return;
+              }
+              res.setHeader(
+                'Content-Type',
+                MIME[extname(abs).toLowerCase()] ?? 'application/octet-stream',
+              );
+              res.end(readFileSync(abs));
+              return;
+            }
+            if (path !== '/') return next();
             try {
               const html = await s.transformIndexHtml(
                 '/',
@@ -122,7 +158,10 @@ export async function createDevServer(
             ctx.server.ws.send({
               type: 'custom',
               event: 'emiljs:update',
-              data: { fragment, themeCss: themeCssFor(deck, root) },
+              data: {
+                fragment: rewriteThemeRefsForDev(fragment),
+                themeCss: themeCssFor(deck, root),
+              },
             });
             return []; // we handled it; no default full reload
           }

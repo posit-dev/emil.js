@@ -23,10 +23,13 @@
     "./themes/default.template.md": "./dist/themes/default.template.md",
     "./themes/dark.template.md": "./dist/themes/dark.template.md",
     "./themes/editorial.template.md": "./dist/themes/editorial.template.md",
+    "./themes/default.assets/*": "./dist/themes/default.assets/*",
+    "./themes/dark.assets/*": "./dist/themes/dark.assets/*",
+    "./themes/editorial.assets/*": "./dist/themes/editorial.assets/*",
     "./shared.template.md": "./dist/shared.template.md"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css && cp src/shared.template.md dist/shared.template.md && mkdir -p dist/base dist/themes && cp src/base/rules.css dist/base/rules.css && cp src/themes/*.css dist/themes/ && cp src/themes/*.template.md dist/themes/",
+    "build": "tsup src/index.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css && cp src/shared.template.md dist/shared.template.md && mkdir -p dist/base dist/themes && cp src/base/rules.css dist/base/rules.css && cp src/themes/*.css dist/themes/ && cp src/themes/*.template.md dist/themes/ && (test -d src/themes/default.assets && mkdir -p dist/themes/default.assets && cp -r src/themes/default.assets/. dist/themes/default.assets/ || true) && (test -d src/themes/dark.assets && mkdir -p dist/themes/dark.assets && cp -r src/themes/dark.assets/. dist/themes/dark.assets/ || true) && (test -d src/themes/editorial.assets && mkdir -p dist/themes/editorial.assets && cp -r src/themes/editorial.assets/. dist/themes/editorial.assets/ || true)",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint src",

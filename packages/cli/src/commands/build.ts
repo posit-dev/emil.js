@@ -23,8 +23,19 @@ import {
   type SkippedAsset,
 } from '../export/inline.js';
 import { ogMetaTags, OG_DEFAULTS, resolveOgSlide } from '../export/og.js';
+import {
+  copyThemeRefs,
+  inlineThemeRefs,
+  themeAssetOutPath,
+  type MissingThemeAsset,
+} from '../export/themeAssets.js';
 import { baseCssPath, runtimeBundlePath } from '../paths.js';
-import { aspectPrintCss, resolveThemeCss } from '../theme.js';
+import {
+  aspectPrintCss,
+  normalizeTheme,
+  resolveThemeAssetPath,
+  resolveThemeCss,
+} from '../theme.js';
 
 /** Default max bytes to inline per asset; larger ones stay external (M3.a). */
 const DEFAULT_ASSET_INLINE_LIMIT = 100 * 1024;
@@ -112,6 +123,16 @@ function warnPlaceholders(placeholders: UnfilledPlaceholder[]): void {
   }
 }
 
+/** A `theme:<ref>` (issue #270) the active theme ships no matching asset for: non-blocking, same shape as `warnPlaceholders`/`warnSkipped`. */
+function warnMissingThemeAssets(missing: MissingThemeAsset[]): void {
+  if (missing.length === 0) return;
+  console.warn(
+    `${missing.length} theme: asset reference(s) the active theme has no ` +
+      `matching file for (left unresolved):`,
+  );
+  for (const m of missing) console.warn(`  - theme:${m.ref}`);
+}
+
 export function build(input: string, options: BuildOptions = {}): string {
   const mode = options.mode ?? 'deck';
   const inputPath = resolve(input);
@@ -159,6 +180,7 @@ export function build(input: string, options: BuildOptions = {}): string {
   );
   const aspectCss = aspectPrintCss(deck.frontmatter.aspect);
   const themeCssText = aspectCss ? `${themeCss}\n${aspectCss}` : themeCss;
+  const theme = normalizeTheme(options.theme ?? deck.frontmatter.theme);
 
   mkdirSync(outDir, { recursive: true });
 
@@ -170,6 +192,7 @@ export function build(input: string, options: BuildOptions = {}): string {
         themeCssText,
         includeRuntime,
         deckDir,
+        theme,
         outDir,
         limit,
         noInline,
@@ -182,6 +205,7 @@ export function build(input: string, options: BuildOptions = {}): string {
         includeRuntime,
         outDir,
         deckDir,
+        theme,
         headExtra,
       });
 
@@ -196,6 +220,8 @@ interface RenderContext {
   themeCssText: string;
   includeRuntime: boolean;
   deckDir: string;
+  /** The resolved, normalized `theme` source list (issue #270's `theme:<ref>` resolves against its last/active entry). */
+  theme: string[];
   /** Extra `<head>` markup (e.g. the social-card meta tags). */
   headExtra?: string;
 }
@@ -213,9 +239,21 @@ function renderLinked(ctx: RenderContext & { outDir: string }): string {
     cpSync(assetsDir, join(ctx.outDir, 'assets'), { recursive: true });
   }
 
+  const { html: fragment, missing } = copyThemeRefs(
+    ctx.fragment,
+    (ref) => resolveThemeAssetPath(ctx.theme, ctx.deckDir, ref),
+    (abs, ref) => {
+      const dest = themeAssetOutPath(ctx.outDir, ref);
+      mkdirSync(dirname(dest), { recursive: true });
+      copyFileSync(abs, dest);
+      return `theme-assets/${ref}`;
+    },
+  );
+  warnMissingThemeAssets(missing);
+
   const css: CssSource[] = [{ href: 'emiljs.css' }, { href: 'theme.css' }];
   return renderDocument({
-    fragment: ctx.fragment,
+    fragment,
     lang: ctx.deck.frontmatter.lang ?? 'en',
     title: ctx.deck.frontmatter.title ?? 'emil.js',
     css,
@@ -245,9 +283,14 @@ function renderSelfContained(
   const theme = inlineCss(ctx.themeCssText, inlineOpts);
   skipped.push(...base.skipped, ...theme.skipped);
 
+  const { html: fragment, missing } = inlineThemeRefs(ctx.fragment, (ref) =>
+    resolveThemeAssetPath(ctx.theme, ctx.deckDir, ref),
+  );
+  warnMissingThemeAssets(missing);
+
   const css: CssSource[] = [{ inline: base.css }, { inline: theme.css }];
   const doc = renderDocument({
-    fragment: ctx.fragment,
+    fragment,
     lang: ctx.deck.frontmatter.lang ?? 'en',
     title: ctx.deck.frontmatter.title ?? 'emil.js',
     css,

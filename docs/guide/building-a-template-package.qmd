@@ -2,7 +2,7 @@
 title: "Building a template package"
 ---
 
-A **template package** is the unit a theme author ships: CSS tokens/rules (a "theme" in the sense of [Themes](../reference/themes.qmd)) plus, optionally, a set of named [layout skeletons](#layout-skeletons-templatemd) that feed the editor's "new slide from template" picker. Bundled fonts and default/placeholder assets are part of the same concept but aren't implemented yet — see [Planned, not yet available](#planned-not-yet-available).
+A **template package** is the unit a theme author ships: CSS tokens/rules (a "theme" in the sense of [Themes](../reference/themes.qmd)) plus, optionally, a set of named [layout skeletons](#layout-skeletons-templatemd) that feed the editor's "new slide from template" picker, and [default/placeholder assets](#defaultplaceholder-assets-assets) the package bundles for its own skeletons (or any deck) to reference. Bundled fonts are part of the same concept but aren't implemented yet — see [Planned, not yet available](#planned-not-yet-available).
 
 This page walks through the parts that exist today, then builds a small worked example.
 
@@ -87,12 +87,25 @@ emiljs build deck.md
 
 The local-path form resolves `template.md` the same way (sibling file, `.css` → `.template.md`), so you can iterate on layouts without publishing. Switch `theme:` to the package name once it's installed from the registry.
 
+## Default/placeholder assets (`.assets/`)
+
+A template package may also ship its own default/placeholder assets — images, for instance, a "Title with Picture" skeleton can show pre-filled instead of an empty box (contract assertion A28, [issue #270](https://github.com/EmilHvitfeldt/emil.js/issues/270)). Like `template.md`, these live in a **sibling directory** next to the CSS entry: `my-theme.css` → `my-theme.assets/`, resolved the same way (`resolveThemeAssetPath` in `packages/cli/src/theme.ts`) and needing no `package.json#exports` entry of its own — just ship the directory alongside the CSS file in the published output.
+
+Any deck — a `template.md` skeleton or an author's own `deck.md` — references a bundled asset with the `theme:<ref>` scheme, anywhere a path is already accepted:
+
+```md
+![a default picture](theme:pear.jpg)
+```
+
+`<ref>` is relative to the *active* theme's own `.assets/` directory — the last source in a layered `theme:` list, the same "last wins" rule the CSS cascade and `template.md` resolution already follow — so the same `theme:pear.jpg` reference picks up a different file depending on which theme is active, without the author needing to know where. `@emiljs/cli` resolves and embeds it: `build` copies it into `theme-assets/` for a linked build, or inlines it as a `data:` URI for `--self-contained`; `emiljs dev` instead serves it from a `/theme-assets/<ref>` route resolved fresh on every request, so switching `theme:` in frontmatter picks up the new theme's asset without restarting the dev server. A `theme:` reference the active theme has no matching file for is left unresolved — a non-blocking warning at build time, a 404 in dev — so a typo or a theme that doesn't bundle that asset never breaks the build or the dev session, just that one image.
+
+Unlike an [image placeholder block](#layout-skeletons-templatemd) (A26's empty-`src` `![...](){placeholder="…"}`), a `theme:` reference is a **real image**: once resolved it's ordinary content, not unfilled scaffolding, so an author replaces it the same way they'd replace any other image. The bundled `default` theme ships one such asset (`default.assets/placeholder-photo.jpg`), wired into its own `default.template.md`'s "Title with Picture" skeleton; `dark`/`editorial` ship none yet — exactly as optional as everything else in a `template.md` (you never need to author the full set).
+
 ## Planned, not yet available
 
 The rest of what "template package" is meant to cover is still open work:
 
 - **Manifest + bundled fonts** ([issue #269](https://github.com/EmilHvitfeldt/emil.js/issues/269)) — a metadata format for a theme package and real `@font-face` bundling. Today a theme can only declare font *stacks* as token values (e.g. `--emiljs-header-font-family: 'Fraunces', Georgia, serif`); there's no mechanism to ship the font file itself.
-- **Default/placeholder assets** ([issue #270](https://github.com/EmilHvitfeldt/emil.js/issues/270)) — a theme supplying its own default image for an unfilled picture placeholder (A26 explicitly leaves this unaddressed at the contract level, deferring to this issue).
 - **Scaffold + validation tooling** ([issue #281](https://github.com/EmilHvitfeldt/emil.js/issues/281)) — a CLI command to generate a starter template package, and a lint step that checks a `template.md`'s skeletons against the paired theme's declared tokens/classes.
 
 This page will gain sections for each once they ship — see the [template-system epic (#268)](https://github.com/EmilHvitfeldt/emil.js/issues/268) for the overall plan.
