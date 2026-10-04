@@ -596,3 +596,31 @@ describe('BlockTextEditor placeholder blocks (contract SPEC A25)', () => {
     expect(next.slides[0].source).toBe('# Real title\n\ntext one');
   });
 });
+
+describe('BlockTextEditor focus outline (issue #301)', () => {
+  const SRC = `# heading\n\ntext one\n`;
+
+  test('entering edit mode suppresses the default contenteditable focus outline, since DragResizeOverlay already draws its own selection chrome', () => {
+    render(
+      <Deck source={SRC}>
+        <BlockTextEditor index={0} anchor="b0" caretPoint={null} />
+      </Deck>,
+    );
+
+    expect(blockEl('b0').style.outlineStyle).toBe('none');
+  });
+
+  test('committing removes the inline outline override, leaving no stray style on the real node', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b0" caretPoint={null} />
+      </Deck>,
+    );
+
+    const el = blockEl('b0');
+    fireEvent.blur(el);
+
+    expect(el.style.outline).toBe('');
+  });
+});
