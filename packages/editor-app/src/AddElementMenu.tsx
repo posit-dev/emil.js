@@ -8,13 +8,13 @@
  * block into view, sharing the same `selected`/`onSelectChange` state
  * `EditorCanvas`/`ElementList` already drive.
  *
- * Image isn't in the curated list: this menu only ever inserts fixed
- * placeholder Markdown, and an image needs a real file rather than
- * boilerplate text. Dropping a file onto the canvas or pasting one from the
- * clipboard (issues #151/#163, see `EditorCanvas`) insert an image block
- * through this same `insertBlock` seam instead; a dialog-driven "Image" menu
- * entry (needing a file picker, or #162's asset-library picker) is left for
- * later.
+ * Image is special-cased, not a `TEMPLATES` entry: picking it opens the
+ * native file picker immediately (same import/`data:`-URL-fallback copy as
+ * `EditorCanvas`'s drag/drop/paste, issue #151/#163) rather than inserting a
+ * placeholder block the author has to separately fill in afterwards --
+ * there's no reason to interpose an empty placeholder step when the file
+ * picker is right there. Picking an *existing* asset instead of importing a
+ * new file is #162's still-open asset-library picker, not this menu's job.
  *
  * Code block is also left out for now (not yet wired up in this iteration).
  *
@@ -27,6 +27,9 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { findSlideEl } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
+import { readAsDataUrl } from './imageBlock.js';
+import type { StorageAdapter } from './storage/adapter.js';
+import { importImageFile } from './storage/tauriAdapter.js';
 
 interface ElementTemplate {
   label: string;
@@ -42,7 +45,8 @@ interface ElementTemplate {
 // instead of literal text they have to select and delete. List/Table stay
 // literal: a list/table needs real structural content (at least one item/
 // row) to be valid Markdown at all, so there's no "empty" state for a single
-// `placeholder` attribute to describe.
+// `placeholder` attribute to describe. Image isn't here at all -- see the
+// module doc comment.
 const TEMPLATES: ElementTemplate[] = [
   {
     label: 'Heading',
@@ -65,15 +69,19 @@ const TEMPLATES: ElementTemplate[] = [
 export function AddElementMenu({
   menuEl,
   onSelectChange,
+  adapter,
 }: {
   /** Portal target in the menu bar's rightmost slot (`MenuBar`'s `endRef`). */
   menuEl: HTMLDivElement | null;
   onSelectChange: (anchor: string | null) => void;
+  /** The open deck folder's storage adapter, if any -- somewhere to copy a picked image file into (mirrors `EditorCanvas`'s drag/drop/paste import; falls back to a `data:` URL without one). */
+  adapter?: StorageAdapter | null;
 }): React.JSX.Element | null {
   const { deck, index, rootEl, insertBlock } = useEmilDeck();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const pendingScrollAnchorRef = useRef<string | null>(null);
+  const imageFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -130,6 +138,16 @@ export function AddElementMenu({
     setOpen(false);
   }
 
+  async function handleImagePick(file: File): Promise<void> {
+    const src = adapter
+      ? await importImageFile(adapter, file, file.type)
+      : await readAsDataUrl(file);
+    // `<...>`-wrapped (CommonMark's angle-bracket destination form), same as
+    // `EditorCanvas`'s drop/paste insert: a bare, unwrapped destination can't
+    // contain a space.
+    handleInsert(`![](<${src}>)`);
+  }
+
   return createPortal(
     <div ref={containerRef} style={{ position: 'relative' }}>
       <button
@@ -184,8 +202,45 @@ export function AddElementMenu({
               <span style={{ fontSize: '0.75rem' }}>{template.label}</span>
             </button>
           ))}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              imageFileInputRef.current?.click();
+            }}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '0.25rem',
+              padding: '0.5rem',
+              minWidth: '4rem',
+              border: '1px solid transparent',
+              borderRadius: '6px',
+              background: 'none',
+              cursor: 'pointer',
+            }}
+          >
+            <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
+              ▣
+            </span>
+            <span style={{ fontSize: '0.75rem' }}>Image</span>
+          </button>
         </div>
       )}
+
+      <input
+        ref={imageFileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void handleImagePick(file);
+        }}
+      />
     </div>,
     menuEl,
   );

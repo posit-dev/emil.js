@@ -11,15 +11,18 @@
  * deck via `useEmilDeck` alongside the components it renders.
  *
  * Dropping image files onto the canvas (issue #151) or pasting one from the
- * clipboard (issue #163) both funnel into `insertImages` below: each file's
- * `![](path)` is appended as a block, the same `useEmilDeck().insertBlock`
- * write-back path `AddElementMenu` uses. Multiple files become one
- * `insertBlock` call whose
- * markdown is every image's `![](path)` joined by blank lines -- `insertBlock`
- * always appends as a single line-splice, but blank-line-separated paragraphs
- * reparse into separate block anchors (SPEC A12), so this still yields one
- * block per image without the lost-update risk of calling `insertBlock`
- * (which closes over the pre-insert `deck` snapshot) more than once per tick.
+ * clipboard (issue #163) both funnel into `insertImages` below: each file not
+ * used to fill an existing placeholder (see the #318 paragraph below) gets
+ * its `![](path)` appended as a block, via `@emiljs/core`'s `insertBlock`
+ * (aliased `insertBlockInSource` here) -- the same pure line-splice
+ * `useEmilDeck`'s own `insertBlock` wraps for `AddElementMenu`, called
+ * directly here (rather than through the hook) so its string result can be
+ * threaded through the placeholder-fill edits below and committed in one
+ * `editSlide` call. Multiple files become one combined edit whose appended
+ * markdown is every image's `![](path)` joined by blank lines --
+ * blank-line-separated paragraphs reparse into separate block anchors (SPEC
+ * A12), so this still yields one block per image without the lost-update
+ * risk of computing more than one edit against a stale snapshot.
  * Without an open deck folder (`adapter` is only ever set via the Tauri-only
  * "Open folder" action, so it's null for the app's default in-memory demo
  * deck too), there's nowhere on disk to copy the file into -- so instead the
@@ -27,9 +30,31 @@
  * (`readAsDataUrl`). That keeps the demo deck (and any unsaved deck) usable
  * without a folder, at the cost of a much larger source string than a real
  * file reference; once a folder is open, `importImageFile` is preferred.
+ *
+ * Issue #318: before appending new blocks, `insertImages` first fills any
+ * unfilled top-level image placeholder(s) (SPEC A26) already on the slide,
+ * in document order, the same write-back `ImageToolbar`'s own "Add image"
+ * action uses (`writeImageBlock`) -- so a drop/paste completes a layout
+ * skeleton's picture region in place instead of leaving it empty and
+ * appending the image somewhere else on the slide. Only *top-level*
+ * placeholders (ones with their own `data-emiljs-anchor`) are eligible: one
+ * nested inside a `.columns`/`.column` wrapper (issue #302) has no block of
+ * its own to rewrite in isolation, so it's left for the append path, same as
+ * before. Any files left over once every eligible placeholder is filled
+ * still get appended as new blocks, exactly as before.
+ *
+ * Issue #318 also wires a more direct fill gesture for an image placeholder
+ * specifically, instead of requiring the contextual Image toolbar's own "Add
+ * image" button: double-clicking it, or clicking it again once it's already
+ * selected (`DragResizeOverlay`'s `onClick`, a plain click distinct from the
+ * first click that selects it), opens a native file picker straight away via
+ * `openPlaceholderFilePicker`/`fillPlaceholderFile` below -- skipping
+ * `BlockTextEditor`'s usual text-edit mode entirely, since there's no text to
+ * edit on an image.
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { insertBlock as insertBlockInSource } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
 import { isEditableTarget } from '@emiljs/runtime';
 import {
@@ -41,6 +66,11 @@ import {
   placeholdersInSlide,
   resetPositionAttrs,
 } from '@emiljs/editor';
+import {
+  readAsDataUrl,
+  readImageBlock,
+  writeImageBlock,
+} from './imageBlock.js';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
 import { resolveFolderImages } from './storage/resolveFolderImages.js';
@@ -50,16 +80,6 @@ import type { StorageAdapter } from './storage/adapter.js';
 function imageFilesFrom(list: FileList | null): File[] {
   if (!list) return [];
   return Array.from(list).filter((file) => file.type.startsWith('image/'));
-}
-
-/** A `data:` URL embedding of `file`'s bytes, for use when there's no deck folder to copy it into. */
-function readAsDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
 }
 
 export function EditorCanvas({
@@ -89,12 +109,16 @@ export function EditorCanvas({
   /** The open deck folder's absolute root path, if any -- lets rendered `<img>`s resolve against it via Tauri's asset protocol (`resolveFolderImages`). */
   folderRoot?: string | null;
 }): React.JSX.Element {
-  const { deck, index, total, next, prev, editSlide, rootEl, insertBlock } =
-    useEmilDeck();
+  const { deck, index, total, next, prev, editSlide, rootEl } = useEmilDeck();
   const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
     null,
   );
   const pendingScrollAnchorRef = useRef<string | null>(null);
+  // Issue #318: which anchor a placeholder-fill file picker was opened for,
+  // so the hidden input's `onChange` (fired asynchronously, after the native
+  // dialog closes) knows which block to write the picked file into.
+  const placeholderFillAnchorRef = useRef<string | null>(null);
+  const placeholderFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     onIndexChange?.(index);
@@ -210,11 +234,10 @@ export function EditorCanvas({
     void resolveFolderEmbeds(folderRoot, rootEl);
   });
 
-  // Copies each dropped/pasted image file into the deck folder and appends
-  // one block per image to the current slide, in one `insertBlock` call
-  // (see the module doc comment for why: `insertBlock` closes over the
-  // pre-call `deck` snapshot, so a second call in the same tick would splice
-  // against stale source and lose the first image).
+  // Copies each dropped/pasted image file into the deck folder, fills any
+  // unfilled image placeholder(s) already on the slide with them first
+  // (issue #318), and appends the rest as new blocks -- see the module doc
+  // comment for the full rationale.
   async function insertImages(files: File[]): Promise<void> {
     if (files.length === 0) return;
     const slide = deck.slides[index];
@@ -227,15 +250,94 @@ export function EditorCanvas({
           : await readAsDataUrl(file),
       );
     }
-    // `<...>`-wrapped (CommonMark's angle-bracket destination form): a bare,
-    // unwrapped destination can't contain a space, so a filename like
-    // "Screenshot 2026-09-25 at 12.43.49 PM.png" would otherwise fail to
-    // parse as an image at all and render as literal text instead.
-    const markdown = paths.map((path) => `![](<${path}>)`).join('\n\n');
-    const anchor = `b${slide.blocks.length + paths.length - 1}`;
-    insertBlock(index, markdown);
-    onSelectChange(anchor);
-    pendingScrollAnchorRef.current = anchor;
+
+    // Issue #318: fill existing unfilled image placeholders first, in
+    // document order, before appending anything new. `placeholderEditTarget`
+    // resolves each candidate `<img>` to its *enclosing* top-level block's
+    // anchor (the image itself never carries `data-emiljs-anchor` -- the
+    // wrapping paragraph does, SPEC A12), and `readImageBlock` doubles as the
+    // "is this safely fillable" check: a placeholder nested inside a
+    // `.columns`/`.column` wrapper (issue #302) resolves to the *wrapper's*
+    // multi-child block, whose text is the whole fenced-div source rather
+    // than a single image line, so it fails to parse and is skipped here,
+    // left for the append path below instead -- same as before #318.
+    const sectionEl = findSlideEl(rootEl, slide.id);
+    const placeholderEls = sectionEl
+      ? placeholdersInSlide(sectionEl).filter((el) => el.tagName === 'IMG')
+      : [];
+    let source = slide.source;
+    let filledAnchor: string | null = null;
+    let fileIndex = 0;
+    for (const el of placeholderEls) {
+      if (fileIndex >= paths.length) break;
+      const anchor = placeholderEditTarget(el)?.anchor;
+      const block = anchor && slide.blocks.find((b) => b.anchor === anchor);
+      if (!block) continue;
+      const { wrapped, parsed } = readImageBlock(source, block);
+      if (parsed?.src !== '') continue;
+      source = writeImageBlock(source, block, wrapped, '', paths[fileIndex]!);
+      filledAnchor = anchor;
+      fileIndex++;
+    }
+    const remaining = paths.slice(fileIndex);
+
+    let newAnchor: string | null = null;
+    if (remaining.length > 0) {
+      // `<...>`-wrapped (CommonMark's angle-bracket destination form): a
+      // bare, unwrapped destination can't contain a space, so a filename
+      // like "Screenshot 2026-09-25 at 12.43.49 PM.png" would otherwise fail
+      // to parse as an image at all and render as literal text instead.
+      const markdown = remaining.map((path) => `![](<${path}>)`).join('\n\n');
+      // Filling a placeholder in place never changes the slide's block
+      // count, so `slide.blocks` (the pre-edit anchor list) still correctly
+      // numbers the newly appended block(s), same as the no-placeholder case.
+      source = insertBlockInSource(source, slide.blocks, markdown);
+      newAnchor = `b${slide.blocks.length + remaining.length - 1}`;
+    }
+
+    if (source !== slide.source) editSlide(index, source);
+    const touchedAnchor = newAnchor ?? filledAnchor;
+    if (touchedAnchor) {
+      onSelectChange(touchedAnchor);
+      pendingScrollAnchorRef.current = touchedAnchor;
+    }
+  }
+
+  // Issue #318: is `anchor` an unfilled image placeholder (SPEC A26) right
+  // now? Drives whether a click/double-click on it opens a file picker
+  // directly instead of the usual select/text-edit behavior.
+  function isImagePlaceholderAnchor(anchor: string): boolean {
+    const slide = deck.slides[index];
+    const block = slide?.blocks.find((b) => b.anchor === anchor);
+    if (!slide || !block) return false;
+    return readImageBlock(slide.source, block).parsed?.src === '';
+  }
+
+  function openPlaceholderFilePicker(anchor: string): void {
+    // A real double-click (pointerdown/up twice) fires this component's own
+    // `onClick` for the stationary first click, then `onEditRequest` for the
+    // browser's `dblclick` right after -- both routed here for a
+    // placeholder, so guard against opening the native picker twice for one
+    // gesture.
+    if (placeholderFillAnchorRef.current === anchor) return;
+    placeholderFillAnchorRef.current = anchor;
+    placeholderFileInputRef.current?.click();
+  }
+
+  async function fillPlaceholderFile(
+    anchor: string,
+    file: File,
+  ): Promise<void> {
+    const slide = deck.slides[index];
+    const block = slide?.blocks.find((b) => b.anchor === anchor);
+    if (!slide || !block) return;
+    const { wrapped, parsed } = readImageBlock(slide.source, block);
+    if (parsed?.src !== '') return;
+    const src = adapter
+      ? await importImageFile(adapter, file, file.type)
+      : await readAsDataUrl(file);
+    const next = writeImageBlock(slide.source, block, wrapped, '', src);
+    if (next !== slide.source) editSlide(index, next);
   }
 
   // Listens on `window`, not just `rootEl` (the `.emiljs` deck container):
@@ -356,7 +458,21 @@ export function EditorCanvas({
         index={index}
         selected={selected}
         onSelect={onSelectChange}
+        onClick={(anchor) => {
+          // Issue #318: a plain click on an already-selected image
+          // placeholder opens the file picker directly rather than doing
+          // nothing (its usual "clicked while selected" outcome would
+          // otherwise be a drag-to-move gesture, same as any other block).
+          if (isImagePlaceholderAnchor(anchor)) {
+            openPlaceholderFilePicker(anchor);
+          }
+        }}
         onEditRequest={(anchor, point) => {
+          if (isImagePlaceholderAnchor(anchor)) {
+            onSelectChange(anchor);
+            openPlaceholderFilePicker(anchor);
+            return;
+          }
           onSelectChange(anchor);
           onEditingChange(true);
           setEditPoint(point);
@@ -373,6 +489,33 @@ export function EditorCanvas({
           onAdvance={() => goToPlaceholder(1)}
         />
       )}
+
+      <input
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          const anchor = placeholderFillAnchorRef.current;
+          e.target.value = '';
+          placeholderFillAnchorRef.current = null;
+          if (file && anchor) void fillPlaceholderFile(anchor, file);
+        }}
+        // Dismissing the dialog without picking a file fires the native
+        // `cancel` event (not React's typed `onChange`/synthetic events) --
+        // without clearing the ref here too, `openPlaceholderFilePicker`'s
+        // same-anchor guard (for the double-click case above) would wrongly
+        // keep blocking a retry on the same placeholder forever.
+        ref={(el) => {
+          placeholderFileInputRef.current = el;
+          if (!el) return;
+          const onCancel = (): void => {
+            placeholderFillAnchorRef.current = null;
+          };
+          el.addEventListener('cancel', onCancel);
+          return () => el.removeEventListener('cancel', onCancel);
+        }}
+      />
     </>
   );
 }

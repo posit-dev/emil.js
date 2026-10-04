@@ -9,9 +9,17 @@
 import { useState } from 'react';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { AddElementMenu } from '../src/AddElementMenu.js';
+import type { StorageAdapter } from '../src/storage/adapter.js';
+import { MemoryStorageAdapter } from './storage/memoryAdapter.js';
 
 afterEach(cleanup);
 
@@ -20,16 +28,22 @@ const SRC = `# Heading\n\nfirst paragraph\n`;
 function Harness({
   source,
   onChange,
+  adapter,
 }: {
   source: string;
   onChange?: (deck: DeckModel) => void;
+  adapter?: StorageAdapter | null;
 }): React.JSX.Element {
   const [menuEl, setMenuEl] = useState<HTMLDivElement | null>(null);
   return (
     <>
       <div ref={setMenuEl} />
       <Deck source={source} onChange={onChange}>
-        <AddElementMenu menuEl={menuEl} onSelectChange={vi.fn()} />
+        <AddElementMenu
+          menuEl={menuEl}
+          onSelectChange={vi.fn()}
+          adapter={adapter}
+        />
       </Deck>
     </>
   );
@@ -44,7 +58,7 @@ describe('AddElementMenu', () => {
     const menu = screen.getByRole('menu', { name: 'Add element' });
     expect(menu).not.toBeNull();
     expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(
-      ['HHeading', '¶Paragraph', '☰List', '▦Table'],
+      ['HHeading', '¶Paragraph', '☰List', '▦Table', '▣Image'],
     );
   });
 
@@ -125,6 +139,60 @@ describe('AddElementMenu', () => {
     expect(next.slides[0]!.source).toContain(
       '## {placeholder="Click to add a heading"}',
     );
+  });
+
+  // Issue #318: Image opens the native file picker immediately, rather than
+  // inserting an empty placeholder the author has to separately fill in.
+  describe('Image', () => {
+    test('clicking it closes the popover and opens the file picker without inserting anything yet', () => {
+      const onChange = vi.fn();
+      render(<Harness source={SRC} onChange={onChange} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Image' }));
+
+      expect(screen.queryByRole('menu', { name: 'Add element' })).toBeNull();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(document.querySelector('input[type="file"]')).not.toBeNull();
+    });
+
+    test('picking a file inserts it as a new image block, copied into the deck folder', async () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Image' }));
+
+      const file = new File(['fake-bytes'], 'photo.png', {
+        type: 'image/png',
+      });
+      const input = document.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+
+      await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+      const next = onChange.mock.calls[0]![0];
+      expect(next.slides[0]!.blocks).toHaveLength(3);
+      expect(next.slides[0]!.source).toContain('![](<assets/photo.png>)');
+    });
+
+    test('picking a file with no open folder embeds it as a data: URL instead', async () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(<Harness source={SRC} onChange={onChange} adapter={null} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Image' }));
+
+      const file = new File(['fake-bytes'], 'photo.png', {
+        type: 'image/png',
+      });
+      const input = document.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+
+      await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+      const next = onChange.mock.calls[0]![0];
+      expect(next.slides[0]!.source).toContain('![](<data:image/png;base64,');
+    });
   });
 
   test('the button is enabled once a slide is present', () => {

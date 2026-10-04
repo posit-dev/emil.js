@@ -418,4 +418,188 @@ describe('EditorCanvas', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
   });
+
+  // Issue #318: a drop/paste should fill an unfilled image placeholder (SPEC
+  // A26) already on the slide in place, before appending anything new.
+  describe('filling an image placeholder in place (#318)', () => {
+    const PLACEHOLDER_SRC =
+      '# One\n\ntext one\n\n![Click to add a picture](){placeholder="Click to add a picture"}\n\n***\n\n# Two\n\ntext two\n';
+
+    test('dropping one image fills the placeholder instead of appending a new block', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(
+        <Harness
+          source={PLACEHOLDER_SRC}
+          onChange={onChange}
+          adapter={adapter}
+        />,
+      );
+
+      const file = new File(['fake-bytes'], 'photo.png', {
+        type: 'image/png',
+      });
+      const dropTarget = document.querySelector('.emiljs')!;
+      dispatchDrop(dropTarget, [file]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toBe(
+        '# One\n\ntext one\n\n![](assets/photo.png)',
+      );
+      expect(next.slides[0]!.blocks).toHaveLength(3);
+    });
+
+    test('dropping two images fills the one placeholder and appends the remainder as a new block', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(
+        <Harness
+          source={PLACEHOLDER_SRC}
+          onChange={onChange}
+          adapter={adapter}
+        />,
+      );
+
+      const files = [
+        new File(['a'], 'a.png', { type: 'image/png' }),
+        new File(['b'], 'b.png', { type: 'image/png' }),
+      ];
+      const dropTarget = document.querySelector('.emiljs')!;
+      dispatchDrop(dropTarget, files);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+      const next = onChange.mock.calls[0]![0] as DeckModel;
+      expect(next.slides[0]!.source).toContain('![](assets/a.png)');
+      expect(next.slides[0]!.source).toContain('![](<assets/b.png>)');
+      expect(next.slides[0]!.blocks).toHaveLength(4);
+    });
+
+    test('pasting an image also fills the placeholder in place', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(
+        <Harness
+          source={PLACEHOLDER_SRC}
+          onChange={onChange}
+          adapter={adapter}
+        />,
+      );
+
+      const file = new File(['fake-bytes'], 'screenshot.png', {
+        type: 'image/png',
+      });
+      const target = document.querySelector('.emiljs')!;
+      dispatchPaste(target, [file]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toBe(
+        '# One\n\ntext one\n\n![](assets/screenshot.png)',
+      );
+      expect(next.slides[0]!.blocks).toHaveLength(3);
+    });
+
+    test('with no placeholder on the slide, behavior is unchanged (appends)', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const file = new File(['fake-bytes'], 'photo.png', {
+        type: 'image/png',
+      });
+      const dropTarget = document.querySelector('.emiljs')!;
+      dispatchDrop(dropTarget, [file]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toContain('![](<assets/photo.png>)');
+      expect(next.slides[0]!.blocks).toHaveLength(3);
+    });
+  });
+
+  // Issue #318: a more direct fill gesture for an image placeholder than the
+  // contextual Image toolbar's "Add image" button -- double-clicking it, or
+  // clicking it again once already selected, opens the file picker straight
+  // away instead of entering BlockTextEditor's usual text-edit mode.
+  describe('direct click/double-click fill for an image placeholder (#318)', () => {
+    const PLACEHOLDER_SRC =
+      '# One\n\ntext one\n\n![Click to add a picture](){placeholder="Click to add a picture"}\n\n***\n\n# Two\n\ntext two\n';
+
+    test('double-clicking an image placeholder opens the file picker instead of text-edit mode', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(
+        <Harness
+          source={PLACEHOLDER_SRC}
+          onChange={onChange}
+          adapter={adapter}
+        />,
+      );
+
+      fireEvent.pointerDown(screen.getByLabelText('Position b2'), {
+        clientX: 0,
+        clientY: 0,
+        pointerId: 1,
+      });
+      fireEvent.doubleClick(screen.getByLabelText('Position b2'));
+
+      const el = document.querySelector<HTMLElement>(
+        '[data-emiljs-anchor="b2"]',
+      )!;
+      expect(el.contentEditable).not.toBe('true');
+
+      const file = new File(['pixels'], 'cat.png', { type: 'image/png' });
+      const input = document.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toBe(
+        '# One\n\ntext one\n\n![](assets/cat.png)',
+      );
+    });
+
+    test('clicking an already-selected image placeholder (no net movement) opens the file picker', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(
+        <Harness
+          source={PLACEHOLDER_SRC}
+          onChange={onChange}
+          adapter={adapter}
+        />,
+      );
+
+      const handle = screen.getByLabelText('Position b2');
+      fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+      fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+      fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+      fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+
+      const file = new File(['pixels'], 'cat.png', { type: 'image/png' });
+      const input = document.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).toBe(
+        '# One\n\ntext one\n\n![](assets/cat.png)',
+      );
+    });
+
+    test('clicking an already-selected non-placeholder block is unaffected (no file picker, stays selected)', () => {
+      const onChange = vi.fn();
+      render(<Harness source={PLACEHOLDER_SRC} onChange={onChange} />);
+
+      const handle = screen.getByLabelText('Position b1');
+      fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+      fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+      fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+      fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.queryByLabelText('Resize b1 se')).not.toBeNull();
+    });
+  });
 });

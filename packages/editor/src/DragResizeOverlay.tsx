@@ -75,6 +75,18 @@ export interface DragResizeOverlayProps {
    */
   onEditRequest?: (anchor: string, point: { x: number; y: number }) => void;
   /**
+   * Called when an already-selected block's own body (not a resize handle)
+   * is clicked again -- a pointerdown+pointerup with zero net movement,
+   * distinct from the first click that selects it (`onSelect`, fired on a
+   * not-yet-selected block instead) and from a genuine double-click
+   * (`onEditRequest`, which still also fires right after this for a real
+   * double-click gesture -- the two aren't mutually exclusive). Lets a
+   * caller give some block kinds (e.g. an unfilled image placeholder, issue
+   * #318) a "click when selected" action distinct from drag-to-move,
+   * without reinventing this click/drag distinction itself.
+   */
+  onClick?: (anchor: string) => void;
+  /**
    * The anchor currently in text-edit mode (e.g. via `BlockTextEditor`), if
    * any: that block's handle becomes click-through (`pointer-events: none`)
    * so pointer/click events reach the real, now-`contentEditable` element
@@ -112,6 +124,7 @@ export function DragResizeOverlay({
   selected,
   onSelect,
   onEditRequest,
+  onClick,
   editingAnchor,
 }: DragResizeOverlayProps): React.JSX.Element | null {
   const selectionControlled = selected !== undefined;
@@ -276,6 +289,11 @@ export function DragResizeOverlay({
     // BlockTextEditor).
     if (pointerDistance(drag, e.clientX, e.clientY) < CLICK_THRESHOLD_PX) {
       setLive(null);
+      // Only the block's own move handle counts as "clicked it" this way --
+      // a resize-handle click is a separate, smaller hit target the caller
+      // shouldn't need to special-case (e.g. a corner-handle misclick
+      // shouldn't open an image placeholder's file picker).
+      if (drag.mode === 'move') onClick?.(drag.anchor);
       return;
     }
 

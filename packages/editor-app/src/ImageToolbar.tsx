@@ -20,41 +20,21 @@
  * (`::: {...}\n![alt](src)\n:::`), not just the image line, so this reads
  * and writes only the inner line via `wrapBlockText`, the same as
  * `BlockTextEditor` already does for a wrapped block's content.
+ *
+ * An unfilled image placeholder (SPEC A26, issue #271) is also "an image
+ * block" here -- `readImageBlock`'s shared parse matches its empty `src`
+ * too -- so the file picker doubles as "Add image" for a placeholder
+ * instead of disabling itself (issue #318).
  */
 import { useRef } from 'react';
-import {
-  blockText,
-  isFencedWrapper,
-  replaceBlockText,
-  wrapBlockText,
-} from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
+import {
+  readAsDataUrl,
+  readImageBlock,
+  writeImageBlock,
+} from './imageBlock.js';
 import type { StorageAdapter } from './storage/adapter.js';
 import { importImageFile } from './storage/tauriAdapter.js';
-
-/** This project's own `![alt](src)` image markdown, including the `<...>`-wrapped destination form `EditorCanvas`'s own drop/paste insert uses for paths containing spaces. */
-const IMAGE_MARKDOWN = /^!\[([^\]]*)\]\(<?([^)>]+)>?\)$/;
-
-function parseImageMarkdown(text: string): { alt: string; src: string } | null {
-  const match = text.trim().match(IMAGE_MARKDOWN);
-  if (!match) return null;
-  return { alt: match[1] ?? '', src: match[2] ?? '' };
-}
-
-function imageMarkdown(alt: string, src: string): string {
-  const destination = /\s/.test(src) ? `<${src}>` : src;
-  return `![${alt}](${destination})`;
-}
-
-/** A `data:` URL embedding of `file`'s bytes, for use when there's no deck folder to copy it into (mirrors `EditorCanvas`'s identical helper). */
-function readAsDataUrl(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
 
 export function ImageToolbar({
   anchor,
@@ -69,22 +49,19 @@ export function ImageToolbar({
 
   const slide = deck.slides[index];
   const block = slide?.blocks.find((b) => b.anchor === anchor);
-  const wrapped = !!slide && !!block && isFencedWrapper(slide.source, block);
-  const innerText =
+  const { wrapped, parsed } =
     slide && block
-      ? wrapped
-        ? blockText(slide.source, block).split('\n').slice(1).join('\n')
-        : blockText(slide.source, block)
-      : null;
-  const parsed = innerText != null ? parseImageMarkdown(innerText) : null;
+      ? readImageBlock(slide.source, block)
+      : { wrapped: false, parsed: null };
+  // An unfilled placeholder (SPEC A26) parses with an empty `src`: it's
+  // still "an image block" (the file picker should offer to fill it), but
+  // there's no real `alt` to edit yet -- that only becomes meaningful once
+  // it's filled.
+  const isPlaceholder = parsed?.src === '';
 
   function commit(alt: string, src: string): void {
     if (!slide || !block) return;
-    const nextInner = imageMarkdown(alt, src);
-    const nextBlockText = wrapped
-      ? wrapBlockText(slide.source, block, nextInner)
-      : nextInner;
-    const next = replaceBlockText(slide.source, block, nextBlockText);
+    const next = writeImageBlock(slide.source, block, wrapped, alt, src);
     if (next !== slide.source) editSlide(index, next);
   }
 
@@ -100,7 +77,10 @@ export function ImageToolbar({
     const src = adapter
       ? await importImageFile(adapter, file, file.type)
       : await readAsDataUrl(file);
-    commit(parsed.alt, src);
+    // Replacing a placeholder clears its prompt-labeled `alt` rather than
+    // carrying it over as if it were a real accessible-name choice; a
+    // genuine replace (the image already had real `alt` text) keeps it.
+    commit(isPlaceholder ? '' : parsed.alt, src);
   }
 
   return (
@@ -115,7 +95,7 @@ export function ImageToolbar({
         disabled={!parsed}
         onClick={() => fileInputRef.current?.click()}
       >
-        Replace image
+        {isPlaceholder ? 'Add image' : 'Replace image'}
       </button>
       <input
         ref={fileInputRef}
@@ -128,7 +108,11 @@ export function ImageToolbar({
           if (file) void replaceImage(file);
         }}
       />
-      <button type="button" disabled={!parsed} onClick={editAltText}>
+      <button
+        type="button"
+        disabled={!parsed || isPlaceholder}
+        onClick={editAltText}
+      >
         Edit alt text
       </button>
     </div>

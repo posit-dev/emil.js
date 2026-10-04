@@ -161,4 +161,55 @@ describe('ImageToolbar', () => {
       );
     });
   });
+
+  // Issue #318: an unfilled image placeholder (SPEC A26) is still "an image
+  // block" to the toolbar -- the file picker should offer to fill it rather
+  // than disable itself.
+  describe('an unfilled image placeholder', () => {
+    const PLACEHOLDER_SRC =
+      '# Title\n\n![Click to add a picture](){placeholder="Click to add a picture"}\n';
+
+    function PlaceholderHarness({
+      onChange,
+      adapter,
+    }: {
+      onChange?: (deck: DeckModel) => void;
+      adapter?: MemoryStorageAdapter | null;
+    }): React.JSX.Element {
+      return (
+        <Deck source={PLACEHOLDER_SRC} onChange={onChange}>
+          <ImageToolbar anchor="b1" adapter={adapter} />
+        </Deck>
+      );
+    }
+
+    test('shows "Add image" (enabled) instead of "Replace image", with alt-text editing disabled', () => {
+      render(<PlaceholderHarness />);
+      expect(
+        screen.queryByRole('button', { name: 'Replace image' }),
+      ).toBeNull();
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name: 'Add image' })
+          .disabled,
+      ).toBe(false);
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name: 'Edit alt text' })
+          .disabled,
+      ).toBe(true);
+    });
+
+    test('picking a file fills the placeholder in place with an empty alt, clearing placeholder status', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<PlaceholderHarness onChange={onChange} adapter={adapter} />);
+
+      const file = new File(['pixels'], 'cat.png', { type: 'image/png' });
+      const input = document.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+
+      await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+      const next = onChange.mock.calls[0]![0] as DeckModel;
+      expect(next.slides[0]!.source).toBe('# Title\n\n![](assets/cat.png)');
+    });
+  });
 });
