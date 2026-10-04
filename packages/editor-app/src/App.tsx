@@ -501,6 +501,7 @@ export function App(): React.JSX.Element {
                   <AddElementMenu
                     menuEl={menuEndEl}
                     onSelectChange={setSelected}
+                    adapter={adapter}
                   />
                   <UndoRedoControls historyEl={historyEl} />
                   <ContextualToolbar
