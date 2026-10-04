@@ -11,6 +11,7 @@ import { describe, expect, test } from 'vitest';
 import { DECK_FILENAME } from '@emiljs/core';
 import {
   copyDeckAssets,
+  findAssetIssues,
   listDeckFiles,
   loadDeckFolder,
   openDeckFolder,
@@ -179,5 +180,72 @@ describe('listDeckFiles', () => {
     });
 
     expect(await listDeckFiles(adapter)).toEqual([DECK_FILENAME]);
+  });
+});
+
+describe('findAssetIssues', () => {
+  test('flags a referenced asset missing from the folder', async () => {
+    const adapter = new MemoryStorageAdapter({
+      [DECK_FILENAME]: SRC,
+      'images/cat.png': 'cat-bytes',
+      // assets/bg.png deliberately absent
+    });
+    const { deck } = await loadDeckFolder(adapter);
+
+    expect(findAssetIssues(deck, await adapter.listFiles())).toEqual({
+      missing: ['assets/bg.png'],
+      orphaned: [],
+    });
+  });
+
+  test('flags a folder file no slide references', async () => {
+    const adapter = new MemoryStorageAdapter({
+      [DECK_FILENAME]: SRC,
+      'assets/bg.png': 'bg-bytes',
+      'images/cat.png': 'cat-bytes',
+      'images/unused.png': 'unused-bytes',
+    });
+    const { deck } = await loadDeckFolder(adapter);
+
+    expect(findAssetIssues(deck, await adapter.listFiles())).toEqual({
+      missing: [],
+      orphaned: ['images/unused.png'],
+    });
+  });
+
+  test('excludes deck .md files and the .emiljs/ sidecar from orphaned', async () => {
+    const adapter = new MemoryStorageAdapter({
+      [DECK_FILENAME]: SRC,
+      'assets/bg.png': 'bg-bytes',
+      'images/cat.png': 'cat-bytes',
+      'deck-alt.md': SRC,
+      '.emiljs/editor.json': '{}',
+    });
+    const { deck } = await loadDeckFolder(adapter);
+
+    expect(findAssetIssues(deck, await adapter.listFiles())).toEqual({
+      missing: [],
+      orphaned: [],
+    });
+  });
+
+  test('reports both missing and orphaned at once, and a clean folder reports neither', async () => {
+    const adapter = new MemoryStorageAdapter({
+      [DECK_FILENAME]: SRC,
+      'assets/bg.png': 'bg-bytes',
+      'images/cat.png': 'cat-bytes',
+    });
+    const { deck } = await loadDeckFolder(adapter);
+
+    expect(findAssetIssues(deck, await adapter.listFiles())).toEqual({
+      missing: [],
+      orphaned: [],
+    });
+
+    const withExtra = await adapter.listFiles();
+    expect(findAssetIssues(deck, [...withExtra, 'images/dead.png'])).toEqual({
+      missing: [],
+      orphaned: ['images/dead.png'],
+    });
   });
 });

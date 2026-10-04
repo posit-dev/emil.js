@@ -119,3 +119,36 @@ export async function openDeckFolder(
     return null;
   }
 }
+
+export interface AssetAudit {
+  /** A deck asset ref (`@emiljs/core.extractAssetRefs`) with no matching file in the folder. */
+  missing: string[];
+  /** A file in the folder that no slide/frontmatter references, sorted. */
+  orphaned: string[];
+}
+
+/**
+ * Diff `deck`'s asset references against `files` (every path in the folder,
+ * e.g. from `StorageAdapter.listFiles()`) for issue #176: `missing` is a
+ * referenced path absent from `files` (a broken reference), `orphaned` is a
+ * file present but never referenced (dead weight worth cleaning up before
+ * shipping/exporting). The deck's own `.md` file(s) and the `.emiljs/`
+ * editor-config sidecar (`editorConfig.ts`) are folder content, not slide
+ * assets -- `extractAssetRefs` never returns them, so they're excluded from
+ * `orphaned` rather than flagged as unreferenced.
+ */
+export function findAssetIssues(deck: Deck, files: string[]): AssetAudit {
+  const refs = extractAssetRefs(deck);
+  const fileSet = new Set(files);
+  const refSet = new Set(refs);
+  const missing = refs.filter((ref) => !fileSet.has(ref));
+  const orphaned = files
+    .filter(
+      (file) =>
+        !refSet.has(file) &&
+        !file.endsWith('.md') &&
+        !file.startsWith('.emiljs/'),
+    )
+    .sort();
+  return { missing, orphaned };
+}
