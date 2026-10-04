@@ -169,18 +169,23 @@ describe('pickBackgroundImage', () => {
     expect(writeFileMock).not.toHaveBeenCalled();
   });
 
-  test('copies a file from outside the folder in, uniquifying on a name collision', async () => {
+  test('copies a file from outside the folder into assets/, uniquifying on a name collision', async () => {
     openMock.mockResolvedValue('/Users/demo/Desktop/bg.png');
-    readDirMock.mockResolvedValue([{ name: 'bg.png', isDirectory: false }]);
+    readDirMock.mockImplementation(async (dir: string) => {
+      if (dir === '/deck') return [{ name: 'assets', isDirectory: true }];
+      if (dir === '/deck/assets')
+        return [{ name: 'bg.png', isDirectory: false }];
+      return [];
+    });
     readFileMock.mockResolvedValue(new Uint8Array([9, 9, 9]));
     const adapter = new TauriStorageAdapter('/deck');
 
     const result = await pickBackgroundImage(adapter);
 
-    expect(result).toBe('bg-1.png');
+    expect(result).toBe('assets/bg-1.png');
     expect(readFileMock).toHaveBeenCalledWith('/Users/demo/Desktop/bg.png');
     expect(writeFileMock).toHaveBeenCalledWith(
-      '/deck/bg-1.png',
+      '/deck/assets/bg-1.png',
       new Uint8Array([9, 9, 9]),
     );
   });

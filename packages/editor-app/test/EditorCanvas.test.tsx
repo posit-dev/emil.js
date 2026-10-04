@@ -268,8 +268,8 @@ describe('EditorCanvas', () => {
 
       await waitFor(() => expect(onChange).toHaveBeenCalled());
       const next = onChange.mock.calls.at(-1)![0] as DeckModel;
-      expect(next.slides[0]!.source).toContain('![](<photo.png>)');
-      expect(await adapter.listFiles()).toContain('photo.png');
+      expect(next.slides[0]!.source).toContain('![](<assets/photo.png>)');
+      expect(await adapter.listFiles()).toContain('assets/photo.png');
     });
 
     // A bare, unwrapped Markdown image destination can't contain a space
@@ -291,7 +291,7 @@ describe('EditorCanvas', () => {
       await waitFor(() => expect(onChange).toHaveBeenCalled());
       const next = onChange.mock.calls.at(-1)![0] as DeckModel;
       expect(next.slides[0]!.source).toContain(
-        '![](<Screenshot 2026-09-25 at 12.43.49 PM.png>)',
+        '![](<assets/Screenshot 2026-09-25 at 12.43.49 PM.png>)',
       );
       expect(next.slides[0]!.blocks).toHaveLength(3);
     });
@@ -310,14 +310,16 @@ describe('EditorCanvas', () => {
 
       await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
       const next = onChange.mock.calls[0]![0] as DeckModel;
-      expect(next.slides[0]!.source).toContain('![](<a.png>)');
-      expect(next.slides[0]!.source).toContain('![](<b.png>)');
+      expect(next.slides[0]!.source).toContain('![](<assets/a.png>)');
+      expect(next.slides[0]!.source).toContain('![](<assets/b.png>)');
       expect(next.slides[0]!.blocks).toHaveLength(4);
     });
 
     test('a dropped file with an existing name is written under a uniquified name', async () => {
       const onChange = vi.fn();
-      const adapter = new MemoryStorageAdapter({ 'photo.png': 'existing' });
+      const adapter = new MemoryStorageAdapter({
+        'assets/photo.png': 'existing',
+      });
       render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
 
       const file = new File(['fake-bytes'], 'photo.png', {
@@ -328,7 +330,7 @@ describe('EditorCanvas', () => {
 
       await waitFor(() => expect(onChange).toHaveBeenCalled());
       const next = onChange.mock.calls.at(-1)![0] as DeckModel;
-      expect(next.slides[0]!.source).toContain('![](<photo-1.png>)');
+      expect(next.slides[0]!.source).toContain('![](<assets/photo-1.png>)');
     });
 
     test('dropping with no open folder embeds the image as a data URL instead', async () => {
@@ -376,7 +378,7 @@ describe('EditorCanvas', () => {
 
       await waitFor(() => expect(onChange).toHaveBeenCalled());
       const next = onChange.mock.calls.at(-1)![0] as DeckModel;
-      expect(next.slides[0]!.source).toContain('![](<screenshot.png>)');
+      expect(next.slides[0]!.source).toContain('![](<assets/screenshot.png>)');
     });
 
     test('a pasted image with no filename is saved under a timestamp-based name', async () => {
@@ -391,7 +393,7 @@ describe('EditorCanvas', () => {
       await waitFor(() => expect(onChange).toHaveBeenCalled());
       const next = onChange.mock.calls.at(-1)![0] as DeckModel;
       expect(next.slides[0]!.source).toMatch(
-        /!\[\]\(<pasted-image-\d+\.png>\)/,
+        /!\[\]\(<assets\/pasted-image-\d+\.png>\)/,
       );
     });
 
