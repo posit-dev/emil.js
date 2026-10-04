@@ -170,6 +170,12 @@ wins over a prompt that was never cleared.
 
 ***
 
+## Fill an image placeholder (issue #318)
+
+![Click to add a picture](){placeholder="Click to add a picture"}
+
+***
+
 ## Theme-bundled default assets
 
 A theme package can ship its own default/placeholder assets (issue #270):
