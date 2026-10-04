@@ -50,10 +50,9 @@ export class TauriStorageAdapter implements StorageAdapter {
 
   async writeFile(path: string, data: Uint8Array): Promise<void> {
     const dest = await join(this.root, path);
-    // Every write so far has been flat (assets have no subfolder convention,
-    // per pickBackgroundImage's doc comment), but the editor-config sidecar
-    // (issue #229) lives under `.emiljs/`, which `writeFile` won't create on
-    // its own. `recursive: true` is a no-op once the directory exists.
+    // Nested destinations (`assets/<name>`, or the editor-config sidecar
+    // under `.emiljs/`, issue #229) need their parent directory created
+    // first; `recursive: true` is a no-op once it already exists.
     await mkdir(await dirname(dest), { recursive: true });
     await writeFile(dest, data);
   }
@@ -65,16 +64,19 @@ export async function pickFolder(): Promise<TauriStorageAdapter | null> {
   return typeof dir === 'string' ? new TauriStorageAdapter(dir) : null;
 }
 
-/** The next unused `<stem>-<n><ext>` name relative to a folder's own file list, or `name` itself if it isn't already taken. */
+/** Deck-relative subfolder that image inserts are copied into (matches the CLI build's `assets/` output-copying convention, `packages/cli/src/commands/build.ts`). */
+const ASSETS_DIR = 'assets';
+
+/** The next unused `<stem>-<n><ext>` path relative to a folder's own file list, or `path` itself if it isn't already taken. */
 async function uniqueFileName(
   adapter: StorageAdapter,
-  name: string,
+  path: string,
 ): Promise<string> {
   const existing = new Set(await adapter.listFiles());
-  if (!existing.has(name)) return name;
-  const dot = name.lastIndexOf('.');
-  const stem = dot === -1 ? name : name.slice(0, dot);
-  const ext = dot === -1 ? '' : name.slice(dot);
+  if (!existing.has(path)) return path;
+  const dot = path.lastIndexOf('.');
+  const stem = dot === -1 ? path : path.slice(0, dot);
+  const ext = dot === -1 ? '' : path.slice(dot);
   let i = 1;
   let candidate = `${stem}-${i}${ext}`;
   while (existing.has(candidate)) {
@@ -84,15 +86,15 @@ async function uniqueFileName(
   return candidate;
 }
 
-/** Write `data` under `name` (uniquified on a collision), returning the name it was actually saved as. */
+/** Write `data` under `assets/<name>` (uniquified on a collision), returning the deck-relative path it was actually saved as. */
 async function copyIntoFolder(
   adapter: StorageAdapter,
   name: string,
   data: Uint8Array,
 ): Promise<string> {
-  const destName = await uniqueFileName(adapter, name);
-  await adapter.writeFile(destName, data);
-  return destName;
+  const destPath = await uniqueFileName(adapter, `${ASSETS_DIR}/${name}`);
+  await adapter.writeFile(destPath, data);
+  return destPath;
 }
 
 /** File extension (no dot) for an image MIME type, used to name a clipboard paste that arrives with no filename. */
@@ -106,13 +108,13 @@ const MIME_EXTENSIONS: Record<string, string> = {
 
 /**
  * Copy an in-memory image -- a dropped `File` (issue #151) or a pasted `Blob`
- * (issue #163) -- into the deck folder, suffixing the name on a collision
- * rather than overwriting an existing file (same rule as
+ * (issue #163) -- into the deck folder's `assets/` subfolder, suffixing the
+ * name on a collision rather than overwriting an existing file (same rule as
  * `pickBackgroundImage`'s copy-from-outside-the-folder branch, just fed by
  * bytes already in memory instead of a dialog-picked disk path). A `File`
  * keeps its own name; a bare `Blob` (clipboard paste rarely carries one) gets
  * a timestamp-based name with the extension inferred from `mimeType`.
- * Returns the path relative to the folder root.
+ * Returns the path relative to the folder root (e.g. `assets/photo.png`).
  */
 export async function importImageFile(
   adapter: StorageAdapter,
@@ -131,11 +133,12 @@ export async function importImageFile(
  * Prompt for an image file via the native dialog (unrestricted: anywhere on
  * disk, issue #136) and resolve it to a path relative to the deck folder,
  * suitable for `url(...)` in a slide's `background`. A file already inside the
- * folder resolves to its existing relative path; one from outside gets copied
- * in at the folder root (there's no `assets/`-style subfolder convention in
- * this codebase, `@emiljs/core`'s `folder.ts` treats sibling assets as flat
- * paths anywhere in the folder), suffixing the name on a collision rather than
- * overwriting an existing file. Returns `null` if the dialog is cancelled.
+ * folder resolves to its existing relative path unchanged (including one
+ * already under `assets/`); one from outside gets copied into the folder's
+ * `assets/` subfolder (matching the CLI build's `assets/` output-copying
+ * convention, `packages/cli/src/commands/build.ts`), suffixing the name on a
+ * collision rather than overwriting an existing file. Returns `null` if the
+ * dialog is cancelled.
  */
 export async function pickBackgroundImage(
   adapter: TauriStorageAdapter,
