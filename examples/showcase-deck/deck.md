@@ -170,6 +170,27 @@ wins over a prompt that was never cleared.
 
 ***
 
+## Theme-bundled default assets
+
+A theme package can ship its own default/placeholder assets (issue #270):
+a bundled `assets/` directory sibling to its CSS entry, referenced from any
+deck via the `theme:<ref>` scheme -- resolved against the *active* theme, the
+same "last source wins" rule `theme:` frontmatter cascading already follows.
+
+![a theme-bundled placeholder picture](theme:placeholder-photo.jpg)
+
+Unlike SPEC A26's empty-`src` placeholder above, a `theme:` reference is a
+real image: the active theme (here, the bundled `default` theme's own
+`default.assets/placeholder-photo.jpg`) already supplies something sensible
+to show, the way a layout skeleton's picture placeholder can ship pre-filled
+rather than an empty box -- the author can still replace it like any other
+image. `@emiljs/cli` resolves it at build time (copied into `theme-assets/`
+for a linked build, inlined as a `data:` URI for `--self-contained`); a
+`theme:` ref the active theme has no matching asset for warns, non-blocking,
+the same as an unfilled placeholder (SPEC A25/A26).
+
+***
+
 ## Aside
 
 ::: {.aside}
