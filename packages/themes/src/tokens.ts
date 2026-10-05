@@ -136,6 +136,8 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
   { name: 'padding', group: 'spacing', tier: 'stable' },
   { name: 'gap', group: 'spacing', tier: 'stable' },
   { name: 'radius', group: 'spacing', tier: 'unstable' },
+  // Logo chrome (issue #189, SPEC A30).
+  { name: 'logo-size', group: 'spacing', tier: 'unstable' },
 ] as const;
 
 /** The `style:` token names (hyphenated stems, == their `--emiljs-<name>` CSS stem), in registry order. */
