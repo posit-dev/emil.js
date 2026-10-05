@@ -861,6 +861,27 @@ export function footerContent(
   return { text, date: dateText, number };
 }
 
+/** A slide's resolved logo chrome (SPEC A30): the `src`/`alt` of its `img.emiljs-logo`, or `null` when no logo is active. */
+export interface LogoContent {
+  src: string;
+  alt: string;
+}
+
+/**
+ * Resolve a slide's logo chrome (SPEC A30). `logo: false` (or unset) opts the
+ * slide out entirely. `src` is passed through verbatim — resolved by the
+ * caller the same way any other image `src` is (deck-relative path, or the
+ * `theme:` scheme, SPEC A28), not by this function. `alt` defaults to `""`
+ * (decorative) when `logo-alt` is unset: a logo is branding chrome, not
+ * content, so the contract's default is "skip it for assistive tech" rather
+ * than requiring authored alt text (contrast A26/A29's content images).
+ */
+export function logoContent(slide: Slide): LogoContent | null {
+  const { logo, logoAlt } = slide.config;
+  if (!logo) return null;
+  return { src: logo, alt: logoAlt ?? '' };
+}
+
 /**
  * Whether a slide at `index` carries `data-emiljs-current` by default (SPEC
  * A22): the first slide, always, in every render mode. This gives "current"
