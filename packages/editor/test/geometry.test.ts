@@ -23,11 +23,11 @@ describe('rectToBox / boxToRect', () => {
     expect(rectToBox(SLIDE_RECT, rect)).toEqual(box);
   });
 
-  test('rectToBox clamps to the outer rect (0-100)', () => {
+  test('rectToBox lets x/y go negative (bleeding off the top/left) but caps w/h at 100', () => {
     const inner = { left: -1000, top: -1000, width: 5000, height: 5000 };
     const box = rectToBox(SLIDE_RECT, inner);
-    expect(box.x).toBe(0);
-    expect(box.y).toBe(0);
+    expect(box.x).toBeLessThan(0);
+    expect(box.y).toBeLessThan(0);
     expect(box.w).toBe(100);
     expect(box.h).toBe(100);
   });
@@ -41,11 +41,18 @@ describe('dragBox', () => {
     expect(box).toEqual({ x: 20, y: 20, w: 20, h: 20 });
   });
 
-  test('clamps at the canvas edges', () => {
+  test('bleeds off the top/left edge instead of stopping at 0 (issue #327)', () => {
     const start = { x: 5, y: 5, w: 20, h: 20 };
     const box = dragBox(SLIDE_RECT, start, -10000, -10000);
-    expect(box.x).toBe(0);
-    expect(box.y).toBe(0);
+    expect(box.x).toBeLessThan(0);
+    expect(box.y).toBeLessThan(0);
+  });
+
+  test('still caps at the far (100%) edge', () => {
+    const start = { x: 5, y: 5, w: 20, h: 20 };
+    const box = dragBox(SLIDE_RECT, start, 10000, 10000);
+    expect(box.x).toBe(100);
+    expect(box.y).toBe(100);
   });
 });
 
@@ -105,10 +112,10 @@ describe('resizeBox never lets the box extend past the canvas edge', () => {
     expect(box.y).toBe(offsetStart.y);
   });
 
-  test('nw growing past the top-left edge floors the box at x=0, y=0', () => {
+  test('nw growing past the top-left edge bleeds past x=0, y=0 instead of flooring there (issue #327)', () => {
     const box = resizeBox(SLIDE_RECT, offsetStart, 'nw', -1000000, -1000000);
-    expect(box.x).toBe(0);
-    expect(box.y).toBe(0);
+    expect(box.x).toBeLessThan(0);
+    expect(box.y).toBeLessThan(0);
     // The anchor (se) corner never moved.
     expect(box.x + box.w).toBeCloseTo(offsetStart.x + offsetStart.w);
     expect(box.y + box.h).toBeCloseTo(offsetStart.y + offsetStart.h);

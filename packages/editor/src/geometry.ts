@@ -33,17 +33,33 @@ export type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se';
 /** The smallest a dimension may shrink to while resizing, in percent. */
 const MIN_SIZE = 2;
 
-function clampPercent(n: number): number {
+/**
+ * Floors a size (`w`/`h`) at 0 -- a dimension can never be negative -- and
+ * caps it at 100, the canvas's own full span.
+ */
+function clampSize(n: number): number {
   return Math.min(100, Math.max(0, n));
+}
+
+/**
+ * Caps a position (`x`/`y`) at 100 but deliberately has no lower floor: a
+ * block bleeding off the canvas's top/left edge is exactly as valid as one
+ * bleeding off the bottom/right (DESIGN 5.6's `allow-overflow`/bleed
+ * classes), so unlike `clampSize` this must never `Math.max(0, n)` the
+ * result -- doing so is what made the top/left edge behave differently from
+ * the bottom/right in the first place (issue #327).
+ */
+function clampPosition(n: number): number {
+  return Math.min(100, n);
 }
 
 /** Express `inner`'s position/size as percentages of `outer` (both viewport rects). */
 export function rectToBox(outer: Rect, inner: Rect): Box {
   return {
-    x: clampPercent(((inner.left - outer.left) / outer.width) * 100),
-    y: clampPercent(((inner.top - outer.top) / outer.height) * 100),
-    w: clampPercent((inner.width / outer.width) * 100),
-    h: clampPercent((inner.height / outer.height) * 100),
+    x: clampPosition(((inner.left - outer.left) / outer.width) * 100),
+    y: clampPosition(((inner.top - outer.top) / outer.height) * 100),
+    w: clampSize((inner.width / outer.width) * 100),
+    h: clampSize((inner.height / outer.height) * 100),
   };
 }
 
@@ -76,8 +92,8 @@ export function dragBox(
   const dxPct = (dxPx / rect.width) * 100;
   const dyPct = (dyPx / rect.height) * 100;
   return {
-    x: clampPercent(start.x + dxPct),
-    y: clampPercent(start.y + dyPct),
+    x: clampPosition(start.x + dxPct),
+    y: clampPosition(start.y + dyPct),
     w: start.w,
     h: start.h,
   };
@@ -151,24 +167,31 @@ export function resizeBox(
     h = minH;
   }
 
-  // Clamp the *dragged* corner (not each axis independently) to the canvas:
-  // clamping `w`/`h` to [0, 100] on their own, as a plain `clampPercent`
-  // would, still lets the box's far edge land past 100 whenever the other
-  // edge starts anywhere past 0 (e.g. `y: 8, h: 100` clamps to itself even
-  // though `y + h` is 108) -- the slide clips anything past its own edges,
-  // so that silently crops the block/image instead of resizing it. The
-  // anchor corner (opposite `handle`) never moves during this gesture, so
-  // it's still exactly `start`'s own corresponding corner; clamping the
-  // dragged corner's position into the canvas and re-deriving `w`/`h`/`x`/`y`
-  // from *that* (rather than clamping sizes first and positions second,
-  // which can't express "shrink to fit" the way clamping a position can)
-  // keeps the anchor fixed and the box entirely on-canvas.
+  // Clamp the *dragged* corner (not each axis independently) to the canvas's
+  // far (100%) edge: clamping `w`/`h` to [0, 100] on their own, as a plain
+  // `clampSize` would, still lets the box's far edge land past 100 whenever
+  // the other edge starts anywhere past 0 (e.g. `y: 8, h: 100` clamps to
+  // itself even though `y + h` is 108) -- the slide clips anything past its
+  // own edges, so that silently crops the block/image instead of resizing
+  // it. `clampPosition` has no lower floor, so dragging the `nw`/`ne`/`sw`
+  // corner up/left is free to bleed past the near (0%) edge the same way
+  // `dragBox` already can (issue #327) -- the anchor corner (opposite
+  // `handle`) never moves during this gesture, so it's still exactly
+  // `start`'s own corresponding corner; clamping the dragged corner's
+  // position into the canvas and re-deriving `w`/`h`/`x`/`y` from *that*
+  // (rather than clamping sizes first and positions second, which can't
+  // express "shrink to fit" the way clamping a position can) keeps the
+  // anchor fixed and the box's far edge on-canvas.
   const anchorX =
     handle === 'nw' || handle === 'sw' ? start.x + start.w : start.x;
   const anchorY =
     handle === 'nw' || handle === 'ne' ? start.y + start.h : start.y;
-  const draggedX = clampPercent(handle === 'nw' || handle === 'sw' ? x : x + w);
-  const draggedY = clampPercent(handle === 'nw' || handle === 'ne' ? y : y + h);
+  const draggedX = clampPosition(
+    handle === 'nw' || handle === 'sw' ? x : x + w,
+  );
+  const draggedY = clampPosition(
+    handle === 'nw' || handle === 'ne' ? y : y + h,
+  );
   return {
     x: Math.min(anchorX, draggedX),
     y: Math.min(anchorY, draggedY),
