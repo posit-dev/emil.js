@@ -93,14 +93,32 @@ describe('renderMarkdown position attributes (contract SPEC A13)', () => {
 
   test('a non-numeric value throws at build time', () => {
     expect(() => renderMarkdown('# Title {left=abc}\n', false)).toThrow(
-      /left must be a number 0-100/,
+      /left must be a number/,
     );
   });
 
-  test('an out-of-range value throws at build time', () => {
+  test('an out-of-range size throws at build time', () => {
     expect(() => renderMarkdown('# Title {width=150}\n', false)).toThrow(
-      /width must be a number 0-100/,
+      /width must be a number \(0-100\)/,
     );
+  });
+
+  test('a negative size throws at build time', () => {
+    expect(() => renderMarkdown('# Title {height=-5}\n', false)).toThrow(
+      /height must be a number \(0-100\)/,
+    );
+  });
+
+  test('left/top past 100 still throw', () => {
+    expect(() => renderMarkdown('# Title {left=150}\n', false)).toThrow(
+      /left must be a number/,
+    );
+  });
+
+  test('a negative left/top bleeds off the top/left edge (issue #327) rather than throwing', () => {
+    const html = renderMarkdown('# Title {left=-20 top=-10}\n', false);
+    expect(html).toContain('--emiljs-pos-x: -20%');
+    expect(html).toContain('--emiljs-pos-y: -10%');
   });
 });
 
