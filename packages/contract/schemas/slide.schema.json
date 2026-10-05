@@ -57,6 +57,14 @@
     "layout-name": {
       "type": "string",
       "description": "Names this slide as a layout skeleton when the deck is resolved as a theme's `*.template.md` (SPEC A27, issue #271). Inert at the contract level: parsed and round-tripped like any other frontmatter key, never emitted onto the DOM. Read only by picker tooling that lists a theme's named skeletons."
+    },
+    "logo": {
+      "anyOf": [{ "type": "string" }, { "const": false }],
+      "description": "Logo image path/URL for this slide (issue #189, SPEC A30). Usually set once via document `defaults` and cascaded to every slide; a slide sets its own `logo: false` to hide the logo, or a different string to override the cascaded one. Resolved the same way as any other image `src` (deck-relative path, or the `theme:` scheme, SPEC A28)."
+    },
+    "logo-alt": {
+      "type": "string",
+      "description": "Accessible-name text for this slide's logo image (issue #189, SPEC A30). Optional: a logo is branding chrome, not content, so an unset `logo-alt` emits `alt=\"\"` (decorative, skipped by assistive tech) rather than requiring authored alt text."
     }
   },
   "additionalProperties": false
