@@ -326,6 +326,21 @@ const POSITION_ATTRS = {
 } as const satisfies Record<string, keyof ElementPosition>;
 
 /**
+ * `left`/`top` place a block's near edge and may go negative -- a block
+ * bleeding off the canvas's top/left edge is exactly as valid as one
+ * bleeding off the bottom/right (issue #327), where `width`/`height` alone
+ * (uncapped relative to the opposite edge) already let the *far* edge land
+ * past 100. `width`/`height` are sizes, which can never be negative, so they
+ * keep the original `[0, 100]` bound.
+ */
+const POSITION_MIN: Record<keyof typeof POSITION_ATTRS, number> = {
+  left: -Infinity,
+  top: -Infinity,
+  width: 0,
+  height: 0,
+};
+
+/**
  * `markdown-it-attrs` only assigns literal attributes; it has no concept of a
  * magic class or reserved key. This walks every token after parse and:
  * - translates the `.fragment` shorthand class into `data-fragment="true"`
@@ -384,12 +399,17 @@ function processAttributeTokens(tokens: Token[]): void {
 
     const position: ElementPosition = {};
     let hasPosition = false;
-    for (const [attr, field] of Object.entries(POSITION_ATTRS)) {
+    for (const attr of Object.keys(
+      POSITION_ATTRS,
+    ) as (keyof typeof POSITION_ATTRS)[]) {
+      const field = POSITION_ATTRS[attr];
       const raw = token.attrGet(attr);
       if (raw == null) continue;
       const n = Number(raw);
-      if (!Number.isFinite(n) || n < 0 || n > 100) {
-        throw new Error(`${attr} must be a number 0-100, got "${raw}"`);
+      const min = POSITION_MIN[attr];
+      if (!Number.isFinite(n) || n < min || n > 100) {
+        const range = min === 0 ? '0-100' : 'at most 100';
+        throw new Error(`${attr} must be a number (${range}), got "${raw}"`);
       }
       position[field] = n;
       hasPosition = true;
