@@ -181,6 +181,11 @@
   top: var(--emiljs-pos-y, auto);
   width: var(--emiljs-pos-w, auto);
   height: var(--emiljs-pos-h, auto);
+  /* `rotate` (issue #207) turns around the box's own center by default, which
+   * is the right default for a block authored as a standalone positioned
+   * element (not around the canvas origin, which `transform` would do without
+   * an explicit `transform-origin`). */
+  transform: rotate(var(--emiljs-pos-r, 0deg));
   /* No-op on every non-table element; a <table> otherwise sizes its columns
    * from cell content (shrink-to-fit) and ignores the width/height above. */
   table-layout: fixed;

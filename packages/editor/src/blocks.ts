@@ -34,19 +34,30 @@ const ATTR_BLOCK = /\{([^{}]*)\}\s*$/;
 const CONTAINER_FENCE_OPEN = /^\s*:{3,}/;
 
 /** The reserved position attribute keys (SPEC A13). */
-const POSITION_KEYS = ['left', 'top', 'width', 'height'] as const;
+const POSITION_KEYS = ['left', 'top', 'width', 'height', 'rotate'] as const;
 
 function round(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+/**
+ * `left`/`top`/`width`/`height` are always written together (a drag/resize
+ * gesture always establishes the full box). `rotate` (issue #207) is left out
+ * when the box carries no rotation (`box.r === 0`) rather than written as an
+ * explicit `rotate=0`: unlike the other four axes, which have no "unset"
+ * state once a block is positioned at all, un-rotated is indistinguishable
+ * from never-rotated, so there's nothing gained by cluttering the fence with
+ * a token that just means "normal".
+ */
 function positionTokens(box: Box): string[] {
-  return [
+  const tokens = [
     `left=${round(box.x)}`,
     `top=${round(box.y)}`,
     `width=${round(box.w)}`,
     `height=${round(box.h)}`,
   ];
+  if (box.r !== 0) tokens.push(`rotate=${round(box.r)}`);
+  return tokens;
 }
 
 /**
@@ -88,8 +99,9 @@ function stripPositionTokens(line: string): string {
 
 /**
  * Set a block's position attributes (SPEC A13) by wrapping it in a fenced
- * div (issue #117) carrying `left`/`top`/`width`/`height` on the div's own
- * opening fence line, rather than appending `{...}` onto the block's own
+ * div (issue #117) carrying `left`/`top`/`width`/`height` (and `rotate`,
+ * issue #207, when the box is rotated) on the div's own opening fence line,
+ * rather than appending `{...}` onto the block's own
  * last line: that would plant positioning metadata inside the author's
  * content line, and for a multi-line block it would land on an arbitrary
  * line that has nothing to do with the position. Wrapping keeps the
@@ -123,7 +135,7 @@ export function setPositionAttrs(text: string, box: Box): string {
 const BARE_FENCE = /^\s*:{3,}\s*$/;
 
 /**
- * Undo `setPositionAttrs`: strip `left`/`top`/`width`/`height` from a block's
+ * Undo `setPositionAttrs`: strip `left`/`top`/`width`/`height`/`rotate` from a block's
  * fenced-div wrapper (the wrapper's opening line, at `block.startLine`). If
  * other attrs (`.class`/`#id`) remain on the fence, it's kept, patched in
  * place, the same as `setPositionAttrs` patches an existing wrapper. If

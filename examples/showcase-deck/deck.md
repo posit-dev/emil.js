@@ -347,6 +347,11 @@ div, consumed as `--emiljs-pos-*` custom properties.
 Positioned block two, same mechanism, different coordinates.
 :::
 
+::: {left=5 top=55 width=30 height=25 rotate=-12}
+Rotated block (SPEC A13, issue #207): a `rotate=` degrees attribute alongside
+`left`/`top`/`width`/`height`, consumed as `--emiljs-pos-r`.
+:::
+
 ***
 
 ## Fragments

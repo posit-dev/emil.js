@@ -272,6 +272,7 @@ const SANITIZE_OPTIONS: IOptions = {
       '--emiljs-pos-y': [/^-?\d+(\.\d+)?%$/],
       '--emiljs-pos-w': [/^-?\d+(\.\d+)?%$/],
       '--emiljs-pos-h': [/^-?\d+(\.\d+)?%$/],
+      '--emiljs-pos-r': [/^-?\d+(\.\d+)?deg$/],
     },
     th: { 'text-align': [/^(left|right|center)$/] },
     td: { 'text-align': [/^(left|right|center)$/] },
@@ -298,6 +299,11 @@ function pct(n: number): string {
   return `${n}%`;
 }
 
+/** Format a rotation (SPEC A13) as a CSS degrees value. */
+function deg(n: number): string {
+  return `${n}deg`;
+}
+
 /**
  * Build the `--emiljs-pos-*` inline declaration for a block's parsed position
  * (SPEC A13), omitting axes the author didn't set so each keeps its normal
@@ -309,6 +315,7 @@ function positionStyle(position: ElementPosition): string {
   if (position.y != null) decls.push(`--emiljs-pos-y: ${pct(position.y)}`);
   if (position.w != null) decls.push(`--emiljs-pos-w: ${pct(position.w)}`);
   if (position.h != null) decls.push(`--emiljs-pos-h: ${pct(position.h)}`);
+  if (position.r != null) decls.push(`--emiljs-pos-r: ${deg(position.r)}`);
   return decls.join('; ');
 }
 
@@ -347,7 +354,7 @@ const POSITION_MIN: Record<keyof typeof POSITION_ATTRS, number> = {
  *   (issue #82 plan: fragment authoring sugar), rather than passing `fragment`
  *   through as a real CSS class;
  * - validates `data-fragment-index`, when present, is a non-negative integer;
- * - translates `left`/`top`/`width`/`height` (SPEC A13) into
+ * - translates `left`/`top`/`width`/`height`/`rotate` (SPEC A13) into
  *   `data-emiljs-positioned="true"` plus the corresponding `--emiljs-pos-*`
  *   style declarations, rather than passing them through as literal
  *   attributes. Merges with (doesn't overwrite) an author-set `style=` attr:
@@ -416,6 +423,23 @@ function processAttributeTokens(tokens: Token[]): void {
       const attrs = token.attrs!;
       attrs.splice(
         attrs.findIndex(([name]) => name === attr),
+        1,
+      );
+    }
+
+    const rotateAttr = token.attrGet('rotate');
+    if (rotateAttr != null) {
+      const n = Number(rotateAttr);
+      if (!Number.isFinite(n)) {
+        throw new Error(
+          `rotate must be a number (degrees), got "${rotateAttr}"`,
+        );
+      }
+      position.r = n;
+      hasPosition = true;
+      const attrs = token.attrs!;
+      attrs.splice(
+        attrs.findIndex(([name]) => name === 'rotate'),
         1,
       );
     }

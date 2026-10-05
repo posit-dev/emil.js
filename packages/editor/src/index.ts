@@ -46,7 +46,14 @@ export {
 export { elementToMarkdown, isAlignableElement } from './richText.js';
 export { DragResizeOverlay } from './DragResizeOverlay.js';
 export type { DragResizeOverlayProps } from './DragResizeOverlay.js';
-export { boxToRect, dragBox, rectToBox, resizeBox } from './geometry.js';
+export {
+  angleDeg,
+  boxToRect,
+  dragBox,
+  rectToBox,
+  resizeBox,
+  rotateBox,
+} from './geometry.js';
 export type { Box, Rect, ResizeHandle } from './geometry.js';
 export { findSlideEl } from './useBlockBoxes.js';
 export {

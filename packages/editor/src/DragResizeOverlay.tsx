@@ -4,7 +4,10 @@
  * inline `left`/`top`/`width`/`height` attributes on the block (contract
  * SPEC A13) and re-renders identically at every viewport size, because
  * percentages are relative to the slide's fixed `--emiljs-basis` canvas
- * (DESIGN 5.2), not the viewport.
+ * (DESIGN 5.2), not the viewport. A third gesture, rotate (issue #207), works
+ * the same way: dragging the handle above the selected block's top edge
+ * writes back a `rotate` degrees attribute, pivoting around the box's own
+ * center.
  *
  * Renders as `children` of `<Deck>` (react.md §2): inside the deck context,
  * outside the `.emiljs` contract container. Each block gets a `position:
@@ -58,9 +61,11 @@ import {
 } from './blocks.js';
 import { isImageElement } from './elementKind.js';
 import {
+  angleDeg,
   boxToRect,
   dragBox,
   resizeBox,
+  rotateBox,
   type Box,
   type Rect,
   type ResizeHandle,
@@ -105,7 +110,7 @@ export interface DragResizeOverlayProps {
 
 interface DragState {
   anchor: string;
-  mode: 'move' | 'resize';
+  mode: 'move' | 'resize' | 'rotate';
   handle?: ResizeHandle;
   rect: Rect;
   start: Box;
@@ -119,6 +124,15 @@ interface DragState {
    * will lock to its own box ratio while Shift is held; false for any other
    * block kind, which never locks regardless of Shift. */
   canLockAspectRatio: boolean;
+  /**
+   * A rotate gesture's pivot (the box's own center, in viewport px, measured
+   * once at pointerdown like `rect`) and the pointer's own starting angle
+   * around it (issue #207) -- only set for `mode: 'rotate'`; `currentBox`
+   * uses both to turn the pointer's subsequent movement into a rotation
+   * delta rather than an absolute angle.
+   */
+  rotateCenter?: { x: number; y: number };
+  rotateStartAngle?: number;
 }
 
 /**
@@ -147,6 +161,9 @@ const HANDLE_OFFSETS: Record<ResizeHandle, React.CSSProperties> = {
 };
 
 const HANDLES: ResizeHandle[] = ['nw', 'ne', 'sw', 'se'];
+
+/** How far above the box's top edge the rotate handle (issue #207) floats, in px. */
+const ROTATE_HANDLE_OFFSET_PX = 24;
 
 export function DragResizeOverlay({
   index,
@@ -192,13 +209,14 @@ export function DragResizeOverlay({
     el.style.setProperty('--emiljs-pos-y', `${box.y}%`);
     el.style.setProperty('--emiljs-pos-w', `${box.w}%`);
     el.style.setProperty('--emiljs-pos-h', `${box.h}%`);
+    el.style.setProperty('--emiljs-pos-r', `${box.r}deg`);
     el.setAttribute('data-emiljs-positioned', 'true');
   }
 
   function beginDrag(
     e: React.PointerEvent<HTMLDivElement>,
     anchor: string,
-    mode: 'move' | 'resize',
+    mode: 'move' | 'resize' | 'rotate',
     handle?: ResizeHandle,
   ): void {
     const start = boxes[anchor];
@@ -277,17 +295,40 @@ export function DragResizeOverlay({
             };
           })()
         : undefined;
+    const gestureRect = {
+      left: r.left,
+      top: r.top,
+      width: r.width,
+      height: r.height,
+    };
+    // The rotate handle's pivot is the box's own center (issue #207), not the
+    // pointer's own position: computed once here, the same way the resize
+    // floor above is, from the box as it stood at gesture start.
+    let rotateCenter: { x: number; y: number } | undefined;
+    let rotateStartAngle: number | undefined;
+    if (mode === 'rotate') {
+      const px = boxToRect(gestureRect, start);
+      rotateCenter = { x: px.left + px.width / 2, y: px.top + px.height / 2 };
+      rotateStartAngle = angleDeg(
+        rotateCenter.x,
+        rotateCenter.y,
+        e.clientX,
+        e.clientY,
+      );
+    }
     dragRef.current = {
       anchor,
       mode,
       handle,
-      rect: { left: r.left, top: r.top, width: r.width, height: r.height },
+      rect: gestureRect,
       start,
       startClientX: e.clientX,
       startClientY: e.clientY,
       pointerId: e.pointerId,
       minSize,
       canLockAspectRatio,
+      rotateCenter,
+      rotateStartAngle,
     };
     dragElRef.current = blockEl;
     setLive({ anchor, box: start });
@@ -309,6 +350,17 @@ export function DragResizeOverlay({
     clientY: number,
     shiftKey: boolean,
   ): Box {
+    if (drag.mode === 'rotate') {
+      return rotateBox(
+        drag.start,
+        drag.rotateCenter!.x,
+        drag.rotateCenter!.y,
+        drag.rotateStartAngle!,
+        clientX,
+        clientY,
+        shiftKey,
+      );
+    }
     const dx = clientX - drag.startClientX;
     const dy = clientY - drag.startClientY;
     return drag.mode === 'move'
@@ -446,6 +498,13 @@ export function DragResizeOverlay({
               width: px.width,
               height: px.height,
               boxSizing: 'border-box',
+              // The handle box itself rotates along with the real block
+              // (issue #207) so its corner/rotate handles track the block's
+              // actual rotated shape rather than sitting on its un-rotated
+              // bounding rect; `transformOrigin` defaults to center, matching
+              // `vocabulary.css`'s `transform: rotate(...)` on the real
+              // element.
+              transform: box.r ? `rotate(${box.r}deg)` : undefined,
               outline: isSelected
                 ? '1px dashed #3b82f6'
                 : '1px dashed transparent',
@@ -457,6 +516,31 @@ export function DragResizeOverlay({
               pointerEvents: isEditing ? 'none' : undefined,
             }}
           >
+            {isSelected && !isEditing && !isTable && (
+              <div
+                role="button"
+                aria-label={`Rotate ${block.anchor}`}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  beginDrag(e, block.anchor, 'rotate');
+                }}
+                onPointerMove={onPointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                style={{
+                  position: 'absolute',
+                  top: -ROTATE_HANDLE_OFFSET_PX,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  width: 10,
+                  height: 10,
+                  borderRadius: '50%',
+                  background: '#3b82f6',
+                  touchAction: 'none',
+                  cursor: 'grab',
+                }}
+              />
+            )}
             {isSelected &&
               !isEditing &&
               !isTable &&

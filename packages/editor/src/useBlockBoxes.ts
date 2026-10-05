@@ -42,7 +42,12 @@ export function readPositionStyle(el: HTMLElement): Box | null {
   const w = parseFloat(el.style.getPropertyValue('--emiljs-pos-w'));
   const h = parseFloat(el.style.getPropertyValue('--emiljs-pos-h'));
   if ([x, y, w, h].some(Number.isNaN)) return null;
-  return { x, y, w, h };
+  // `--emiljs-pos-r` (issue #207) is independently optional even on an
+  // otherwise-positioned block -- an un-rotated positioned block carries no
+  // rotate attribute at all, so this falls back to 0 rather than failing the
+  // whole read the way a missing x/y/w/h does.
+  const rRaw = parseFloat(el.style.getPropertyValue('--emiljs-pos-r'));
+  return { x, y, w, h, r: Number.isNaN(rRaw) ? 0 : rRaw };
 }
 
 export interface BlockBoxes {

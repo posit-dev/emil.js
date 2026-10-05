@@ -14,9 +14,10 @@ export type Autoplay = boolean | number;
 
 /**
  * A block's absolute placement on the slide canvas, in canvas-relative
- * percentages (0-100). Each axis is independently optional: an omitted axis
- * keeps the block's normal in-flow position/size on that axis. Authored
- * inline on the block itself via `left`/`top`/`width`/`height` attributes
+ * percentages (0-100), plus an optional rotation in degrees. Each axis is
+ * independently optional: an omitted axis keeps the block's normal in-flow
+ * position/size (or unrotated orientation) on that axis. Authored inline on
+ * the block itself via `left`/`top`/`width`/`height`/`rotate` attributes
  * (SPEC A13); this is the parsed, short-field-name representation renderers
  * and the editor program against.
  */
@@ -25,6 +26,7 @@ export interface ElementPosition {
   y?: number;
   w?: number;
   h?: number;
+  r?: number;
 }
 
 /** Per-slide configuration (per-slide frontmatter, or document `defaults`). */

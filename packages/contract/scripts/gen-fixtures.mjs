@@ -533,6 +533,26 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }, { valid: true }],
     },
   },
+  // issue #207: `rotate` is A13's independently-optional fifth axis, emitted
+  // as `--emiljs-pos-r` alongside `--emiljs-pos-w`/`-h` on the same image
+  // block -- not a separate mechanism, so this fixture pairs it with a size
+  // attribute on one block (rotation only) and tests `rotate` alone on
+  // another (so an un-rotated-but-positioned block never gets a stray
+  // `--emiljs-pos-r`).
+  '37-element-rotation': {
+    input: `# Intro\n\n***\n\n# Rotated {left=10 top=5 width=40 height=20 rotate=15}\n\n# Only position {left=5 top=5 width=30 height=10}\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</section>
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-positioned="true" style="--emiljs-pos-x: 10%; --emiljs-pos-y: 5%; --emiljs-pos-w: 40%; --emiljs-pos-h: 20%; --emiljs-pos-r: 15deg" data-emiljs-anchor="b0">Rotated</h1>
+<h1 data-emiljs-positioned="true" style="--emiljs-pos-x: 5%; --emiljs-pos-y: 5%; --emiljs-pos-w: 30%; --emiljs-pos-h: 10%" data-emiljs-anchor="b1">Only position</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**
