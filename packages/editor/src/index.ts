@@ -39,8 +39,10 @@ export type { BlockTextEditorProps } from './BlockTextEditor.js';
 export {
   blockText,
   isFencedWrapper,
+  readOpacityAttr,
   replaceBlockText,
   resetPositionAttrs,
+  setOpacityAttr,
   wrapBlockText,
 } from './blocks.js';
 export { elementToMarkdown, isAlignableElement } from './richText.js';

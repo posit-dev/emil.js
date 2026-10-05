@@ -553,6 +553,20 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  '38-element-opacity': {
+    input: `# Intro\n\n***\n\n# Faded {left=10 top=5 width=40 height=20 opacity=0.5}\n\n# Only position {left=5 top=5 width=30 height=10}\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</section>
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-positioned="true" style="--emiljs-pos-x: 10%; --emiljs-pos-y: 5%; --emiljs-pos-w: 40%; --emiljs-pos-h: 20%; --emiljs-pos-o: 0.5" data-emiljs-anchor="b0">Faded</h1>
+<h1 data-emiljs-positioned="true" style="--emiljs-pos-x: 5%; --emiljs-pos-y: 5%; --emiljs-pos-w: 30%; --emiljs-pos-h: 10%" data-emiljs-anchor="b1">Only position</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**

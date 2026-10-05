@@ -351,6 +351,10 @@ Positioned block two, same mechanism, different coordinates.
 ![A wide vista, rotated to show off the `rotate` attribute](assets/city.svg)
 :::
 
+::: {left=70 top=5 width=25 height=20 opacity=0.4}
+Faded block (issue #208): `opacity` on the same fenced div, consumed as `--emiljs-pos-o`.
+:::
+
 ***
 
 ## Fragments

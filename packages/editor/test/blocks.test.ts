@@ -3,8 +3,10 @@ import { describe, expect, test } from 'vitest';
 import {
   blockText,
   isFencedWrapper,
+  readOpacityAttr,
   replaceBlockText,
   resetPositionAttrs,
+  setOpacityAttr,
   setPositionAttrs,
   wrapBlockText,
 } from '../src/blocks.js';
@@ -200,5 +202,82 @@ describe('resetPositionAttrs', () => {
       '::: {left=10 top=5 width=40 height=20 rotate=45}\ntext one\n:::\n';
     const [block] = blockAnchors(source);
     expect(resetPositionAttrs(source, block!)).toBe('text one\n');
+  });
+});
+
+describe('readOpacityAttr', () => {
+  test('is 1 for a plain (non-fenced) block', () => {
+    const source = '# Title\n\ntext one\n';
+    const [heading] = blockAnchors(source);
+    expect(readOpacityAttr(source, heading!)).toBe(1);
+  });
+
+  test('is 1 for a fenced wrapper with no opacity token', () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(readOpacityAttr(source, block!)).toBe(1);
+  });
+
+  test('reads an opacity token off the wrapper', () => {
+    const source =
+      '::: {left=10 top=5 width=40 height=20 opacity=0.5}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(readOpacityAttr(source, block!)).toBe(0.5);
+  });
+});
+
+describe('setOpacityAttr', () => {
+  test('wraps a plain block in a fenced div carrying just opacity', () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    expect(setOpacityAttr(source, block!, 0.5)).toBe(
+      '::: {opacity=0.5}\n![alt](cat.jpg)\n:::\n',
+    );
+  });
+
+  test('is a no-op setting full opacity (1) on a plain block', () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    expect(setOpacityAttr(source, block!, 1)).toBe(source);
+  });
+
+  test('adds an opacity token to an existing wrapper without touching other tokens', () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setOpacityAttr(source, block!, 0.5)).toBe(
+      '::: {left=10 top=5 width=40 height=20 opacity=0.5}\ntext\n:::\n',
+    );
+  });
+
+  test('replaces an existing opacity token rather than duplicating it', () => {
+    const source =
+      '::: {left=10 top=5 width=40 height=20 opacity=0.5}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setOpacityAttr(source, block!, 0.2)).toBe(
+      '::: {left=10 top=5 width=40 height=20 opacity=0.2}\ntext\n:::\n',
+    );
+  });
+
+  test('setting full opacity (1) removes the token, keeping the rest of the wrapper', () => {
+    const source =
+      '::: {left=10 top=5 width=40 height=20 opacity=0.5}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setOpacityAttr(source, block!, 1)).toBe(
+      '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n',
+    );
+  });
+
+  test('setting full opacity (1) on an opacity-only wrapper unwraps it entirely', () => {
+    const source = '::: {opacity=0.5}\ntext one\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setOpacityAttr(source, block!, 1)).toBe('text one\n');
+  });
+
+  test('preserves surrounding blocks in the source', () => {
+    const source = '# Title\n\n![alt](cat.jpg)\n\nfooter\n';
+    const [, block] = blockAnchors(source);
+    expect(setOpacityAttr(source, block!, 0.5)).toBe(
+      '# Title\n\n::: {opacity=0.5}\n![alt](cat.jpg)\n:::\n\nfooter\n',
+    );
   });
 });

@@ -135,6 +135,85 @@ export function setPositionAttrs(text: string, box: Box): string {
 const BARE_FENCE = /^\s*:{3,}\s*$/;
 
 /**
+ * Set (or, when `value` is `null`, remove) a single `key=value` token in
+ * `line`'s trailing `{...}` attribute block, leaving every other token
+ * (`.class`/`#id`/other attrs) untouched -- unlike `mergePositionTokens`/
+ * `stripPositionTokens` above, which operate on the whole `POSITION_KEYS`
+ * family at once (a drag/resize gesture always sets all four axes together).
+ * Opacity (issue #208) has no such gesture -- it's set one attribute at a
+ * time from a toolbar control -- so it gets its own narrower helper rather
+ * than being folded into `POSITION_KEYS` and inheriting that
+ * reset-everything-at-once shape.
+ */
+function setAttrToken(line: string, key: string, value: string | null): string {
+  const match = line.match(ATTR_BLOCK);
+  const kept = (match ? match[1]!.split(/\s+/).filter(Boolean) : []).filter(
+    (token) => !token.startsWith(`${key}=`),
+  );
+  if (value != null) kept.push(`${key}=${value}`);
+  if (!kept.length) {
+    return match ? line.slice(0, match.index).trimEnd() : line;
+  }
+  const before = match ? line.slice(0, match.index) : `${line} `;
+  return `${before}{${kept.join(' ')}}`;
+}
+
+/**
+ * Read a block's `opacity` attribute (SPEC A13), or `1` (fully opaque, the
+ * in-flow default) when it's unset or the block isn't a fenced-div wrapper at
+ * all.
+ */
+export function readOpacityAttr(source: string, block: BlockAnchor): number {
+  const openLine = source.split('\n')[block.startLine]!;
+  if (!CONTAINER_FENCE_OPEN.test(openLine)) return 1;
+  const match = openLine.match(ATTR_BLOCK);
+  const token = match?.[1]!.split(/\s+/).find((t) => t.startsWith('opacity='));
+  if (!token) return 1;
+  const n = Number(token.slice('opacity='.length));
+  return Number.isFinite(n) ? n : 1;
+}
+
+/**
+ * Set a block's `opacity` attribute (SPEC A13, issue #208) to `opacity`,
+ * wrapping the block in a fenced div (issue #117) the same way
+ * `setPositionAttrs` does when it isn't one already. `opacity === 1` (fully
+ * opaque, the in-flow default) removes the token instead of writing an
+ * explicit `opacity=1`, the same "normal is left unsaid" rule `rotate=0`
+ * follows; when that leaves an existing wrapper with no attributes left, the
+ * wrapper itself is removed (mirroring `resetPositionAttrs`). Any other
+ * position/rotate tokens already on an existing wrapper are left untouched.
+ */
+export function setOpacityAttr(
+  source: string,
+  block: BlockAnchor,
+  opacity: number,
+): string {
+  const value = opacity === 1 ? null : String(round(opacity));
+  const lines = source.split('\n');
+  const openLine = lines[block.startLine]!;
+
+  if (CONTAINER_FENCE_OPEN.test(openLine)) {
+    const nextOpenLine = setAttrToken(openLine, 'opacity', value);
+    if (BARE_FENCE.test(nextOpenLine)) {
+      const before = lines.slice(0, block.startLine);
+      const inner = lines.slice(block.startLine + 1, block.endLine);
+      const after = lines.slice(block.endLine);
+      return [...before, ...inner, ...after.slice(1)].join('\n');
+    }
+    lines[block.startLine] = nextOpenLine;
+    return lines.join('\n');
+  }
+
+  if (value == null) return source;
+  const before = lines.slice(0, block.startLine);
+  const inner = lines.slice(block.startLine, block.endLine);
+  const after = lines.slice(block.endLine);
+  return [...before, `::: {opacity=${value}}`, ...inner, ':::', ...after].join(
+    '\n',
+  );
+}
+
+/**
  * Undo `setPositionAttrs`: strip `left`/`top`/`width`/`height`/`rotate` from a block's
  * fenced-div wrapper (the wrapper's opening line, at `block.startLine`). If
  * other attrs (`.class`/`#id`) remain on the fence, it's kept, patched in

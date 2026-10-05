@@ -45,8 +45,18 @@
  * library-or-import flow (issue #162) rather than always going straight to
  * the native file dialog: an existing deck-folder asset can be reused here
  * too.
+ *
+ * Opacity (issue #208) is a third control here, a slider, rather than an
+ * on-canvas handle like `DragResizeOverlay`'s drag/resize/rotate gestures:
+ * there's no direct-manipulation gesture for it, so it belongs in the same
+ * top-menu-area toolbar as the replace-image button and alt-text field, not
+ * on the image itself. Reads/writes the block's own `opacity=` attribute
+ * (SPEC A13) via `@emiljs/editor`'s `readOpacityAttr`/`setOpacityAttr`,
+ * independent of `wrapped`/`parsed` (an image's `opacity` lives on its
+ * fenced-div wrapper, if any, not inside the `![alt](src)` line itself).
  */
 import { useEffect, useRef } from 'react';
+import { readOpacityAttr, setOpacityAttr } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import {
   readAsDataUrl,
@@ -85,6 +95,7 @@ export function ImageToolbar({
   // there's no real `alt` to edit yet -- that only becomes meaningful once
   // it's filled.
   const isPlaceholder = parsed?.src === '';
+  const opacity = slide && block ? readOpacityAttr(slide.source, block) : 1;
 
   // Issue #148: focus the alt-text field the moment this exact block's
   // placeholder gets filled (not on every selection change to an
@@ -128,6 +139,12 @@ export function ImageToolbar({
     });
   }
 
+  function commitOpacity(value: number): void {
+    if (!slide || !block) return;
+    const next = setOpacityAttr(slide.source, block, value);
+    if (next !== slide.source) editSlide(index, next);
+  }
+
   return (
     <div
       role="toolbar"
@@ -162,6 +179,20 @@ export function ImageToolbar({
             if (!parsed) return;
             commit(e.target.value, parsed.src);
           }}
+        />
+      </label>
+      <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+        Opacity
+        <input
+          key={anchor}
+          type="range"
+          aria-label="Opacity"
+          min={0}
+          max={1}
+          step={0.05}
+          disabled={!parsed || isPlaceholder}
+          defaultValue={opacity}
+          onChange={(e) => commitOpacity(Number(e.target.value))}
         />
       </label>
       {imageLibraryDialog}
