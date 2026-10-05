@@ -149,6 +149,17 @@
   font-size: calc(var(--emiljs-basis) * 0.032);
 }
 
+/* Logo chrome (SPEC A30): mechanism only, same fixed-basis/scale treatment as
+ * `.emiljs-footer` above (issue #189). Anchored to the bottom-right corner by
+ * default; size and opacity are the theme's, through --emiljs-logo-* tokens. */
+.emiljs-logo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  transform: scale(var(--emiljs-scale, 1));
+  transform-origin: bottom right;
+}
+
 /* The nav announcement live region is present but visually hidden (SPEC A7). */
 .emiljs-live {
   position: absolute;

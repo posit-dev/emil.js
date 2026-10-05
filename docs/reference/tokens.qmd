@@ -39,7 +39,7 @@ The bundled token vocabulary includes:
 
 **Typography**: `font-family`, `header-font-family`, `mono-font-family`, `font-size`, `header-weight`, `line-height`, `scale-ratio`.
 
-**Layout**: `padding`, `gap`, `spacing`, `radius`.
+**Layout**: `padding`, `gap`, `spacing`, `radius`, `logo-size`.
 
 ## Tokens vs. rules
 

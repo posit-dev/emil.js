@@ -500,6 +500,39 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  // issue #189: logo chrome (SPEC A30), cascaded from document `defaults`
+  // like footer/date/slide-number (#78/A24). Slide 1 gets the cascaded logo
+  // with its default decorative `alt=""`; slide 2 overrides `logo-alt` on
+  // top of the cascaded `logo`; slide 3's own `logo: false` opts out even
+  // though it would otherwise inherit from `defaults`. `preWrapped: true`
+  // since the logo img must be emitted as a sibling of `.emiljs-surface`,
+  // not inside it (A30) -- `wrapSurface`'s single-capture regex would
+  // otherwise wrap it into the surface.
+  '36-logo': {
+    input: `---\ndefaults:\n  logo: "acme.svg"\n---\n\n# Intro\n\n***\n\n---\nlogo-alt: "Acme Corp"\n---\n\n# Second\n\n***\n\n---\nlogo: false\n---\n\n# Third\n`,
+    preWrapped: true,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 3">
+<div class="emiljs-surface">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</div>
+<img class="emiljs-logo" src="acme.svg" alt="" fetchpriority="low">
+</section>
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 3">
+<div class="emiljs-surface">
+<h1 data-emiljs-anchor="b0">Second</h1>
+</div>
+<img class="emiljs-logo" src="acme.svg" alt="Acme Corp" fetchpriority="low">
+</section>
+<section class="slide" id="s3" aria-roledescription="slide" aria-label="Slide 3 of 3">
+<div class="emiljs-surface">
+<h1 data-emiljs-anchor="b0">Third</h1>
+</div>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**

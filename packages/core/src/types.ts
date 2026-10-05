@@ -35,6 +35,8 @@ export interface ResolvedSlideConfig {
   footer?: string | false;
   date?: string | false;
   slideNumber?: boolean;
+  logo?: string | false;
+  logoAlt?: string;
 }
 
 export interface Slide {

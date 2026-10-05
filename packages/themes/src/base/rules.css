@@ -117,6 +117,16 @@
   color: var(--emiljs-footer-color, var(--emiljs-muted));
 }
 
+/* Logo chrome (issue #189, SPEC A30): size wiring only, mirroring the footer
+ * rule above — corner placement is core's (base.css's `.emiljs-logo`
+ * structural rule); a bundled theme's own default/placeholder logo asset
+ * lives in its `<theme-name>.assets/` directory (SPEC A28), deferred to a
+ * follow-up pass. */
+.emiljs-logo {
+  width: var(--emiljs-logo-size, calc(var(--emiljs-basis) * 0.08));
+  height: auto;
+}
+
 /* Hero-text bump: a `title` or `quote` role steps up to +4 on the shared
  * ramp only inside the "big statement" slide shapes (`title`/`section`
  * variant for `title`, `statement` variant for either) — one rule, reused

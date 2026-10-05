@@ -392,6 +392,21 @@ and slide number alone.
 ***
 
 ---
+logo: "assets/city.svg"
+logo-alt: "emil.js showcase logo"
+---
+
+## Logo chrome
+
+A per-slide `logo` (SPEC A30) emits a generated `img.emiljs-logo`, anchored to
+the bottom-right corner by default. Like footer/date/slide-number, it's
+usually set once via document `defaults` and cascaded to every slide, with a
+per-slide `logo: false` opt-out; `logo-alt` is optional (an unset logo is
+decorative, `alt=""`) since a logo is branding chrome, not content.
+
+***
+
+---
 lang: ar
 dir: rtl
 ---
