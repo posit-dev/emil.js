@@ -602,6 +602,29 @@ describe('EditorCanvas', () => {
       expect(onChange).not.toHaveBeenCalled();
       expect(screen.queryByLabelText('Resize b1 se')).not.toBeNull();
     });
+
+    // Regression: double-clicking a not-yet-selected *filled* image fired
+    // `onEditRequest` (since the first click's own `onSelect` had already
+    // selected it by the time the native dblclick landed) which fell through
+    // to BlockTextEditor's usual text-edit mode -- nonsensical for an image,
+    // which has no text, and `editingAnchor` makes a block being text-edited
+    // click-through, hiding its resize handles. The block looked deselected
+    // and became impossible to drag until the user escaped out of that
+    // pointless edit mode first.
+    test('double-clicking a not-yet-selected filled image keeps its resize handles (no text-edit mode)', () => {
+      const FILLED_SRC = '![a cat](cat.png)\n';
+      render(<Harness source={FILLED_SRC} />);
+
+      const handle = screen.getByLabelText('Position b0');
+      fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+      fireEvent.doubleClick(handle);
+
+      expect(screen.queryByLabelText('Resize b0 se')).not.toBeNull();
+      const el = document.querySelector<HTMLElement>(
+        '[data-emiljs-anchor="b0"]',
+      )!;
+      expect(el.contentEditable).not.toBe('true');
+    });
   });
 
   // Issue #162: the same placeholder-fill gesture offers the deck folder's
