@@ -324,6 +324,151 @@ describe('DragResizeOverlay', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  test('holding Shift resizes an image proportionally, locked to the box’s own ratio (#205)', () => {
+    // Free-by-default/Shift-to-lock, matching the "hold Shift to constrain
+    // proportions" convention most general-canvas tools share (PowerPoint,
+    // Google Slides, Keynote, Figma, quarto-revealjs-editable) -- see
+    // DragResizeOverlay's currentBox doc comment. The locked ratio comes
+    // from the box's own current shape (w/h) at gesture start, not the
+    // image's natural pixel dimensions, matching quarto-revealjs-editable's
+    // `capabilities.js` resize capability.
+    const IMG_SRC = '![alt](pic.png)\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={IMG_SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Resize b0 se');
+    // An unpositioned image starts at the slide's full box (w=100, h=10, per
+    // BLOCK_RECT/SLIDE_RECT): locked ratio = 100/10 = 10. A dx of 100px
+    // (7.8125% of the 1280px-wide SLIDE_RECT) drives w to 107.8125; dy is
+    // ignored entirely while locked, so a huge dy here changes nothing.
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+    fireEvent.pointerMove(handle, {
+      clientX: 100,
+      clientY: 100000,
+      pointerId: 2,
+      shiftKey: true,
+    });
+    fireEvent.pointerUp(handle, {
+      clientX: 100,
+      clientY: 100000,
+      pointerId: 2,
+      shiftKey: true,
+    });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    const w = positionAttr(source, 'width');
+    const h = positionAttr(source, 'height');
+    const ratio = 100 / 10;
+    const freeW = 100 + (100 / SLIDE_RECT.width) * 100;
+    // w is clamped to the canvas's 100% ceiling (`clampPercent`), same as a
+    // free resize growing past the edge would be; h is derived from the
+    // *unclamped* freeW (matching `resizeBox`'s own order of operations) and
+    // stays comfortably under 100, so it's observable.
+    expect(w).toBeCloseTo(100, 2);
+    expect(h).toBeCloseTo(freeW / ratio, 2);
+  });
+
+  test('shrinking an image via a corner with Shift held keeps both axes locked to the ratio (#205)', () => {
+    // Regression: the generic content-minimum floor (`beginDrag`'s `minSize`,
+    // meant to keep a *text* block's resize from clipping wrapped content)
+    // pinned an image's height floor to wherever the gesture started --
+    // fighting the locked-ratio math, which derives a *smaller* height while
+    // shrinking width. Floored back up, the image visibly stopped shrinking
+    // in height while width kept tracking the pointer -- "only the width
+    // changes." Images skip that floor entirely now (falling back to the
+    // flat `MIN_SIZE`), so a corner drag can shrink both axes together.
+    const IMG_SRC = '![alt](pic.png)\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={IMG_SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Resize b0 se');
+    // A big leftward drag: the old content-minimum floor would have pinned
+    // h back up to its starting ~10, breaking the ratio; here it should
+    // shrink right along with w instead (floored at the flat MIN_SIZE, 2%,
+    // once it gets small enough).
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+    fireEvent.pointerMove(handle, {
+      clientX: -1200,
+      clientY: -10,
+      pointerId: 2,
+      shiftKey: true,
+    });
+    fireEvent.pointerUp(handle, {
+      clientX: -1200,
+      clientY: -10,
+      pointerId: 2,
+      shiftKey: true,
+    });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    const w = positionAttr(source, 'width');
+    const h = positionAttr(source, 'height');
+    const ratio = 100 / 10;
+    const freeW = 100 + (-1200 / SLIDE_RECT.width) * 100;
+    expect(w).toBeCloseTo(freeW, 2);
+    expect(h).toBeCloseTo(Math.max(2, freeW / ratio), 2);
+    // Both axes actually shrank from their starting 100/10 -- the regression
+    // this test guards against left h pinned at ~10 while w kept shrinking.
+    expect(h).toBeLessThan(10);
+    expect(w).toBeLessThan(100);
+  });
+
+  test('an image resizes freely by default, without Shift held (#205)', () => {
+    const IMG_SRC = '![alt](pic.png)\n';
+    const onChange = vi.fn();
+    render(
+      <Deck source={IMG_SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Resize b0 se');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+    fireEvent.pointerMove(handle, { clientX: 100, clientY: 10, pointerId: 2 });
+    fireEvent.pointerUp(handle, { clientX: 100, clientY: 10, pointerId: 2 });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    const h = positionAttr(source, 'height');
+    // Free resize: h tracks dy directly (10 + 1.3889%), nowhere near the
+    // ratio-locked value an identical drag produces with Shift held (above),
+    // since dy is ignored entirely while locked.
+    const dyPct = (10 / SLIDE_RECT.height) * 100;
+    expect(h).toBeCloseTo(10 + dyPct, 2);
+  });
+
+  test('a non-image block keeps free (independent) resize', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Resize b0 se');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 2 });
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 5, pointerId: 2 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 5, pointerId: 2 });
+
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    const w = positionAttr(source, 'width');
+    const h = positionAttr(source, 'height');
+    // Free resize: dx (128px=10%) and dy (5px, a tiny fraction of 72) move
+    // independently, so the resulting ratio is nowhere near the 2:1 used in
+    // the image test above.
+    expect(w / h).toBeGreaterThan(5);
+  });
+
   test('clicking a resize handle (no net movement) does not report onClick', () => {
     const onClick = vi.fn();
     render(

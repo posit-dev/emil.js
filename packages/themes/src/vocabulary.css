@@ -218,11 +218,42 @@
   height: 100%;
 }
 
-/* Same reasoning as the `<table>` rule above, for a positioned `<img>`
- * (issue #206): a committed drag/resize wraps the image in a fenced div, so
+/* Same reasoning as the `<table>` rule above, for a positioned image (issue
+ * #206, #205): a committed drag/resize wraps the image in a fenced div, so
  * base.css's intrinsic-by-default `img { max-width: 100%; height: auto }`
  * would otherwise leave the image at its own natural size inside the now
- * explicitly-sized wrapper box, unable to grow past it. */
+ * explicitly-sized wrapper box, unable to grow past it. Unlike a table,
+ * though, a Markdown image's own top-level element is a `<p>` wrapping a
+ * single `<img>` (SPEC A26's "paragraph whose sole content is an image",
+ * `@emiljs/editor`'s `isImageElement`) rather than the `<img>` itself -- so
+ * the wrapper div's *direct* child is this `<p>`, with the image one level
+ * further in, and both need to stretch to the box (the `<p>` first, so the
+ * image's own `height: 100%` has a non-auto height to resolve against) or
+ * the image is left at its own natural size inside a box whose edges then
+ * no longer match it -- including the editor's own resize handles, which
+ * track the wrapper box, not the image's rendered rect. The second selector
+ * below (no `<p>`) is the live-drag case: `DragResizeOverlay.applyLiveStyle`
+ * sets the position vars directly on the image block's own top-level `<p>`,
+ * before any wrapper div exists, so there the positioned element already
+ * *is* the direct parent of the image. Deliberately no `object-fit` override
+ * here (plain stretch, `fill`'s default): a free/unlocked resize giving an
+ * image a box with a different aspect ratio than its own just distorts it,
+ * matching every general-canvas tool's convention surveyed for issue #205
+ * (PowerPoint/Keynote/Figma/quarto-revealjs-editable all stretch a freely-
+ * resized image rather than letterboxing it) -- an earlier version of this
+ * rule added `object-fit: contain` to avoid a specific SVG asset's own
+ * `preserveAspectRatio="… slice"` zoom-cropping into a mismatched box, but
+ * that traded one surprise (crop) for a bigger one (unexpected blank space
+ * on most images), and still wouldn't survive a *locked* resize's own
+ * ratio coming from the box rather than the image (see `resizeBox`'s
+ * `lockAspectRatio` doc comment) disagreeing with the asset's native pixels.
+ * A `preserveAspectRatio="… slice"` asset meant to be freely resized as
+ * plain content (not just used full-bleed via `.fit-cover`) should drop
+ * that attribute in the asset itself instead. */
+.emiljs .slide [data-emiljs-positioned='true'] > p:has(> img:only-child) {
+  height: 100%;
+}
+.emiljs .slide [data-emiljs-positioned='true'] > p:has(> img:only-child) > img,
 .emiljs .slide [data-emiljs-positioned='true'] > img {
   width: 100%;
   height: 100%;
