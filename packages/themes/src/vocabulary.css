@@ -184,6 +184,13 @@
   /* No-op on every non-table element; a <table> otherwise sizes its columns
    * from cell content (shrink-to-fit) and ignores the width/height above. */
   table-layout: fixed;
+  /* base.css's `img { max-width: 100% }` reset (intrinsic sizing by default)
+   * otherwise keeps capping a positioned/resized `<img>` at its own
+   * containing block's width even once an explicit `--emiljs-pos-w` asks for
+   * more, silently forbidding growth past natural size (issue #206); once
+   * positioned, the explicit width/height above are the authored size, not a
+   * cap to relax. */
+  max-width: none;
 }
 
 /* Committing a drag/resize wraps the block in a fenced div (issue #117,
@@ -207,6 +214,16 @@
  * move/resize but the table inside it would keep its own content-driven size
  * instead of filling it. */
 .emiljs .slide [data-emiljs-positioned='true'] > table {
+  width: 100%;
+  height: 100%;
+}
+
+/* Same reasoning as the `<table>` rule above, for a positioned `<img>`
+ * (issue #206): a committed drag/resize wraps the image in a fenced div, so
+ * base.css's intrinsic-by-default `img { max-width: 100%; height: auto }`
+ * would otherwise leave the image at its own natural size inside the now
+ * explicitly-sized wrapper box, unable to grow past it. */
+.emiljs .slide [data-emiljs-positioned='true'] > img {
   width: 100%;
   height: 100%;
 }
