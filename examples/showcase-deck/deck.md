@@ -347,6 +347,10 @@ div, consumed as `--emiljs-pos-*` custom properties.
 Positioned block two, same mechanism, different coordinates.
 :::
 
+::: {left=5 top=55 width=30 height=25 rotate=-12}
+![A wide vista, rotated to show off the `rotate` attribute](assets/city.svg)
+:::
+
 ***
 
 ## Fragments

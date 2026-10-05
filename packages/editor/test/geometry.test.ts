@@ -2,7 +2,14 @@
  * M7.b pure arithmetic (ROADMAP Stage 7): fabricated rects/deltas, no DOM.
  */
 import { describe, expect, test } from 'vitest';
-import { boxToRect, dragBox, rectToBox, resizeBox } from '../src/geometry.js';
+import {
+  angleDeg,
+  boxToRect,
+  dragBox,
+  rectToBox,
+  resizeBox,
+  rotateBox,
+} from '../src/geometry.js';
 
 const SLIDE_RECT = { left: 100, top: 50, width: 1280, height: 720 };
 
@@ -14,11 +21,12 @@ describe('rectToBox / boxToRect', () => {
       y: 10,
       w: 10,
       h: 10,
+      r: 0,
     });
   });
 
   test('boxToRect is the inverse of rectToBox', () => {
-    const box = { x: 25, y: 25, w: 50, h: 50 };
+    const box = { x: 25, y: 25, w: 50, h: 50, r: 0 };
     const rect = boxToRect(SLIDE_RECT, box);
     expect(rectToBox(SLIDE_RECT, rect)).toEqual(box);
   });
@@ -34,22 +42,22 @@ describe('rectToBox / boxToRect', () => {
 });
 
 describe('dragBox', () => {
-  test('a pixel delta becomes a percent delta on x/y, w/h unchanged', () => {
-    const start = { x: 10, y: 10, w: 20, h: 20 };
+  test('a pixel delta becomes a percent delta on x/y, w/h/r unchanged', () => {
+    const start = { x: 10, y: 10, w: 20, h: 20, r: 30 };
     // 128px = 10% of a 1280px-wide rect; 72px = 10% of a 720px-tall rect.
     const box = dragBox(SLIDE_RECT, start, 128, 72);
-    expect(box).toEqual({ x: 20, y: 20, w: 20, h: 20 });
+    expect(box).toEqual({ x: 20, y: 20, w: 20, h: 20, r: 30 });
   });
 
   test('bleeds off the top/left edge instead of stopping at 0 (issue #327)', () => {
-    const start = { x: 5, y: 5, w: 20, h: 20 };
+    const start = { x: 5, y: 5, w: 20, h: 20, r: 0 };
     const box = dragBox(SLIDE_RECT, start, -10000, -10000);
     expect(box.x).toBeLessThan(0);
     expect(box.y).toBeLessThan(0);
   });
 
   test('still caps at the far (100%) edge', () => {
-    const start = { x: 5, y: 5, w: 20, h: 20 };
+    const start = { x: 5, y: 5, w: 20, h: 20, r: 0 };
     const box = dragBox(SLIDE_RECT, start, 10000, 10000);
     expect(box.x).toBe(100);
     expect(box.y).toBe(100);
@@ -57,26 +65,26 @@ describe('dragBox', () => {
 });
 
 describe('resizeBox', () => {
-  const start = { x: 20, y: 20, w: 30, h: 30 };
+  const start = { x: 20, y: 20, w: 30, h: 30, r: 0 };
 
   test('se grows width/height from the fixed top-left corner', () => {
     const box = resizeBox(SLIDE_RECT, start, 'se', 128, 72);
-    expect(box).toEqual({ x: 20, y: 20, w: 40, h: 40 });
+    expect(box).toEqual({ x: 20, y: 20, w: 40, h: 40, r: 0 });
   });
 
   test('nw grows width/height while moving the top-left corner', () => {
     const box = resizeBox(SLIDE_RECT, start, 'nw', -128, -72);
-    expect(box).toEqual({ x: 10, y: 10, w: 40, h: 40 });
+    expect(box).toEqual({ x: 10, y: 10, w: 40, h: 40, r: 0 });
   });
 
   test('ne adjusts width and the top edge only', () => {
     const box = resizeBox(SLIDE_RECT, start, 'ne', 128, -72);
-    expect(box).toEqual({ x: 20, y: 10, w: 40, h: 40 });
+    expect(box).toEqual({ x: 20, y: 10, w: 40, h: 40, r: 0 });
   });
 
   test('sw adjusts height and the left edge only', () => {
     const box = resizeBox(SLIDE_RECT, start, 'sw', -128, 72);
-    expect(box).toEqual({ x: 10, y: 20, w: 40, h: 40 });
+    expect(box).toEqual({ x: 10, y: 20, w: 40, h: 40, r: 0 });
   });
 
   test('never shrinks below the minimum size', () => {
@@ -84,6 +92,12 @@ describe('resizeBox', () => {
     expect(box.w).toBeGreaterThan(0);
     expect(box.h).toBeGreaterThan(0);
     expect(box.w).toBeLessThan(start.w);
+  });
+
+  test('carries rotation through unchanged', () => {
+    const rotated = { ...start, r: 45 };
+    const box = resizeBox(SLIDE_RECT, rotated, 'se', 128, 72);
+    expect(box.r).toBe(45);
   });
 });
 
@@ -94,7 +108,7 @@ describe('resizeBox never lets the box extend past the canvas edge', () => {
   // itself even though `y + h` is 107.86. The slide clips anything past its
   // own edges, so that silently crops the block (an image, in the field
   // report this guards) instead of resizing it.
-  const offsetStart = { x: 5, y: 7.86, w: 38, h: 50 };
+  const offsetStart = { x: 5, y: 7.86, w: 38, h: 50, r: 0 };
 
   test('se growing past the bottom edge floors h so y + h stays at 100, not just h', () => {
     const box = resizeBox(SLIDE_RECT, offsetStart, 'se', 0, 1000000);
@@ -142,7 +156,7 @@ describe('resizeBox with lockAspectRatio (issue #205)', () => {
   // locked resize's ratio (taken from the box itself, not an external image)
   // is distinguishable from a no-op.
   const SQUARE_RECT = { left: 0, top: 0, width: 1000, height: 1000 };
-  const start = { x: 20, y: 20, w: 40, h: 20 };
+  const start = { x: 20, y: 20, w: 40, h: 20, r: 0 };
 
   test('se: width drives, height is derived from the box’s own 2:1 ratio', () => {
     const box = resizeBox(SQUARE_RECT, start, 'se', 100, 10, undefined, true);
@@ -202,5 +216,87 @@ describe('resizeBox with lockAspectRatio (issue #205)', () => {
     const box = resizeBox(SQUARE_RECT, start, 'se', 100, 10);
     expect(box.w).toBe(50);
     expect(box.h).toBe(21);
+  });
+});
+
+describe('angleDeg', () => {
+  test('0 degrees points along +x', () => {
+    expect(angleDeg(0, 0, 10, 0)).toBeCloseTo(0);
+  });
+
+  test('90 degrees points along +y (clockwise, like CSS rotate())', () => {
+    expect(angleDeg(0, 0, 0, 10)).toBeCloseTo(90);
+  });
+
+  test('-90 degrees points along -y', () => {
+    expect(angleDeg(0, 0, 0, -10)).toBeCloseTo(-90);
+  });
+});
+
+describe('rotateBox (issue #207)', () => {
+  const start = { x: 20, y: 20, w: 40, h: 40, r: 0 };
+  // Box center at (20+20, 20+20)% of a 1000x1000 rect -> (400, 400)px.
+  const centerX = 400;
+  const centerY = 400;
+
+  test('rotating the pointer 90deg around the center adds 90deg to r', () => {
+    const startAngle = angleDeg(centerX, centerY, centerX, centerY - 100); // pointer due "north"
+    const box = rotateBox(
+      start,
+      centerX,
+      centerY,
+      startAngle,
+      centerX + 100,
+      centerY,
+      false,
+    );
+    expect(box.r).toBeCloseTo(90);
+  });
+
+  test('result is normalized to [0, 360)', () => {
+    const startAngle = angleDeg(centerX, centerY, centerX + 100, centerY);
+    const box = rotateBox(
+      { ...start, r: 350 },
+      centerX,
+      centerY,
+      startAngle,
+      centerX,
+      centerY - 100,
+      false,
+    );
+    expect(box.r).toBeGreaterThanOrEqual(0);
+    expect(box.r).toBeLessThan(360);
+    expect(box.r).toBeCloseTo(260);
+  });
+
+  test('snap rounds to the nearest 15deg increment while Shift is held', () => {
+    const startAngle = angleDeg(centerX, centerY, centerX + 100, centerY);
+    const box = rotateBox(
+      start,
+      centerX,
+      centerY,
+      startAngle,
+      centerX + 70,
+      centerY + 100,
+      true,
+    );
+    expect(box.r % 15).toBeCloseTo(0);
+  });
+
+  test('position/size are unchanged, only r moves', () => {
+    const startAngle = angleDeg(centerX, centerY, centerX + 100, centerY);
+    const box = rotateBox(
+      start,
+      centerX,
+      centerY,
+      startAngle,
+      centerX,
+      centerY + 100,
+      false,
+    );
+    expect(box.x).toBe(start.x);
+    expect(box.y).toBe(start.y);
+    expect(box.w).toBe(start.w);
+    expect(box.h).toBe(start.h);
   });
 });

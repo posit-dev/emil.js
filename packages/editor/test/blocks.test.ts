@@ -90,7 +90,7 @@ describe('isFencedWrapper / wrapBlockText', () => {
 });
 
 describe('setPositionAttrs', () => {
-  const box = { x: 10, y: 5, w: 40, h: 20 };
+  const box = { x: 10, y: 5, w: 40, h: 20, r: 0 };
 
   test('wraps a single-line block in a fenced div carrying the position, leaving the content untouched', () => {
     expect(setPositionAttrs('# Title', box)).toBe(
@@ -144,6 +144,19 @@ describe('setPositionAttrs', () => {
     const next = setPositionAttrs(text, box);
     expect(next.split('\n').at(-1)).toBe(':::');
   });
+
+  test('a rotated box (issue #207) also gets a rotate token', () => {
+    const rotated = { ...box, r: 45 };
+    expect(setPositionAttrs('# Title', rotated)).toBe(
+      '::: {left=10 top=5 width=40 height=20 rotate=45}\n# Title\n:::',
+    );
+  });
+
+  test('an un-rotated box (r: 0) gets no rotate token at all', () => {
+    expect(setPositionAttrs('# Title', box)).toBe(
+      '::: {left=10 top=5 width=40 height=20}\n# Title\n:::',
+    );
+  });
 });
 
 describe('resetPositionAttrs', () => {
@@ -180,5 +193,12 @@ describe('resetPositionAttrs', () => {
     expect(resetPositionAttrs(source, block!)).toBe(
       '# Title\n\ntext\n\nfooter\n',
     );
+  });
+
+  test('strips a rotate token along with the rest (issue #207)', () => {
+    const source =
+      '::: {left=10 top=5 width=40 height=20 rotate=45}\ntext one\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(resetPositionAttrs(source, block!)).toBe('text one\n');
   });
 });
