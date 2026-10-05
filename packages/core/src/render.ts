@@ -80,6 +80,35 @@ md.use(markdownItContainer, 'div', {
   render: renderContainerDiv,
 });
 
+// markdown-it's own `renderInlineAsText` (which the default `image` rule
+// uses to compute an `<img alt="...">` value, stripping markup per the
+// CommonMark spec) has no `code_inline` case: inline code's content is
+// silently dropped rather than kept as plain text, unlike every other
+// inline token kind (bold/italic markup is similarly stripped, but the text
+// *inside* it still comes through as a nested `text` token -- inline code is
+// a single self-contained token with no nested `text` child, so there's
+// nothing else to fall back to). `![alt with \`code\` in it](src)` would
+// otherwise render as `alt="alt with  in it"`, silently losing the word.
+md.renderer.renderInlineAsText = function (tokens, options, env) {
+  let result = '';
+  for (const token of tokens) {
+    if (token.type === 'code_inline') {
+      result += token.content;
+    } else if (token.children) {
+      result += this.renderInlineAsText(token.children, options, env);
+    } else if (
+      token.type === 'text' ||
+      token.type === 'html_inline' ||
+      token.type === 'html_block'
+    ) {
+      result += token.content;
+    } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
+      result += '\n';
+    }
+  }
+  return result;
+};
+
 /**
  * The pluggable transform slot for content core deliberately doesn't bundle
  * a renderer for (DESIGN §5.9, implementation/packages/core.md §5/§8): "core
@@ -272,6 +301,7 @@ const SANITIZE_OPTIONS: IOptions = {
       '--emiljs-pos-y': [/^-?\d+(\.\d+)?%$/],
       '--emiljs-pos-w': [/^-?\d+(\.\d+)?%$/],
       '--emiljs-pos-h': [/^-?\d+(\.\d+)?%$/],
+      '--emiljs-pos-r': [/^-?\d+(\.\d+)?deg$/],
     },
     th: { 'text-align': [/^(left|right|center)$/] },
     td: { 'text-align': [/^(left|right|center)$/] },
@@ -298,6 +328,11 @@ function pct(n: number): string {
   return `${n}%`;
 }
 
+/** Format a rotation (SPEC A13) as a CSS degrees value. */
+function deg(n: number): string {
+  return `${n}deg`;
+}
+
 /**
  * Build the `--emiljs-pos-*` inline declaration for a block's parsed position
  * (SPEC A13), omitting axes the author didn't set so each keeps its normal
@@ -309,6 +344,7 @@ function positionStyle(position: ElementPosition): string {
   if (position.y != null) decls.push(`--emiljs-pos-y: ${pct(position.y)}`);
   if (position.w != null) decls.push(`--emiljs-pos-w: ${pct(position.w)}`);
   if (position.h != null) decls.push(`--emiljs-pos-h: ${pct(position.h)}`);
+  if (position.r != null) decls.push(`--emiljs-pos-r: ${deg(position.r)}`);
   return decls.join('; ');
 }
 
@@ -347,7 +383,7 @@ const POSITION_MIN: Record<keyof typeof POSITION_ATTRS, number> = {
  *   (issue #82 plan: fragment authoring sugar), rather than passing `fragment`
  *   through as a real CSS class;
  * - validates `data-fragment-index`, when present, is a non-negative integer;
- * - translates `left`/`top`/`width`/`height` (SPEC A13) into
+ * - translates `left`/`top`/`width`/`height`/`rotate` (SPEC A13) into
  *   `data-emiljs-positioned="true"` plus the corresponding `--emiljs-pos-*`
  *   style declarations, rather than passing them through as literal
  *   attributes. Merges with (doesn't overwrite) an author-set `style=` attr:
@@ -416,6 +452,23 @@ function processAttributeTokens(tokens: Token[]): void {
       const attrs = token.attrs!;
       attrs.splice(
         attrs.findIndex(([name]) => name === attr),
+        1,
+      );
+    }
+
+    const rotateAttr = token.attrGet('rotate');
+    if (rotateAttr != null) {
+      const n = Number(rotateAttr);
+      if (!Number.isFinite(n)) {
+        throw new Error(
+          `rotate must be a number (degrees), got "${rotateAttr}"`,
+        );
+      }
+      position.r = n;
+      hasPosition = true;
+      const attrs = token.attrs!;
+      attrs.splice(
+        attrs.findIndex(([name]) => name === 'rotate'),
         1,
       );
     }

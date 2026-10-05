@@ -20,18 +20,27 @@ export interface Rect {
   height: number;
 }
 
-/** A block's placement as canvas-relative percentages (0-100), all axes set. */
+/**
+ * A block's placement as canvas-relative percentages (0-100), all axes set,
+ * plus `r`, its rotation in degrees (SPEC A13, issue #207) -- always carried
+ * forward even by a plain move/resize gesture that doesn't touch rotation,
+ * the same way `w`/`h` are carried forward by a plain move.
+ */
 export interface Box {
   x: number;
   y: number;
   w: number;
   h: number;
+  r: number;
 }
 
 export type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se';
 
 /** The smallest a dimension may shrink to while resizing, in percent. */
 const MIN_SIZE = 2;
+
+/** Rotate-handle drag snaps to this many degrees while Shift is held (issue #207). */
+const ROTATE_SNAP_DEG = 15;
 
 /**
  * Floors a size (`w`/`h`) at 0 -- a dimension can never be negative -- and
@@ -53,13 +62,19 @@ function clampPosition(n: number): number {
   return Math.min(100, n);
 }
 
-/** Express `inner`'s position/size as percentages of `outer` (both viewport rects). */
+/**
+ * Express `inner`'s position/size as percentages of `outer` (both viewport
+ * rects). `r` is always 0 here: this path only ever runs for a block with no
+ * authored position yet (`useBlockBoxes`'s fallback to the natural in-flow
+ * rect), which by definition carries no rotation either.
+ */
 export function rectToBox(outer: Rect, inner: Rect): Box {
   return {
     x: clampPosition(((inner.left - outer.left) / outer.width) * 100),
     y: clampPosition(((inner.top - outer.top) / outer.height) * 100),
     w: clampSize((inner.width / outer.width) * 100),
     h: clampSize((inner.height / outer.height) * 100),
+    r: 0,
   };
 }
 
@@ -96,6 +111,7 @@ export function dragBox(
     y: clampPosition(start.y + dyPct),
     w: start.w,
     h: start.h,
+    r: start.r,
   };
 }
 
@@ -197,5 +213,50 @@ export function resizeBox(
     y: Math.min(anchorY, draggedY),
     w: Math.abs(draggedX - anchorX),
     h: Math.abs(draggedY - anchorY),
+    r: start.r,
   };
+}
+
+/**
+ * The angle (degrees, 0 = +x axis, clockwise like CSS `rotate()`) from
+ * `(cx, cy)` to `(x, y)` -- exported so `DragResizeOverlay` can compute a
+ * rotate gesture's starting angle (at pointerdown, around the box's own
+ * center) with the same math `rotateBox` uses for every subsequent
+ * pointermove.
+ */
+export function angleDeg(cx: number, cy: number, x: number, y: number): number {
+  return (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+}
+
+/** Normalizes an angle in degrees to `[0, 360)`. */
+function normalizeAngle(n: number): number {
+  const wrapped = n % 360;
+  return wrapped < 0 ? wrapped + 360 : wrapped;
+}
+
+/**
+ * Apply a rotate-handle drag (issue #207): the box's own center (in viewport
+ * px, measured once at gesture start like `rect`) is the pivot, and the new
+ * rotation is `start.r` plus however far the pointer's own angle around that
+ * center has moved since `startAngle` (also captured once at gesture start) --
+ * not the pointer's raw angle itself, so the handle doesn't jump to point
+ * exactly at the cursor the instant the gesture begins. `snap` (Shift held,
+ * mirroring `resizeBox`'s `lockAspectRatio` Shift convention) rounds the
+ * result to the nearest `ROTATE_SNAP_DEG` increment. Position/size are
+ * unchanged -- only `r` moves.
+ */
+export function rotateBox(
+  start: Box,
+  centerX: number,
+  centerY: number,
+  startAngle: number,
+  clientX: number,
+  clientY: number,
+  snap: boolean,
+): Box {
+  const currentAngle = angleDeg(centerX, centerY, clientX, clientY);
+  let r = normalizeAngle(start.r + (currentAngle - startAngle));
+  if (snap)
+    r = normalizeAngle(Math.round(r / ROTATE_SNAP_DEG) * ROTATE_SNAP_DEG);
+  return { ...start, r };
 }

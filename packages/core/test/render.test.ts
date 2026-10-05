@@ -311,6 +311,18 @@ describe('attribute syntax (issue #82)', () => {
     expect(html).toContain('<img src="img.png" alt="alt" class="fit-cover" />');
   });
 
+  test('inline code in alt text is kept as plain text, not dropped', () => {
+    // markdown-it's own `renderInlineAsText` (which the default `image` rule
+    // uses to compute `alt`) has no `code_inline` case, so this would
+    // otherwise silently lose the word entirely rather than just losing the
+    // backtick formatting.
+    const html = renderMarkdown(
+      '![see the `rotate` attribute](img.png)\n',
+      false,
+    );
+    expect(html).toContain('alt="see the rotate attribute"');
+  });
+
   test('#id follows the same attachment rule and combines with .class', () => {
     const html = renderMarkdown('## Heading {.style-me #toc-1}\n', false);
     expect(html).toContain(
