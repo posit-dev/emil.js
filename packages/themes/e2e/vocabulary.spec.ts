@@ -47,6 +47,14 @@ const harness = `<!doctype html><html><head><meta charset="utf-8">
       <img class="fit-cover" src="${PIXEL}" alt="">
     </div>
   </section>
+  <section class="slide" id="s5">
+    <div class="emiljs-surface">
+      <div data-emiljs-positioned="true" style="--emiljs-pos-x:10%; --emiljs-pos-y:10%; --emiljs-pos-w:60%; --emiljs-pos-h:40%">
+        <img src="${PIXEL}" alt="">
+      </div>
+      <img data-emiljs-positioned="true" style="--emiljs-pos-x:10%; --emiljs-pos-y:60%; --emiljs-pos-w:60%; --emiljs-pos-h:30%" src="${PIXEL}" alt="">
+    </div>
+  </section>
 </div>
 </body></html>`;
 
@@ -123,4 +131,26 @@ test('fit-cover fills the slide box exactly', async ({ page }) => {
   expect(img.top).toBeCloseTo(0, 2);
   expect(img.right).toBeCloseTo(1, 2);
   expect(img.bottom).toBeCloseTo(1, 2);
+});
+
+test('a positioned image grows past its natural size instead of being capped at it (#206)', async ({
+  page,
+}) => {
+  await page.setContent(harness);
+  await page.setViewportSize(LARGE);
+
+  // Wrapped case (committed drag/resize, `setPositionAttrs`'s fenced div):
+  // the box's own geometry (left/top/right/bottom) is already covered by the
+  // table rule's sibling test elsewhere; what's new here is the *inner* img
+  // actually filling that box rather than keeping the 1x1 pixel's natural size.
+  const wrapped = await geom(page, '#s5 [data-emiljs-positioned="true"] > img');
+  expect(wrapped.right - wrapped.left).toBeCloseTo(0.6, 2);
+  expect(wrapped.bottom - wrapped.top).toBeCloseTo(0.4, 2);
+
+  // Direct case (live-drag, `DragResizeOverlay.applyLiveStyle`, before a
+  // commit ever wraps the element): the img itself carries
+  // `data-emiljs-positioned` and the custom properties.
+  const direct = await geom(page, '#s5 img[data-emiljs-positioned="true"]');
+  expect(direct.right - direct.left).toBeCloseTo(0.6, 2);
+  expect(direct.bottom - direct.top).toBeCloseTo(0.3, 2);
 });
