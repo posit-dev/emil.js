@@ -48,6 +48,8 @@ function resolveConfig(
     footer: s.footer ?? d.footer,
     date: s.date ?? d.date,
     slideNumber: s['slide-number'] ?? d['slide-number'],
+    logo: s.logo ?? d.logo,
+    logoAlt: s['logo-alt'] ?? d['logo-alt'],
   };
 }
 

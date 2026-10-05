@@ -16,6 +16,7 @@ import type { Slide as SlideModel } from '@emiljs/core';
 import {
   footerContent,
   isDefaultCurrentSlide,
+  logoContent,
   renderMarkdown,
   slideAriaLabel,
   slideClasses,
@@ -50,6 +51,7 @@ export const Slide = memo(function Slide({
     total,
     slide.config.lang ?? deckLang,
   );
+  const logo = logoContent(slide);
   return (
     <section
       className={slideClasses(slide).join(' ')}
@@ -89,6 +91,18 @@ export const Slide = memo(function Slide({
             <span className="emiljs-slide-number">{footer.number}</span>
           )}
         </div>
+      )}
+      {/* `img.emiljs-logo` (SPEC A30) is a sibling of the surface, after the
+          footer, not nested in it: logo chrome is real-pixel slide furniture,
+          not `transform: scale`'d authored content -- must match
+          @emiljs/core's `emit.ts` exactly (DESIGN 5.5). */}
+      {logo && (
+        <img
+          className="emiljs-logo"
+          src={logo.src}
+          alt={logo.alt}
+          fetchPriority="low"
+        />
       )}
     </section>
   );

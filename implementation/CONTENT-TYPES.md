@@ -86,7 +86,7 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 - **Backgrounds: video** — Needs sanitizer + design call. _Quarto reveal.js, reveal.js._ Tracked as [issue #187](https://github.com/EmilHvitfeldt/emil.js/issues/187) (video and iframe as slide backgrounds).
 - **Backgrounds: iframe** — Needs sanitizer + design call. _Quarto reveal.js, reveal.js._ Tracked as [issue #187](https://github.com/EmilHvitfeldt/emil.js/issues/187) (video and iframe as slide backgrounds).
 - **Title-slide-specific background** — Needs mapping. _Quarto reveal.js._ Tracked as [issue #188](https://github.com/EmilHvitfeldt/emil.js/issues/188).
-- **Footer / logo** — Open (non-Quarto-core, doc-level). _Quarto reveal.js._ Footer tracked as [issue #78](https://github.com/EmilHvitfeldt/emil.js/issues/78); logo split out as [issue #189](https://github.com/EmilHvitfeldt/emil.js/issues/189) since #78 doesn't cover it.
+- **Footer / logo** — Done (non-Quarto-core, doc-level). _Quarto reveal.js._ Footer shipped via [issue #78](https://github.com/EmilHvitfeldt/emil.js/issues/78) (SPEC A24); logo, split out since #78 didn't cover it, shipped via [issue #189](https://github.com/EmilHvitfeldt/emil.js/issues/189) (SPEC A30). Editor-app authoring UI for the logo is a separate follow-up, [issue #324](https://github.com/EmilHvitfeldt/emil.js/issues/324).
 - **Built-in themes (11 reveal themes)** — Out of scope for this doc. _Quarto reveal.js._ Tracked by `@emiljs/themes`, not a content-type/markdown question.
 
 ## Kitchen-sink reference deck

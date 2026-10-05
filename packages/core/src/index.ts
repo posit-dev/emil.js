@@ -36,12 +36,14 @@ export {
   slideAriaLabel,
   isDefaultCurrentSlide,
   footerContent,
+  logoContent,
   setMarkdownHooks,
 } from './render.js';
 export type {
   StyleEntry,
   BlockAnchor,
   FooterContent,
+  LogoContent,
   MarkdownHooks,
 } from './render.js';
 export type {

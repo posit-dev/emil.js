@@ -12,6 +12,7 @@ import {
   containerStyleEntries,
   footerContent,
   isDefaultCurrentSlide,
+  logoContent,
   renderMarkdown,
   slideAriaLabel,
   slideClasses,
@@ -64,6 +65,20 @@ function footerMarkup(content: ReturnType<typeof footerContent>): string {
   return `\n<div class="emiljs-footer">\n${spans.join('\n')}\n</div>`;
 }
 
+/**
+ * Build the `img.emiljs-logo` markup (SPEC A30), or "" when no logo is
+ * active. `fetchpriority="low"` is always set: a logo is decorative chrome
+ * that shouldn't compete with slide content for bandwidth priority, and (as
+ * a side effect) it's also what keeps `@emiljs/react`'s SSR output from
+ * drifting from this string emitter's — React 19 auto-inserts a `<link
+ * rel="preload">` ahead of the container for any literal `<img>` it renders,
+ * unless `fetchPriority` is `"low"` (or `loading` is `"lazy"`).
+ */
+function logoMarkup(content: ReturnType<typeof logoContent>): string {
+  if (!content) return '';
+  return `\n<img class="emiljs-logo" src="${escapeAttr(content.src)}" alt="${escapeAttr(content.alt)}" fetchpriority="low">`;
+}
+
 function emitSlide(
   slide: Slide,
   index: number,
@@ -100,13 +115,16 @@ function emitSlide(
   // geometrically `transform: scale`'d as a unit (base.css; SPEC A9 permits
   // this one surface, parallel to the A7 live region) -- see base.css's
   // comment for why this can't be `.slide` itself.
-  // `.emiljs-footer` (SPEC A24) is a sibling of the surface, not nested in it:
-  // footer/date/slide-number chrome is real-pixel slide furniture, not
-  // `transform: scale`'d authored content.
+  // `.emiljs-footer` (SPEC A24) and `img.emiljs-logo` (SPEC A30) are siblings
+  // of the surface, not nested in it: footer/date/slide-number and logo chrome
+  // are real-pixel slide furniture, not `transform: scale`'d authored content.
+  // Fixed order (footer, then logo) so output is deterministic when both are
+  // active on the same slide.
   const footer = footerMarkup(
     footerContent(slide, index, total, slide.config.lang ?? deckLang),
   );
-  return `<section ${attrs.join(' ')}>\n<div class="emiljs-surface">\n${content}</div>${footer}\n</section>`;
+  const logo = logoMarkup(logoContent(slide));
+  return `<section ${attrs.join(' ')}>\n<div class="emiljs-surface">\n${content}</div>${footer}${logo}\n</section>`;
 }
 
 export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
