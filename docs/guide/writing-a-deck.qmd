@@ -22,6 +22,17 @@ Common keys:
 - `lang`: the document language, driving `lang=` and directionality.
 - `theme`: a bundled theme name, a local `.scss`/`.css` path, an npm package, or a list to layer several. See [Themes](../reference/themes.qmd).
 - `ogImage`: request a social card rendered from a slide.
+- `defaults`: a map of per-slide keys (anything from the list below) applied to every slide unless a slide sets its own value. This is how a deck-wide `footer`, `logo`, or `style` override gets authored once instead of repeated on every slide:
+
+  ```md
+  ---
+  defaults:
+    logo: "assets/logo.svg"
+    logo-alt: "Acme Corp"
+    footer: "Acme Corp"
+    slide-number: true
+  ---
+  ```
 
 ## Splitting slides
 
@@ -54,6 +65,8 @@ Per-slide keys:
 - `variant`: a theme-defined styling axis, authored as a string or list. See [Variants](../reference/variants.qmd).
 - `background`: a background for the slide canvas, e.g. `url(assets/city.svg)`. It is clipped to the slide box, not the window.
 - `style`: a flat map of [style tokens](../reference/tokens.qmd) emitted as `--emiljs-*` inline declarations, e.g. `header-color: "#2563eb"`.
+- `logo`: a logo image path/URL for the slide, usually set once via document `defaults` and cascaded to every slide; a slide sets its own `logo: false` to opt out. `logo-alt` is optional accessible-name text -- an unset logo is decorative (`alt=""`), since a logo is branding chrome, not content.
+- `footer`: footer text for the slide, usually set once via document `defaults`; a slide sets its own `footer: false` to hide the whole footer/date/slide-number bar. `date` shows a date in that bar (`"auto"` resolves to today's date; `false` hides just the date). `slide-number` (`true`/`false`) shows a visible "N / M" counter in the same bar.
 
 ## Fragments
 
