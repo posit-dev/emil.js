@@ -80,6 +80,35 @@ md.use(markdownItContainer, 'div', {
   render: renderContainerDiv,
 });
 
+// markdown-it's own `renderInlineAsText` (which the default `image` rule
+// uses to compute an `<img alt="...">` value, stripping markup per the
+// CommonMark spec) has no `code_inline` case: inline code's content is
+// silently dropped rather than kept as plain text, unlike every other
+// inline token kind (bold/italic markup is similarly stripped, but the text
+// *inside* it still comes through as a nested `text` token -- inline code is
+// a single self-contained token with no nested `text` child, so there's
+// nothing else to fall back to). `![alt with \`code\` in it](src)` would
+// otherwise render as `alt="alt with  in it"`, silently losing the word.
+md.renderer.renderInlineAsText = function (tokens, options, env) {
+  let result = '';
+  for (const token of tokens) {
+    if (token.type === 'code_inline') {
+      result += token.content;
+    } else if (token.children) {
+      result += this.renderInlineAsText(token.children, options, env);
+    } else if (
+      token.type === 'text' ||
+      token.type === 'html_inline' ||
+      token.type === 'html_block'
+    ) {
+      result += token.content;
+    } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
+      result += '\n';
+    }
+  }
+  return result;
+};
+
 /**
  * The pluggable transform slot for content core deliberately doesn't bundle
  * a renderer for (DESIGN §5.9, implementation/packages/core.md §5/§8): "core
