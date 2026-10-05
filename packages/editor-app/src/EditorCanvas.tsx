@@ -321,6 +321,21 @@ export function EditorCanvas({
     return readImageBlock(slide.source, block).parsed?.src === '';
   }
 
+  // Is `anchor` an image block at all, filled or not? A filled image has no
+  // text content for `BlockTextEditor` to edit, so a double-click on one
+  // (the `onEditRequest` branch below) must not fall through to that
+  // handler's usual "enter text-edit mode" behavior -- doing so used to hide
+  // the block's resize handles (`editingAnchor` makes a block being
+  // text-edited click-through) for a mode that has nothing to actually edit,
+  // making the image look deselected and impossible to drag until the user
+  // escaped out of that pointless edit mode first.
+  function isImageAnchor(anchor: string): boolean {
+    const slide = deck.slides[index];
+    const block = slide?.blocks.find((b) => b.anchor === anchor);
+    if (!slide || !block) return false;
+    return readImageBlock(slide.source, block).parsed !== null;
+  }
+
   function openPlaceholderFilePicker(anchor: string): void {
     // A real double-click (pointerdown/up twice) fires this component's own
     // `onClick` for the stationary first click, then `onEditRequest` for the
@@ -502,6 +517,9 @@ export function EditorCanvas({
             return;
           }
           onSelectChange(anchor);
+          // A filled image has no text for BlockTextEditor to edit -- stay
+          // merely selected (handles visible, draggable) instead.
+          if (isImageAnchor(anchor)) return;
           onEditingChange(true);
           setEditPoint(point);
         }}

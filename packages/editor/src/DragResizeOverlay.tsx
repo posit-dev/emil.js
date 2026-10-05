@@ -48,8 +48,15 @@
  * guard in `endDrag`.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { BlockAnchor } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
-import { blockText, replaceBlockText, setPositionAttrs } from './blocks.js';
+import {
+  blockText,
+  isFencedWrapper,
+  replaceBlockText,
+  setPositionAttrs,
+} from './blocks.js';
+import { isImageElement } from './elementKind.js';
 import {
   boxToRect,
   dragBox,
@@ -108,6 +115,28 @@ interface DragState {
   /** A resize's floor, in canvas percent -- the block's own unconstrained
    * content size at gesture start, so a resize can't clip the text it holds. */
   minSize?: { w: number; h: number };
+  /** Whether this block is an image (issue #205), the only kind `currentBox`
+   * will lock to its own box ratio while Shift is held; false for any other
+   * block kind, which never locks regardless of Shift. */
+  canLockAspectRatio: boolean;
+}
+
+/**
+ * The element a resize gesture should treat as "the block's own content",
+ * unwrapping a single-child position fence (SPEC A13/issue #117) the same
+ * way `BlockTextEditor`'s `resolveEditTarget` does, so a positioned image
+ * (wrapped in `::: {left=... ...}`) is still recognized as an image rather
+ * than as its generic `<div>` wrapper.
+ */
+function resolveContentEl(
+  source: string,
+  block: BlockAnchor,
+  wrapperEl: HTMLElement,
+): Element {
+  if (isFencedWrapper(source, block) && wrapperEl.children.length === 1) {
+    return wrapperEl.children[0]!;
+  }
+  return wrapperEl;
 }
 
 const HANDLE_OFFSETS: Record<ResizeHandle, React.CSSProperties> = {
@@ -192,6 +221,26 @@ export function DragResizeOverlay({
     // handles); this is a second guard in case a resize gesture is ever
     // started some other way.
     if (mode === 'resize' && blockEl?.tagName === 'TABLE') return;
+    // An image block (SPEC-rendered as a `<p>` wrapping a single `<img>`,
+    // possibly itself wrapped in a position fence) resizes proportionally
+    // while Shift is held (issue #205), same as any other block's corner
+    // drag elsewhere: whether this block is an image is checked once here,
+    // like the slide rect and content minimum, and threaded through to
+    // `resizeBox` for the whole gesture, where `currentBox` only applies the
+    // lock when the gesture's own Shift state says to. The locked ratio
+    // itself (`resizeBox`'s `lockAspectRatio`) comes from the box's own
+    // current shape at that point, not this element's natural pixel
+    // dimensions -- matching `quarto-revealjs-editable`'s convention -- so
+    // there's no need to read the `<img>` itself at all here.
+    const block =
+      mode === 'resize'
+        ? activeSlide.blocks.find((b) => b.anchor === anchor)
+        : undefined;
+    const contentEl =
+      block && blockEl
+        ? resolveContentEl(activeSlide.source, block, blockEl)
+        : undefined;
+    const canLockAspectRatio = Boolean(contentEl && isImageElement(contentEl));
     // A resize's floor is the block's own content minimum -- measured once,
     // like the slide rect, rather than re-measured per pointermove (see file
     // header), so it won't track re-wrapping as width changes mid-gesture.
@@ -202,8 +251,20 @@ export function DragResizeOverlay({
     // width by default, which is NOT a usable floor (it would forbid any
     // narrowing at all) -- `min-content` is the actual minimum, i.e. the
     // width of the longest word/run the text can't wrap any narrower than.
+    //
+    // None of that applies to an image (issue #205): there's no wrapped
+    // content to protect from clipping, so this floor is skipped entirely
+    // for one -- computed once here, before the gesture's eventual Shift
+    // state is known, so it has to be skipped regardless of whether this
+    // particular drag ends up locked or free. Pinning the height floor to
+    // the gesture's starting height would otherwise fight a Shift-held
+    // locked resize's ratio math, which derives a *smaller* height while
+    // shrinking width; floored back up to where it started, the image would
+    // visibly stop shrinking in height while width kept tracking the
+    // pointer, breaking the lock. `resizeBox` falls back to the flat
+    // `MIN_SIZE` floor on both axes when `minSize` is omitted.
     const minSize =
-      mode === 'resize' && blockEl
+      mode === 'resize' && blockEl && !canLockAspectRatio
         ? (() => {
             const height = blockEl.getBoundingClientRect().height;
             const prevWidth = blockEl.style.width;
@@ -226,17 +287,41 @@ export function DragResizeOverlay({
       startClientY: e.clientY,
       pointerId: e.pointerId,
       minSize,
+      canLockAspectRatio,
     };
     dragElRef.current = blockEl;
     setLive({ anchor, box: start });
   }
 
-  function currentBox(drag: DragState, clientX: number, clientY: number): Box {
+  /**
+   * `shiftKey` (issue #205) is the opt-in into an image's locked aspect
+   * ratio: free resize by default, matching the long-standing "hold Shift
+   * to constrain proportions" convention most general-canvas tools share
+   * (PowerPoint, Google Slides, Keynote, Figma, `quarto-revealjs-editable`),
+   * rather than Canva's minority locked-by-default/Shift-to-distort
+   * direction. Read fresh off each pointermove/pointerup event rather than
+   * latched at pointerdown, so toggling Shift mid-drag takes effect
+   * immediately, the same way it does in every tool above.
+   */
+  function currentBox(
+    drag: DragState,
+    clientX: number,
+    clientY: number,
+    shiftKey: boolean,
+  ): Box {
     const dx = clientX - drag.startClientX;
     const dy = clientY - drag.startClientY;
     return drag.mode === 'move'
       ? dragBox(drag.rect, drag.start, dx, dy)
-      : resizeBox(drag.rect, drag.start, drag.handle!, dx, dy, drag.minSize);
+      : resizeBox(
+          drag.rect,
+          drag.start,
+          drag.handle!,
+          dx,
+          dy,
+          drag.minSize,
+          shiftKey && drag.canLockAspectRatio,
+        );
   }
 
   /**
@@ -268,7 +353,7 @@ export function DragResizeOverlay({
     if (pointerDistance(drag, e.clientX, e.clientY) < CLICK_THRESHOLD_PX) {
       return;
     }
-    const box = currentBox(drag, e.clientX, e.clientY);
+    const box = currentBox(drag, e.clientX, e.clientY, e.shiftKey);
     setLive({ anchor: drag.anchor, box });
     if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
   }
@@ -297,7 +382,7 @@ export function DragResizeOverlay({
       return;
     }
 
-    const box = currentBox(drag, e.clientX, e.clientY);
+    const box = currentBox(drag, e.clientX, e.clientY, e.shiftKey);
     if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
     setLive(null);
     setBox(drag.anchor, box);

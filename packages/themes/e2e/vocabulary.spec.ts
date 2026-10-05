@@ -55,6 +55,16 @@ const harness = `<!doctype html><html><head><meta charset="utf-8">
       <img data-emiljs-positioned="true" style="--emiljs-pos-x:10%; --emiljs-pos-y:60%; --emiljs-pos-w:60%; --emiljs-pos-h:30%" src="${PIXEL}" alt="">
     </div>
   </section>
+  <section class="slide" id="s6">
+    <div class="emiljs-surface">
+      <!-- A real committed image block (setPositionAttrs' fenced div around
+           the actual <p><img></p> @emiljs/core renders for a Markdown image,
+           not the bare <img> s5 above stands in with). -->
+      <div data-emiljs-positioned="true" style="--emiljs-pos-x:10%; --emiljs-pos-y:10%; --emiljs-pos-w:60%; --emiljs-pos-h:40%">
+        <p><img src="${PIXEL}" alt=""></p>
+      </div>
+    </div>
+  </section>
 </div>
 </body></html>`;
 
@@ -153,4 +163,26 @@ test('a positioned image grows past its natural size instead of being capped at 
   const direct = await geom(page, '#s5 img[data-emiljs-positioned="true"]');
   expect(direct.right - direct.left).toBeCloseTo(0.6, 2);
   expect(direct.bottom - direct.top).toBeCloseTo(0.3, 2);
+});
+
+test('a real committed image block (<p><img></p>, not a bare <img>) also fills its box (#205)', async ({
+  page,
+}) => {
+  // Regression: a Markdown image's own top-level element is a <p> wrapping a
+  // single <img> (@emiljs/editor's isImageElement), not the <img> itself, so
+  // a committed drag/resize's fenced div wraps *that* -- the image is the
+  // wrapper's grandchild, not its direct child, which the #206 fix's `> img`
+  // selector alone never matched. Both the <p> and the image inside it need
+  // to fill the box, or the image stays at its natural size while the
+  // editor's resize handles (which track the wrapper box) show a mismatched
+  // box around it.
+  await page.setContent(harness);
+  await page.setViewportSize(LARGE);
+
+  const box = await geom(page, '#s6 [data-emiljs-positioned="true"]');
+  const img = await geom(page, '#s6 [data-emiljs-positioned="true"] img');
+  expect(img.left).toBeCloseTo(box.left, 2);
+  expect(img.top).toBeCloseTo(box.top, 2);
+  expect(img.right).toBeCloseTo(box.right, 2);
+  expect(img.bottom).toBeCloseTo(box.bottom, 2);
 });

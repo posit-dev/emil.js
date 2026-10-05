@@ -59,7 +59,13 @@ export function boxToRect(outer: Rect, box: Box): Rect {
 
 /**
  * Apply a move-drag: `start` plus a pixel delta (measured against the cached
- * `rect`, converted to percent), width/height unchanged.
+ * `rect`, converted to percent), width/height unchanged. Deliberately doesn't
+ * keep the whole box on-canvas the way `resizeBox` now does: a move's
+ * overflow is a direct, visible 1:1 consequence of where the pointer actually
+ * is (unlike a locked resize's, which the ratio math can grow past an edge
+ * in a way the user didn't directly drag to), and moving a block partway
+ * off-canvas is an existing, intentional capability (the bleed-oriented
+ * classes/`allow-overflow`, DESIGN 5.6, lean on exactly this).
  */
 export function dragBox(
   rect: Rect,
@@ -87,6 +93,18 @@ export function dragBox(
  * (`nw`/`ne`/`sw`), clamping `w`/`h` up to the floor re-derives that edge from
  * the *other* corner staying fixed, so the box still floors at the right
  * position instead of just growing past the pointer.
+ *
+ * `lockAspectRatio` (issue #205), when true, locks `w`/`h` to the ratio the
+ * box *already has* at `start` (not the block's own natural/intrinsic pixel
+ * ratio, which the box may not currently match -- e.g. after a previous
+ * free resize) -- the opposite corner from `handle` still stays anchored,
+ * but width alone drives the resize (every `ResizeHandle` touches an e/w
+ * edge) and height is derived from it, deterministically, rather than
+ * picking a driving axis from the pointer's own dx/dy. This mirrors
+ * `quarto-revealjs-editable`'s `capabilities.js` `resize` capability (the
+ * same Shift-to-lock convention, applied to any element kind there, not
+ * just images): simple and jitter-free, since there's no per-pointermove
+ * choice of which axis "wins" to flip-flop on a diagonal-ish drag.
  */
 export function resizeBox(
   rect: Rect,
@@ -95,22 +113,31 @@ export function resizeBox(
   dxPx: number,
   dyPx: number,
   minSize: { w: number; h: number } = { w: MIN_SIZE, h: MIN_SIZE },
+  lockAspectRatio?: boolean,
 ): Box {
   const dxPct = (dxPx / rect.width) * 100;
   const dyPct = (dyPx / rect.height) * 100;
   let { x, y, w, h } = start;
 
-  if (handle === 'se' || handle === 'ne') {
-    w = start.w + dxPct;
+  if (lockAspectRatio) {
+    const pctRatio = start.w / start.h;
+    w = handle === 'se' || handle === 'ne' ? start.w + dxPct : start.w - dxPct;
+    h = w / pctRatio;
+    if (handle === 'nw' || handle === 'sw') x = start.x + (start.w - w);
+    if (handle === 'nw' || handle === 'ne') y = start.y + (start.h - h);
   } else {
-    w = start.w - dxPct;
-    x = start.x + dxPct;
-  }
-  if (handle === 'se' || handle === 'sw') {
-    h = start.h + dyPct;
-  } else {
-    h = start.h - dyPct;
-    y = start.y + dyPct;
+    if (handle === 'se' || handle === 'ne') {
+      w = start.w + dxPct;
+    } else {
+      w = start.w - dxPct;
+      x = start.x + dxPct;
+    }
+    if (handle === 'se' || handle === 'sw') {
+      h = start.h + dyPct;
+    } else {
+      h = start.h - dyPct;
+      y = start.y + dyPct;
+    }
   }
 
   const minW = Math.max(MIN_SIZE, minSize.w);
@@ -123,10 +150,29 @@ export function resizeBox(
     if (handle === 'nw' || handle === 'ne') y -= minH - h;
     h = minH;
   }
+
+  // Clamp the *dragged* corner (not each axis independently) to the canvas:
+  // clamping `w`/`h` to [0, 100] on their own, as a plain `clampPercent`
+  // would, still lets the box's far edge land past 100 whenever the other
+  // edge starts anywhere past 0 (e.g. `y: 8, h: 100` clamps to itself even
+  // though `y + h` is 108) -- the slide clips anything past its own edges,
+  // so that silently crops the block/image instead of resizing it. The
+  // anchor corner (opposite `handle`) never moves during this gesture, so
+  // it's still exactly `start`'s own corresponding corner; clamping the
+  // dragged corner's position into the canvas and re-deriving `w`/`h`/`x`/`y`
+  // from *that* (rather than clamping sizes first and positions second,
+  // which can't express "shrink to fit" the way clamping a position can)
+  // keeps the anchor fixed and the box entirely on-canvas.
+  const anchorX =
+    handle === 'nw' || handle === 'sw' ? start.x + start.w : start.x;
+  const anchorY =
+    handle === 'nw' || handle === 'ne' ? start.y + start.h : start.y;
+  const draggedX = clampPercent(handle === 'nw' || handle === 'sw' ? x : x + w);
+  const draggedY = clampPercent(handle === 'nw' || handle === 'ne' ? y : y + h);
   return {
-    x: clampPercent(x),
-    y: clampPercent(y),
-    w: clampPercent(w),
-    h: clampPercent(h),
+    x: Math.min(anchorX, draggedX),
+    y: Math.min(anchorY, draggedY),
+    w: Math.abs(draggedX - anchorX),
+    h: Math.abs(draggedY - anchorY),
   };
 }
