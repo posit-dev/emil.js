@@ -39,10 +39,12 @@ export type { BlockTextEditorProps } from './BlockTextEditor.js';
 export {
   blockText,
   isFencedWrapper,
+  readCropAttr,
   readFlipAttr,
   readOpacityAttr,
   replaceBlockText,
   resetPositionAttrs,
+  setCropAttr,
   setFlipAttr,
   setOpacityAttr,
   wrapBlockText,
@@ -51,15 +53,25 @@ export type { FlipValue } from './blocks.js';
 export { elementToMarkdown, isAlignableElement } from './richText.js';
 export { DragResizeOverlay } from './DragResizeOverlay.js';
 export type { DragResizeOverlayProps } from './DragResizeOverlay.js';
+export { CropOverlay } from './CropOverlay.js';
+export type { CropOverlayProps } from './CropOverlay.js';
 export {
   angleDeg,
   boxToRect,
+  cropTransform,
   dragBox,
   rectToBox,
   resizeBox,
+  resizeCropBox,
   rotateBox,
 } from './geometry.js';
-export type { Box, Rect, ResizeHandle } from './geometry.js';
+export type {
+  Box,
+  CropBox,
+  CropHandle,
+  Rect,
+  ResizeHandle,
+} from './geometry.js';
 export { findSlideEl } from './useBlockBoxes.js';
 export {
   nextPlaceholder,

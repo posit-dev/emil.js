@@ -3,10 +3,12 @@ import { describe, expect, test } from 'vitest';
 import {
   blockText,
   isFencedWrapper,
+  readCropAttr,
   readFlipAttr,
   readOpacityAttr,
   replaceBlockText,
   resetPositionAttrs,
+  setCropAttr,
   setFlipAttr,
   setOpacityAttr,
   setPositionAttrs,
@@ -357,6 +359,104 @@ describe('setFlipAttr', () => {
     const [, block] = blockAnchors(source);
     expect(setFlipAttr(source, block!, 'horizontal')).toBe(
       '# Title\n\n::: {flip=horizontal}\n![alt](cat.jpg)\n:::\n\nfooter\n',
+    );
+  });
+});
+
+describe('readCropAttr', () => {
+  test('is null for a plain (non-fenced) block', () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    expect(readCropAttr(source, block!)).toBeNull();
+  });
+
+  test('is null for a fenced wrapper with no crop token', () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(readCropAttr(source, block!)).toBeNull();
+  });
+
+  test('reads a crop token off the wrapper', () => {
+    const source = '::: {crop=10,20,30,40}\n![alt](cat.jpg)\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(readCropAttr(source, block!)).toEqual({
+      l: 10,
+      t: 20,
+      r: 30,
+      b: 40,
+    });
+  });
+
+  test('is null for a malformed crop token', () => {
+    // Built directly (bypassing `blockAnchors`, which validates `crop` itself
+    // and would throw on this malformed token) to exercise `readCropAttr`'s
+    // own defensive parse -- reachable in practice for a hand-edited or
+    // externally generated source that core hasn't validated yet.
+    const source = '::: {crop=10,20,30}\n![alt](cat.jpg)\n:::\n';
+    const block = { anchor: 'b0', startLine: 0, endLine: 2 };
+    expect(readCropAttr(source, block)).toBeNull();
+  });
+});
+
+describe('setCropAttr', () => {
+  test('wraps a plain block in a fenced div carrying just crop', () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    expect(setCropAttr(source, block!, { l: 10, t: 0, r: 10, b: 0 })).toBe(
+      '::: {crop=10,0,10,0}\n![alt](cat.jpg)\n:::\n',
+    );
+  });
+
+  test('is a no-op setting null on a plain block', () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    expect(setCropAttr(source, block!, null)).toBe(source);
+  });
+
+  test('is a no-op setting an all-zero crop box on a plain block', () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    expect(setCropAttr(source, block!, { l: 0, t: 0, r: 0, b: 0 })).toBe(
+      source,
+    );
+  });
+
+  test('adds a crop token to an existing wrapper without touching other tokens', () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setCropAttr(source, block!, { l: 5, t: 5, r: 5, b: 5 })).toBe(
+      '::: {left=10 top=5 width=40 height=20 crop=5,5,5,5}\ntext\n:::\n',
+    );
+  });
+
+  test('replaces an existing crop token rather than duplicating it', () => {
+    const source = '::: {crop=10,10,10,10}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setCropAttr(source, block!, { l: 20, t: 0, r: 0, b: 0 })).toBe(
+      '::: {crop=20,0,0,0}\ntext\n:::\n',
+    );
+  });
+
+  test('setting null removes the token, keeping the rest of the wrapper', () => {
+    const source =
+      '::: {left=10 top=5 width=40 height=20 crop=10,10,10,10}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setCropAttr(source, block!, null)).toBe(
+      '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n',
+    );
+  });
+
+  test('setting null on a crop-only wrapper unwraps it entirely', () => {
+    const source = '::: {crop=10,10,10,10}\ntext one\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setCropAttr(source, block!, null)).toBe('text one\n');
+  });
+
+  test('preserves surrounding blocks in the source', () => {
+    const source = '# Title\n\n![alt](cat.jpg)\n\nfooter\n';
+    const [, block] = blockAnchors(source);
+    expect(setCropAttr(source, block!, { l: 10, t: 0, r: 0, b: 0 })).toBe(
+      '# Title\n\n::: {crop=10,0,0,0}\n![alt](cat.jpg)\n:::\n\nfooter\n',
     );
   });
 });

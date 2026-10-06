@@ -49,6 +49,8 @@ function Harness({
           contextEl={contextEl}
           selected={selected}
           editing={editing}
+          cropping={false}
+          onCroppingChange={() => {}}
         />
       </Deck>
     </>

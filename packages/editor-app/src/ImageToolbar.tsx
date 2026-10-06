@@ -62,6 +62,15 @@
  * mental model is "mirror this axis" per axis, not picking from an opaque
  * enum -- `commitFlip` folds the two booleans back into the single
  * `FlipValue` `setFlipAttr` expects (`'both'` when both are pressed).
+ *
+ * Crop (issue #209) is a fifth control, but the opposite shape from the
+ * other three: unlike opacity/flip, it *is* inherently spatial, so rather
+ * than a slider/toggle here it's a button that enters a distinct on-canvas
+ * mode (`cropping`/`onCroppingChange`, controlled by the same ancestor that
+ * owns `selected`/`editing`, `@emiljs/editor-app`'s `App.tsx`) where
+ * `EditorCanvas` swaps in `@emiljs/editor`'s `CropOverlay` for
+ * `DragResizeOverlay`'s own handles. This button only starts/stops that
+ * mode; the crop rectangle itself is read/written entirely by `CropOverlay`.
  */
 import { useEffect, useRef } from 'react';
 import {
@@ -84,10 +93,15 @@ import { importImageFile } from './storage/tauriAdapter.js';
 export function ImageToolbar({
   anchor,
   adapter,
+  cropping,
+  onCroppingChange,
 }: {
   anchor: string;
   /** The open deck folder's storage adapter, if any -- somewhere to copy a replacement image file into (mirrors `EditorCanvas`'s drop/paste import; falls back to a `data:` URL without one). */
   adapter?: StorageAdapter | null;
+  /** Whether this image is currently in `CropOverlay`'s on-canvas crop gesture (issue #209), shared with `EditorCanvas`. */
+  cropping: boolean;
+  onCroppingChange: (cropping: boolean) => void;
 }): React.JSX.Element {
   const { deck, index, editSlide } = useEmilDeck();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -241,6 +255,14 @@ export function ImageToolbar({
         onClick={() => commitFlip(flippedX, !flippedY)}
       >
         Flip vertical
+      </button>
+      <button
+        type="button"
+        aria-pressed={cropping}
+        disabled={!parsed || isPlaceholder}
+        onClick={() => onCroppingChange(!cropping)}
+      >
+        Crop
       </button>
       {imageLibraryDialog}
     </div>
