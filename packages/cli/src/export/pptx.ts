@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import PptxGenJSImport from 'pptxgenjs';
 import type { Block, MeasuredSlide, TextStyle } from './measure.js';
 import { measureSlides } from './measure.js';
+import { pptxFont } from './pptxFonts.js';
 import { CANVAS_BASIS } from './png.js';
 import type { ExportPage } from './browser.js';
 
@@ -68,6 +69,8 @@ export interface PptxExportParams {
   aspect: number;
   /** Absolute path of the `.pptx` file to write. */
   outFile: string;
+  /** Families the deck declares in `fonts:`; swapping one for a standard font warns. */
+  declaredFonts?: readonly string[];
 }
 
 /** Measure the built artifact and assemble a PPTX of editable shapes. */
@@ -79,13 +82,18 @@ export async function exportPptx(
     slides: params.slides,
     aspect: params.aspect,
   });
-  await buildPptx(measured, { aspect: params.aspect, outFile: params.outFile });
+  await buildPptx(measured, {
+    aspect: params.aspect,
+    outFile: params.outFile,
+    declaredFonts: params.declaredFonts,
+  });
   return [params.outFile];
 }
 
 export interface BuildPptxParams {
   aspect: number;
   outFile: string;
+  declaredFonts?: readonly string[];
 }
 
 /**
@@ -106,6 +114,30 @@ export async function buildPptx(
   pptx.defineLayout({ name: 'EMILJS', width, height });
   pptx.layout = 'EMILJS';
 
+  // PowerPoint cannot ship the deck's web fonts, so each text block's stack is
+  // mapped to a standard Office face. Only a font the author *declared* in
+  // `fonts:` warns (once) when it is swapped out: a theme's own stack naming an
+  // uninstalled face is not something the author chose or can act on.
+  const declared = new Set(
+    (params.declaredFonts ?? []).map((f) => f.toLowerCase()),
+  );
+  const warned = new Set<string>();
+  const faceFor = (stack: string): string | undefined => {
+    const font = pptxFont(stack);
+    if (
+      font?.replaced &&
+      declared.has(font.replaced.toLowerCase()) &&
+      !warned.has(font.replaced)
+    ) {
+      warned.add(font.replaced);
+      console.warn(
+        `PPTX: font "${font.replaced}" is not a standard PowerPoint font, ` +
+          `using "${font.face}" instead.`,
+      );
+    }
+    return font?.face;
+  };
+
   for (const s of slides) {
     const slide = pptx.addSlide();
     const bg = rgbToHex(s.background);
@@ -121,7 +153,7 @@ export async function buildPptx(
       if (block.kind === 'text') {
         slide.addText(block.text, {
           ...pos,
-          ...textOptions(block.style),
+          ...textOptions(block.style, faceFor(block.style.fontFamily)),
           valign: 'top',
           margin: 0,
         });
@@ -135,7 +167,10 @@ export async function buildPptx(
 }
 
 /** Map measured CSS text styling to pptxgenjs text options. */
-function textOptions(style: TextStyle): {
+function textOptions(
+  style: TextStyle,
+  fontFace: string | undefined,
+): {
   fontSize: number;
   color: string;
   bold: boolean;
@@ -150,7 +185,7 @@ function textOptions(style: TextStyle): {
     bold: Number(style.fontWeight) >= 600,
     italic: style.fontStyle === 'italic',
     align: mapAlign(style.textAlign),
-    fontFace: firstFontFamily(style.fontFamily),
+    fontFace,
   };
 }
 
@@ -183,15 +218,6 @@ function mapAlign(align: string): 'left' | 'center' | 'right' | 'justify' {
     default:
       return 'left';
   }
-}
-
-/** First declared family, quotes stripped (`"Inter", sans-serif` → `Inter`). */
-function firstFontFamily(family: string): string | undefined {
-  const first = family
-    .split(',')[0]
-    ?.trim()
-    .replace(/^["']|["']$/g, '');
-  return first || undefined;
 }
 
 /** Convert a CSS `rgb(...)`/`rgba(...)` color to a bare `RRGGBB` hex, or null. */

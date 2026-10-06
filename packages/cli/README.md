@@ -46,6 +46,8 @@ fonts:
 
 By default the page links the provider's stylesheet, so the font loads over the network when the deck is viewed (and a `--self-contained` build warns that it is not fully portable). Pass `--fetch-fonts` (on `build` and `export`) to download the stylesheet and font files at build time instead: they are written next to the build (or inlined into a self-contained file), so the output works offline and PDF/PNG/PPTX exports no longer depend on the network. Downloads are cached under `~/.cache/emiljs/fonts` (`EMILJS_CACHE_DIR` overrides), so repeat builds need no network, and a font that cannot be downloaded keeps its remote link with a warning. `emiljs dev` always uses the link. Exports wait for fonts to finish loading before capturing.
 
+PowerPoint cannot ship a web font, so `export --format pptx` writes a standard Office typeface instead: the first one in the text's font stack (Arial, Calibri, Georgia, Times New Roman, Courier New and similar), else a fallback by the stack's generic keyword (`serif` to Times New Roman, `sans-serif` to Calibri, `monospace` to Courier New), else Calibri. When a font you declared in `fonts:` gets swapped out, the export prints a one-line warning naming it. A face that only a theme's own stack names is mapped the same way, without a warning.
+
 ### Self-contained
 
 `--self-contained` (or `self-contained: true`) emits **one portable `.html`** with CSS in `<style>`, the runtime inlined as `<script>`, and local assets as `data:` URIs. Scroll/deck/print all keep working because only where resources live changes, not the DOM.

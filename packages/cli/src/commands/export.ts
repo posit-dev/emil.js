@@ -131,7 +131,12 @@ export async function exportDeck(
           // PPTX is a single file; `--out` may name it or a directory.
           const outFile = resolveFileOut(options.out, input, 'pptx');
           mkdirSync(dirname(outFile), { recursive: true });
-          return exportPptx(page, { slides, aspect, outFile });
+          return exportPptx(page, {
+            slides,
+            aspect,
+            outFile,
+            declaredFonts: (deck.frontmatter.fonts ?? []).map((f) => f.family),
+          });
         }
         default:
           throw new MissingFormatError(
