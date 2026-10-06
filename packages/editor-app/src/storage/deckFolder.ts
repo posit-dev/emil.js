@@ -9,7 +9,8 @@
  *
  * Copying the referenced asset files themselves (images, fonts, video) is
  * `copyDeckAssets`'s job below, driven by the same `assetRefs` this module
- * already surfaces -- used so far only by the dev-seed effect in `App.tsx`
+ * already surfaces (which include the font files a deck declares in `fonts:`,
+ * issue #227) -- used so far only by the dev-seed effect in `App.tsx`
  * (issue #255), which re-seeds a scratch folder from a deck whose assets live
  * in a different source folder.
  */

@@ -20,6 +20,8 @@ pnpm --filter @emiljs/editor-app tauri dev
 
 This opens the same web app in a native Tauri window (`src-tauri/`) with three extra toolbar buttons: **Open folder** (native folder picker; reads that folder's `deck.md` via `@emiljs/core.parse` and lists its referenced assets), **Save** (writes the current in-memory deck back to that folder's `deck.md` via `@emiljs/core.serialize`), and **Check assets** (diffs the deck's asset references against the folder's actual files, surfacing any broken reference or orphaned file in a dialog). All three buttons only appear under the desktop shell (`isTauriRuntime()`); Save and Check assets stay disabled until a folder is open. The plain web build has no folder-scoped storage yet, so it still opens with the hardcoded starter deck. `pnpm --filter @emiljs/editor-app tauri build` produces a native bundle/installer.
 
+Fonts a deck declares in its `fonts:` frontmatter (SPEC A31) render in the canvas: a local `.woff2` is served from the open folder the same way images are, and a `provider: google` font is linked from the provider (so it needs the network in the editor). **Check assets** treats declared font files as referenced (not orphaned) and flags a missing one. There is no font picker or font upload in the UI yet (issues #228 and #161): add fonts by editing the frontmatter.
+
 The storage adapter (`src/storage/`) is a small interface (`listFiles`/`readFile`/`writeFile`) implemented today by `TauriStorageAdapter` (native fs via `@tauri-apps/plugin-fs`/`@tauri-apps/plugin-dialog`, no bespoke Rust commands needed) and, for tests, an in-memory double — a browser-storage adapter (OPFS/File System Access API) is later-phase work per the architecture plan.
 
 ## Dev-mode introspection (issue #253)
