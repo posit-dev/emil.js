@@ -34,6 +34,24 @@ describe.skipIf(!ready)(
       const html = renderDevDocument(deck, process.cwd());
       expect(html).not.toContain('/theme-assets/');
     });
+
+    test('issue #227: a provider font is linked in the dev head', () => {
+      const deck = parse(
+        '---\ntitle: T\nfonts:\n  - family: Inter\n    provider: google\n---\n\n# One\n',
+      );
+      expect(renderDevDocument(deck, process.cwd())).toContain(
+        'href="https://fonts.googleapis.com/css2?family=Inter:wght@400&amp;display=swap"',
+      );
+    });
+
+    test('issue #227: fonts: emits @font-face into the dev theme style, routing a theme: src to the dev route', () => {
+      const deck = parse(
+        '---\ntitle: T\nfonts:\n  - family: A\n    src: fonts/a.woff2\n  - family: B\n    src: theme:b.woff2\n---\n\n# One\n',
+      );
+      const html = renderDevDocument(deck, process.cwd());
+      expect(html).toContain('url("fonts/a.woff2") format("woff2")');
+      expect(html).toContain('url("/theme-assets/b.woff2") format("woff2")');
+    });
   },
 );
 

@@ -18,6 +18,18 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.{ts,tsx}'],
     environment: 'happy-dom',
+    // Never fetch `<link rel="stylesheet">` targets: deckFonts.test.ts adds a
+    // provider stylesheet link, and a unit test must not hit the network.
+    // Treating the skipped load as a success keeps happy-dom from logging an
+    // error for it.
+    environmentOptions: {
+      happyDOM: {
+        settings: {
+          disableCSSFileLoading: true,
+          handleDisabledFileLoadingAsSuccess: true,
+        },
+      },
+    },
   },
   resolve: {
     // Resolve workspace deps from source in tests (no prior build needed).

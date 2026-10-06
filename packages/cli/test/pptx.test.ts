@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { exportDeck } from '../src/commands/export.js';
 import { buildPptx } from '../src/export/pptx.js';
 import type { MeasuredSlide } from '../src/export/measure.js';
@@ -117,6 +117,73 @@ describe('buildPptx (browser-free) — the editability gate', () => {
 
     // px→EMU is exact: a block at x=96px maps to 914400 EMU (1in).
     expect(s1).toContain('<a:off x="914400" y="914400"/>');
+  });
+});
+
+describe('buildPptx fonts (issue #227)', () => {
+  const deckWithFont = (fontFamily: string, text = 'Hi'): MeasuredSlide[] => [
+    {
+      index: 1,
+      width: 1280,
+      height: 720,
+      blocks: [
+        {
+          kind: 'text',
+          rect: { x: 96, y: 96, width: 960, height: 96 },
+          text,
+          style: { ...style, fontFamily },
+        },
+      ],
+    },
+  ];
+
+  async function build(
+    slides: MeasuredSlide[],
+    declaredFonts?: string[],
+  ): Promise<{ xml: string; warnings: string[] }> {
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-pptx-'));
+    const file = join(out, 'deck.pptx');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await buildPptx(slides, { aspect: 16 / 9, outFile: file, declaredFonts });
+      return {
+        xml: slideXmls(readPptx(file))[0]!,
+        warnings: warn.mock.calls.map(([m]) => String(m)),
+      };
+    } finally {
+      warn.mockRestore();
+    }
+  }
+
+  test('writes a standard typeface from the stack, not the web font', async () => {
+    const { xml } = await build(deckWithFont("'Fraunces', Georgia, serif"));
+    expect(xml).toContain('typeface="Georgia"');
+    expect(xml).not.toContain('Fraunces');
+  });
+
+  test('warns, once per family, when a declared font is swapped out', async () => {
+    const slides = deckWithFont('Inter, sans-serif');
+    slides.push(...deckWithFont('Inter, sans-serif', 'Again'));
+    const { xml, warnings } = await build(slides, ['Inter']);
+    expect(xml).toContain('typeface="Calibri"');
+    const fontWarnings = warnings.filter((m) => m.includes('"Inter"'));
+    expect(fontWarnings).toEqual([
+      'PPTX: font "Inter" is not a standard PowerPoint font, using "Calibri" instead.',
+    ]);
+  });
+
+  test('does not warn when the swapped font was not declared in fonts:', async () => {
+    const { warnings } = await build(deckWithFont('Inter, sans-serif'), []);
+    expect(warnings.some((m) => m.includes('standard PowerPoint font'))).toBe(
+      false,
+    );
+  });
+
+  test('does not warn when a declared font was never actually used', async () => {
+    const { warnings } = await build(deckWithFont('Georgia, serif'), ['Inter']);
+    expect(warnings.some((m) => m.includes('standard PowerPoint font'))).toBe(
+      false,
+    );
   });
 });
 
