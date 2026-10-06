@@ -186,6 +186,10 @@
    * element (not around the canvas origin, which `transform` would do without
    * an explicit `transform-origin`). */
   transform: rotate(var(--emiljs-pos-r, 0deg));
+  /* `opacity` (issue #208) defaults to fully opaque (`1`), the same
+   * "omitted axis keeps the normal value" rule every other `--emiljs-pos-*`
+   * axis already follows. */
+  opacity: var(--emiljs-pos-o, 1);
   /* No-op on every non-table element; a <table> otherwise sizes its columns
    * from cell content (shrink-to-fit) and ignores the width/height above. */
   table-layout: fixed;

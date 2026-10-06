@@ -122,6 +122,48 @@ describe('renderMarkdown position attributes (contract SPEC A13)', () => {
   });
 });
 
+describe('renderMarkdown opacity attribute (contract SPEC A13, issue #208)', () => {
+  test('an opacity attribute emits a --emiljs-pos-o declaration and the positioned marker', () => {
+    const html = renderMarkdown('# Title {opacity=0.5}\n', false);
+    expect(html).toContain('data-emiljs-positioned="true"');
+    expect(html).toContain('--emiljs-pos-o: 0.5');
+  });
+
+  test('the opacity attr itself does not pass through as a literal attribute', () => {
+    const html = renderMarkdown('# Title {opacity=0.5}\n', false);
+    expect(html).not.toContain('opacity=');
+  });
+
+  test('the opacity style survives sanitizing mode', () => {
+    const html = renderMarkdown('# Title {opacity=0.5}\n', true);
+    expect(html).toContain('--emiljs-pos-o:0.5');
+  });
+
+  test('a non-numeric value throws at build time', () => {
+    expect(() => renderMarkdown('# Title {opacity=abc}\n', false)).toThrow(
+      /opacity must be a number/,
+    );
+  });
+
+  test('an out-of-range opacity throws at build time', () => {
+    expect(() => renderMarkdown('# Title {opacity=1.5}\n', false)).toThrow(
+      /opacity must be a number \(0-1\)/,
+    );
+  });
+
+  test('a negative opacity throws at build time', () => {
+    expect(() => renderMarkdown('# Title {opacity=-0.1}\n', false)).toThrow(
+      /opacity must be a number \(0-1\)/,
+    );
+  });
+
+  test('opacity combines with other position axes', () => {
+    const html = renderMarkdown('# Title {left=10 opacity=0.2}\n', false);
+    expect(html).toContain('--emiljs-pos-x: 10%');
+    expect(html).toContain('--emiljs-pos-o: 0.2');
+  });
+});
+
 describe('renderMarkdown placeholder attribute (contract SPEC A25)', () => {
   test('an empty block with the attribute gets the marker + prompt text', () => {
     const html = renderMarkdown(
