@@ -218,7 +218,18 @@ describe('resolveThemeAssetPath (issue #270)', () => {
     );
   });
 
-  test('a layered theme list resolves against the last (active) source only', () => {
+  test('a layered theme list falls back to an earlier source when the active one lacks the ref (issue #269)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-assets-'));
+    writeFileSync(join(dir, 'base.css'), '.emiljs{color:red}');
+    mkdirSync(join(dir, 'base.assets'));
+    writeFileSync(join(dir, 'base.assets', 'font.woff2'), 'fake');
+    writeFileSync(join(dir, 'over.css'), '.emiljs{color:blue}');
+    expect(
+      resolveThemeAssetPath(['./base.css', './over.css'], dir, 'font.woff2'),
+    ).toBe(join(dir, 'base.assets', 'font.woff2'));
+  });
+
+  test('a layered theme list prefers the last (active) source when both have the ref', () => {
     const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-assets-'));
     writeFileSync(join(dir, 'over.css'), '.emiljs{color:red}');
     mkdirSync(join(dir, 'over.assets'));

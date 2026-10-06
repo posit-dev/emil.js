@@ -35,6 +35,8 @@ fonts:
 
 Then use the family as usual (`style: { header-font-family: "'Fraunces', Georgia, serif" }`), per deck or per slide. A linked build copies the files next to `theme.css`; `--self-contained` inlines them as `data:` URIs (over the limit they stay external and are copied). A missing file or non-woff2 source warns on the console and is skipped.
 
+A theme can bundle its own fonts too: its CSS declares `@font-face { src: url(theme:fonts/x.woff2) }`, with the file in the theme's sibling `<name>.assets/` directory. Builds copy or inline it exactly like a `theme:<ref>` image, and `emiljs dev` serves it from the `/theme-assets/` route.
+
 A web font from Google Fonts needs no file, just a family (and optionally `weights: [400, 700]`, `style: italic`):
 
 ```yaml

@@ -63,9 +63,12 @@ export function themeCssFor(deck: Deck, deckDir: string): string {
   );
   const aspectCss = aspectPrintCss(deck.frontmatter.aspect);
   // `fonts:` (SPEC A31) rules; deck-relative `src`s are served by Vite from the
-  // deck folder, and a `theme:` `src` routes through the theme-asset middleware.
-  const fontCss = rewriteThemeRefsForDev(fontFaceCss(deck.frontmatter.fonts));
-  return [themeCss, fontCss, aspectCss].filter(Boolean).join('\n');
+  // deck folder. A `theme:` ref, in those rules or in the theme's own
+  // `@font-face` (issue #269), routes through the theme-asset middleware.
+  const fontCss = fontFaceCss(deck.frontmatter.fonts);
+  return rewriteThemeRefsForDev(
+    [themeCss, fontCss, aspectCss].filter(Boolean).join('\n'),
+  );
 }
 
 /** Render the dev HTML for a parsed deck (base.css inlined, runtime as a module). */

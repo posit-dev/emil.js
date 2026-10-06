@@ -1,4 +1,5 @@
 import {
+  copyFileSync,
   existsSync,
   mkdtempSync,
   readFileSync,
@@ -7,9 +8,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, test, vi } from 'vitest';
 import { build } from '../src/commands/build.js';
+import type { ExportPage } from '../src/export/browser.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 import { tryPlaywrightDriver } from './helpers/playwright-driver.js';
 
@@ -242,6 +244,62 @@ describe.skipIf(!ready)('build', () => {
       }
     });
 
+    describe('issue #269: a theme bundles its own fonts', () => {
+      function scaffoldThemeFontDeck(theme: string): {
+        input: string;
+        out: string;
+      } {
+        const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+        writeFileSync(
+          join(dir, 'brand.css'),
+          '@font-face { font-family: "Brand"; src: url(theme:fonts/brand.woff2) format("woff2"); }\n' +
+            ".emiljs { --emiljs-header-font-family: 'Brand', serif; }",
+        );
+        mkdirSync(join(dir, 'brand.assets', 'fonts'), { recursive: true });
+        writeFileSync(
+          join(dir, 'brand.assets', 'fonts', 'brand.woff2'),
+          'woff2-bytes',
+        );
+        writeFileSync(join(dir, 'over.css'), '.emiljs { color: red; }');
+        writeFileSync(
+          join(dir, 'deck.md'),
+          `---\ntitle: T\ntheme: ${theme}\n---\n\n# One\n`,
+        );
+        return { input: join(dir, 'deck.md'), out: join(dir, 'dist') };
+      }
+
+      test('linked: copies the theme font into theme-assets/ and points @font-face at it', () => {
+        const { input, out } = scaffoldThemeFontDeck('./brand.css');
+        build(input, { out });
+        const css = readFileSync(join(out, 'theme.css'), 'utf8');
+        expect(css).toContain('url(theme-assets/fonts/brand.woff2)');
+        expect(css).not.toContain('theme:fonts');
+        expect(
+          existsSync(join(out, 'theme-assets', 'fonts', 'brand.woff2')),
+        ).toBe(true);
+      });
+
+      test('--self-contained inlines the theme font as a data URI', () => {
+        const { input, out } = scaffoldThemeFontDeck('./brand.css');
+        const html = readFileSync(
+          build(input, { out, selfContained: true }),
+          'utf8',
+        );
+        expect(html).toContain('url(data:font/woff2;base64,');
+        expect(html).not.toContain('theme:fonts');
+      });
+
+      test('a font from an earlier layered theme still resolves under a later one', () => {
+        const { input, out } = scaffoldThemeFontDeck(
+          '[./brand.css, ./over.css]',
+        );
+        build(input, { out });
+        expect(
+          existsSync(join(out, 'theme-assets', 'fonts', 'brand.woff2')),
+        ).toBe(true);
+      });
+    });
+
     test('a deck with no fonts: emits no @font-face', () => {
       const { input, out } = scaffoldDeck();
       build(input, { out });
@@ -365,6 +423,62 @@ describe.skipIf(!ready)(
       );
       expect(loaded).toEqual({ complete: true, naturalWidth: 800 });
     }, 30_000);
+
+    // A real OFL font (test/fixtures/fonts/, Press Start 2P) so the browser
+    // actually decodes it: fake bytes would register the face but never load.
+    describe('a theme-bundled font (issue #269) really loads', () => {
+      const fontFile = fileURLToPath(
+        new URL('./fixtures/fonts/press-start-2p.woff2', import.meta.url),
+      );
+
+      function scaffold(): string {
+        const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+        writeFileSync(
+          join(dir, 'brand.css'),
+          '@font-face { font-family: "PS2P"; src: url(theme:fonts/ps2p.woff2) format("woff2"); }',
+        );
+        mkdirSync(join(dir, 'brand.assets', 'fonts'), { recursive: true });
+        copyFileSync(
+          fontFile,
+          join(dir, 'brand.assets', 'fonts', 'ps2p.woff2'),
+        );
+        writeFileSync(
+          join(dir, 'deck.md'),
+          '---\ntitle: T\ntheme: ./brand.css\n---\n\n# Hi\n',
+        );
+        return dir;
+      }
+
+      const check = (page: ExportPage) =>
+        page.evaluate(async () => {
+          const font = '16px "PS2P"';
+          await document.fonts.load(font);
+          return document.fonts.check(font);
+        });
+
+      test('linked build', async () => {
+        const driver = await tryPlaywrightDriver();
+        if (!driver) return;
+        const dir = scaffold();
+        const outFile = build(join(dir, 'deck.md'), { out: join(dir, 'dist') });
+        expect(await driver.withPage(pathToFileURL(outFile).href, check)).toBe(
+          true,
+        );
+      }, 30_000);
+
+      test('--self-contained build', async () => {
+        const driver = await tryPlaywrightDriver();
+        if (!driver) return;
+        const dir = scaffold();
+        const outFile = build(join(dir, 'deck.md'), {
+          out: join(dir, 'dist'),
+          selfContained: true,
+        });
+        expect(await driver.withPage(pathToFileURL(outFile).href, check)).toBe(
+          true,
+        );
+      }, 30_000);
+    });
 
     test('a theme:<ref> the active theme has no asset for renders as a broken image, not silently something else', async () => {
       const driver = await tryPlaywrightDriver();

@@ -2,7 +2,7 @@
 title: "Building a template package"
 ---
 
-A **template package** is the unit a theme author ships: CSS tokens/rules (a "theme" in the sense of [Themes](../reference/themes.qmd)) plus, optionally, a set of named [layout skeletons](#layout-skeletons-templatemd) that feed the editor's "new slide from template" picker, and [default/placeholder assets](#defaultplaceholder-assets-assets) the package bundles for its own skeletons (or any deck) to reference. Bundled fonts are part of the same concept but aren't implemented yet — see [Planned, not yet available](#planned-not-yet-available).
+A **template package** is the unit a theme author ships: CSS tokens/rules (a "theme" in the sense of [Themes](../reference/themes.qmd)) plus, optionally, a set of named [layout skeletons](#layout-skeletons-templatemd) that feed the editor's "new slide from template" picker, and [default/placeholder assets](#defaultplaceholder-assets-assets) the package bundles for its own skeletons (or any deck) to reference. [Bundled fonts](#bundled-fonts) work the same way, as `@font-face` rules in the theme's CSS.
 
 This page walks through the parts that exist today, then builds a small worked example.
 
@@ -97,15 +97,41 @@ Any deck — a `template.md` skeleton or an author's own `deck.md` — reference
 ![a default picture](theme:pear.jpg)
 ```
 
-`<ref>` is relative to the *active* theme's own `.assets/` directory — the last source in a layered `theme:` list, the same "last wins" rule the CSS cascade and `template.md` resolution already follow — so the same `theme:pear.jpg` reference picks up a different file depending on which theme is active, without the author needing to know where. `@emiljs/cli` resolves and embeds it: `build` copies it into `theme-assets/` for a linked build, or inlines it as a `data:` URI for `--self-contained`; `emiljs dev` instead serves it from a `/theme-assets/<ref>` route resolved fresh on every request, so switching `theme:` in frontmatter picks up the new theme's asset without restarting the dev server. A `theme:` reference the active theme has no matching file for is left unresolved — a non-blocking warning at build time, a 404 in dev — so a typo or a theme that doesn't bundle that asset never breaks the build or the dev session, just that one image.
+`<ref>` is relative to the *active* theme's own `.assets/` directory — the last source in a layered `theme:` list, the same "last wins" rule the CSS cascade and `template.md` resolution already follow (an earlier layer is only consulted when the active theme has no such file) — so the same `theme:pear.jpg` reference picks up a different file depending on which theme is active, without the author needing to know where. `@emiljs/cli` resolves and embeds it: `build` copies it into `theme-assets/` for a linked build, or inlines it as a `data:` URI for `--self-contained`; `emiljs dev` instead serves it from a `/theme-assets/<ref>` route resolved fresh on every request, so switching `theme:` in frontmatter picks up the new theme's asset without restarting the dev server. A `theme:` reference the active theme has no matching file for is left unresolved — a non-blocking warning at build time, a 404 in dev — so a typo or a theme that doesn't bundle that asset never breaks the build or the dev session, just that one image.
 
 Unlike an [image placeholder block](#layout-skeletons-templatemd) (A26's empty-`src` `![...](){placeholder="…"}`), a `theme:` reference is a **real image**: once resolved it's ordinary content, not unfilled scaffolding, so an author replaces it the same way they'd replace any other image. The bundled `default` theme ships one such asset (`default.assets/placeholder-photo.jpg`), wired into its own `default.template.md`'s "Title with Picture" skeleton; `dark`/`editorial` ship none yet — exactly as optional as everything else in a `template.md` (you never need to author the full set).
+
+## Bundled fonts
+
+A theme ships a font by declaring a plain `@font-face` in its own CSS and pointing `src` at the `theme:` scheme, with the font file in the same sibling `.assets/` directory ([issue #269](https://github.com/EmilHvitfeldt/emil.js/issues/269)). The CSS file is the manifest, so there is no separate metadata format to write:
+
+```css
+/* sunrise.css */
+@font-face {
+  font-family: 'Sunrise Sans';
+  src: url(theme:fonts/sunrise-sans.woff2) format('woff2');
+  font-display: swap;
+}
+
+.emiljs {
+  --emiljs-header-font-family: 'Sunrise Sans', Georgia, serif;
+}
+```
+
+```
+sunrise.css
+sunrise.assets/
+  fonts/sunrise-sans.woff2
+```
+
+The theme's own token values name the family as the first stack entry, with a fallback stack after it, so the token bridge works as it does for any other font. A `linked` build copies the file into `theme-assets/` and rewrites the URL; `--self-contained` inlines it as a `data:` URI; `emiljs dev` serves it from the `/theme-assets/` route. Unlike a deck's own [`fonts:` frontmatter](../frontends/cli.qmd) (woff2 only, validated), a theme's CSS is free-form, so use woff2 for the same reasons: smallest, and supported everywhere. A font file the theme does not ship is a non-blocking warning, and the stack falls back to the next family.
+
+When themes are layered (`theme: [sunrise, overrides]`), a `theme:` reference is looked up in the active (last) theme first and then in the earlier ones, so `sunrise`'s font keeps loading under a theme layered on top of it. Check the font's license allows redistribution before bundling it (the SIL Open Font License does) and ship the license text next to the file.
 
 ## Planned, not yet available
 
 The rest of what "template package" is meant to cover is still open work:
 
-- **Manifest + bundled fonts** ([issue #269](https://github.com/EmilHvitfeldt/emil.js/issues/269)) — a metadata format for a theme package and real `@font-face` bundling. Today a theme can only declare font *stacks* as token values (e.g. `--emiljs-header-font-family: 'Fraunces', Georgia, serif`); there's no mechanism to ship the font file itself.
 - **Scaffold + validation tooling** ([issue #281](https://github.com/EmilHvitfeldt/emil.js/issues/281)) — a CLI command to generate a starter template package, and a lint step that checks a `template.md`'s skeletons against the paired theme's declared tokens/classes.
 
 This page will gain sections for each once they ship — see the [template-system epic (#268)](https://github.com/EmilHvitfeldt/emil.js/issues/268) for the overall plan.
