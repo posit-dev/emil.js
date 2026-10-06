@@ -65,7 +65,12 @@
     "fonts": {
       "type": "array",
       "description": "Self-hosted font families (issue #227, SPEC A31). Each entry registers a `family` backed by `.woff2` file(s) and compiles to a CSS `@font-face` rule; reference the family from the `--emiljs-*-font-family` tokens as usual. Document-only: `@font-face` is document-global, though any slide may use a declared family through its own `style:`.",
-      "items": { "$ref": "#/$defs/fontDeclaration" }
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/fontDeclaration" },
+          { "$ref": "#/$defs/fontProviderDeclaration" }
+        ]
+      }
     },
     "defaults": {
       "$ref": "https://emil.js/schemas/slide.schema.json",
@@ -111,6 +116,33 @@
         "display": {
           "enum": ["auto", "block", "swap", "fallback", "optional"],
           "description": "CSS `font-display`.",
+          "default": "swap"
+        }
+      }
+    },
+    "fontProviderDeclaration": {
+      "type": "object",
+      "required": ["family", "provider"],
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The family name as the provider knows it (`Inter`, `Open Sans`)."
+        },
+        "provider": {
+          "enum": ["google"],
+          "description": "The web-font provider. The provider's stylesheet is linked in the document head; the CLI can download the files at build time instead (opt-in) so exports are offline-safe."
+        },
+        "weights": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 1, "maximum": 1000 },
+          "description": "Weights to request. Defaults to [400]."
+        },
+        "style": { "enum": ["normal", "italic"], "default": "normal" },
+        "display": {
+          "enum": ["auto", "block", "swap", "fallback", "optional"],
           "default": "swap"
         }
       }

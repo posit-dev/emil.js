@@ -14,6 +14,8 @@ export type {
   ElementPosition,
   FontDeclaration,
   FontDisplay,
+  FontFileDeclaration,
+  FontProviderDeclaration,
   Mode,
   SlideConfig,
   WritingMode,

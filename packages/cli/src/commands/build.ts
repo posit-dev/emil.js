@@ -14,7 +14,14 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { emit, fontFaceCss, parse } from '@emiljs/core';
+import {
+  emit,
+  fontFaceCss,
+  fontHeadHtml,
+  googleFontCssUrl,
+  parse,
+  providerFonts,
+} from '@emiljs/core';
 import type { Deck, Mode } from '@emiljs/core';
 import { renderDocument, type CssSource } from '../document.js';
 import {
@@ -22,6 +29,11 @@ import {
   inlineCss,
   type SkippedAsset,
 } from '../export/inline.js';
+import {
+  inlineFetchedFonts,
+  writeFetchedFonts,
+  type FetchedFonts,
+} from '../export/fontFetch.js';
 import { copyFontFiles, warnFonts } from '../export/fonts.js';
 import { ogMetaTags, OG_DEFAULTS, resolveOgSlide } from '../export/og.js';
 import {
@@ -61,6 +73,13 @@ export interface BuildOptions {
   assetInlineLimit?: number;
   /** Generate + link a social card: `auto`/`true` (slide 1), `slide-N`, or a number. */
   ogImage?: string | number | boolean;
+  /**
+   * Provider fonts already downloaded by `fetchProviderFonts` (issue #227,
+   * opt-in `--fetch-fonts`). `build()` is synchronous, so the network step runs
+   * first in the caller, which owns the policy. Fonts not in `ok` keep their
+   * remote `<link>`.
+   */
+  fetchedFonts?: FetchedFonts;
 }
 
 /** Warn when self-contained left assets external, so the claim stays honest. */
@@ -76,6 +95,24 @@ function warnSkipped(skipped: SkippedAsset[]): void {
     const kb = (s.size / 1024).toFixed(1);
     console.warn(`  - ${s.ref} (${kb} KB, ${s.reason})`);
   }
+}
+
+/** A provider font that failed to download keeps its remote `<link>`; say so. */
+function warnFetchFailures(fetched: FetchedFonts | undefined): void {
+  for (const f of fetched?.failed ?? []) {
+    console.warn(
+      `fonts: could not download ${f.url} (${f.reason}); keeping the remote link`,
+    );
+  }
+}
+
+/** A self-contained build with provider fonts still loaded remotely is not portable. */
+function warnRemoteFonts(count: number): void {
+  if (count === 0) return;
+  console.warn(
+    `Self-contained: ${count} provider font(s) still load from the provider ` +
+      `(build is not fully portable); pass --fetch-fonts to download them.`,
+  );
 }
 
 /** An unfilled placeholder block (contract SPEC A25), found in the emitted fragment. */
@@ -159,7 +196,20 @@ export function build(input: string, options: BuildOptions = {}): string {
   const ogSlide = resolveOgSlide(
     options.ogImage ?? (fm.ogImage as string | number | boolean | undefined),
   );
-  const headExtra = ogSlide != null ? ogMetaTags(OG_DEFAULTS.file) : undefined;
+  // Provider fonts (`provider:`) that were not downloaded load from the
+  // provider's `<link>`; downloaded ones are local `@font-face` rules instead.
+  const fetched = options.fetchedFonts;
+  const remoteFonts = providerFonts(deck.frontmatter.fonts).filter(
+    (f) => !fetched?.ok.includes(googleFontCssUrl(f)),
+  );
+  warnFetchFailures(fetched);
+  const headExtra =
+    [
+      ogSlide != null ? ogMetaTags(OG_DEFAULTS.file) : '',
+      fontHeadHtml(remoteFonts),
+    ]
+      .filter(Boolean)
+      .join('\n') || undefined;
 
   // Deck and scroll modes both emit the scroll baseline DOM (data-mode="scroll",
   // the static artifact); deck additionally ships the runtime that upgrades it.
@@ -184,6 +234,7 @@ export function build(input: string, options: BuildOptions = {}): string {
   const themeCssText = [
     themeCss,
     fontFaceCss(deck.frontmatter.fonts),
+    fetched?.css,
     aspectCss,
   ]
     .filter(Boolean)
@@ -205,6 +256,8 @@ export function build(input: string, options: BuildOptions = {}): string {
         limit,
         noInline,
         headExtra,
+        fetchedFonts: fetched,
+        remoteFontCount: remoteFonts.length,
       })
     : renderLinked({
         deck,
@@ -215,6 +268,8 @@ export function build(input: string, options: BuildOptions = {}): string {
         deckDir,
         theme,
         headExtra,
+        fetchedFonts: fetched,
+        remoteFontCount: remoteFonts.length,
       });
 
   const outFile = join(outDir, 'index.html');
@@ -232,6 +287,10 @@ interface RenderContext {
   theme: string[];
   /** Extra `<head>` markup (e.g. the social-card meta tags). */
   headExtra?: string;
+  /** Provider fonts downloaded at build time (their files + rules), if any. */
+  fetchedFonts?: FetchedFonts;
+  /** Provider fonts still loaded from the provider at view time. */
+  remoteFontCount: number;
 }
 
 /** The default multi-file emit: linked CSS/JS + copied assets. */
@@ -266,6 +325,7 @@ function renderLinked(ctx: RenderContext & { outDir: string }): string {
   writeFileSync(join(ctx.outDir, 'theme.css'), themeCss.html);
 
   warnFonts(ctx.deck, copyFontFiles(ctx.deck, ctx.deckDir, ctx.outDir));
+  if (ctx.fetchedFonts) writeFetchedFonts(ctx.fetchedFonts, ctx.outDir);
 
   const css: CssSource[] = [{ href: 'emiljs.css' }, { href: 'theme.css' }];
   return renderDocument({
@@ -301,8 +361,27 @@ function renderSelfContained(
   // Resolve `theme:` refs in the stylesheet (a `fonts:` `src`) to data URIs
   // first; the deck-relative pass below then inlines the remaining local ones.
   const themeResolved = inlineThemeRefs(ctx.themeCssText, resolveRef);
-  const theme = inlineCss(themeResolved.html, inlineOpts);
+  // Downloaded provider fonts are not in the deck folder, so inline them
+  // directly (over-limit ones are written out and reported like any asset).
+  const fetchedInlined = ctx.fetchedFonts
+    ? inlineFetchedFonts(
+        themeResolved.html,
+        ctx.fetchedFonts,
+        ctx.limit,
+        ctx.outDir,
+      )
+    : { css: themeResolved.html, external: [] };
+  const theme = inlineCss(fetchedInlined.css, inlineOpts);
   skipped.push(...base.skipped, ...theme.skipped);
+  for (const e of fetchedInlined.external) {
+    skipped.push({
+      ref: e.ref,
+      path: e.path,
+      reason: 'over-limit',
+      size: e.size,
+    });
+  }
+  warnRemoteFonts(ctx.remoteFontCount);
 
   const { html: fragment, missing } = inlineThemeRefs(ctx.fragment, resolveRef);
   warnMissingThemeAssets([...missing, ...themeResolved.missing]);

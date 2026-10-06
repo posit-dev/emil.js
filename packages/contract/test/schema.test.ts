@@ -77,6 +77,30 @@ describe('document schema', () => {
     ).toBe(true);
   });
 
+  test('accepts provider fonts, and rejects mixing provider with src or an unknown provider', () => {
+    expect(
+      validate({
+        fonts: [
+          { family: 'Inter', provider: 'google' },
+          { family: 'Lora', provider: 'google', weights: [400, 700] },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      validate({
+        fonts: [{ family: 'Inter', provider: 'google', src: 'a.woff2' }],
+      }),
+    ).toBe(false);
+    expect(validate({ fonts: [{ family: 'Inter', provider: 'adobe' }] })).toBe(
+      false,
+    );
+    expect(
+      validate({
+        fonts: [{ family: 'Inter', provider: 'google', weights: ['bold'] }],
+      }),
+    ).toBe(false);
+  });
+
   test('leaves the woff2 check to a build warning, not schema validation (SPEC A31)', () => {
     expect(validate({ fonts: [{ family: 'A', src: 'a.ttf' }] })).toBe(true);
   });

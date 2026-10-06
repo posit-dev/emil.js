@@ -19,6 +19,7 @@ import { parse } from '@emiljs/core';
 import { build } from './build.js';
 import { type BrowserDriver } from '../export/browser.js';
 import { puppeteerDriver } from '../export/driver-puppeteer.js';
+import { fetchProviderFonts } from '../export/fontFetch.js';
 import { exportPdf } from '../export/pdf.js';
 import { exportPng } from '../export/png.js';
 import { exportPptx } from '../export/pptx.js';
@@ -44,6 +45,8 @@ export interface ExportOptions {
   /** Explicit browser executable path (else discovered / from env). */
   browser?: string;
   theme?: string;
+  /** Download provider fonts at build time (issue #227) instead of loading them over the network when the browser captures. */
+  fetchFonts?: boolean;
   /** Override the driver (tests inject a Playwright-backed one). */
   driver?: BrowserDriver;
 }
@@ -83,7 +86,15 @@ export async function exportDeck(
   try {
     // PNG/PPTX read the on-screen scroll DOM; PDF uses the print path (Phase 3).
     const mode = options.format === 'pdf' ? 'print' : 'scroll';
-    const artifact = build(input, { out: workDir, mode, theme: options.theme });
+    const fetchedFonts = options.fetchFonts
+      ? await fetchProviderFonts(deck)
+      : undefined;
+    const artifact = build(input, {
+      out: workDir,
+      mode,
+      theme: options.theme,
+      fetchedFonts,
+    });
     const url = pathToFileURL(artifact).href;
 
     const driver =

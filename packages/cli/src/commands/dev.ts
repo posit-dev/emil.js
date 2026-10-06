@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { emit, fontFaceCss, parse } from '@emiljs/core';
+import { emit, fontFaceCss, fontHeadHtml, parse } from '@emiljs/core';
 import type { Deck } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
@@ -79,6 +79,8 @@ export function renderDevDocument(deck: Deck, deckDir: string): string {
     // Theme CSS follows base.css (later in the head) so it overrides tokens; its
     // own <style id> lets HMR swap it in place on a frontmatter change.
     headExtra:
+      // Provider fonts load from the provider in dev (no build-time download).
+      fontHeadHtml(deck.frontmatter.fonts) +
       `<style id="emiljs-theme">\n${themeCssFor(deck, deckDir)}\n</style>` +
       `<script type="module">${CLIENT}</script>`,
   });

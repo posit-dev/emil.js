@@ -102,7 +102,7 @@ export type FontDisplay = 'auto' | 'block' | 'swap' | 'fallback' | 'optional';
  * still references the family from the ordinary `--emiljs-*-font-family`
  * tokens, so this registers the font without touching the token bridge.
  */
-export interface FontDeclaration {
+export interface FontFileDeclaration {
   /** The CSS family name the font is registered under. */
   family: string;
   /** One `.woff2` file, or several (tried in order), relative to the deck folder or `theme:<ref>`. */
@@ -112,7 +112,29 @@ export interface FontDeclaration {
   style?: 'normal' | 'italic';
   /** CSS `font-display`; defaults to `swap`. */
   display?: FontDisplay;
+  provider?: undefined;
 }
+
+/**
+ * A family served by a web-font provider (issue #227, SPEC A31): the provider's
+ * stylesheet is linked in the document head. The CLI can instead download the
+ * files at build time (opt-in `--fetch-fonts`) so exports work offline.
+ */
+export interface FontProviderDeclaration {
+  /** The family name as the provider knows it (`Inter`, `Open Sans`). */
+  family: string;
+  /** Only Google Fonts for now. */
+  provider: 'google';
+  /** Weights to request; defaults to `[400]`. */
+  weights?: number[];
+  /** `italic` requests the italic faces instead of the upright ones. */
+  style?: 'normal' | 'italic';
+  /** CSS `font-display`; defaults to `swap`. */
+  display?: FontDisplay;
+  src?: undefined;
+}
+
+export type FontDeclaration = FontFileDeclaration | FontProviderDeclaration;
 
 /** Document-wide configuration (top-of-deck frontmatter). */
 export interface DocumentConfig {

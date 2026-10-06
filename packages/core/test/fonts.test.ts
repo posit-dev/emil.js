@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { fontFaceCss, fontWarnings } from '../src/fonts.js';
+import {
+  fontFaceCss,
+  fontHeadHtml,
+  fontWarnings,
+  googleFontCssUrl,
+} from '../src/fonts.js';
 
 describe('fontFaceCss', () => {
   test('emits a @font-face rule with defaults', () => {
@@ -73,5 +78,54 @@ describe('fontWarnings', () => {
   test('is empty for valid or absent fonts', () => {
     expect(fontWarnings([{ family: 'F', src: 'a.woff2' }])).toEqual([]);
     expect(fontWarnings(undefined)).toEqual([]);
+  });
+});
+
+describe('provider fonts', () => {
+  test('builds a Google Fonts CSS2 URL (weights sorted, family encoded)', () => {
+    expect(
+      googleFontCssUrl({
+        family: 'Open Sans',
+        provider: 'google',
+        weights: [700, 400],
+      }),
+    ).toBe(
+      'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap',
+    );
+  });
+
+  test('defaults to weight 400 and display swap; italic uses the ital axis', () => {
+    expect(googleFontCssUrl({ family: 'Inter', provider: 'google' })).toBe(
+      'https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap',
+    );
+    expect(
+      googleFontCssUrl({
+        family: 'Inter',
+        provider: 'google',
+        weights: [400, 700],
+        style: 'italic',
+        display: 'optional',
+      }),
+    ).toBe(
+      'https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,400;1,700&display=optional',
+    );
+  });
+
+  test('fontHeadHtml preconnects once and links each family, escaping &', () => {
+    const html = fontHeadHtml([
+      { family: 'Inter', provider: 'google' },
+      { family: 'Lora', provider: 'google', weights: [500] },
+      { family: 'Local', src: 'a.woff2' },
+    ]);
+    expect(html.match(/rel="preconnect"/g)).toHaveLength(2);
+    expect(html.match(/rel="stylesheet"/g)).toHaveLength(2);
+    expect(html).toContain('family=Lora:wght@500&amp;display=swap');
+    expect(html).not.toContain('Local');
+  });
+
+  test('fontHeadHtml is empty without provider fonts; fontFaceCss skips them', () => {
+    expect(fontHeadHtml([{ family: 'L', src: 'a.woff2' }])).toBe('');
+    expect(fontFaceCss([{ family: 'Inter', provider: 'google' }])).toBe('');
+    expect(fontWarnings([{ family: 'Inter', provider: 'google' }])).toEqual([]);
   });
 });
