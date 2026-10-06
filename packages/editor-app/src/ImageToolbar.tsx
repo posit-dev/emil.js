@@ -54,9 +54,23 @@
  * (SPEC A13) via `@emiljs/editor`'s `readOpacityAttr`/`setOpacityAttr`,
  * independent of `wrapped`/`parsed` (an image's `opacity` lives on its
  * fenced-div wrapper, if any, not inside the `![alt](src)` line itself).
+ *
+ * Flip (issue #210) is a fourth control, for the same reason opacity is: no
+ * on-canvas handle, so it lives here. Two independent `aria-pressed` toggle
+ * buttons (horizontal/vertical), rather than a single `flip` `<select>`
+ * mirroring the attribute's three non-`none` values 1:1, since the author's
+ * mental model is "mirror this axis" per axis, not picking from an opaque
+ * enum -- `commitFlip` folds the two booleans back into the single
+ * `FlipValue` `setFlipAttr` expects (`'both'` when both are pressed).
  */
 import { useEffect, useRef } from 'react';
-import { readOpacityAttr, setOpacityAttr } from '@emiljs/editor';
+import {
+  readFlipAttr,
+  readOpacityAttr,
+  setFlipAttr,
+  setOpacityAttr,
+  type FlipValue,
+} from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import {
   readAsDataUrl,
@@ -96,6 +110,9 @@ export function ImageToolbar({
   // it's filled.
   const isPlaceholder = parsed?.src === '';
   const opacity = slide && block ? readOpacityAttr(slide.source, block) : 1;
+  const flip = slide && block ? readFlipAttr(slide.source, block) : 'none';
+  const flippedX = flip === 'horizontal' || flip === 'both';
+  const flippedY = flip === 'vertical' || flip === 'both';
 
   // Issue #148: focus the alt-text field the moment this exact block's
   // placeholder gets filled (not on every selection change to an
@@ -142,6 +159,20 @@ export function ImageToolbar({
   function commitOpacity(value: number): void {
     if (!slide || !block) return;
     const next = setOpacityAttr(slide.source, block, value);
+    if (next !== slide.source) editSlide(index, next);
+  }
+
+  function commitFlip(nextX: boolean, nextY: boolean): void {
+    if (!slide || !block) return;
+    const value: FlipValue =
+      nextX && nextY
+        ? 'both'
+        : nextX
+          ? 'horizontal'
+          : nextY
+            ? 'vertical'
+            : 'none';
+    const next = setFlipAttr(slide.source, block, value);
     if (next !== slide.source) editSlide(index, next);
   }
 
@@ -195,6 +226,22 @@ export function ImageToolbar({
           onChange={(e) => commitOpacity(Number(e.target.value))}
         />
       </label>
+      <button
+        type="button"
+        aria-pressed={flippedX}
+        disabled={!parsed || isPlaceholder}
+        onClick={() => commitFlip(!flippedX, flippedY)}
+      >
+        Flip horizontal
+      </button>
+      <button
+        type="button"
+        aria-pressed={flippedY}
+        disabled={!parsed || isPlaceholder}
+        onClick={() => commitFlip(flippedX, !flippedY)}
+      >
+        Flip vertical
+      </button>
       {imageLibraryDialog}
     </div>
   );
