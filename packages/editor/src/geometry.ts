@@ -260,3 +260,81 @@ export function rotateBox(
     r = normalizeAngle(Math.round(r / ROTATE_SNAP_DEG) * ROTATE_SNAP_DEG);
   return { ...start, r };
 }
+
+/**
+ * An image's crop rectangle (SPEC A13, issue #209), as inset percentages
+ * (0-100) from each of the image's own rendered edges -- mirrors
+ * `ElementPosition.c` (`@emiljs/contract`) the same way `Box` mirrors
+ * `ElementPosition`'s other axes.
+ */
+export interface CropBox {
+  l: number;
+  t: number;
+  r: number;
+  b: number;
+}
+
+export type CropHandle = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
+
+/** The smallest the visible (uncropped) region may shrink to on either axis, in percent. */
+const MIN_CROP_VISIBLE = 5;
+
+/**
+ * Clamp an inset to `[0, 100 - MIN_CROP_VISIBLE - opposite]`: never negative,
+ * and never so large (combined with the opposite edge's own inset) that the
+ * visible region between them closes below `MIN_CROP_VISIBLE` percent.
+ */
+function clampInset(n: number, opposite: number): number {
+  return Math.min(Math.max(0, n), 100 - MIN_CROP_VISIBLE - opposite);
+}
+
+/**
+ * Apply a crop-handle drag (issue #209): each handle adjusts the inset(s) of
+ * the edge(s) it sits on (an edge handle moves one inset, a corner handle
+ * moves two), measured against the image's own cached rect the same way
+ * `dragBox`/`resizeBox` measure against the slide's. Dragging a handle toward
+ * the image's center grows that edge's inset (crops more away); dragging it
+ * toward the edge shrinks it (crops less).
+ */
+export function resizeCropBox(
+  rect: Rect,
+  start: CropBox,
+  handle: CropHandle,
+  dxPx: number,
+  dyPx: number,
+): CropBox {
+  const dxPct = (dxPx / rect.width) * 100;
+  const dyPct = (dyPx / rect.height) * 100;
+  let { l, t, r, b } = start;
+  if (handle.includes('w')) l = clampInset(l + dxPct, r);
+  if (handle.includes('e')) r = clampInset(r - dxPct, l);
+  if (handle.includes('n')) t = clampInset(t + dyPct, b);
+  if (handle.includes('s')) b = clampInset(b - dyPct, t);
+  return { l, t, r, b };
+}
+
+/**
+ * Resolve a crop rectangle into the `transform`/`transform-origin` values
+ * `vocabulary.css` applies to the image itself (mirroring `render.ts`'s
+ * identically-named helper, `@emiljs/core` being the renderer's own copy of
+ * this same pure math -- see this file's header comment on `Box` mirroring
+ * `ElementPosition`): scaling around the kept region's own center keeps that
+ * point fixed on screen while the rest of the image zooms away from it
+ * symmetrically, so no separate translation is needed. `ox`/`oy` default to
+ * `50` (inert, since the matching scale is `1`) when that axis has no crop,
+ * avoiding a division by zero.
+ */
+export function cropTransform(crop: CropBox): {
+  sx: number;
+  sy: number;
+  ox: number;
+  oy: number;
+} {
+  const { l, t, r, b } = crop;
+  return {
+    sx: 100 / (100 - l - r),
+    sy: 100 / (100 - t - b),
+    ox: l + r > 0 ? (100 * l) / (l + r) : 50,
+    oy: t + b > 0 ? (100 * t) / (t + b) : 50,
+  };
+}

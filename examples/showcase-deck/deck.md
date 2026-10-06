@@ -359,6 +359,10 @@ Faded block (issue #208): `opacity` on the same fenced div, consumed as `--emilj
 ![A wide vista, mirrored both ways to show off the `flip` attribute](assets/city.svg)
 :::
 
+::: {left=70 top=55 width=25 height=20 crop=25,0,25,0}
+![A wide vista, cropped to show off the `crop` attribute (issue #209)](assets/city.svg)
+:::
+
 ***
 
 ## Fragments

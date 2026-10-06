@@ -64,6 +64,7 @@ import { useEmilDeck } from '@emiljs/react';
 import { isEditableTarget } from '@emiljs/runtime';
 import {
   BlockTextEditor,
+  CropOverlay,
   DragResizeOverlay,
   findSlideEl,
   nextPlaceholder,
@@ -95,6 +96,8 @@ export function EditorCanvas({
   onSelectChange,
   editing,
   onEditingChange,
+  cropping,
+  onCroppingChange,
   onIndexChange,
   adapter,
   folderRoot,
@@ -108,6 +111,9 @@ export function EditorCanvas({
   /** Controlled edit-mode flag (selected block is live-`contentEditable`/table-textarea, not just selected), shared with the contextual formatting toolbar. */
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
+  /** Controlled crop-mode flag (issue #209): the selected image block is in `CropOverlay`'s on-canvas crop gesture, shared with `ImageToolbar`'s "Crop" button. */
+  cropping: boolean;
+  onCroppingChange: (cropping: boolean) => void;
   /** Notified of the current slide index, so ancestors outside `<Deck>` (which can't call `useEmilDeck`) can track it. */
   onIndexChange?: (index: number) => void;
   /** The open deck folder's storage adapter, if any (issues #151/#163 need somewhere to copy dropped/pasted images into). */
@@ -137,6 +143,7 @@ export function EditorCanvas({
   useEffect(() => {
     onSelectChange(null);
     onEditingChange(false);
+    onCroppingChange(false);
     setEditPoint(null);
   }, [index]);
 
@@ -167,6 +174,10 @@ export function EditorCanvas({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent): void {
       if (e.key === 'Escape') {
+        // `CropOverlay` owns Escape while it's mounted (cancels the pending
+        // crop, then calls `onCroppingChange(false)` itself) -- this handler
+        // only needs to stay out of its way, not duplicate the exit.
+        if (cropping) return;
         onSelectChange(null);
         onEditingChange(false);
         setEditPoint(null);
@@ -211,7 +222,7 @@ export function EditorCanvas({
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onSelectChange, onEditingChange, deck, index, rootEl]);
+  }, [onSelectChange, onEditingChange, cropping, deck, index, rootEl]);
 
   // Scrolls a just-inserted image block into view once its DOM node exists,
   // same pattern (and same reasoning for running as a dep-less effect) as
@@ -438,6 +449,12 @@ export function EditorCanvas({
   // click into it (#129).
   useEffect(() => {
     function onPointerDown(e: PointerEvent): void {
+      // `CropOverlay`'s handles/Confirm/Cancel buttons are `position: fixed`
+      // outside `navBarEl`/`contextEl`/the block's own DOM node (like
+      // `DragResizeOverlay`'s own handles, the `[aria-label^="Position "]`
+      // case just below) -- a click on them must not count as "outside" and
+      // exit crop mode out from under the gesture/button it's performing.
+      if (cropping) return;
       const target = e.target as Element | null;
       if (navBarEl && target && navBarEl.contains(target)) return;
       if (contextEl && target && contextEl.contains(target)) return;
@@ -451,7 +468,15 @@ export function EditorCanvas({
     }
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
-  }, [editing, selected, navBarEl, contextEl, onSelectChange, onEditingChange]);
+  }, [
+    editing,
+    cropping,
+    selected,
+    navBarEl,
+    contextEl,
+    onSelectChange,
+    onEditingChange,
+  ]);
 
   return (
     <>
@@ -523,7 +548,7 @@ export function EditorCanvas({
           onEditingChange(true);
           setEditPoint(point);
         }}
-        editingAnchor={editing ? selected : null}
+        editingAnchor={editing || cropping ? selected : null}
       />
 
       {editing && selected != null && (
@@ -533,6 +558,14 @@ export function EditorCanvas({
           caretPoint={editPoint}
           onDone={() => onEditingChange(false)}
           onAdvance={() => goToPlaceholder(1)}
+        />
+      )}
+
+      {cropping && selected != null && (
+        <CropOverlay
+          index={index}
+          anchor={selected}
+          onDone={() => onCroppingChange(false)}
         />
       )}
 

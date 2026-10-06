@@ -208,6 +208,73 @@ describe('renderMarkdown flip attribute (contract SPEC A13, issue #210)', () => 
   });
 });
 
+describe('renderMarkdown crop attribute (contract SPEC A13, issue #209)', () => {
+  test('a symmetric crop emits a matching scale and a centered origin', () => {
+    const html = renderMarkdown(
+      '::: {crop=25,0,25,0}\n![alt](a.png)\n:::\n',
+      false,
+    );
+    expect(html).toContain('data-emiljs-positioned="true"');
+    expect(html).toContain('--emiljs-pos-crop-sx: 2');
+    expect(html).toContain('--emiljs-pos-crop-sy: 1');
+    expect(html).toContain('--emiljs-pos-crop-ox: 50%');
+    expect(html).toContain('--emiljs-pos-crop-oy: 50%');
+  });
+
+  test('an asymmetric crop emits a non-centered origin', () => {
+    const html = renderMarkdown(
+      '::: {crop=0,0,50,0}\n![alt](a.png)\n:::\n',
+      false,
+    );
+    expect(html).toContain('--emiljs-pos-crop-sx: 2');
+    expect(html).toContain('--emiljs-pos-crop-ox: 0%');
+  });
+
+  test('the crop attr itself does not pass through as a literal attribute', () => {
+    const html = renderMarkdown(
+      '::: {crop=10,10,10,10}\n![alt](a.png)\n:::\n',
+      false,
+    );
+    expect(html).not.toContain('crop=');
+  });
+
+  test('the crop style survives sanitizing mode', () => {
+    const html = renderMarkdown(
+      '::: {crop=10,10,10,10}\n![alt](a.png)\n:::\n',
+      true,
+    );
+    expect(html).toContain('--emiljs-pos-crop-sx:1.25');
+    expect(html).toContain('--emiljs-pos-crop-ox:50%');
+  });
+
+  test('a malformed crop throws at build time', () => {
+    expect(() =>
+      renderMarkdown('::: {crop=10,10,10}\n![alt](a.png)\n:::\n', false),
+    ).toThrow(/crop must be four comma-separated numbers/);
+  });
+
+  test('an out-of-range crop component throws at build time', () => {
+    expect(() =>
+      renderMarkdown('::: {crop=10,10,10,150}\n![alt](a.png)\n:::\n', false),
+    ).toThrow(/crop must be four comma-separated numbers \(0-100\)/);
+  });
+
+  test('a crop that leaves nothing visible throws at build time', () => {
+    expect(() =>
+      renderMarkdown('::: {crop=50,0,50,0}\n![alt](a.png)\n:::\n', false),
+    ).toThrow(/crop insets must leave part of the image visible/);
+  });
+
+  test('crop combines with other position axes', () => {
+    const html = renderMarkdown(
+      '::: {left=10 crop=10,0,10,0}\n![alt](a.png)\n:::\n',
+      false,
+    );
+    expect(html).toContain('--emiljs-pos-x: 10%');
+    expect(html).toContain('--emiljs-pos-crop-sx: 1.25');
+  });
+});
+
 describe('renderMarkdown placeholder attribute (contract SPEC A25)', () => {
   test('an empty block with the attribute gets the marker + prompt text', () => {
     const html = renderMarkdown(

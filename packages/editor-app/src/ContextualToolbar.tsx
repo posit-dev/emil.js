@@ -36,6 +36,8 @@ export function ContextualToolbar({
   contextEl,
   selected,
   editing,
+  cropping,
+  onCroppingChange,
   adapter,
 }: {
   /** Portal target this toolbar renders into (the `MenuBar` slot today; swapping this is the whole "pop it out later" story). */
@@ -44,6 +46,9 @@ export function ContextualToolbar({
   selected: string | null;
   /** Whether the selected block is actively being edited (live `contentEditable`/table-textarea), not just selected. */
   editing: boolean;
+  /** Whether the selected image block is in `CropOverlay`'s on-canvas crop gesture (issue #209), shared with `EditorCanvas`. */
+  cropping: boolean;
+  onCroppingChange: (cropping: boolean) => void;
   /** Threaded through to `ImageToolbar`'s "Replace image" (mirrors `EditorCanvas`'s own `adapter` prop). */
   adapter?: StorageAdapter | null;
 }): React.JSX.Element | null {
@@ -69,7 +74,12 @@ export function ContextualToolbar({
     ) : kind === 'table' ? (
       <TableToolbar anchor={selected} />
     ) : kind === 'image' ? (
-      <ImageToolbar anchor={selected} adapter={adapter} />
+      <ImageToolbar
+        anchor={selected}
+        adapter={adapter}
+        cropping={cropping}
+        onCroppingChange={onCroppingChange}
+      />
     ) : null;
 
   if (!toolbar) return null;
