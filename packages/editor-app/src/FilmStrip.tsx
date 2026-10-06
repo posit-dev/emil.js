@@ -107,7 +107,7 @@
  * editor-app UI state persists across reloads yet either (`sidebarView`
  * etc. in `App.tsx` are all plain `useState`).
  */
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Deck as DeckModel, Slide as SlideModel } from '@emiljs/core';
 import {
@@ -239,6 +239,7 @@ interface StepThumbProps {
   onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerMove?: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerUp?: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onContextMenu?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   grabbed?: boolean;
 }
 
@@ -267,6 +268,7 @@ function StepThumb({
   onPointerDown,
   onPointerMove,
   onPointerUp,
+  onContextMenu,
   grabbed,
 }: StepThumbProps): React.JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -291,6 +293,7 @@ function StepThumb({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onContextMenu={onContextMenu}
       onClick={onClick}
       className={className}
       style={{
@@ -405,6 +408,37 @@ export function FilmStrip({
   const [collapsedSections, setCollapsedSections] = useState<Set<number>>(
     () => new Set(),
   );
+
+  // Right-click menu on a thumbnail (issue #126): Duplicate/Delete act on the
+  // right-clicked slide, whether or not it is the current one.
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    slide: number;
+  } | null>(null);
+  const menuOpen = contextMenu !== null;
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (): void => setContextMenu(null);
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') close();
+    };
+    const onPointerDown = (e: PointerEvent): void => {
+      if (!(e.target as Element | null)?.closest('.filmstrip-context-menu')) {
+        close();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('blur', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('blur', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [menuOpen]);
 
   if (!sidebarEl) return null;
 
@@ -646,6 +680,10 @@ export function FilmStrip({
                   onPointerDown={(e) => beginDrag(e, i)}
                   onPointerMove={onPointerMove}
                   onPointerUp={endDrag}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setContextMenu({ x: e.clientX, y: e.clientY, slide: i });
+                  }}
                   onClick={() => {
                     if (suppressClickRef.current) {
                       suppressClickRef.current = false;
@@ -688,6 +726,50 @@ export function FilmStrip({
           ];
         })}
       </div>
+      {contextMenu && (
+        <div
+          role="menu"
+          aria-label={`Slide ${contextMenu.slide + 1} actions`}
+          className="filmstrip-context-menu"
+          style={{
+            position: 'fixed',
+            left: contextMenu.x,
+            top: contextMenu.y,
+            display: 'flex',
+            flexDirection: 'column',
+            minWidth: '8rem',
+            padding: '0.25rem',
+            background: '#fff',
+            border: '1px solid #ddd',
+            borderRadius: '6px',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+            zIndex: 20,
+          }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            autoFocus
+            onClick={() => {
+              duplicateSlide(contextMenu.slide);
+              setContextMenu(null);
+            }}
+          >
+            Duplicate
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={deck.slides.length <= 1}
+            onClick={() => {
+              removeSlide(contextMenu.slide);
+              setContextMenu(null);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      )}
     </>,
     sidebarEl,
   );
