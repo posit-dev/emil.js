@@ -94,6 +94,42 @@ function PresentNavSync({
   return null;
 }
 
+/**
+ * Bridges the dev-introspection write endpoint (`POST /slide`, `App`'s
+ * `applyWriteSlide` below) into the live, already-mounted `<Deck>` instance's
+ * own `editSlide`. `<Deck>` keeps its document state internally
+ * (`packages/react/src/Deck.tsx`'s own `useState`, re-seeded from `source`
+ * only when that prop's *identity* changes -- which `deckSeed` deliberately
+ * doesn't do on every edit, per the comment above): calling the outer
+ * `setDeck` from outside updates `sourceMarkdown` for `/state` but never
+ * touches the rendered canvas. The only way to land an edit on screen, with
+ * real undo/redo, is a child of `<Deck>` calling `useEmilDeck()` itself, same
+ * as `PresentNavSync` above. Assigned straight into the ref during render
+ * (not an effect) so a write request arriving right after a prop change can't
+ * see a stale `editSlide` closure from the previous render.
+ */
+function WriteSlideBridge({
+  implRef,
+}: {
+  implRef: React.MutableRefObject<
+    (index: number, markdown: string) => string | null
+  >;
+}): null {
+  const { deck, editSlide } = useEmilDeck();
+  implRef.current = (index, markdown) => {
+    if (!deck.slides[index]) {
+      return `No slide at index ${index} (deck has ${deck.slides.length} slides)`;
+    }
+    try {
+      editSlide(index, markdown.trim());
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : String(err);
+    }
+  };
+  return null;
+}
+
 export function App(): React.JSX.Element {
   const [deck, setDeck] = useState<DeckModel>(() => parse(INITIAL_SOURCE));
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
@@ -230,14 +266,33 @@ export function App(): React.JSX.Element {
       .trim();
   }, [sourceMarkdown, deck, currentIndex]);
 
-  useDevIntrospection({
-    currentIndex,
-    slideCount: deck.slides.length,
-    presentMode,
-    currentFile,
-    sourceMarkdown,
-    currentSlideMarkdown,
-  });
+  /**
+   * Live-callback cell `WriteSlideBridge` (rendered inside `<Deck>`, below)
+   * keeps pointed at its current `useEmilDeck().editSlide` closure -- see that
+   * component's doc comment for why this can't just be the outer `setDeck`.
+   */
+  const writeSlideImplRef = useRef<
+    (index: number, markdown: string) => string | null
+  >(() => 'Editor canvas not mounted yet');
+
+  /** Applies an agent-submitted slide edit (`POST /slide` on the dev introspection server); see `WriteSlideBridge`. */
+  const applyWriteSlide = useCallback(
+    (index: number, markdown: string): string | null =>
+      writeSlideImplRef.current(index, markdown),
+    [],
+  );
+
+  useDevIntrospection(
+    {
+      currentIndex,
+      slideCount: deck.slides.length,
+      presentMode,
+      currentFile,
+      sourceMarkdown,
+      currentSlideMarkdown,
+    },
+    applyWriteSlide,
+  );
 
   // Scrolling only works once the modal's `<pre>` is mounted, so it has to
   // run after `showSource` flips true, not when `currentIndex` changes.
@@ -477,6 +532,7 @@ export function App(): React.JSX.Element {
                 initialIndex={currentIndex}
                 onIndexChange={setCurrentIndex}
               />
+              <WriteSlideBridge implRef={writeSlideImplRef} />
               {!presentMode && (
                 <>
                   <EditorCanvas
