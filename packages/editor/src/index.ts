@@ -53,6 +53,8 @@ export type { FlipValue } from './blocks.js';
 export { elementToMarkdown, isAlignableElement } from './richText.js';
 export { DragResizeOverlay } from './DragResizeOverlay.js';
 export type { DragResizeOverlayProps } from './DragResizeOverlay.js';
+export { BackgroundOverlay } from './BackgroundOverlay.js';
+export type { BackgroundOverlayProps } from './BackgroundOverlay.js';
 export { CropOverlay } from './CropOverlay.js';
 export type { CropOverlayProps } from './CropOverlay.js';
 export {
