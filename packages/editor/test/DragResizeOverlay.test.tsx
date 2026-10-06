@@ -218,6 +218,54 @@ describe('DragResizeOverlay', () => {
     expect(onSelect).toHaveBeenCalledWith('b0');
   });
 
+  test('press-and-drag on an unselected block selects it and moves it in one gesture, suppressing native selection (#313)', () => {
+    const onSelect = vi.fn();
+    const onClick = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay
+          index={0}
+          selected={null}
+          onSelect={onSelect}
+          onClick={onClick}
+        />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    // fireEvent returns false when the event was default-prevented.
+    const notPrevented = fireEvent.pointerDown(handle, {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+    expect(notPrevented).toBe(false);
+    expect(onSelect).toHaveBeenCalledWith('b0');
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  test('a stationary press that selects an unselected block does not report onClick', () => {
+    const onClick = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay
+          index={0}
+          selected={null}
+          onSelect={vi.fn()}
+          onClick={onClick}
+        />
+      </Deck>,
+    );
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   test('handles appear once the block is the controlled selection', () => {
     render(
       <Deck source={SRC}>
