@@ -129,6 +129,27 @@
   background-image: var(--slide-bg);
 }
 
+/* Optional framing of the per-slide background image (SPEC A3). Size is plain
+ * CSS; position is the image's top-left as a unitless percent of the slide box
+ * (free placement), converted to lengths via the scaled basis since CSS
+ * percentage positions are relative to (box - image). Either one forces
+ * `no-repeat`, so a smaller-than-slide image leaves the theme color showing. */
+.emiljs .slide[style*='--slide-bg-size'] {
+  background-size: var(--slide-bg-size);
+  background-repeat: no-repeat;
+}
+
+.emiljs .slide[style*='--slide-bg-x'] {
+  background-position: calc(
+      var(--emiljs-basis) * var(--emiljs-scale, 1) * var(--slide-bg-x) / 100
+    )
+    calc(
+      var(--emiljs-basis) / var(--emiljs-aspect) * var(--emiljs-scale, 1) *
+        var(--slide-bg-y) / 100
+    );
+  background-repeat: no-repeat;
+}
+
 /* Backgrounds must not bleed past the box when printing. */
 .emiljs .slide {
   -webkit-print-color-adjust: exact;
