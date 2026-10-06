@@ -12,6 +12,8 @@ export type {
   Dir,
   DocumentConfig,
   ElementPosition,
+  FontDeclaration,
+  FontDisplay,
   Mode,
   SlideConfig,
   WritingMode,

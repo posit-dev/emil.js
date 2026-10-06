@@ -89,6 +89,13 @@ describe('extractAssetRefs', () => {
     expect(extractAssetRefs(deck)).toEqual([]);
   });
 
+  test('collects local font src files from fonts:, ignoring theme: and remote refs', () => {
+    const deck = parse(
+      `---\nfonts:\n  - family: A\n    src: [fonts/a.woff2, theme:b.woff2, https://x.test/c.woff2]\n  - family: D\n    src: fonts/d.woff2\n---\n\n# One\n`,
+    );
+    expect(extractAssetRefs(deck)).toEqual(['fonts/a.woff2', 'fonts/d.woff2']);
+  });
+
   test('returns an empty list for a deck with no assets', () => {
     const deck = parse(`# One\n\nplain text\n`);
     expect(extractAssetRefs(deck)).toEqual([]);

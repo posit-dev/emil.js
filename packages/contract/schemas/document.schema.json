@@ -62,6 +62,11 @@
       "description": "Document-scope token overrides drawn from the theme vocabulary (authored under the `style:` key). Emitted as `--emiljs-*` inline declarations on the container. The theme-aware schema constrains the key set to the active theme's exposed tokens (DESIGN 5.6); open here in the base schema.",
       "additionalProperties": true
     },
+    "fonts": {
+      "type": "array",
+      "description": "Self-hosted font families (issue #227, SPEC A31). Each entry registers a `family` backed by `.woff2` file(s) and compiles to a CSS `@font-face` rule; reference the family from the `--emiljs-*-font-family` tokens as usual. Document-only: `@font-face` is document-global, though any slide may use a declared family through its own `style:`.",
+      "items": { "$ref": "#/$defs/fontDeclaration" }
+    },
     "defaults": {
       "$ref": "https://emil.js/schemas/slide.schema.json",
       "description": "Per-slide keys applied to every slide unless a slide overrides them."
@@ -74,6 +79,47 @@
   },
   "additionalProperties": false,
   "$defs": {
+    "fontDeclaration": {
+      "type": "object",
+      "required": ["family", "src"],
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The CSS family name the font is registered under."
+        },
+        "src": {
+          "description": "One `.woff2` file, or several (tried in order), relative to the deck folder or `theme:<ref>`.",
+          "anyOf": [
+            { "$ref": "#/$defs/woff2Path" },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/woff2Path" }
+            }
+          ]
+        },
+        "weight": {
+          "description": "A single weight (`700`) or a variable-font range (`\"400 900\"`). Defaults to 400.",
+          "anyOf": [
+            { "type": "number", "minimum": 1, "maximum": 1000 },
+            { "type": "string", "pattern": "^\\d{1,4}( \\d{1,4})?$" }
+          ]
+        },
+        "style": { "enum": ["normal", "italic"], "default": "normal" },
+        "display": {
+          "enum": ["auto", "block", "swap", "fallback", "optional"],
+          "description": "CSS `font-display`.",
+          "default": "swap"
+        }
+      }
+    },
+    "woff2Path": {
+      "type": "string",
+      "pattern": "\\.woff2(\\?.*)?$",
+      "description": "A `.woff2` file reference. Other font formats are rejected: woff2 is universally supported by modern browsers and the Chromium PDF path, and the smallest to inline."
+    },
     "themeForm": {
       "description": "One theme source: a bundled name (autocompleted), or any string (local path / npm package), so custom themes stay valid while typos in bundled names are caught at build time.",
       "anyOf": [
