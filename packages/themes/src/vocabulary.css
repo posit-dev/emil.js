@@ -184,8 +184,12 @@
   /* `rotate` (issue #207) turns around the box's own center by default, which
    * is the right default for a block authored as a standalone positioned
    * element (not around the canvas origin, which `transform` would do without
-   * an explicit `transform-origin`). */
-  transform: rotate(var(--emiljs-pos-r, 0deg));
+   * an explicit `transform-origin`). `flip` (issue #210) mirrors the same way,
+   * each axis its own `scale*()` function defaulting to `1` (unflipped) via
+   * the same `var(…, 1)` fallback, composed ahead of the rotation so a
+   * flipped-and-rotated block mirrors first and then turns. */
+  transform: scaleX(var(--emiljs-pos-flip-x, 1))
+    scaleY(var(--emiljs-pos-flip-y, 1)) rotate(var(--emiljs-pos-r, 0deg));
   /* `opacity` (issue #208) defaults to fully opaque (`1`), the same
    * "omitted axis keeps the normal value" rule every other `--emiljs-pos-*`
    * axis already follows. */

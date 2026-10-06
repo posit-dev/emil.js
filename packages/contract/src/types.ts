@@ -14,13 +14,14 @@ export type Autoplay = boolean | number;
 
 /**
  * A block's absolute placement on the slide canvas, in canvas-relative
- * percentages (0-100), plus an optional rotation in degrees and an optional
- * opacity (0-1). Each axis is independently optional: an omitted axis keeps
- * the block's normal in-flow position/size (or unrotated orientation, or full
- * opacity) on that axis. Authored inline on the block itself via
- * `left`/`top`/`width`/`height`/`rotate`/`opacity` attributes (SPEC A13); this
- * is the parsed, short-field-name representation renderers and the editor
- * program against.
+ * percentages (0-100), plus an optional rotation in degrees, an optional
+ * opacity (0-1), and an optional mirror flip. Each axis is independently
+ * optional: an omitted axis keeps the block's normal in-flow position/size
+ * (or unrotated orientation, full opacity, or unflipped mirroring) on that
+ * axis. Authored inline on the block itself via
+ * `left`/`top`/`width`/`height`/`rotate`/`opacity`/`flip` attributes (SPEC
+ * A13); this is the parsed, short-field-name representation renderers and the
+ * editor program against.
  */
 export interface ElementPosition {
   x?: number;
@@ -29,6 +30,7 @@ export interface ElementPosition {
   h?: number;
   r?: number;
   o?: number;
+  f?: 'horizontal' | 'vertical' | 'both';
 }
 
 /** Per-slide configuration (per-slide frontmatter, or document `defaults`). */

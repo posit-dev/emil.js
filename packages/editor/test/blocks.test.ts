@@ -3,9 +3,11 @@ import { describe, expect, test } from 'vitest';
 import {
   blockText,
   isFencedWrapper,
+  readFlipAttr,
   readOpacityAttr,
   replaceBlockText,
   resetPositionAttrs,
+  setFlipAttr,
   setOpacityAttr,
   setPositionAttrs,
   wrapBlockText,
@@ -278,6 +280,83 @@ describe('setOpacityAttr', () => {
     const [, block] = blockAnchors(source);
     expect(setOpacityAttr(source, block!, 0.5)).toBe(
       '# Title\n\n::: {opacity=0.5}\n![alt](cat.jpg)\n:::\n\nfooter\n',
+    );
+  });
+});
+
+describe('readFlipAttr', () => {
+  test("is 'none' for a plain (non-fenced) block", () => {
+    const source = '# Title\n\ntext one\n';
+    const [heading] = blockAnchors(source);
+    expect(readFlipAttr(source, heading!)).toBe('none');
+  });
+
+  test("is 'none' for a fenced wrapper with no flip token", () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(readFlipAttr(source, block!)).toBe('none');
+  });
+
+  test('reads a flip token off the wrapper', () => {
+    const source =
+      '::: {left=10 top=5 width=40 height=20 flip=both}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(readFlipAttr(source, block!)).toBe('both');
+  });
+});
+
+describe('setFlipAttr', () => {
+  test('wraps a plain block in a fenced div carrying just flip', () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    expect(setFlipAttr(source, block!, 'horizontal')).toBe(
+      '::: {flip=horizontal}\n![alt](cat.jpg)\n:::\n',
+    );
+  });
+
+  test("is a no-op setting 'none' on a plain block", () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    expect(setFlipAttr(source, block!, 'none')).toBe(source);
+  });
+
+  test('adds a flip token to an existing wrapper without touching other tokens', () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setFlipAttr(source, block!, 'vertical')).toBe(
+      '::: {left=10 top=5 width=40 height=20 flip=vertical}\ntext\n:::\n',
+    );
+  });
+
+  test('replaces an existing flip token rather than duplicating it', () => {
+    const source =
+      '::: {left=10 top=5 width=40 height=20 flip=horizontal}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setFlipAttr(source, block!, 'both')).toBe(
+      '::: {left=10 top=5 width=40 height=20 flip=both}\ntext\n:::\n',
+    );
+  });
+
+  test("setting 'none' removes the token, keeping the rest of the wrapper", () => {
+    const source =
+      '::: {left=10 top=5 width=40 height=20 flip=horizontal}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setFlipAttr(source, block!, 'none')).toBe(
+      '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n',
+    );
+  });
+
+  test("setting 'none' on a flip-only wrapper unwraps it entirely", () => {
+    const source = '::: {flip=horizontal}\ntext one\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setFlipAttr(source, block!, 'none')).toBe('text one\n');
+  });
+
+  test('preserves surrounding blocks in the source', () => {
+    const source = '# Title\n\n![alt](cat.jpg)\n\nfooter\n';
+    const [, block] = blockAnchors(source);
+    expect(setFlipAttr(source, block!, 'horizontal')).toBe(
+      '# Title\n\n::: {flip=horizontal}\n![alt](cat.jpg)\n:::\n\nfooter\n',
     );
   });
 });
