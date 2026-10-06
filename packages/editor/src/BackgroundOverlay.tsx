@@ -1,7 +1,7 @@
 /**
  * The background framing gesture (issue #331): drag the slide's background
- * image to move it, drag a corner handle to resize it (aspect locked; hold
- * Shift to distort), the background-image counterpart of `DragResizeOverlay`
+ * image to move it, drag a corner handle to resize it (free by default; hold
+ * Shift to lock the aspect ratio, like an image block), the background-image counterpart of `DragResizeOverlay`
  * for blocks. Entered explicitly (a button in `SlidePropertyEditor`'s image
  * panel) rather than always on, since the background sits under every block
  * and a permanent overlay would swallow their clicks; exited via `onDone`

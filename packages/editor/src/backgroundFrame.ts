@@ -80,9 +80,10 @@ export function moveFrame(
 }
 
 /**
- * Corner resize with the opposite corner anchored. Aspect ratio is locked to
- * `start`'s by default (width drives, height follows), since distorting a
- * photo is rarely wanted; `freeAspect` (Shift) lets both axes move.
+ * Corner resize with the opposite corner anchored. Matches `resizeBox`'s
+ * image-block convention: both axes move freely by default, and
+ * `lockAspectRatio` (Shift held) locks to `start`'s ratio with width driving
+ * and height following.
  */
 export function resizeFrame(
   rect: Rect,
@@ -90,7 +91,7 @@ export function resizeFrame(
   handle: FrameHandle,
   dxPx: number,
   dyPx: number,
-  freeAspect = false,
+  lockAspectRatio = false,
 ): Frame {
   const dx = (dxPx / rect.width) * 100;
   const dy = (dyPx / rect.height) * 100;
@@ -98,10 +99,10 @@ export function resizeFrame(
   const south = handle === 'sw' || handle === 'se';
   let w = east ? start.w + dx : start.w - dx;
   let h: number;
-  if (freeAspect) {
-    h = south ? start.h + dy : start.h - dy;
-  } else {
+  if (lockAspectRatio) {
     h = (w / start.w) * start.h;
+  } else {
+    h = south ? start.h + dy : start.h - dy;
   }
   w = Math.max(MIN_SIZE, w);
   h = Math.max(MIN_SIZE, h);

@@ -62,25 +62,26 @@ describe('moveFrame', () => {
 describe('resizeFrame', () => {
   const start = { x: 10, y: 10, w: 40, h: 20 };
 
-  test('se corner grows from the fixed nw corner, aspect locked', () => {
-    const f = resizeFrame(RECT, start, 'se', 100, 0);
+  test('se corner grows from the fixed nw corner, axes free by default', () => {
+    const f = resizeFrame(RECT, start, 'se', 100, 50);
     expect(f.x).toBe(10);
     expect(f.y).toBe(10);
+    expect(f.w).toBeCloseTo(50);
+    expect(f.h).toBeCloseTo(30);
+  });
+
+  test('lockAspectRatio (Shift) drives height from width, ignoring dy', () => {
+    const f = resizeFrame(RECT, start, 'se', 100, 50, true);
     expect(f.w).toBeCloseTo(50);
     expect(f.h).toBeCloseTo(25);
   });
 
-  test('nw corner keeps the se corner fixed', () => {
-    const f = resizeFrame(RECT, start, 'nw', -100, 0);
-    expect(f.x + f.w).toBeCloseTo(50);
-    expect(f.y + f.h).toBeCloseTo(30);
-    expect(f.w).toBeCloseTo(50);
-  });
-
-  test('freeAspect lets height follow dy independently', () => {
-    const f = resizeFrame(RECT, start, 'se', 100, 50, true);
-    expect(f.w).toBeCloseTo(50);
-    expect(f.h).toBeCloseTo(30);
+  test('nw corner keeps the se corner fixed, locked or not', () => {
+    for (const lock of [false, true]) {
+      const f = resizeFrame(RECT, start, 'nw', -100, -50, lock);
+      expect(f.x + f.w).toBeCloseTo(50);
+      expect(f.y + f.h).toBeCloseTo(30);
+    }
   });
 
   test('can grow past the slide (no 100% cap)', () => {
@@ -89,7 +90,7 @@ describe('resizeFrame', () => {
   });
 
   test('floors at the minimum size', () => {
-    const f = resizeFrame(RECT, start, 'se', -5000, -5000, true);
+    const f = resizeFrame(RECT, start, 'se', -5000, -5000);
     expect(f.w).toBe(2);
     expect(f.h).toBe(2);
   });
