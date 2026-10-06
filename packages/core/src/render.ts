@@ -303,6 +303,8 @@ const SANITIZE_OPTIONS: IOptions = {
       '--emiljs-pos-h': [/^-?\d+(\.\d+)?%$/],
       '--emiljs-pos-r': [/^-?\d+(\.\d+)?deg$/],
       '--emiljs-pos-o': [/^(0(\.\d+)?|1(\.0+)?)$/],
+      '--emiljs-pos-flip-x': [/^-1$/],
+      '--emiljs-pos-flip-y': [/^-1$/],
     },
     th: { 'text-align': [/^(left|right|center)$/] },
     td: { 'text-align': [/^(left|right|center)$/] },
@@ -343,6 +345,14 @@ function opacity(n: number): string {
  * Build the `--emiljs-pos-*` inline declaration for a block's parsed position
  * (SPEC A13), omitting axes the author didn't set so each keeps its normal
  * in-flow value via the vocabulary CSS's `var(…, auto)` fallback.
+ *
+ * `flip` (issue #210) is the one axis that isn't emitted as a single
+ * `--emiljs-pos-*` property carrying its own authored value verbatim: a
+ * mirror is a boolean-per-axis CSS concept (`scaleX(-1)`/`scaleY(-1)`), not a
+ * number/unit the vocabulary CSS can derive from an enum string, so
+ * `horizontal`/`vertical`/`both` fan out into up to two `-1` custom
+ * properties here instead, one per `transform: scale*()` function the
+ * vocabulary CSS applies.
  */
 function positionStyle(position: ElementPosition): string {
   const decls: string[] = [];
@@ -352,6 +362,12 @@ function positionStyle(position: ElementPosition): string {
   if (position.h != null) decls.push(`--emiljs-pos-h: ${pct(position.h)}`);
   if (position.r != null) decls.push(`--emiljs-pos-r: ${deg(position.r)}`);
   if (position.o != null) decls.push(`--emiljs-pos-o: ${opacity(position.o)}`);
+  if (position.f === 'horizontal' || position.f === 'both') {
+    decls.push(`--emiljs-pos-flip-x: -1`);
+  }
+  if (position.f === 'vertical' || position.f === 'both') {
+    decls.push(`--emiljs-pos-flip-y: -1`);
+  }
   return decls.join('; ');
 }
 
@@ -390,7 +406,7 @@ const POSITION_MIN: Record<keyof typeof POSITION_ATTRS, number> = {
  *   (issue #82 plan: fragment authoring sugar), rather than passing `fragment`
  *   through as a real CSS class;
  * - validates `data-fragment-index`, when present, is a non-negative integer;
- * - translates `left`/`top`/`width`/`height`/`rotate`/`opacity` (SPEC A13) into
+ * - translates `left`/`top`/`width`/`height`/`rotate`/`opacity`/`flip` (SPEC A13) into
  *   `data-emiljs-positioned="true"` plus the corresponding `--emiljs-pos-*`
  *   style declarations, rather than passing them through as literal
  *   attributes. Merges with (doesn't overwrite) an author-set `style=` attr:
@@ -490,6 +506,25 @@ function processAttributeTokens(tokens: Token[]): void {
       const attrs = token.attrs!;
       attrs.splice(
         attrs.findIndex(([name]) => name === 'opacity'),
+        1,
+      );
+    }
+    const flipAttr = token.attrGet('flip');
+    if (flipAttr != null) {
+      if (
+        flipAttr !== 'horizontal' &&
+        flipAttr !== 'vertical' &&
+        flipAttr !== 'both'
+      ) {
+        throw new Error(
+          `flip must be "horizontal", "vertical", or "both", got "${flipAttr}"`,
+        );
+      }
+      position.f = flipAttr;
+      hasPosition = true;
+      const attrs = token.attrs!;
+      attrs.splice(
+        attrs.findIndex(([name]) => name === 'flip'),
         1,
       );
     }

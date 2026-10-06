@@ -213,6 +213,68 @@ export function setOpacityAttr(
   );
 }
 
+/** The flip values SPEC A13's `flip` attribute accepts, plus `'none'` for unset. */
+export type FlipValue = 'none' | 'horizontal' | 'vertical' | 'both';
+
+/**
+ * Read a block's `flip` attribute (SPEC A13), or `'none'` (unmirrored, the
+ * in-flow default) when it's unset or the block isn't a fenced-div wrapper at
+ * all.
+ */
+export function readFlipAttr(source: string, block: BlockAnchor): FlipValue {
+  const openLine = source.split('\n')[block.startLine]!;
+  if (!CONTAINER_FENCE_OPEN.test(openLine)) return 'none';
+  const match = openLine.match(ATTR_BLOCK);
+  const token = match?.[1]!.split(/\s+/).find((t) => t.startsWith('flip='));
+  if (!token) return 'none';
+  const value = token.slice('flip='.length);
+  return value === 'horizontal' || value === 'vertical' || value === 'both'
+    ? value
+    : 'none';
+}
+
+/**
+ * Set a block's `flip` attribute (SPEC A13, issue #210) to `flip`, wrapping
+ * the block in a fenced div (issue #117) the same way `setPositionAttrs`
+ * does when it isn't one already. `flip === 'none'` (unmirrored, the in-flow
+ * default) removes the token instead of writing an explicit `flip=none`, the
+ * same "normal is left unsaid" rule `rotate=0`/`opacity=1` follow; when that
+ * leaves an existing wrapper with no attributes left, the wrapper itself is
+ * removed (mirroring `resetPositionAttrs`). Any other position/rotate/opacity
+ * tokens already on an existing wrapper are left untouched -- the same
+ * single-attribute shape `setOpacityAttr` already follows, since flip (like
+ * opacity) has no on-canvas drag gesture to piggyback on.
+ */
+export function setFlipAttr(
+  source: string,
+  block: BlockAnchor,
+  flip: FlipValue,
+): string {
+  const value = flip === 'none' ? null : flip;
+  const lines = source.split('\n');
+  const openLine = lines[block.startLine]!;
+
+  if (CONTAINER_FENCE_OPEN.test(openLine)) {
+    const nextOpenLine = setAttrToken(openLine, 'flip', value);
+    if (BARE_FENCE.test(nextOpenLine)) {
+      const before = lines.slice(0, block.startLine);
+      const inner = lines.slice(block.startLine + 1, block.endLine);
+      const after = lines.slice(block.endLine);
+      return [...before, ...inner, ...after.slice(1)].join('\n');
+    }
+    lines[block.startLine] = nextOpenLine;
+    return lines.join('\n');
+  }
+
+  if (value == null) return source;
+  const before = lines.slice(0, block.startLine);
+  const inner = lines.slice(block.startLine, block.endLine);
+  const after = lines.slice(block.endLine);
+  return [...before, `::: {flip=${value}}`, ...inner, ':::', ...after].join(
+    '\n',
+  );
+}
+
 /**
  * Undo `setPositionAttrs`: strip `left`/`top`/`width`/`height`/`rotate` from a block's
  * fenced-div wrapper (the wrapper's opening line, at `block.startLine`). If

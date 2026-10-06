@@ -164,6 +164,50 @@ describe('renderMarkdown opacity attribute (contract SPEC A13, issue #208)', () 
   });
 });
 
+describe('renderMarkdown flip attribute (contract SPEC A13, issue #210)', () => {
+  test('flip=horizontal emits only --emiljs-pos-flip-x', () => {
+    const html = renderMarkdown('# Title {flip=horizontal}\n', false);
+    expect(html).toContain('data-emiljs-positioned="true"');
+    expect(html).toContain('--emiljs-pos-flip-x: -1');
+    expect(html).not.toContain('--emiljs-pos-flip-y');
+  });
+
+  test('flip=vertical emits only --emiljs-pos-flip-y', () => {
+    const html = renderMarkdown('# Title {flip=vertical}\n', false);
+    expect(html).toContain('--emiljs-pos-flip-y: -1');
+    expect(html).not.toContain('--emiljs-pos-flip-x');
+  });
+
+  test('flip=both emits both flip declarations', () => {
+    const html = renderMarkdown('# Title {flip=both}\n', false);
+    expect(html).toContain('--emiljs-pos-flip-x: -1');
+    expect(html).toContain('--emiljs-pos-flip-y: -1');
+  });
+
+  test('the flip attr itself does not pass through as a literal attribute', () => {
+    const html = renderMarkdown('# Title {flip=horizontal}\n', false);
+    expect(html).not.toContain('flip=');
+  });
+
+  test('the flip style survives sanitizing mode', () => {
+    const html = renderMarkdown('# Title {flip=both}\n', true);
+    expect(html).toContain('--emiljs-pos-flip-x:-1');
+    expect(html).toContain('--emiljs-pos-flip-y:-1');
+  });
+
+  test('an invalid flip value throws at build time', () => {
+    expect(() => renderMarkdown('# Title {flip=diagonal}\n', false)).toThrow(
+      /flip must be "horizontal", "vertical", or "both"/,
+    );
+  });
+
+  test('flip combines with other position axes', () => {
+    const html = renderMarkdown('# Title {left=10 flip=horizontal}\n', false);
+    expect(html).toContain('--emiljs-pos-x: 10%');
+    expect(html).toContain('--emiljs-pos-flip-x: -1');
+  });
+});
+
 describe('renderMarkdown placeholder attribute (contract SPEC A25)', () => {
   test('an empty block with the attribute gets the marker + prompt text', () => {
     const html = renderMarkdown(

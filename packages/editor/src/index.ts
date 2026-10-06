@@ -39,12 +39,15 @@ export type { BlockTextEditorProps } from './BlockTextEditor.js';
 export {
   blockText,
   isFencedWrapper,
+  readFlipAttr,
   readOpacityAttr,
   replaceBlockText,
   resetPositionAttrs,
+  setFlipAttr,
   setOpacityAttr,
   wrapBlockText,
 } from './blocks.js';
+export type { FlipValue } from './blocks.js';
 export { elementToMarkdown, isAlignableElement } from './richText.js';
 export { DragResizeOverlay } from './DragResizeOverlay.js';
 export type { DragResizeOverlayProps } from './DragResizeOverlay.js';

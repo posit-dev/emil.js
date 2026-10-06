@@ -355,6 +355,10 @@ Positioned block two, same mechanism, different coordinates.
 Faded block (issue #208): `opacity` on the same fenced div, consumed as `--emiljs-pos-o`.
 :::
 
+::: {left=70 top=30 width=25 height=20 flip=both}
+![A wide vista, mirrored both ways to show off the `flip` attribute](assets/city.svg)
+:::
+
 ***
 
 ## Fragments

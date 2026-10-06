@@ -567,6 +567,29 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  // issue #210: `flip` is A13's independently-optional sixth axis, emitted as
+  // up to two `--emiljs-pos-flip-x`/`-flip-y` properties (one per
+  // `transform: scale*()` function) rather than a single property carrying
+  // the authored enum verbatim -- so this fixture covers all three
+  // non-`none` values (`horizontal`/`vertical`/`both`) on three separate
+  // blocks, each paired with a size attribute, plus a fourth block proving
+  // `flip` alone (no size) still only emits the flip properties.
+  '39-element-flip': {
+    input: `# Intro\n\n***\n\n# Flipped X {left=5 top=5 width=20 height=10 flip=horizontal}\n\n# Flipped Y {left=30 top=5 width=20 height=10 flip=vertical}\n\n# Flipped both {left=55 top=5 width=20 height=10 flip=both}\n\n# Only flip {flip=horizontal}\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</section>
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<h1 data-emiljs-positioned="true" style="--emiljs-pos-x: 5%; --emiljs-pos-y: 5%; --emiljs-pos-w: 20%; --emiljs-pos-h: 10%; --emiljs-pos-flip-x: -1" data-emiljs-anchor="b0">Flipped X</h1>
+<h1 data-emiljs-positioned="true" style="--emiljs-pos-x: 30%; --emiljs-pos-y: 5%; --emiljs-pos-w: 20%; --emiljs-pos-h: 10%; --emiljs-pos-flip-y: -1" data-emiljs-anchor="b1">Flipped Y</h1>
+<h1 data-emiljs-positioned="true" style="--emiljs-pos-x: 55%; --emiljs-pos-y: 5%; --emiljs-pos-w: 20%; --emiljs-pos-h: 10%; --emiljs-pos-flip-x: -1; --emiljs-pos-flip-y: -1" data-emiljs-anchor="b2">Flipped both</h1>
+<h1 data-emiljs-positioned="true" style="--emiljs-pos-flip-x: -1" data-emiljs-anchor="b3">Only flip</h1>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**
