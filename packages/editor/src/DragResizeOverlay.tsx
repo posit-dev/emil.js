@@ -34,8 +34,9 @@
  * Selection is opt-in and controlled by the caller (`selected`/`onSelect`):
  * when omitted, every block shows its handles at once (the original,
  * always-on behavior); when `selected` is passed (even `null`), only the
- * selected block gets resize handles, other blocks become click targets that
- * report their anchor via `onSelect` instead of starting a drag, and
+ * selected block gets resize handles, pressing another block reports its
+ * anchor via `onSelect` and arms a move drag in the same gesture (so
+ * press-and-drag moves it without native text selection), and
  * double-clicking the selected block reports `onEditRequest` so a caller can
  * swap in `BlockTextEditor`'s single-block mode.
  *
@@ -188,6 +189,8 @@ export function DragResizeOverlay({
   const [live, setLive] = useState<{ anchor: string; box: Box } | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const dragElRef = useRef<HTMLElement | null>(null);
+  // True when the current move gesture's pointerdown is what selected the block.
+  const selectingPressRef = useRef(false);
 
   // Safety net for a drag interrupted without a pointerup/pointercancel
   // (e.g. the overlay unmounts mid-gesture): don't leave text selection
@@ -204,6 +207,20 @@ export function DragResizeOverlay({
   // handoff to the post-commit re-render at pointerup is pixel-identical --
   // no visible jump -- while still deferring the model update (and its
   // parse/serialize cost) until the gesture ends.
+  // A press that lands on the slide's own `<img>` instead of a block handle
+  // (e.g. a `.full-bleed` image, which is out of flow so its block's measured
+  // box is empty) would otherwise start the browser's native image drag and
+  // show a ghost copy following the cursor. Block moves go through the
+  // handles, never native drag-and-drop, so cancel it for the slide.
+  useLayoutEffect(() => {
+    if (!sectionEl) return;
+    function onDragStart(e: DragEvent): void {
+      e.preventDefault();
+    }
+    sectionEl.addEventListener('dragstart', onDragStart);
+    return () => sectionEl.removeEventListener('dragstart', onDragStart);
+  }, [sectionEl]);
+
   function applyLiveStyle(el: HTMLElement, box: Box): void {
     el.style.setProperty('--emiljs-pos-x', `${box.x}%`);
     el.style.setProperty('--emiljs-pos-y', `${box.y}%`);
@@ -430,7 +447,9 @@ export function DragResizeOverlay({
       // a resize-handle click is a separate, smaller hit target the caller
       // shouldn't need to special-case (e.g. a corner-handle misclick
       // shouldn't open an image placeholder's file picker).
-      if (drag.mode === 'move') onClick?.(drag.anchor);
+      if (drag.mode === 'move' && !selectingPressRef.current) {
+        onClick?.(drag.anchor);
+      }
       return;
     }
 
@@ -477,10 +496,13 @@ export function DragResizeOverlay({
             aria-label={`Position ${block.anchor}`}
             onPointerDown={(e) => {
               if (isEditing) return;
-              if (selectionControlled && !isSelected) {
-                onSelect?.(block.anchor);
-                return;
-              }
+              // Pressing an unselected block selects it and arms the drag in
+              // the same gesture (so a press-and-drag moves it, and
+              // `beginDrag`'s preventDefault stops native text selection).
+              // The selecting press itself is not a "click" for `onClick`.
+              const selecting = selectionControlled && !isSelected;
+              if (selecting) onSelect?.(block.anchor);
+              selectingPressRef.current = selecting;
               beginDrag(e, block.anchor, 'move');
             }}
             onDoubleClick={(e) => {
