@@ -151,6 +151,106 @@ describe.skipIf(!ready)('build', () => {
     }
   });
 
+  describe('issue #227: fonts: frontmatter (SPEC A31)', () => {
+    function scaffoldFontDeck(fonts: string): { input: string; out: string } {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+      writeFileSync(
+        join(dir, 'deck.md'),
+        `---\ntitle: T\nfonts:\n${fonts}\n---\n\n# One\n`,
+      );
+      mkdirSync(join(dir, 'fonts'));
+      writeFileSync(join(dir, 'fonts', 'a.woff2'), 'woff2-bytes');
+      return { input: join(dir, 'deck.md'), out: join(dir, 'dist') };
+    }
+    const decl = '  - family: Acme\n    src: fonts/a.woff2';
+
+    test('linked: emits @font-face into theme.css and copies the font file', () => {
+      const { input, out } = scaffoldFontDeck(decl);
+      build(input, { out });
+      const css = readFileSync(join(out, 'theme.css'), 'utf8');
+      expect(css).toContain('@font-face');
+      expect(css).toContain('font-family: "Acme";');
+      expect(css).toContain('url("fonts/a.woff2") format("woff2")');
+      expect(existsSync(join(out, 'fonts', 'a.woff2'))).toBe(true);
+    });
+
+    test('--self-contained inlines the font as a data URI and ships no font file', () => {
+      const { input, out } = scaffoldFontDeck(decl);
+      const html = readFileSync(
+        build(input, { out, selfContained: true }),
+        'utf8',
+      );
+      expect(html).toContain('url("data:font/woff2;base64,');
+      expect(existsSync(join(out, 'fonts'))).toBe(false);
+    });
+
+    test('--self-contained keeps an over-limit font on disk, external', () => {
+      const { input, out } = scaffoldFontDeck(decl);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const html = readFileSync(
+          build(input, { out, selfContained: true, assetInlineLimit: 1 }),
+          'utf8',
+        );
+        expect(html).toContain('url("fonts/a.woff2")');
+        expect(existsSync(join(out, 'fonts', 'a.woff2'))).toBe(true);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    test('a theme:<ref> font src is copied (linked) and inlined (self-contained)', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
+      writeFileSync(
+        join(dir, 'deck.md'),
+        '---\ntitle: T\ntheme: default\nfonts:\n  - family: T\n    src: theme:placeholder-photo.woff2\n---\n\n# One\n',
+      );
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        // The default theme ships no such font, so it is reported, not fatal.
+        const out = join(dir, 'dist');
+        build(join(dir, 'deck.md'), { out });
+        expect(readFileSync(join(out, 'theme.css'), 'utf8')).toContain(
+          'theme:placeholder-photo.woff2',
+        );
+        expect(
+          warn.mock.calls.some(([msg]) =>
+            String(msg).includes('theme: asset reference'),
+          ),
+        ).toBe(true);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    test('warns, without failing, about a non-woff2 font and a missing file', () => {
+      const { input, out } = scaffoldFontDeck(
+        `${decl}\n  - family: Bad\n    src: fonts/b.ttf\n  - family: Gone\n    src: fonts/gone.woff2`,
+      );
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        build(input, { out });
+        const msgs = warn.mock.calls.map(([m]) => String(m));
+        expect(msgs.some((m) => m.includes('"Bad"'))).toBe(true);
+        expect(msgs.some((m) => m.includes('fonts/gone.woff2 not found'))).toBe(
+          true,
+        );
+        const css = readFileSync(join(out, 'theme.css'), 'utf8');
+        expect(css).not.toContain('"Bad"');
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    test('a deck with no fonts: emits no @font-face', () => {
+      const { input, out } = scaffoldDeck();
+      build(input, { out });
+      expect(readFileSync(join(out, 'theme.css'), 'utf8')).not.toContain(
+        '@font-face',
+      );
+    });
+  });
+
   test('issue #270: a theme:<ref> in a deck resolves against the active (bundled default) theme’s own assets, copied into theme-assets/', () => {
     const dir = mkdtempSync(join(tmpdir(), 'emiljs-build-'));
     writeFileSync(

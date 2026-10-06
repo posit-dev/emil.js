@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { emit, parse } from '@emiljs/core';
+import { emit, fontFaceCss, parse } from '@emiljs/core';
 import type { Deck } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
@@ -62,7 +62,10 @@ export function themeCssFor(deck: Deck, deckDir: string): string {
     deck.frontmatter.vocabulary ?? true,
   );
   const aspectCss = aspectPrintCss(deck.frontmatter.aspect);
-  return aspectCss ? `${themeCss}\n${aspectCss}` : themeCss;
+  // `fonts:` (SPEC A31) rules; deck-relative `src`s are served by Vite from the
+  // deck folder, and a `theme:` `src` routes through the theme-asset middleware.
+  const fontCss = rewriteThemeRefsForDev(fontFaceCss(deck.frontmatter.fonts));
+  return [themeCss, fontCss, aspectCss].filter(Boolean).join('\n');
 }
 
 /** Render the dev HTML for a parsed deck (base.css inlined, runtime as a module). */

@@ -117,8 +117,8 @@
     },
     "woff2Path": {
       "type": "string",
-      "pattern": "\\.woff2(\\?.*)?$",
-      "description": "A `.woff2` file reference. Other font formats are rejected: woff2 is universally supported by modern browsers and the Chromium PDF path, and the smallest to inline."
+      "minLength": 1,
+      "description": "A `.woff2` file reference. Only woff2 is supported (universally supported by modern browsers and the Chromium PDF path, and the smallest to inline), but the schema does not enforce the extension: a non-woff2 source is skipped with a build-time warning (SPEC A31) so the author learns to convert it without the deck failing to parse."
     },
     "themeForm": {
       "description": "One theme source: a bundled name (autocompleted), or any string (local path / npm package), so custom themes stay valid while typos in bundled names are caught at build time.",

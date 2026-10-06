@@ -22,6 +22,19 @@ Deck-level options also come from the document frontmatter (`self-contained: tru
 
 `build` emits `index.html` plus linked `emiljs.css` (core base), `theme.css`, the deck runtime (for `--mode deck`), and a copied sibling `assets/`.
 
+### Fonts
+
+Self-hosted fonts are declared in the document frontmatter and compile to `@font-face` rules in `theme.css` (`.woff2` only):
+
+```yaml
+fonts:
+  - family: Fraunces
+    src: fonts/Fraunces.woff2 # or a list, or theme:<ref>
+    weight: '400 900' # optional; a number or a variable range
+```
+
+Then use the family as usual (`style: { header-font-family: "'Fraunces', Georgia, serif" }`), per deck or per slide. A linked build copies the files next to `theme.css`; `--self-contained` inlines them as `data:` URIs (over the limit they stay external and are copied). A missing file or non-woff2 source warns on the console and is skipped.
+
 ### Self-contained
 
 `--self-contained` (or `self-contained: true`) emits **one portable `.html`** with CSS in `<style>`, the runtime inlined as `<script>`, and local assets as `data:` URIs. Scroll/deck/print all keep working because only where resources live changes, not the DOM.

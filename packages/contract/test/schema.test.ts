@@ -77,8 +77,11 @@ describe('document schema', () => {
     ).toBe(true);
   });
 
-  test('rejects a non-woff2 font, a missing family/src, and unknown font keys', () => {
-    expect(validate({ fonts: [{ family: 'A', src: 'a.ttf' }] })).toBe(false);
+  test('leaves the woff2 check to a build warning, not schema validation (SPEC A31)', () => {
+    expect(validate({ fonts: [{ family: 'A', src: 'a.ttf' }] })).toBe(true);
+  });
+
+  test('rejects a missing family/src and unknown font keys', () => {
     expect(validate({ fonts: [{ src: 'a.woff2' }] })).toBe(false);
     expect(validate({ fonts: [{ family: 'A' }] })).toBe(false);
     expect(

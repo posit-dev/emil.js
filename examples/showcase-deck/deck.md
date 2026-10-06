@@ -511,9 +511,9 @@ variant: section
   highlighter chosen yet -- issue #23
 - Markdown sugar for fragments/incremental lists (`.incremental`) -- issue #185
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented
-- Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- the contract and core
-  support landed first; no demo slide until the CLI emits the `@font-face`
-  rules and ships the files (issue #227, phase 2)
+- Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
+  demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been
+  chosen yet
 - Layout-skeleton decks and `layout-name` (SPEC A27, issue #271) -- a
   theme-authoring/tooling convention, not an author-facing Markdown
   construct, so it has no demo slide here by design

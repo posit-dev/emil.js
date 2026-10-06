@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { emit, parse } from '@emiljs/core';
+import { emit, fontFaceCss, parse } from '@emiljs/core';
 import type { Deck, Mode } from '@emiljs/core';
 import { renderDocument, type CssSource } from '../document.js';
 import {
@@ -22,6 +22,7 @@ import {
   inlineCss,
   type SkippedAsset,
 } from '../export/inline.js';
+import { copyFontFiles, warnFonts } from '../export/fonts.js';
 import { ogMetaTags, OG_DEFAULTS, resolveOgSlide } from '../export/og.js';
 import {
   copyThemeRefs,
@@ -179,7 +180,14 @@ export function build(input: string, options: BuildOptions = {}): string {
     deck.frontmatter.vocabulary ?? true,
   );
   const aspectCss = aspectPrintCss(deck.frontmatter.aspect);
-  const themeCssText = aspectCss ? `${themeCss}\n${aspectCss}` : themeCss;
+  // The deck's `fonts:` declarations (SPEC A31) ride in the same stylesheet.
+  const themeCssText = [
+    themeCss,
+    fontFaceCss(deck.frontmatter.fonts),
+    aspectCss,
+  ]
+    .filter(Boolean)
+    .join('\n');
   const theme = normalizeTheme(options.theme ?? deck.frontmatter.theme);
 
   mkdirSync(outDir, { recursive: true });
@@ -232,24 +240,32 @@ function renderLinked(ctx: RenderContext & { outDir: string }): string {
   if (ctx.includeRuntime) {
     copyFileSync(runtimeBundlePath(), join(ctx.outDir, 'emiljs-runtime.js'));
   }
-  writeFileSync(join(ctx.outDir, 'theme.css'), ctx.themeCssText);
 
   const assetsDir = join(ctx.deckDir, 'assets');
   if (existsSync(assetsDir)) {
     cpSync(assetsDir, join(ctx.outDir, 'assets'), { recursive: true });
   }
 
+  const resolveRef = (ref: string) =>
+    resolveThemeAssetPath(ctx.theme, ctx.deckDir, ref);
+  const copyInto = (abs: string, ref: string) => {
+    const dest = themeAssetOutPath(ctx.outDir, ref);
+    mkdirSync(dirname(dest), { recursive: true });
+    copyFileSync(abs, dest);
+    return `theme-assets/${ref}`;
+  };
   const { html: fragment, missing } = copyThemeRefs(
     ctx.fragment,
-    (ref) => resolveThemeAssetPath(ctx.theme, ctx.deckDir, ref),
-    (abs, ref) => {
-      const dest = themeAssetOutPath(ctx.outDir, ref);
-      mkdirSync(dirname(dest), { recursive: true });
-      copyFileSync(abs, dest);
-      return `theme-assets/${ref}`;
-    },
+    resolveRef,
+    copyInto,
   );
-  warnMissingThemeAssets(missing);
+  // `theme:` refs also appear in the stylesheet (a `fonts:` `src`); theme.css
+  // sits at the output root, so `theme-assets/<ref>` resolves from it too.
+  const themeCss = copyThemeRefs(ctx.themeCssText, resolveRef, copyInto);
+  warnMissingThemeAssets([...missing, ...themeCss.missing]);
+  writeFileSync(join(ctx.outDir, 'theme.css'), themeCss.html);
+
+  warnFonts(ctx.deck, copyFontFiles(ctx.deck, ctx.deckDir, ctx.outDir));
 
   const css: CssSource[] = [{ href: 'emiljs.css' }, { href: 'theme.css' }];
   return renderDocument({
@@ -280,13 +296,16 @@ function renderSelfContained(
   const skipped: SkippedAsset[] = [];
 
   const base = inlineCss(ctx.baseCssText, inlineOpts);
-  const theme = inlineCss(ctx.themeCssText, inlineOpts);
+  const resolveRef = (ref: string) =>
+    resolveThemeAssetPath(ctx.theme, ctx.deckDir, ref);
+  // Resolve `theme:` refs in the stylesheet (a `fonts:` `src`) to data URIs
+  // first; the deck-relative pass below then inlines the remaining local ones.
+  const themeResolved = inlineThemeRefs(ctx.themeCssText, resolveRef);
+  const theme = inlineCss(themeResolved.html, inlineOpts);
   skipped.push(...base.skipped, ...theme.skipped);
 
-  const { html: fragment, missing } = inlineThemeRefs(ctx.fragment, (ref) =>
-    resolveThemeAssetPath(ctx.theme, ctx.deckDir, ref),
-  );
-  warnMissingThemeAssets(missing);
+  const { html: fragment, missing } = inlineThemeRefs(ctx.fragment, resolveRef);
+  warnMissingThemeAssets([...missing, ...themeResolved.missing]);
 
   const css: CssSource[] = [{ inline: base.css }, { inline: theme.css }];
   const doc = renderDocument({
@@ -312,6 +331,18 @@ function renderSelfContained(
       cpSync(assetsDir, join(ctx.outDir, 'assets'), { recursive: true });
     }
   }
+
+  // Fonts left external also need their files (they usually live outside
+  // `assets/`); copy just those, so inlined fonts add nothing to the output.
+  warnFonts(
+    ctx.deck,
+    copyFontFiles(
+      ctx.deck,
+      ctx.deckDir,
+      ctx.outDir,
+      new Set(skipped.map((s) => s.path)),
+    ),
+  );
 
   warnSkipped(skipped);
   return inlined.html;
