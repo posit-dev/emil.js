@@ -92,6 +92,50 @@ export interface SlideConfig {
   'logo-alt'?: string;
 }
 
+/** CSS `font-display` values accepted on a font declaration (SPEC A31). */
+export type FontDisplay = 'auto' | 'block' | 'swap' | 'fallback' | 'optional';
+
+/**
+ * One self-hosted font family declaration (issue #227, SPEC A31): a `family`
+ * name backed by one or more `.woff2` files in the deck folder (or the active
+ * theme's assets via `theme:`). Compiles to a CSS `@font-face` rule; the author
+ * still references the family from the ordinary `--emiljs-*-font-family`
+ * tokens, so this registers the font without touching the token bridge.
+ */
+export interface FontFileDeclaration {
+  /** The CSS family name the font is registered under. */
+  family: string;
+  /** One `.woff2` file, or several (tried in order), relative to the deck folder or `theme:<ref>`. */
+  src: string | string[];
+  /** A single weight (`700`) or a variable-font range (`'400 900'`). Defaults to `400`. */
+  weight?: number | string;
+  style?: 'normal' | 'italic';
+  /** CSS `font-display`; defaults to `swap`. */
+  display?: FontDisplay;
+  provider?: undefined;
+}
+
+/**
+ * A family served by a web-font provider (issue #227, SPEC A31): the provider's
+ * stylesheet is linked in the document head. The CLI can instead download the
+ * files at build time (opt-in `--fetch-fonts`) so exports work offline.
+ */
+export interface FontProviderDeclaration {
+  /** The family name as the provider knows it (`Inter`, `Open Sans`). */
+  family: string;
+  /** Only Google Fonts for now. */
+  provider: 'google';
+  /** Weights to request; defaults to `[400]`. */
+  weights?: number[];
+  /** `italic` requests the italic faces instead of the upright ones. */
+  style?: 'normal' | 'italic';
+  /** CSS `font-display`; defaults to `swap`. */
+  display?: FontDisplay;
+  src?: undefined;
+}
+
+export type FontDeclaration = FontFileDeclaration | FontProviderDeclaration;
+
 /** Document-wide configuration (top-of-deck frontmatter). */
 export interface DocumentConfig {
   title?: string;
@@ -113,6 +157,8 @@ export interface DocumentConfig {
   ogImage?: boolean | number | string;
   /** Document-scope token overrides; emitted as `--emiljs-*` custom properties on the container. */
   style?: Record<string, unknown>;
+  /** Self-hosted font families, compiled to `@font-face` rules (issue #227, SPEC A31). Document-only: `@font-face` is document-global. */
+  fonts?: FontDeclaration[];
   /** Per-slide keys applied to every slide unless overridden. */
   defaults?: SlideConfig;
   /**

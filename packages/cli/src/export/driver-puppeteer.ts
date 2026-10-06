@@ -35,6 +35,10 @@ export function puppeteerDriver(
       try {
         const page = await browser.newPage();
         await page.goto(url, { waitUntil: 'networkidle0' });
+        // Capture only once web fonts have loaded, or a PDF/PNG/PPTX can
+        // silently render in the fallback face (issue #227). A string so this
+        // adapter needs no DOM lib types.
+        await page.evaluate('document.fonts.ready.then(() => undefined)');
         const adapter: ExportPage = {
           setViewport: (v) => page.setViewport(v),
           screenshot: (o) =>

@@ -41,6 +41,7 @@ import { useImagePicker } from './ImagePicker.js';
 import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
 import { setAppFullscreen } from './presentMode.js';
+import { applyDeckFonts } from './storage/deckFonts.js';
 import type { AssetAudit } from './storage/deckFolder.js';
 import {
   copyDeckAssets,
@@ -123,6 +124,17 @@ export function App(): React.JSX.Element {
   const currentLineRef = useRef<HTMLSpanElement | null>(null);
   const devDeckSetupRef = useRef(false);
   const statusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // The deck's `fonts:` (SPEC A31, issue #227) registered in the editor's own
+  // document so declared families render in the canvas. Keyed on the
+  // serialized declarations, not the array identity, which changes on every
+  // reparse: re-applying per keystroke would churn the provider `<link>`s.
+  const fontsKey = JSON.stringify(deck.frontmatter.fonts ?? []);
+  const folderRoot = adapter?.root ?? null;
+  useEffect(() => {
+    void applyDeckFonts(deck.frontmatter.fonts, folderRoot);
+    // `fontsKey` stands in for `deck.frontmatter.fonts` (see above).
+  }, [fontsKey, folderRoot]);
 
   const imagePicker = useImagePicker(adapter);
   /**

@@ -229,6 +229,20 @@ describe('findAssetIssues', () => {
     });
   });
 
+  test('issue #227: a font declared in fonts: counts as referenced (not orphaned), and a missing one is flagged', async () => {
+    const fontDeck = `---\nfonts:\n  - family: Acme\n    src: fonts/acme.woff2\n  - family: Gone\n    src: fonts/gone.woff2\n---\n\n# One\n`;
+    const adapter = new MemoryStorageAdapter({
+      [DECK_FILENAME]: fontDeck,
+      'fonts/acme.woff2': 'font-bytes',
+    });
+    const { deck } = await loadDeckFolder(adapter);
+
+    expect(findAssetIssues(deck, await adapter.listFiles())).toEqual({
+      missing: ['fonts/gone.woff2'],
+      orphaned: [],
+    });
+  });
+
   test('reports both missing and orphaned at once, and a clean folder reports neither', async () => {
     const adapter = new MemoryStorageAdapter({
       [DECK_FILENAME]: SRC,

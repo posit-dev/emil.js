@@ -7,6 +7,7 @@
  * a caller with actual storage access (the CLI today; a storage adapter later)
  * knows which sibling files to read, write, or copy alongside the `.md`.
  */
+import { fontSources } from './fonts.js';
 import type { Deck } from './types.js';
 
 /** The conventional filename for a folder-deck's primary Markdown file. */
@@ -113,6 +114,9 @@ export function extractAssetRefs(deck: Deck): string[] {
   scanStyle(deck.frontmatter.defaults?.style);
   scanStyle(deck.frontmatter.style);
   scanTheme(deck.frontmatter.theme, refs);
+  for (const font of deck.frontmatter.fonts ?? []) {
+    for (const src of fontSources(font)) addRef(src, refs);
+  }
 
   for (const slide of deck.slides) {
     if (slide.config.background) collectRefs(slide.config.background, refs);

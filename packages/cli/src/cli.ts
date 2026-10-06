@@ -14,6 +14,7 @@ import {
   type ExportFormat,
   type ExportOptions,
 } from './commands/export.js';
+import { fetchProviderFonts } from './export/fontFetch.js';
 import { resolveOgSlide } from './export/og.js';
 import { MissingFormatError, toErrorPayload } from './errors.js';
 
@@ -93,18 +94,28 @@ export function createCli() {
       'Generate + link a social card: auto (slide 1), slide-N (needs a browser)',
     )
     .option('--browser <path>', 'Browser executable for the social card')
+    .option(
+      '--fetch-fonts',
+      'Download provider fonts at build time so the build is offline-safe (default: off)',
+    )
     .action(
       async (
         input: string,
-        options: BuildOptions & JsonOption & { browser?: string },
+        options: BuildOptions &
+          JsonOption & { browser?: string; fetchFonts?: boolean },
       ) =>
         run('build', options, async () => {
-          const outFile = build(input, options);
+          const deck = parse(readFileSync(input, 'utf8'));
+          // The network step is async and opt-in, so it runs here, ahead of the
+          // synchronous build, and its result is handed in.
+          const fetchedFonts = options.fetchFonts
+            ? await fetchProviderFonts(deck)
+            : undefined;
+          const outFile = build(input, { ...options, fetchedFonts });
           const written = [outFile];
           const lines = [`Built ${input} -> ${outFile}`];
 
           // Render the linked social card, if one was requested (browser-bound).
-          const deck = parse(readFileSync(input, 'utf8'));
           const fmOg = (deck.frontmatter as Record<string, unknown>).ogImage as
             string | number | boolean | undefined;
           const slide = resolveOgSlide(options.ogImage ?? fmOg);
@@ -150,6 +161,10 @@ export function createCli() {
     .option('--out <path>', 'Output directory')
     .option('--browser <path>', 'Browser executable to drive (else discovered)')
     .option('--theme <name>', 'Override the document theme')
+    .option(
+      '--fetch-fonts',
+      'Download provider fonts at build time (default: load them over the network)',
+    )
     .action(async (input: string, options: ExportOptions & JsonOption) =>
       run('export', options, async () => {
         if (options.ogImage == null && !options.format) {

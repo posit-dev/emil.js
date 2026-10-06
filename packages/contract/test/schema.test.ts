@@ -59,6 +59,62 @@ describe('document schema', () => {
     expect(validate({ 'writing-mode': 'sideways-rl' })).toBe(false);
   });
 
+  test('accepts fonts: declarations (single src, src list, variable weight)', () => {
+    expect(
+      validate({
+        fonts: [
+          { family: 'A', src: 'fonts/a.woff2' },
+          {
+            family: 'B',
+            src: ['b.woff2', 'theme:b2.woff2'],
+            weight: '400 900',
+            style: 'italic',
+            display: 'swap',
+          },
+          { family: 'C', src: 'c.woff2', weight: 700 },
+        ],
+      }),
+    ).toBe(true);
+  });
+
+  test('accepts provider fonts, and rejects mixing provider with src or an unknown provider', () => {
+    expect(
+      validate({
+        fonts: [
+          { family: 'Inter', provider: 'google' },
+          { family: 'Lora', provider: 'google', weights: [400, 700] },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      validate({
+        fonts: [{ family: 'Inter', provider: 'google', src: 'a.woff2' }],
+      }),
+    ).toBe(false);
+    expect(validate({ fonts: [{ family: 'Inter', provider: 'adobe' }] })).toBe(
+      false,
+    );
+    expect(
+      validate({
+        fonts: [{ family: 'Inter', provider: 'google', weights: ['bold'] }],
+      }),
+    ).toBe(false);
+  });
+
+  test('leaves the woff2 check to a build warning, not schema validation (SPEC A31)', () => {
+    expect(validate({ fonts: [{ family: 'A', src: 'a.ttf' }] })).toBe(true);
+  });
+
+  test('rejects a missing family/src and unknown font keys', () => {
+    expect(validate({ fonts: [{ src: 'a.woff2' }] })).toBe(false);
+    expect(validate({ fonts: [{ family: 'A' }] })).toBe(false);
+    expect(
+      validate({
+        fonts: [{ family: 'A', src: 'a.woff2', provider: 'google' }],
+      }),
+    ).toBe(false);
+  });
+
   test('rejects a non-positive autoplay interval', () => {
     expect(validate({ autoplay: 0 })).toBe(false);
   });
