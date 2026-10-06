@@ -258,11 +258,13 @@ function resolveAssetPath(
 }
 
 /**
- * Resolve a `theme:<ref>` asset reference against the *active* theme source
- * (the last entry in a layered `theme` list, mirroring `resolveThemeCss`'s and
- * `resolveTemplateDeck`'s "last wins" cascade rule) — a deck authored against
- * one active theme gets that theme's own default/placeholder assets (issue
- * #270), never a stale earlier layer's.
+ * Resolve a `theme:<ref>` asset reference against the theme sources, last
+ * (active) first, mirroring `resolveThemeCss`'s "last wins" cascade rule: a
+ * deck gets the active theme's own default/placeholder asset (issue #270)
+ * whenever it has one. A ref the active theme lacks falls back through the
+ * earlier layers (issue #269), because a layered theme's CSS keeps its own
+ * `@font-face` rules (`url(theme:fonts/x.woff2)`), which must still find the
+ * font file shipped next to *that* layer's CSS.
  */
 export function resolveThemeAssetPath(
   theme: string | string[] | undefined,
@@ -270,5 +272,9 @@ export function resolveThemeAssetPath(
   ref: string,
 ): string | undefined {
   const sources = normalizeTheme(theme);
-  return resolveAssetPath(sources[sources.length - 1]!, deckDir, ref);
+  for (let i = sources.length - 1; i >= 0; i--) {
+    const abs = resolveAssetPath(sources[i]!, deckDir, ref);
+    if (abs) return abs;
+  }
+  return undefined;
 }
