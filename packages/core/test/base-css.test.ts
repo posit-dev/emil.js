@@ -72,6 +72,20 @@ describe('base.css substrate', () => {
     expect(rule).not.toMatch(/^\s*background:/m);
   });
 
+  // Issue #331: framing converts the unitless slide-percent position to
+  // lengths via the scaled basis, and never touches the shorthand either.
+  test('background framing sets position/size/repeat longhands only', () => {
+    const size = /\[style\*=['"]--slide-bg-size['"]\]\s*\{([^}]*)\}/.exec(
+      css,
+    )?.[1];
+    expect(size).toContain('background-size: var(--slide-bg-size)');
+    expect(size).toContain('background-repeat: no-repeat');
+    const pos = /\[style\*=['"]--slide-bg-x['"]\]\s*\{([^}]*)\}/.exec(css)?.[1];
+    expect(pos).toContain('var(--slide-bg-x)');
+    expect(pos).toContain('var(--slide-bg-y)');
+    expect(pos).not.toMatch(/^\s*background:/m);
+  });
+
   test('three render modes off one DOM', () => {
     expect(css).toContain("[data-mode='scroll']");
     expect(css).toContain("[data-mode='deck']");

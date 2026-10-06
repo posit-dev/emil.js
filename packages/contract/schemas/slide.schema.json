@@ -23,6 +23,15 @@
       "type": "string",
       "description": "A per-slide background as a verbatim CSS value (color, gradient, or url(...)). Emitted as the `--slide-bg` custom property on the slide, clipped to the slide box (SPEC A3, DESIGN 5.2)."
     },
+    "background-position": {
+      "type": "string",
+      "pattern": "^\\s*-?\\d+(\\.\\d+)?%\\s+-?\\d+(\\.\\d+)?%\\s*$",
+      "description": "Where the `background` image's top-left corner sits, as `\"X% Y%\"` of the slide box (free placement; not CSS's (container minus image)-relative percentages). Emitted as the unitless `--slide-bg-x`/`--slide-bg-y` custom properties (SPEC A3)."
+    },
+    "background-size": {
+      "type": "string",
+      "description": "The `background` image's size as a verbatim CSS `background-size` value, typically `\"W% H%\"` of the slide box. Emitted as the `--slide-bg-size` custom property (SPEC A3)."
+    },
     "lang": {
       "type": "string",
       "description": "BCP-47 language tag for this slide, overriding the deck-level `lang` (issue #88). Emitted as `lang` on the slide's `<section>`; a screen reader switches pronunciation accordingly."

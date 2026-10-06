@@ -39,6 +39,9 @@ export interface SlidePropertyEditorProps {
    * host app (e.g. `@emiljs/editor-app`'s Tauri shell) injects this.
    */
   onPickBackgroundImage?: () => Promise<string | null>;
+  /** Whether `BackgroundOverlay`'s on-canvas framing gesture (issue #331) is active, controlled by the host (which mounts the overlay inside its canvas), mirroring the crop-mode flag. Omit both props to hide the "Adjust" button. */
+  adjustingBackground?: boolean;
+  onAdjustingBackgroundChange?: (adjusting: boolean) => void;
 }
 
 const fieldStyle: React.CSSProperties = {
@@ -175,6 +178,8 @@ function BackgroundField({
   value,
   bgToken,
   onPickBackgroundImage,
+  adjusting,
+  onAdjustingChange,
   onCommit,
 }: {
   slideId: string;
@@ -182,6 +187,8 @@ function BackgroundField({
   /** The `style.bg` token override (issue #76): the color panel's own field, independent of `background`. */
   bgToken: string | undefined;
   onPickBackgroundImage?: () => Promise<string | null>;
+  adjusting?: boolean;
+  onAdjustingChange?: (adjusting: boolean) => void;
   onCommit: (next: BackgroundCommit) => void;
 }): React.JSX.Element {
   const [kind, setKind] = useState<BackgroundKind>(() =>
@@ -453,6 +460,15 @@ function BackgroundField({
                 }}
               />
             </label>
+            {onAdjustingChange && imageUrl ? (
+              <button
+                type="button"
+                aria-pressed={adjusting ?? false}
+                onClick={() => onAdjustingChange(!adjusting)}
+              >
+                {adjusting ? 'Done adjusting' : 'Adjust position and size'}
+              </button>
+            ) : null}
           </div>
         )}
 
@@ -481,6 +497,8 @@ function BackgroundField({
 export function SlidePropertyEditor({
   index,
   onPickBackgroundImage,
+  adjustingBackground,
+  onAdjustingBackgroundChange,
 }: SlidePropertyEditorProps): React.JSX.Element {
   const { deck, index: navIndex, editSlideConfig } = useEmilDeck();
   const [selected, setSelected] = useState<number | null>(null);
@@ -513,8 +531,14 @@ export function SlidePropertyEditor({
     const style = { ...authoredStyle };
     if (next === undefined) delete style.bg;
     else style.bg = next;
+    // Framing (issue #331) belongs to one specific image: a different (or
+    // cleared) background starts over from the theme's default placement.
+    const changed = background !== slide.config.background;
     editSlideConfig(activeIndex, {
       background,
+      ...(changed
+        ? { 'background-position': undefined, 'background-size': undefined }
+        : {}),
       style: Object.keys(style).length > 0 ? style : undefined,
     });
   };
@@ -583,6 +607,8 @@ export function SlidePropertyEditor({
         value={slide.config.background}
         bgToken={bgToken}
         onPickBackgroundImage={onPickBackgroundImage}
+        adjusting={adjustingBackground}
+        onAdjustingChange={onAdjustingBackgroundChange}
         onCommit={commitBackground}
       />
 

@@ -55,6 +55,15 @@ export interface SlideConfig {
   variant?: string | string[];
   /** Per-slide background as a verbatim CSS value; emitted as the `--slide-bg` custom property (SPEC A3). */
   background?: string;
+  /**
+   * Where the `background` image's top-left corner sits, as `"X% Y%"` of the
+   * slide box (free placement, same mental model as positioned blocks, SPEC
+   * A13; not CSS's `(container - image)`-relative percentages). Emitted as the
+   * unitless `--slide-bg-x`/`--slide-bg-y` custom properties (SPEC A3).
+   */
+  'background-position'?: string;
+  /** The `background` image's size, as a verbatim CSS `background-size` value (typically `"W% H%"` of the slide box); emitted as `--slide-bg-size` (SPEC A3). */
+  'background-size'?: string;
   /** Per-slide token overrides drawn from the theme vocabulary. Authored as the `style:` key; emitted as `--emiljs-*` custom properties (the underlying tokens). */
   style?: Record<string, unknown>;
   /** BCP-47 language tag for this slide, overriding the deck-level `lang`; emitted as `lang` on the `<section>` (issue #88). */

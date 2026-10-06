@@ -64,6 +64,7 @@ import { useEmilDeck } from '@emiljs/react';
 import { isEditableTarget } from '@emiljs/runtime';
 import {
   BlockTextEditor,
+  BackgroundOverlay,
   CropOverlay,
   DragResizeOverlay,
   findSlideEl,
@@ -98,6 +99,8 @@ export function EditorCanvas({
   onEditingChange,
   cropping,
   onCroppingChange,
+  adjustingBackground,
+  onAdjustingBackgroundChange,
   onIndexChange,
   adapter,
   folderRoot,
@@ -114,6 +117,9 @@ export function EditorCanvas({
   /** Controlled crop-mode flag (issue #209): the selected image block is in `CropOverlay`'s on-canvas crop gesture, shared with `ImageToolbar`'s "Crop" button. */
   cropping: boolean;
   onCroppingChange: (cropping: boolean) => void;
+  /** Controlled flag (issue #331): the slide's background image is in `BackgroundOverlay`'s on-canvas move/resize gesture, shared with `SlidePropertyEditor`'s "Adjust position and size" button. */
+  adjustingBackground?: boolean;
+  onAdjustingBackgroundChange?: (adjusting: boolean) => void;
   /** Notified of the current slide index, so ancestors outside `<Deck>` (which can't call `useEmilDeck`) can track it. */
   onIndexChange?: (index: number) => void;
   /** The open deck folder's storage adapter, if any (issues #151/#163 need somewhere to copy dropped/pasted images into). */
@@ -144,6 +150,7 @@ export function EditorCanvas({
     onSelectChange(null);
     onEditingChange(false);
     onCroppingChange(false);
+    onAdjustingBackgroundChange?.(false);
     setEditPoint(null);
   }, [index]);
 
@@ -566,6 +573,13 @@ export function EditorCanvas({
           index={index}
           anchor={selected}
           onDone={() => onCroppingChange(false)}
+        />
+      )}
+
+      {adjustingBackground && (
+        <BackgroundOverlay
+          index={index}
+          onDone={() => onAdjustingBackgroundChange?.(false)}
         />
       )}
 

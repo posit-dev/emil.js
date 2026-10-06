@@ -41,6 +41,8 @@ function resolveConfig(
     class: [...new Set(classes)],
     variant: [...new Set(variants)],
     background: s.background ?? d.background,
+    backgroundPosition: s['background-position'] ?? d['background-position'],
+    backgroundSize: s['background-size'] ?? d['background-size'],
     style: d.style || s.style ? { ...d.style, ...s.style } : undefined,
     lang: s.lang ?? d.lang,
     dir: s.dir ?? d.dir,
