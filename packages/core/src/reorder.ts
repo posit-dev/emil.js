@@ -66,6 +66,36 @@ export function insertSlideAfter(
 }
 
 /**
+ * Removes the slide at `index` (issue #126). A deck always keeps at least one
+ * slide, so removing the only slide, like an out-of-range `index`, returns
+ * `deck` unchanged. Callers re-derive positional `id`s by round-tripping the
+ * result through `serialize`/`parse`, same as `moveSlide`.
+ */
+export function removeSlide(deck: Deck, index: number): Deck {
+  const { slides } = deck;
+  if (index < 0 || index >= slides.length || slides.length <= 1) return deck;
+  return { ...deck, slides: slides.filter((_, i) => i !== index) };
+}
+
+/**
+ * Duplicates the slide at `index` (issue #126), inserting the copy
+ * immediately after the original: same raw `frontmatter` and `source`, so the
+ * serialized diff is just the cloned block. `id`/`config` on the copy are
+ * placeholders re-derived by a `serialize`/`parse` round-trip, as with
+ * `insertSlideAfter`. Out-of-range `index` returns `deck` unchanged.
+ */
+export function duplicateSlide(deck: Deck, index: number): Deck {
+  const original = deck.slides[index];
+  if (!original) return deck;
+  return insertSlideAfter(
+    deck,
+    index,
+    original.frontmatter ? { ...original.frontmatter } : null,
+    original.source,
+  );
+}
+
+/**
  * Where index `p` in the pre-move slide order ends up after a
  * `moveSlide(deck, from, to)` call with the same `from`/`to`. Lets a caller
  * that's tracking a slide by position (e.g. the currently displayed index)

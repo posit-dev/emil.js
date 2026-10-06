@@ -301,6 +301,85 @@ describe('insertSlideAfter write-back (issue #271)', () => {
   });
 });
 
+describe('duplicateSlide / removeSlide write-back (issue #126)', () => {
+  test('duplicateSlide inserts a copy after the original and focuses it', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.duplicateSlide(1));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# One\n\ntext one',
+      '# Two\n\ntext two',
+      '# Two\n\ntext two',
+      '# Three\n\ntext three',
+    ]);
+    expect(next.slides.map((s) => s.id)).toEqual(['s1', 's2', 's3', 's4']);
+    expect(ctx!.index).toBe(2);
+    expect(sections()).toHaveLength(4);
+  });
+
+  test('removeSlide removes the slide and keeps focus in range', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.go(2));
+    act(() => ctx!.removeSlide(2));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides.map((s) => s.id)).toEqual(['s1', 's2']);
+    expect(ctx!.index).toBe(1);
+    expect(sections()).toHaveLength(2);
+    const text = serialize(next);
+    expect(serialize(parse(text))).toBe(text);
+  });
+
+  test('removing an earlier slide keeps the viewer on the same slide', () => {
+    render(
+      <Deck source={SRC}>
+        <Capture />
+      </Deck>,
+    );
+
+    act(() => ctx!.go(2));
+    act(() => ctx!.removeSlide(0));
+
+    expect(ctx!.index).toBe(1);
+    expect(sections()[1]!.querySelector('h1')!.textContent).toBe('Three');
+  });
+
+  test('removeSlide is undoable, and a no-op for the only slide', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <Capture />
+      </Deck>,
+    );
+    act(() => ctx!.removeSlide(1));
+    expect(sections()).toHaveLength(2);
+    act(() => ctx!.undo());
+    expect(sections()).toHaveLength(3);
+
+    cleanup();
+    render(
+      <Deck source={'# Solo\n'} onChange={onChange}>
+        <Capture />
+      </Deck>,
+    );
+    act(() => ctx!.removeSlide(0));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('moveBlock write-back', () => {
   test('reorders blocks within a slide and writes back through editSlide', () => {
     const onChange = vi.fn<(d: DeckModel) => void>();

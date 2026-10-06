@@ -84,6 +84,98 @@ describe('FilmStrip', () => {
     );
   });
 
+  test('Add inserts a blank slide after the current one (issue #126)', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC_3} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# One',
+      '',
+      '# Two',
+      '# Three',
+    ]);
+    expect(screen.getByTestId('current-index').textContent).toBe('1');
+  });
+
+  test('Duplicate clones the current slide right after it (issue #126)', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC_3} onChange={onChange} />);
+
+    fireEvent.click(screen.getByLabelText('Slide 2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate slide' }));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# One',
+      '# Two',
+      '# Two',
+      '# Three',
+    ]);
+    expect(screen.getByTestId('current-index').textContent).toBe('2');
+  });
+
+  test('Delete removes the current slide, and is disabled for the last remaining one (issue #126)', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC} onChange={onChange} />);
+
+    fireEvent.click(screen.getByLabelText('Slide 2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete slide' }));
+
+    expect(serialize(onChange.mock.calls[0]![0])).toBe('# One\n\ntext one\n');
+    expect(screen.getByTestId('current-index').textContent).toBe('0');
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'Delete slide',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
+  test('right-click menu duplicates or deletes the right-clicked slide (issue #126)', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC_3} onChange={onChange} />);
+
+    fireEvent.contextMenu(screen.getByLabelText('Slide 2'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    expect(
+      onChange.mock.calls[0]![0].slides.map((s) => s.source.trim()),
+    ).toEqual(['# One', '# Two', '# Two', '# Three']);
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.contextMenu(screen.getByLabelText('Slide 1'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(
+      onChange.mock.calls[1]![0].slides.map((s) => s.source.trim()),
+    ).toEqual(['# Two', '# Two', '# Three']);
+  });
+
+  test('a right-button press does not start a drag or capture the pointer (issue #126)', () => {
+    render(<Harness source={SRC_3} />);
+
+    fireEvent.pointerDown(screen.getByLabelText('Slide 2'), {
+      button: 2,
+      pointerId: 1,
+    });
+
+    expect(Element.prototype.setPointerCapture).not.toHaveBeenCalled();
+  });
+
+  test('Escape closes the right-click menu without acting', () => {
+    const onChange = vi.fn();
+    render(<Harness source={SRC_3} onChange={onChange} />);
+
+    fireEvent.contextMenu(screen.getByLabelText('Slide 1'));
+    expect(screen.getByRole('menu')).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   test('a sub-threshold pointer gesture still navigates, not reorders', () => {
     const onChange = vi.fn();
     render(<Harness source={SRC} onChange={onChange} />);

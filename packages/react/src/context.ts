@@ -87,6 +87,19 @@ export interface EmilDeckContext {
     source: string,
   ): void;
   /**
+   * Duplicate the slide at `index` (issue #126), inserting the copy
+   * immediately after the original (`@emiljs/core`'s `duplicateSlide`) and
+   * landing focus on it. A no-op for an out-of-range `index`.
+   */
+  duplicateSlide(index: number): void;
+  /**
+   * Remove the slide at `index` (issue #126, `@emiljs/core`'s `removeSlide`).
+   * A no-op for an out-of-range `index` or when it is the deck's only slide.
+   * Focus stays on the same slide, or moves to the slide that took the removed
+   * one's place (or the new last slide) when the current slide is removed.
+   */
+  removeSlide(index: number): void;
+  /**
    * Move the block at `from` to `to` within the slide at `index`, splicing
    * the underlying Markdown text (`@emiljs/core`'s `moveBlock`) and
    * re-deriving `blocks` via the same `editSlide` seam a body write-back

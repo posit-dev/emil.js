@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { parse } from '../src/parse.js';
 import {
+  duplicateSlide,
   insertBlock,
   insertSlideAfter,
   mapIndexAfterMove,
@@ -8,6 +9,7 @@ import {
   moveBlock,
   moveSlide,
   removeBlock,
+  removeSlide,
 } from '../src/reorder.js';
 import { serialize } from '../src/serialize.js';
 
@@ -90,6 +92,75 @@ describe('insertSlideAfter (issue #271)', () => {
     expect(next.slides.map((s) => s.source.trim())).toEqual([
       '# One',
       '# New',
+      '# Two',
+    ]);
+  });
+});
+
+describe('removeSlide (issue #126)', () => {
+  test('removes the slide at the index', () => {
+    const deck = parse(`# One\n\n***\n\n# Two\n\n***\n\n# Three\n`);
+    const next = removeSlide(deck, 1);
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# One',
+      '# Three',
+    ]);
+  });
+
+  test('is a no-op for out-of-range indices and for the only slide', () => {
+    const deck = parse(`# One\n\n***\n\n# Two\n`);
+    expect(removeSlide(deck, -1)).toBe(deck);
+    expect(removeSlide(deck, 2)).toBe(deck);
+    const single = parse(`# One\n`);
+    expect(removeSlide(single, 0)).toBe(single);
+  });
+
+  test('yields a clean source diff: only the removed block disappears', () => {
+    const deck = parse(`# One\n\n***\n\n# Two\n\n***\n\n# Three\n`);
+    expect(serialize(removeSlide(deck, 1))).toBe(`# One\n\n***\n\n# Three\n`);
+  });
+});
+
+describe('duplicateSlide (issue #126)', () => {
+  test('inserts a copy immediately after the original, keeping frontmatter', () => {
+    const deck = parse(
+      `# One\n\n***\n\n---\nvariant: section\n---\n\n# Two\n\n***\n\n# Three\n`,
+    );
+    const draft = duplicateSlide(deck, 1);
+    expect(draft.slides.map((s) => s.source.trim())).toEqual([
+      '# One',
+      '# Two',
+      '# Two',
+      '# Three',
+    ]);
+    const next = parse(serialize(draft));
+    expect(next.slides.map((s) => s.id)).toEqual(['s1', 's2', 's3', 's4']);
+    expect(next.slides[2]!.config.variant).toEqual(['section']);
+  });
+
+  test('does not share the frontmatter object with the original', () => {
+    const deck = parse(
+      `# Zero\n\n***\n\n---\nvariant: section\n---\n\n# One\n`,
+    );
+    const next = duplicateSlide(deck, 1);
+    expect(next.slides[2]!.frontmatter).toEqual(next.slides[1]!.frontmatter);
+    expect(next.slides[2]!.frontmatter).not.toBe(next.slides[1]!.frontmatter);
+  });
+
+  test('is a no-op for out-of-range indices', () => {
+    const deck = parse(`# One\n`);
+    expect(duplicateSlide(deck, -1)).toBe(deck);
+    expect(duplicateSlide(deck, 1)).toBe(deck);
+  });
+});
+
+describe('inserting a blank slide', () => {
+  test('an empty-source slide survives a serialize/parse round-trip', () => {
+    const deck = parse(`# One\n\n***\n\n# Two\n`);
+    const next = parse(serialize(insertSlideAfter(deck, 0, null, '')));
+    expect(next.slides.map((s) => s.source.trim())).toEqual([
+      '# One',
+      '',
       '# Two',
     ]);
   });

@@ -107,7 +107,7 @@
  * editor-app UI state persists across reloads yet either (`sidebarView`
  * etc. in `App.tsx` are all plain `useState`).
  */
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Deck as DeckModel, Slide as SlideModel } from '@emiljs/core';
 import {
@@ -239,6 +239,7 @@ interface StepThumbProps {
   onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerMove?: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerUp?: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onContextMenu?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   grabbed?: boolean;
 }
 
@@ -267,6 +268,7 @@ function StepThumb({
   onPointerDown,
   onPointerMove,
   onPointerUp,
+  onContextMenu,
   grabbed,
 }: StepThumbProps): React.JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -291,6 +293,7 @@ function StepThumb({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onContextMenu={onContextMenu}
       onClick={onClick}
       className={className}
       style={{
@@ -329,7 +332,16 @@ export function FilmStrip({
 }: {
   sidebarEl: HTMLDivElement | null;
 }): React.JSX.Element | null {
-  const { deck, index, step, goToStep, moveSlide } = useEmilDeck();
+  const {
+    deck,
+    index,
+    step,
+    goToStep,
+    moveSlide,
+    insertSlideAfter,
+    duplicateSlide,
+    removeSlide,
+  } = useEmilDeck();
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
@@ -396,6 +408,37 @@ export function FilmStrip({
   const [collapsedSections, setCollapsedSections] = useState<Set<number>>(
     () => new Set(),
   );
+
+  // Right-click menu on a thumbnail (issue #126): Duplicate/Delete act on the
+  // right-clicked slide, whether or not it is the current one.
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    slide: number;
+  } | null>(null);
+  const menuOpen = contextMenu !== null;
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (): void => setContextMenu(null);
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') close();
+    };
+    const onPointerDown = (e: PointerEvent): void => {
+      if (!(e.target as Element | null)?.closest('.filmstrip-context-menu')) {
+        close();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('blur', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('blur', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [menuOpen]);
 
   if (!sidebarEl) return null;
 
@@ -468,6 +511,12 @@ export function FilmStrip({
     e: React.PointerEvent<HTMLButtonElement>,
     i: number,
   ): void {
+    // Only a primary-button press starts a drag. A right-click (or ctrl-click
+    // on macOS) opens the context menu instead: capturing the pointer there
+    // would never be released (no `pointerup` reaches us once the browser's
+    // contextmenu takes over) and would retarget the menu's own clicks to this
+    // thumbnail, so its buttons did nothing.
+    if (e.button !== 0 || e.ctrlKey) return;
     const list = listRef.current;
     if (!list) return;
     const thumbEls = Array.from(
@@ -540,114 +589,194 @@ export function FilmStrip({
   }
 
   return createPortal(
-    <div
-      ref={listRef}
-      role="list"
-      aria-label="Slides"
-      style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
-    >
-      {hasIntroGroup &&
-        renderDivider(INTRO_GROUP, 'Intro', 'intro slides', false)}
-      {deck.slides.map((slide, i) => {
-        const dragging = drag?.from === i;
-        const shift = drag && !dragging ? shiftFor(drag.from, drag.to, i) : 0;
-        const transform = dragging
-          ? `translateY(${drag.dy}px)`
-          : shift !== 0
-            ? `translateY(${shift * drag!.step}px)`
-            : undefined;
-        const steps = stepCounts[i] ?? 0;
-        const mainActive = i === index && (steps === 0 || step === 0);
-        const hidden = isHidden(i);
-        const divider =
-          sectionFlags[i] &&
-          renderDivider(
-            i,
-            sectionTitles[i]!,
-            `section: ${sectionTitles[i]}`,
-            true,
-          );
-        return [
-          divider,
-          <div
-            key={slide.id}
-            className="filmstrip-slide-entry"
-            style={{ display: hidden ? 'none' : undefined }}
-          >
-            <div className="filmstrip-slide-group">
-              <StepThumb
-                slide={slide}
-                slideIndex={i}
-                slideTotal={deck.slides.length}
-                deckLang={deck.frontmatter.lang ?? 'en'}
-                step={0}
-                aspect={aspect}
-                cStyle={cStyle}
-                active={mainActive}
-                label={
-                  steps === 0
-                    ? sectionFlags[i]
-                      ? `Slide ${i + 1}, section`
-                      : `Slide ${i + 1}`
-                    : `Slide ${i + 1}, base state`
-                }
-                className="filmstrip-thumb"
-                sectionBadge={sectionFlags[i]}
-                style={{
-                  transform,
-                  // The dragged thumbnail tracks the pointer instantly; every
-                  // other thumbnail eases into its shifted (or settled) slot, so
-                  // the gap opens and closes fluidly rather than jumping.
-                  transition: dragging ? 'none' : 'transform 150ms ease',
-                  position: dragging ? 'relative' : undefined,
-                  zIndex: dragging ? 1 : undefined,
-                }}
-                grabbed={dragging}
-                onPointerDown={(e) => beginDrag(e, i)}
-                onPointerMove={onPointerMove}
-                onPointerUp={endDrag}
-                onClick={() => {
-                  if (suppressClickRef.current) {
-                    suppressClickRef.current = false;
-                    return;
+    <>
+      <div
+        role="toolbar"
+        aria-label="Slide actions"
+        style={{ display: 'flex', gap: '0.25rem', marginBottom: '0.5rem' }}
+      >
+        <button
+          type="button"
+          onClick={() => insertSlideAfter(index, null, '')}
+          style={{ flex: 1 }}
+        >
+          Add
+        </button>
+        <button
+          type="button"
+          onClick={() => duplicateSlide(index)}
+          aria-label="Duplicate slide"
+          style={{ flex: 1 }}
+        >
+          Copy
+        </button>
+        <button
+          type="button"
+          onClick={() => removeSlide(index)}
+          aria-label="Delete slide"
+          disabled={deck.slides.length <= 1}
+          style={{ flex: 1 }}
+        >
+          Delete
+        </button>
+      </div>
+      <div
+        ref={listRef}
+        role="list"
+        aria-label="Slides"
+        style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
+      >
+        {hasIntroGroup &&
+          renderDivider(INTRO_GROUP, 'Intro', 'intro slides', false)}
+        {deck.slides.map((slide, i) => {
+          const dragging = drag?.from === i;
+          const shift = drag && !dragging ? shiftFor(drag.from, drag.to, i) : 0;
+          const transform = dragging
+            ? `translateY(${drag.dy}px)`
+            : shift !== 0
+              ? `translateY(${shift * drag!.step}px)`
+              : undefined;
+          const steps = stepCounts[i] ?? 0;
+          const mainActive = i === index && (steps === 0 || step === 0);
+          const hidden = isHidden(i);
+          const divider =
+            sectionFlags[i] &&
+            renderDivider(
+              i,
+              sectionTitles[i]!,
+              `section: ${sectionTitles[i]}`,
+              true,
+            );
+          return [
+            divider,
+            <div
+              key={slide.id}
+              className="filmstrip-slide-entry"
+              style={{ display: hidden ? 'none' : undefined }}
+            >
+              <div className="filmstrip-slide-group">
+                <StepThumb
+                  slide={slide}
+                  slideIndex={i}
+                  slideTotal={deck.slides.length}
+                  deckLang={deck.frontmatter.lang ?? 'en'}
+                  step={0}
+                  aspect={aspect}
+                  cStyle={cStyle}
+                  active={mainActive}
+                  label={
+                    steps === 0
+                      ? sectionFlags[i]
+                        ? `Slide ${i + 1}, section`
+                        : `Slide ${i + 1}`
+                      : `Slide ${i + 1}, base state`
                   }
-                  // Not `go(i)`: that's a no-op when `i` is already the current
-                  // slide (it only resets the step on an actual index change),
-                  // so clicking the base-state tile while mid-fragment on the
-                  // same slide would otherwise do nothing.
-                  goToStep(i, 0);
-                }}
-              />
-              {steps > 0 && (
-                <div
-                  className="filmstrip-steps"
-                  role="list"
-                  aria-label={`Slide ${i + 1} fragment steps`}
-                >
-                  {Array.from({ length: steps }, (_, s) => s + 1).map((s) => (
-                    <StepThumb
-                      key={s}
-                      slide={slide}
-                      slideIndex={i}
-                      slideTotal={deck.slides.length}
-                      deckLang={deck.frontmatter.lang ?? 'en'}
-                      step={s}
-                      aspect={aspect}
-                      cStyle={cStyle}
-                      active={i === index && step === s}
-                      label={`Slide ${i + 1}, step ${s} of ${steps}`}
-                      className="filmstrip-step-thumb"
-                      stepLabel={`${s}/${steps}`}
-                      onClick={() => goToStep(i, s)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>,
-        ];
-      })}
-    </div>,
+                  className="filmstrip-thumb"
+                  sectionBadge={sectionFlags[i]}
+                  style={{
+                    transform,
+                    // The dragged thumbnail tracks the pointer instantly; every
+                    // other thumbnail eases into its shifted (or settled) slot, so
+                    // the gap opens and closes fluidly rather than jumping.
+                    transition: dragging ? 'none' : 'transform 150ms ease',
+                    position: dragging ? 'relative' : undefined,
+                    zIndex: dragging ? 1 : undefined,
+                  }}
+                  grabbed={dragging}
+                  onPointerDown={(e) => beginDrag(e, i)}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={endDrag}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setContextMenu({ x: e.clientX, y: e.clientY, slide: i });
+                  }}
+                  onClick={() => {
+                    if (suppressClickRef.current) {
+                      suppressClickRef.current = false;
+                      return;
+                    }
+                    // Not `go(i)`: that's a no-op when `i` is already the current
+                    // slide (it only resets the step on an actual index change),
+                    // so clicking the base-state tile while mid-fragment on the
+                    // same slide would otherwise do nothing.
+                    goToStep(i, 0);
+                  }}
+                />
+                {steps > 0 && (
+                  <div
+                    className="filmstrip-steps"
+                    role="list"
+                    aria-label={`Slide ${i + 1} fragment steps`}
+                  >
+                    {Array.from({ length: steps }, (_, s) => s + 1).map((s) => (
+                      <StepThumb
+                        key={s}
+                        slide={slide}
+                        slideIndex={i}
+                        slideTotal={deck.slides.length}
+                        deckLang={deck.frontmatter.lang ?? 'en'}
+                        step={s}
+                        aspect={aspect}
+                        cStyle={cStyle}
+                        active={i === index && step === s}
+                        label={`Slide ${i + 1}, step ${s} of ${steps}`}
+                        className="filmstrip-step-thumb"
+                        stepLabel={`${s}/${steps}`}
+                        onClick={() => goToStep(i, s)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>,
+          ];
+        })}
+      </div>
+      {contextMenu && (
+        <div
+          role="menu"
+          aria-label={`Slide ${contextMenu.slide + 1} actions`}
+          className="filmstrip-context-menu"
+          style={{
+            position: 'fixed',
+            left: contextMenu.x,
+            top: contextMenu.y,
+            display: 'flex',
+            flexDirection: 'column',
+            minWidth: '8rem',
+            padding: '0.25rem',
+            background: '#fff',
+            border: '1px solid #ddd',
+            borderRadius: '6px',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+            zIndex: 20,
+          }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            autoFocus
+            onClick={() => {
+              duplicateSlide(contextMenu.slide);
+              setContextMenu(null);
+            }}
+          >
+            Duplicate
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={deck.slides.length <= 1}
+            onClick={() => {
+              removeSlide(contextMenu.slide);
+              setContextMenu(null);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      )}
+    </>,
     sidebarEl,
   );
 }
