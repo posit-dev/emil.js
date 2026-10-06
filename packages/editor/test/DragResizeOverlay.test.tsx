@@ -266,6 +266,18 @@ describe('DragResizeOverlay', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  test('cancels native drag-and-drop inside the slide so an image never shows a drag ghost', () => {
+    const { container } = render(
+      <Deck source={SRC}>
+        <DragResizeOverlay index={0} />
+      </Deck>,
+    );
+    const slideEl = container.querySelector('#s1')!;
+    const ev = new Event('dragstart', { bubbles: true, cancelable: true });
+    slideEl.querySelector('[data-emiljs-anchor="b0"]')!.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+  });
+
   test('handles appear once the block is the controlled selection', () => {
     render(
       <Deck source={SRC}>

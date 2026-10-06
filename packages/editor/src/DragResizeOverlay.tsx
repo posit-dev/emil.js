@@ -207,6 +207,20 @@ export function DragResizeOverlay({
   // handoff to the post-commit re-render at pointerup is pixel-identical --
   // no visible jump -- while still deferring the model update (and its
   // parse/serialize cost) until the gesture ends.
+  // A press that lands on the slide's own `<img>` instead of a block handle
+  // (e.g. a `.full-bleed` image, which is out of flow so its block's measured
+  // box is empty) would otherwise start the browser's native image drag and
+  // show a ghost copy following the cursor. Block moves go through the
+  // handles, never native drag-and-drop, so cancel it for the slide.
+  useLayoutEffect(() => {
+    if (!sectionEl) return;
+    function onDragStart(e: DragEvent): void {
+      e.preventDefault();
+    }
+    sectionEl.addEventListener('dragstart', onDragStart);
+    return () => sectionEl.removeEventListener('dragstart', onDragStart);
+  }, [sectionEl]);
+
   function applyLiveStyle(el: HTMLElement, box: Box): void {
     el.style.setProperty('--emiljs-pos-x', `${box.x}%`);
     el.style.setProperty('--emiljs-pos-y', `${box.y}%`);
