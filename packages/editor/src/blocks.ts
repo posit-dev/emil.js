@@ -8,7 +8,7 @@
  * the whole-slide body.
  */
 import type { BlockAnchor } from '@emiljs/core';
-import type { Box } from './geometry.js';
+import type { Box, CropBox } from './geometry.js';
 
 /** The block's current raw source text (its line range, joined). */
 export function blockText(source: string, block: BlockAnchor): string {
@@ -271,6 +271,76 @@ export function setFlipAttr(
   const inner = lines.slice(block.startLine, block.endLine);
   const after = lines.slice(block.endLine);
   return [...before, `::: {flip=${value}}`, ...inner, ':::', ...after].join(
+    '\n',
+  );
+}
+
+/**
+ * Read a block's `crop` attribute (SPEC A13, issue #209), or `null`
+ * (uncropped, the whole image visible) when it's unset, malformed, or the
+ * block isn't a fenced-div wrapper at all.
+ */
+export function readCropAttr(
+  source: string,
+  block: BlockAnchor,
+): CropBox | null {
+  const openLine = source.split('\n')[block.startLine]!;
+  if (!CONTAINER_FENCE_OPEN.test(openLine)) return null;
+  const match = openLine.match(ATTR_BLOCK);
+  const token = match?.[1]!.split(/\s+/).find((t) => t.startsWith('crop='));
+  if (!token) return null;
+  const parts = token.slice('crop='.length).split(',').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+    return null;
+  }
+  const [l, t, r, b] = parts as [number, number, number, number];
+  return { l, t, r, b };
+}
+
+/**
+ * Set (or, when `crop` is `null`, remove) a block's `crop` attribute (SPEC
+ * A13, issue #209), wrapping the block in a fenced div (issue #117) the same
+ * way `setPositionAttrs` does when it isn't one already. `crop: null`
+ * (uncropped, the in-flow default) removes the token instead of writing an
+ * explicit `crop=0,0,0,0`, the same "normal is left unsaid" rule
+ * `rotate=0`/`opacity=1`/`flip=none` follow; when that leaves an existing
+ * wrapper with no attributes left, the wrapper itself is removed (mirroring
+ * `resetPositionAttrs`). Any other position/rotate/opacity/flip tokens
+ * already on an existing wrapper are left untouched -- the same
+ * single-attribute shape `setOpacityAttr`/`setFlipAttr` follow, except crop
+ * *does* have its own on-canvas gesture (`CropOverlay`, unlike
+ * opacity/flip), which commits here only once, on confirm, not per
+ * pointermove.
+ */
+export function setCropAttr(
+  source: string,
+  block: BlockAnchor,
+  crop: CropBox | null,
+): string {
+  const value =
+    crop && (crop.l || crop.t || crop.r || crop.b)
+      ? `${round(crop.l)},${round(crop.t)},${round(crop.r)},${round(crop.b)}`
+      : null;
+  const lines = source.split('\n');
+  const openLine = lines[block.startLine]!;
+
+  if (CONTAINER_FENCE_OPEN.test(openLine)) {
+    const nextOpenLine = setAttrToken(openLine, 'crop', value);
+    if (BARE_FENCE.test(nextOpenLine)) {
+      const before = lines.slice(0, block.startLine);
+      const inner = lines.slice(block.startLine + 1, block.endLine);
+      const after = lines.slice(block.endLine);
+      return [...before, ...inner, ...after.slice(1)].join('\n');
+    }
+    lines[block.startLine] = nextOpenLine;
+    return lines.join('\n');
+  }
+
+  if (value == null) return source;
+  const before = lines.slice(0, block.startLine);
+  const inner = lines.slice(block.startLine, block.endLine);
+  const after = lines.slice(block.endLine);
+  return [...before, `::: {crop=${value}}`, ...inner, ':::', ...after].join(
     '\n',
   );
 }

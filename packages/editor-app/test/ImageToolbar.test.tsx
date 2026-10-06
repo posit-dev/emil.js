@@ -31,7 +31,12 @@ function Harness({
 }): React.JSX.Element {
   return (
     <Deck source={SRC} onChange={onChange}>
-      <ImageToolbar anchor="b1" adapter={adapter} />
+      <ImageToolbar
+        anchor="b1"
+        adapter={adapter}
+        cropping={false}
+        onCroppingChange={() => {}}
+      />
     </Deck>
   );
 }
@@ -52,7 +57,11 @@ describe('ImageToolbar', () => {
   test('both controls are disabled for a non-image anchor', () => {
     render(
       <Deck source={SRC}>
-        <ImageToolbar anchor="b0" />
+        <ImageToolbar
+          anchor="b0"
+          cropping={false}
+          onCroppingChange={() => {}}
+        />
       </Deck>,
     );
     expect(
@@ -164,7 +173,11 @@ describe('ImageToolbar', () => {
     }): React.JSX.Element {
       return (
         <Deck source={WRAPPED_SRC} onChange={onChange}>
-          <ImageToolbar anchor="b0" />
+          <ImageToolbar
+            anchor="b0"
+            cropping={false}
+            onCroppingChange={() => {}}
+          />
         </Deck>
       );
     }
@@ -214,7 +227,12 @@ describe('ImageToolbar', () => {
     }): React.JSX.Element {
       return (
         <Deck source={PLACEHOLDER_SRC} onChange={onChange}>
-          <ImageToolbar anchor="b1" adapter={adapter} />
+          <ImageToolbar
+            anchor="b1"
+            adapter={adapter}
+            cropping={false}
+            onCroppingChange={() => {}}
+          />
         </Deck>
       );
     }
@@ -279,7 +297,11 @@ describe('ImageToolbar', () => {
             <button type="button" onClick={() => setAnchor('b2')}>
               Select other image
             </button>
-            <ImageToolbar anchor={anchor} />
+            <ImageToolbar
+              anchor={anchor}
+              cropping={false}
+              onCroppingChange={() => {}}
+            />
           </Deck>
         );
       }

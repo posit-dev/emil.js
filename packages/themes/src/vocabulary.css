@@ -270,6 +270,16 @@
 .emiljs .slide [data-emiljs-positioned='true'] > img {
   width: 100%;
   height: 100%;
+  /* `crop` (issue #209) scales the image around the kept region's own center
+   * (`--emiljs-pos-crop-ox`/`-oy`, `render.ts`'s `cropTransform`), so the rest
+   * of the image zooms away from it symmetrically to fill the box -- a
+   * render-time CSS transform against the original file, never a re-encoded
+   * cropped copy (SPEC A13). Defaults (`1`/`50%`) are inert: an uncropped
+   * image's transform resolves to `scale(1, 1)`, a no-op regardless of
+   * `transform-origin`. */
+  transform-origin: var(--emiljs-pos-crop-ox, 50%)
+    var(--emiljs-pos-crop-oy, 50%);
+  transform: scale(var(--emiljs-pos-crop-sx, 1), var(--emiljs-pos-crop-sy, 1));
 }
 
 /* ==== Placeholder blocks (contract SPEC A25, issue #274) ==== */

@@ -15,13 +15,13 @@ export type Autoplay = boolean | number;
 /**
  * A block's absolute placement on the slide canvas, in canvas-relative
  * percentages (0-100), plus an optional rotation in degrees, an optional
- * opacity (0-1), and an optional mirror flip. Each axis is independently
- * optional: an omitted axis keeps the block's normal in-flow position/size
- * (or unrotated orientation, full opacity, or unflipped mirroring) on that
- * axis. Authored inline on the block itself via
- * `left`/`top`/`width`/`height`/`rotate`/`opacity`/`flip` attributes (SPEC
- * A13); this is the parsed, short-field-name representation renderers and the
- * editor program against.
+ * opacity (0-1), an optional mirror flip, and an optional image crop. Each
+ * axis is independently optional: an omitted axis keeps the block's normal
+ * in-flow position/size (or unrotated orientation, full opacity, unflipped
+ * mirroring, or an uncropped image) on that axis. Authored inline on the
+ * block itself via `left`/`top`/`width`/`height`/`rotate`/`opacity`/`flip`/
+ * `crop` attributes (SPEC A13); this is the parsed, short-field-name
+ * representation renderers and the editor program against.
  */
 export interface ElementPosition {
   x?: number;
@@ -31,6 +31,14 @@ export interface ElementPosition {
   r?: number;
   o?: number;
   f?: 'horizontal' | 'vertical' | 'both';
+  /**
+   * An image's crop rectangle (issue #209), as inset percentages (0-100) from
+   * each of the image's own rendered edges -- `l`+`r` and `t`+`b` must each be
+   * below 100 (some region must stay visible). Resolved at render time into a
+   * `transform: scale(...)` pivoting around the kept region's own center,
+   * never into a re-encoded image file (SPEC A13).
+   */
+  c?: { l: number; t: number; r: number; b: number };
 }
 
 /** Per-slide configuration (per-slide frontmatter, or document `defaults`). */

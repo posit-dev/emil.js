@@ -305,6 +305,10 @@ const SANITIZE_OPTIONS: IOptions = {
       '--emiljs-pos-o': [/^(0(\.\d+)?|1(\.0+)?)$/],
       '--emiljs-pos-flip-x': [/^-1$/],
       '--emiljs-pos-flip-y': [/^-1$/],
+      '--emiljs-pos-crop-sx': [/^\d+(\.\d+)?$/],
+      '--emiljs-pos-crop-sy': [/^\d+(\.\d+)?$/],
+      '--emiljs-pos-crop-ox': [/^\d+(\.\d+)?%$/],
+      '--emiljs-pos-crop-oy': [/^\d+(\.\d+)?%$/],
     },
     th: { 'text-align': [/^(left|right|center)$/] },
     td: { 'text-align': [/^(left|right|center)$/] },
@@ -342,6 +346,30 @@ function opacity(n: number): string {
 }
 
 /**
+ * Resolve a crop rectangle (SPEC A13, issue #209) into the `transform: scale(...)`
+ * pivoting around the kept region's own center that `vocabulary.css` applies
+ * to the image itself: scaling around that region's own center keeps it fixed
+ * in place while the rest of the image zooms away from it symmetrically, so
+ * no separate translation is needed. `ox`/`oy` are each `50` (inert, since the
+ * matching scale factor is `1`) when that axis has no crop at all, avoiding a
+ * division by zero.
+ */
+function cropTransform(crop: { l: number; t: number; r: number; b: number }): {
+  sx: number;
+  sy: number;
+  ox: number;
+  oy: number;
+} {
+  const { l, t, r, b } = crop;
+  return {
+    sx: 100 / (100 - l - r),
+    sy: 100 / (100 - t - b),
+    ox: l + r > 0 ? (100 * l) / (l + r) : 50,
+    oy: t + b > 0 ? (100 * t) / (t + b) : 50,
+  };
+}
+
+/**
  * Build the `--emiljs-pos-*` inline declaration for a block's parsed position
  * (SPEC A13), omitting axes the author didn't set so each keeps its normal
  * in-flow value via the vocabulary CSS's `var(…, auto)` fallback.
@@ -367,6 +395,13 @@ function positionStyle(position: ElementPosition): string {
   }
   if (position.f === 'vertical' || position.f === 'both') {
     decls.push(`--emiljs-pos-flip-y: -1`);
+  }
+  if (position.c) {
+    const { sx, sy, ox, oy } = cropTransform(position.c);
+    decls.push(`--emiljs-pos-crop-sx: ${sx}`);
+    decls.push(`--emiljs-pos-crop-sy: ${sy}`);
+    decls.push(`--emiljs-pos-crop-ox: ${pct(ox)}`);
+    decls.push(`--emiljs-pos-crop-oy: ${pct(oy)}`);
   }
   return decls.join('; ');
 }
@@ -406,10 +441,10 @@ const POSITION_MIN: Record<keyof typeof POSITION_ATTRS, number> = {
  *   (issue #82 plan: fragment authoring sugar), rather than passing `fragment`
  *   through as a real CSS class;
  * - validates `data-fragment-index`, when present, is a non-negative integer;
- * - translates `left`/`top`/`width`/`height`/`rotate`/`opacity`/`flip` (SPEC A13) into
- *   `data-emiljs-positioned="true"` plus the corresponding `--emiljs-pos-*`
- *   style declarations, rather than passing them through as literal
- *   attributes. Merges with (doesn't overwrite) an author-set `style=` attr:
+ * - translates `left`/`top`/`width`/`height`/`rotate`/`opacity`/`flip`/`crop`
+ *   (SPEC A13) into `data-emiljs-positioned="true"` plus the corresponding
+ *   `--emiljs-pos-*` style declarations, rather than passing them through as
+ *   literal attributes. Merges with (doesn't overwrite) an author-set `style=` attr:
  *   the author's value is appended after the position declarations, so it
  *   wins on any overlapping property while the rest of the position still
  *   applies (issue #82 plan, decision 5).
@@ -525,6 +560,31 @@ function processAttributeTokens(tokens: Token[]): void {
       const attrs = token.attrs!;
       attrs.splice(
         attrs.findIndex(([name]) => name === 'flip'),
+        1,
+      );
+    }
+    const cropAttr = token.attrGet('crop');
+    if (cropAttr != null) {
+      const parts = cropAttr.split(',').map(Number);
+      if (
+        parts.length !== 4 ||
+        parts.some((n) => !Number.isFinite(n) || n < 0 || n > 100)
+      ) {
+        throw new Error(
+          `crop must be four comma-separated numbers (0-100), got "${cropAttr}"`,
+        );
+      }
+      const [l, t, r, b] = parts as [number, number, number, number];
+      if (l + r >= 100 || t + b >= 100) {
+        throw new Error(
+          `crop insets must leave part of the image visible (left+right and top+bottom must each be below 100), got "${cropAttr}"`,
+        );
+      }
+      position.c = { l, t, r, b };
+      hasPosition = true;
+      const attrs = token.attrs!;
+      attrs.splice(
+        attrs.findIndex(([name]) => name === 'crop'),
         1,
       );
     }

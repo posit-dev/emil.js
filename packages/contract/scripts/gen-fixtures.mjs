@@ -590,6 +590,35 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  // issue #209: `crop` is A13's independently-optional seventh axis,
+  // image-only and resolved into a `transform: scale(...)`/`transform-origin`
+  // pair (`--emiljs-pos-crop-sx`/`-sy`/`-ox`/`-oy`) applied to the image
+  // itself, not the block's own position box -- a render-time CSS transform
+  // against the original file, never a re-encoded cropped copy. This fixture
+  // covers a symmetric crop (centered origin) and an asymmetric one
+  // (off-center origin) each paired with a size attribute, plus a third block
+  // proving `crop` alone (no size) still only emits the crop properties.
+  '40-element-crop': {
+    input: `# Intro\n\n***\n\n::: {left=5 top=5 width=30 height=20 crop=25,0,25,0}\n![A wide vista](city.svg)\n:::\n\n::: {left=40 top=5 width=30 height=20 crop=0,0,50,0}\n![A wide vista](city.svg)\n:::\n\n::: {crop=10,10,10,10}\n![A wide vista](city.svg)\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-anchor="b0">Intro</h1>
+</section>
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<div data-emiljs-positioned="true" style="--emiljs-pos-x: 5%; --emiljs-pos-y: 5%; --emiljs-pos-w: 30%; --emiljs-pos-h: 20%; --emiljs-pos-crop-sx: 2; --emiljs-pos-crop-sy: 1; --emiljs-pos-crop-ox: 50%; --emiljs-pos-crop-oy: 50%" data-emiljs-anchor="b0">
+<p><img src="city.svg" alt="A wide vista"></p>
+</div>
+<div data-emiljs-positioned="true" style="--emiljs-pos-x: 40%; --emiljs-pos-y: 5%; --emiljs-pos-w: 30%; --emiljs-pos-h: 20%; --emiljs-pos-crop-sx: 2; --emiljs-pos-crop-sy: 1; --emiljs-pos-crop-ox: 0%; --emiljs-pos-crop-oy: 50%" data-emiljs-anchor="b1">
+<p><img src="city.svg" alt="A wide vista"></p>
+</div>
+<div data-emiljs-positioned="true" style="--emiljs-pos-crop-sx: 1.25; --emiljs-pos-crop-sy: 1.25; --emiljs-pos-crop-ox: 50%; --emiljs-pos-crop-oy: 50%" data-emiljs-anchor="b2">
+<p><img src="city.svg" alt="A wide vista"></p>
+</div>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**

@@ -43,6 +43,7 @@ function Harness({
   const [contextEl, setContextEl] = useState<HTMLDivElement | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [cropping, setCropping] = useState(false);
   return (
     <>
       <div ref={setNavBarEl} />
@@ -57,6 +58,8 @@ function Harness({
           onSelectChange={setSelected}
           editing={editing}
           onEditingChange={setEditing}
+          cropping={cropping}
+          onCroppingChange={setCropping}
           adapter={adapter}
         />
       </Deck>

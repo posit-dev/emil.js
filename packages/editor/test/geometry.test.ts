@@ -5,9 +5,11 @@ import { describe, expect, test } from 'vitest';
 import {
   angleDeg,
   boxToRect,
+  cropTransform,
   dragBox,
   rectToBox,
   resizeBox,
+  resizeCropBox,
   rotateBox,
 } from '../src/geometry.js';
 
@@ -298,5 +300,85 @@ describe('rotateBox (issue #207)', () => {
     expect(box.y).toBe(start.y);
     expect(box.w).toBe(start.w);
     expect(box.h).toBe(start.h);
+  });
+});
+
+describe('resizeCropBox (issue #209)', () => {
+  // A 500x300px image rect, far from the slide rect's own origin/scale --
+  // crop math is purely in the image's own percent space.
+  const IMG_RECT = { left: 100, top: 50, width: 500, height: 300 };
+  const start = { l: 0, t: 0, r: 0, b: 0 };
+
+  test('dragging the west handle right increases the left inset', () => {
+    const box = resizeCropBox(IMG_RECT, start, 'w', 50, 0);
+    expect(box).toEqual({ l: 10, t: 0, r: 0, b: 0 });
+  });
+
+  test('dragging the east handle left increases the right inset', () => {
+    const box = resizeCropBox(IMG_RECT, start, 'e', -50, 0);
+    expect(box).toEqual({ l: 0, t: 0, r: 10, b: 0 });
+  });
+
+  test('dragging the north handle down increases the top inset', () => {
+    const box = resizeCropBox(IMG_RECT, start, 'n', 0, 30);
+    expect(box).toEqual({ l: 0, t: 10, r: 0, b: 0 });
+  });
+
+  test('dragging the south handle up increases the bottom inset', () => {
+    const box = resizeCropBox(IMG_RECT, start, 's', 0, -30);
+    expect(box).toEqual({ l: 0, t: 0, r: 0, b: 10 });
+  });
+
+  test('a corner handle moves both of its insets', () => {
+    const box = resizeCropBox(IMG_RECT, start, 'se', -50, -30);
+    expect(box).toEqual({ l: 0, t: 0, r: 10, b: 10 });
+  });
+
+  test('an inset never goes negative', () => {
+    const box = resizeCropBox(IMG_RECT, start, 'w', -50, 0);
+    expect(box.l).toBe(0);
+  });
+
+  test('an inset is clamped so the opposite pair never closes below the minimum visible region', () => {
+    // Dragging `e` far enough left would otherwise push `r` past `100 - l`.
+    const box = resizeCropBox(IMG_RECT, { ...start, l: 80 }, 'e', -500, 0);
+    expect(box.r).toBe(15);
+  });
+
+  test('existing insets on the untouched edges are carried forward', () => {
+    const box = resizeCropBox(
+      IMG_RECT,
+      { l: 5, t: 5, r: 5, b: 5 },
+      'e',
+      -10,
+      0,
+    );
+    expect(box).toEqual({ l: 5, t: 5, r: 7, b: 5 });
+  });
+});
+
+describe('cropTransform (issue #209)', () => {
+  test('no crop resolves to an inert scale', () => {
+    expect(cropTransform({ l: 0, t: 0, r: 0, b: 0 })).toEqual({
+      sx: 1,
+      sy: 1,
+      ox: 50,
+      oy: 50,
+    });
+  });
+
+  test('a symmetric crop scales evenly around the center', () => {
+    expect(cropTransform({ l: 25, t: 0, r: 25, b: 0 })).toEqual({
+      sx: 2,
+      sy: 1,
+      ox: 50,
+      oy: 50,
+    });
+  });
+
+  test("an asymmetric crop scales around the kept region's own center", () => {
+    const { sx, ox } = cropTransform({ l: 0, t: 0, r: 50, b: 0 });
+    expect(sx).toBe(2);
+    expect(ox).toBe(0);
   });
 });
