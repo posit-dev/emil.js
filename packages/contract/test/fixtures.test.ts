@@ -42,6 +42,7 @@ describe('fixtures are consumable by an external runner', () => {
       '35-figure-caption',
       '36-logo',
       '37-element-rotation',
+      '38-element-opacity',
     ]);
   });
 
