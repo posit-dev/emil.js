@@ -38,9 +38,11 @@ describe('TableToolbar', () => {
       </Deck>,
     );
     for (const name of [
-      'Add row',
+      'Insert row above',
+      'Insert row below',
       'Delete row',
-      'Add column',
+      'Insert column left',
+      'Insert column right',
       'Delete column',
       'Align all columns left',
       'Align all columns center',
@@ -55,71 +57,63 @@ describe('TableToolbar', () => {
     ).not.toBeNull();
   });
 
-  test('Add row appends a blank row to the grid', () => {
-    render(<Harness />);
-    expect(tableCellInputs().map((input) => input.value)).toEqual([
-      'a',
-      'b',
-      '1',
-      '2',
-    ]);
-
-    const button = screen.getByRole('button', { name: 'Add row' });
+  function press(name: string): void {
+    const button = screen.getByRole('button', { name });
     fireEvent.mouseDown(button);
     fireEvent.click(button);
+  }
 
-    expect(tableCellInputs().map((input) => input.value)).toEqual([
-      'a',
-      'b',
-      '1',
-      '2',
-      '',
-      '',
-    ]);
+  function values(): string[] {
+    return tableCellInputs().map((input) => input.value);
+  }
+
+  test('Insert row below adds a blank row under the focused row', () => {
+    render(<Harness />);
+    press('Insert row below');
+    expect(values()).toEqual(['a', 'b', '', '', '1', '2']);
   });
 
-  test('Delete row removes the last row but never the header row', () => {
+  test('Insert row above the header row inserts below it instead', () => {
     render(<Harness />);
-    const button = screen.getByRole('button', { name: 'Delete row' });
-
-    fireEvent.mouseDown(button);
-    fireEvent.click(button);
-    expect(tableCellInputs().map((input) => input.value)).toEqual(['a', 'b']);
-
-    // Nothing left to delete without losing the header row.
-    fireEvent.mouseDown(button);
-    fireEvent.click(button);
-    expect(tableCellInputs().map((input) => input.value)).toEqual(['a', 'b']);
+    press('Insert row above');
+    expect(values()).toEqual(['a', 'b', '', '', '1', '2']);
   });
 
-  test('Add column appends a blank column to every row', () => {
+  test('Insert row above a body row inserts before it', () => {
     render(<Harness />);
-    const button = screen.getByRole('button', { name: 'Add column' });
-
-    fireEvent.mouseDown(button);
-    fireEvent.click(button);
-
-    expect(tableCellInputs().map((input) => input.value)).toEqual([
-      'a',
-      'b',
-      '',
-      '1',
-      '2',
-      '',
-    ]);
+    tableCellInputs()[2]!.focus();
+    press('Insert row above');
+    expect(values()).toEqual(['a', 'b', '', '', '1', '2']);
   });
 
-  test('Delete column removes the last column but never the last remaining one', () => {
+  test('Delete row removes the focused row but never the header row', () => {
     render(<Harness />);
-    const button = screen.getByRole('button', { name: 'Delete column' });
+    press('Delete row');
+    expect(values()).toEqual(['a', 'b', '1', '2']);
 
-    fireEvent.mouseDown(button);
-    fireEvent.click(button);
-    expect(tableCellInputs().map((input) => input.value)).toEqual(['a', '1']);
+    tableCellInputs()[2]!.focus();
+    press('Delete row');
+    expect(values()).toEqual(['a', 'b']);
+  });
 
-    fireEvent.mouseDown(button);
-    fireEvent.click(button);
-    expect(tableCellInputs().map((input) => input.value)).toEqual(['a', '1']);
+  test('Insert column left/right adds a blank column beside the focused one', () => {
+    render(<Harness />);
+    press('Insert column right');
+    expect(values()).toEqual(['a', '', 'b', '1', '', '2']);
+
+    press('Insert column left');
+    // Focus followed the new blank column, so "left" lands before it.
+    expect(values()).toEqual(['a', '', '', 'b', '1', '', '', '2']);
+  });
+
+  test('Delete column removes the focused column but never the last remaining one', () => {
+    render(<Harness />);
+    tableCellInputs()[1]!.focus();
+    press('Delete column');
+    expect(values()).toEqual(['a', '1']);
+
+    press('Delete column');
+    expect(values()).toEqual(['a', '1']);
   });
 
   test('Align all columns center rewrites the alignment row for every column', () => {
@@ -147,7 +141,7 @@ describe('TableToolbar', () => {
 
   test('clicking a button keeps focus inside the grid, not on the button', () => {
     render(<Harness />);
-    const button = screen.getByRole('button', { name: 'Add row' });
+    const button = screen.getByRole('button', { name: 'Insert row below' });
 
     fireEvent.mouseDown(button);
 

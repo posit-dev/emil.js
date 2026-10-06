@@ -418,33 +418,56 @@ export function BlockTextEditor({
         suppressBlur = false;
       }
 
+      // The cell structural commands act relative to: whichever grid cell has
+      // focus, else the one that last had it (a toolbar click never moves
+      // focus, but a synthetic/blurred state still needs a sensible anchor).
+      let lastCell = { ri: 0, ci: 0 };
+      function currentCell(): { ri: number; ci: number } {
+        for (let ri = 0; ri < inputs.length; ri++) {
+          const ci = inputs[ri]!.indexOf(document.activeElement as never);
+          if (ci >= 0) lastCell = { ri, ci };
+        }
+        return lastCell;
+      }
+
       const handle: TableGridHandle = {
-        addRow() {
-          mutateGrid(values.length, 0, () => {
-            values.push(new Array(values[0]?.length ?? 1).fill(''));
-            rowHeights.push(rowHeights[rowHeights.length - 1] ?? 24);
+        addRow(where = 'below') {
+          const { ri, ci } = currentCell();
+          // The header row stays first, so "above" it means "below" it.
+          const at = where === 'above' && ri > 0 ? ri : ri + 1;
+          mutateGrid(at, ci, () => {
+            values.splice(at, 0, new Array(values[0]?.length ?? 1).fill(''));
+            rowHeights.splice(at, 0, rowHeights[ri] ?? 24);
           });
         },
         deleteRow() {
-          if (values.length <= 1) return; // Always keep the header row.
-          mutateGrid(values.length - 2, 0, () => {
-            values.pop();
-            rowHeights.pop();
+          const { ri, ci } = currentCell();
+          if (ri === 0 || values.length <= 1) return; // Always keep the header row.
+          mutateGrid(ri - 1, ci, () => {
+            values.splice(ri, 1);
+            rowHeights.splice(ri, 1);
           });
         },
-        addColumn() {
-          mutateGrid(0, values[0]?.length ?? 0, () => {
-            values = values.map((row) => [...row, '']);
-            aligns.push('left');
-            colWidths.push(colWidths[colWidths.length - 1] ?? 80);
+        addColumn(where = 'right') {
+          const { ri, ci } = currentCell();
+          const at = where === 'left' ? ci : ci + 1;
+          mutateGrid(ri, at, () => {
+            values = values.map((row) => [
+              ...row.slice(0, at),
+              '',
+              ...row.slice(at),
+            ]);
+            aligns.splice(at, 0, 'left');
+            colWidths.splice(at, 0, colWidths[ci] ?? 80);
           });
         },
         deleteColumn() {
           if ((values[0]?.length ?? 0) <= 1) return; // Always keep at least one column.
-          mutateGrid(0, (values[0]?.length ?? 1) - 2, () => {
-            values = values.map((row) => row.slice(0, -1));
-            aligns.pop();
-            colWidths.pop();
+          const { ri, ci } = currentCell();
+          mutateGrid(ri, Math.max(ci - 1, 0), () => {
+            values = values.map((row) => row.filter((_, i) => i !== ci));
+            aligns.splice(ci, 1);
+            colWidths.splice(ci, 1);
           });
         },
         setAllColumnsAlign(align) {

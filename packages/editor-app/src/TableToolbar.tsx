@@ -14,12 +14,10 @@
  * so the buttons stay disabled (with an explanatory hint) until the table is
  * actually being edited.
  *
- * There's no per-cursor "which column is this" tracking (mapping the
- * currently-focused cell back to "column 2" for a *per-column* alignment
- * command would need more UI than these buttons offer); row/column
- * insert-delete always act at the end of the table, and alignment always
- * applies to every column at once, rather than offering a false precision
- * this toolbar can't actually deliver yet.
+ * Insert-above/below and -left/right plus delete are driven off the
+ * focused cell (issue #194); row/column
+ * commands act relative to whichever cell has focus (the grid tracks it),
+ * while alignment still applies to every column at once.
  */
 import { getActiveTableGrid, type TableAlign } from '@emiljs/editor';
 import { useEffect, useReducer } from 'react';
@@ -69,6 +67,16 @@ export function TableToolbar({
     </button>
   );
 
+  const structButton = (
+    label: string,
+    glyph: string,
+    fn: (grid: NonNullable<ReturnType<typeof getActiveTableGrid>>) => void,
+  ) => (
+    <button type="button" aria-label={label} disabled={!active} {...run(fn)}>
+      {glyph}
+    </button>
+  );
+
   return (
     <div
       role="toolbar"
@@ -76,38 +84,12 @@ export function TableToolbar({
       data-anchor={anchor}
       style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}
     >
-      <button
-        type="button"
-        aria-label="Add row"
-        disabled={!active}
-        {...run((grid) => grid.addRow())}
-      >
-        +Row
-      </button>
-      <button
-        type="button"
-        aria-label="Delete row"
-        disabled={!active}
-        {...run((grid) => grid.deleteRow())}
-      >
-        -Row
-      </button>
-      <button
-        type="button"
-        aria-label="Add column"
-        disabled={!active}
-        {...run((grid) => grid.addColumn())}
-      >
-        +Col
-      </button>
-      <button
-        type="button"
-        aria-label="Delete column"
-        disabled={!active}
-        {...run((grid) => grid.deleteColumn())}
-      >
-        -Col
-      </button>
+      {structButton('Insert row above', '↑Row', (g) => g.addRow('above'))}
+      {structButton('Insert row below', '↓Row', (g) => g.addRow('below'))}
+      {structButton('Delete row', '-Row', (g) => g.deleteRow())}
+      {structButton('Insert column left', '←Col', (g) => g.addColumn('left'))}
+      {structButton('Insert column right', '→Col', (g) => g.addColumn('right'))}
+      {structButton('Delete column', '-Col', (g) => g.deleteColumn())}
       {alignButton('left', 'Align all columns left', '⇤')}
       {alignButton('center', 'Align all columns center', '⇔')}
       {alignButton('right', 'Align all columns right', '⇥')}
