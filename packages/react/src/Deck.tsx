@@ -33,6 +33,7 @@ import type {
 import {
   blockAnchors,
   containerStyleEntries,
+  duplicateSlide as duplicateSlideInDeck,
   insertBlock as insertBlockInSource,
   insertSlideAfter as insertSlideAfterInDeck,
   mapIndexAfterMove,
@@ -40,6 +41,7 @@ import {
   moveSlide as moveSlideInDeck,
   parse,
   removeBlock as removeBlockInSource,
+  removeSlide as removeSlideInDeck,
   serialize,
 } from '@emiljs/core';
 import {
@@ -400,6 +402,40 @@ export function Deck({
     [deck, onChange],
   );
 
+  const duplicateSlide = useCallback(
+    (index: number) => {
+      const draft = duplicateSlideInDeck(deck, index);
+      if (draft === deck) return;
+      // Same round-trip and focus-the-new-slide handling as `insertSlideAfter`.
+      const next = parse(serialize(draft));
+      pastRef.current.push(deck);
+      futureRef.current = [];
+      setDeck(next);
+      pendingGoIndexRef.current = index + 1;
+      onChange?.(next);
+    },
+    [deck, onChange],
+  );
+
+  const removeSlide = useCallback(
+    (index: number) => {
+      const draft = removeSlideInDeck(deck, index);
+      if (draft === deck) return;
+      const next = parse(serialize(draft));
+      pastRef.current.push(deck);
+      futureRef.current = [];
+      setDeck(next);
+      // Keep the viewer on the same slide when an earlier one is removed; when
+      // the current slide itself goes, land on whichever slide took its place
+      // (or the new last slide).
+      const current = controller.state.index;
+      const target = current > index ? current - 1 : current;
+      pendingGoIndexRef.current = Math.min(target, next.slides.length - 1);
+      onChange?.(next);
+    },
+    [deck, onChange, controller],
+  );
+
   // Runs after every render (no deps, mirroring `AddElementMenu`'s identical
   // pending-scroll effect): by the time it fires, `controller` is the one
   // from the post-insert render, whose `go` closes over the now-correct
@@ -429,6 +465,8 @@ export function Deck({
     editDocConfig,
     moveSlide,
     insertSlideAfter,
+    duplicateSlide,
+    removeSlide,
     moveBlock,
     insertBlock,
     removeBlock,
