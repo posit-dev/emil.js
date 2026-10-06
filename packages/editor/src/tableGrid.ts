@@ -17,9 +17,13 @@ export type TableAlign = 'left' | 'center' | 'right';
 
 /** Structural/alignment operations `TableToolbar` can run against the active table grid. */
 export interface TableGridHandle {
-  addRow(): void;
+  /** Inserts a blank row above/below the focused cell's row (default below; above the header means below it). */
+  addRow(where?: 'above' | 'below'): void;
+  /** Deletes the focused cell's row; the header row is never deleted. */
   deleteRow(): void;
-  addColumn(): void;
+  /** Inserts a blank column left/right of the focused cell's column (default right). */
+  addColumn(where?: 'left' | 'right'): void;
+  /** Deletes the focused cell's column; the last remaining column is never deleted. */
   deleteColumn(): void;
   setAllColumnsAlign(align: TableAlign): void;
 }
