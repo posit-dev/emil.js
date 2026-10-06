@@ -117,6 +117,7 @@ export function App(): React.JSX.Element {
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [cropping, setCropping] = useState(false);
+  const [adjustingBackground, setAdjustingBackground] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentLineRef = useRef<HTMLSpanElement | null>(null);
   const devDeckSetupRef = useRef(false);
@@ -488,6 +489,8 @@ export function App(): React.JSX.Element {
                     onEditingChange={setEditing}
                     cropping={cropping}
                     onCroppingChange={setCropping}
+                    adjustingBackground={adjustingBackground}
+                    onAdjustingBackgroundChange={setAdjustingBackground}
                     onIndexChange={setCurrentIndex}
                     adapter={adapter}
                     folderRoot={adapter?.root ?? null}
@@ -520,6 +523,8 @@ export function App(): React.JSX.Element {
                       <>
                         <DocumentThemeEditor />
                         <SlidePropertyEditor
+                          adjustingBackground={adjustingBackground}
+                          onAdjustingBackgroundChange={setAdjustingBackground}
                           onPickBackgroundImage={
                             adapter
                               ? () => pickBackgroundImage(adapter)

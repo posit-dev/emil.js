@@ -329,6 +329,22 @@ style:
 ***
 
 ---
+background: url(assets/city.svg)
+background-position: 20% 25%
+background-size: 60% 60%
+style:
+  fg: "#ffffff"
+---
+
+# Framed background
+
+The image is placed with `background-position` (its top-left, as a percent of
+the slide box) and `background-size` (SPEC A3); the editor's "Adjust position
+and size" drags and resizes it on the canvas.
+
+***
+
+---
 variant: section
 ---
 

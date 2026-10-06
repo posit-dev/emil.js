@@ -963,6 +963,14 @@ function tokenEntries(
   );
 }
 
+/** Parse a `background-position` frontmatter value (`"X% Y%"`) to unitless slide-percent numbers; `null` when absent or malformed. */
+export function parseBackgroundPosition(
+  value: string | undefined,
+): { x: number; y: number } | null {
+  const m = /^\s*(-?\d+(?:\.\d+)?)%\s+(-?\d+(?:\.\d+)?)%\s*$/.exec(value ?? '');
+  return m ? { x: Number(m[1]), y: Number(m[2]) } : null;
+}
+
 /**
  * A slide's inline style declarations, in contract order: the resolved
  * `writing-mode` (issue #81) first, since it reorients the slide's block/inline
@@ -976,6 +984,14 @@ export function slideStyleEntries(slide: Slide): StyleEntry[] {
   }
   if (slide.config.background) {
     entries.push(['--slide-bg', slide.config.background]);
+    const pos = parseBackgroundPosition(slide.config.backgroundPosition);
+    if (pos) {
+      entries.push(['--slide-bg-x', String(pos.x)]);
+      entries.push(['--slide-bg-y', String(pos.y)]);
+    }
+    if (slide.config.backgroundSize) {
+      entries.push(['--slide-bg-size', slide.config.backgroundSize]);
+    }
   }
   entries.push(...tokenEntries(slide.config.style));
   return entries;

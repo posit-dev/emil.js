@@ -36,6 +36,31 @@ describe('emit position attributes (SPEC A13)', () => {
   });
 });
 
+describe('emit background framing (SPEC A3, issue #331)', () => {
+  const deck = (extra: string) =>
+    `---\n---\n\n---\nbackground: url(a.png)\n${extra}---\n\n# Title\n`;
+
+  test('emits position as unitless x/y and size verbatim, after --slide-bg', () => {
+    const html = render(
+      deck('background-position: 10% -5.5%\nbackground-size: 80% 60%\n'),
+    );
+    expect(html).toContain(
+      '--slide-bg: url(a.png); --slide-bg-x: 10; --slide-bg-y: -5.5; --slide-bg-size: 80% 60%',
+    );
+  });
+
+  test('a background with no framing emits only --slide-bg', () => {
+    const html = render(deck(''));
+    expect(html).toContain('--slide-bg: url(a.png)');
+    expect(html).not.toContain('--slide-bg-x');
+    expect(html).not.toContain('--slide-bg-size');
+  });
+
+  test('a malformed position is rejected by the schema', () => {
+    expect(() => render(deck('background-position: center\n'))).toThrow();
+  });
+});
+
 describe('emit modes', () => {
   test('the same DOM serves all three modes, differing only by data-mode', () => {
     const deck = parse('# One\n\n***\n\n# Two\n');

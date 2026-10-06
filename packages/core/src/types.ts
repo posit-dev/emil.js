@@ -28,6 +28,8 @@ export interface ResolvedSlideConfig {
   class: string[];
   variant: string[];
   background?: string;
+  backgroundPosition?: string;
+  backgroundSize?: string;
   style?: Record<string, unknown>;
   lang?: string;
   dir?: Dir;
