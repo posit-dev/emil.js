@@ -15,6 +15,7 @@
 import { useState } from 'react';
 import { useEmilDeck } from '@emiljs/react';
 import { BUNDLED_THEMES } from '@emiljs/themes';
+import { LogoField, type LogoCommit } from './LogoField.js';
 import { TokenFieldGrid } from './TokenFieldGrid.js';
 import { useThemeSwatches } from './themeSwatches.js';
 
@@ -32,8 +33,33 @@ function currentThemeValue(theme: string | string[] | undefined): string {
   return '';
 }
 
-export function DocumentThemeEditor(): React.JSX.Element {
+export interface DocumentThemeEditorProps {
+  /** Picks the deck-wide `logo` image (issue #324); the host wires this to its image-asset library picker. When omitted, the Logo field falls back to a plain path/URL text field. */
+  onPickLogo?: () => Promise<string | null>;
+}
+
+export function DocumentThemeEditor({
+  onPickLogo,
+}: DocumentThemeEditorProps = {}): React.JSX.Element {
   const { deck, rootEl, editDocConfig } = useEmilDeck();
+  const defaults = deck.frontmatter.defaults;
+  // `logo` cascades from `defaults` like `footer`/`date`, so the document
+  // scope writes `defaults.logo` (and `defaults['logo-alt']`), never a
+  // top-level key. A nested `undefined` is deleted here: `editDocConfig` only
+  // strips top-level ones.
+  const commitLogo = ({ logo, logoAlt }: LogoCommit) => {
+    const next: Record<string, unknown> = {
+      ...defaults,
+      logo,
+      'logo-alt': logoAlt,
+    };
+    for (const [key, value] of Object.entries(next)) {
+      if (value === undefined) delete next[key];
+    }
+    editDocConfig({
+      defaults: Object.keys(next).length > 0 ? next : undefined,
+    });
+  };
   const currentTheme = currentThemeValue(deck.frontmatter.theme);
   const isBundled = (BUNDLED_THEMES as readonly string[]).includes(
     currentTheme,
@@ -117,6 +143,14 @@ export function DocumentThemeEditor(): React.JSX.Element {
             />
           </label>
         )}
+
+        <LogoField
+          scope="document"
+          logo={typeof defaults?.logo === 'string' ? defaults.logo : undefined}
+          logoAlt={defaults?.['logo-alt']}
+          onPickLogo={onPickLogo}
+          onCommit={commitLogo}
+        />
 
         <TokenFieldGrid
           style={authoredStyle}

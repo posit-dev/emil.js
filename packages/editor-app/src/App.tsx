@@ -37,6 +37,7 @@ import { useDevIntrospection } from './devIntrospection.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
+import { useImagePicker } from './ImagePicker.js';
 import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
 import { setAppFullscreen } from './presentMode.js';
@@ -122,6 +123,32 @@ export function App(): React.JSX.Element {
   const currentLineRef = useRef<HTMLSpanElement | null>(null);
   const devDeckSetupRef = useRef(false);
   const statusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const imagePicker = useImagePicker(adapter);
+  /**
+   * The logo controls' image source (issue #324): offer the folder's existing
+   * assets first (the shared library dialog, #162), falling back to the native
+   * file dialog for a new one. Undefined without a folder, so the panels show
+   * their plain path/URL field instead.
+   */
+  const pickLogo = useMemo(
+    () =>
+      adapter
+        ? () =>
+            new Promise<string | null>((resolve) => {
+              imagePicker.request({
+                onChoose: resolve,
+                onImportNew: () => {
+                  void pickBackgroundImage(adapter).then(resolve);
+                },
+                onCancel: () => resolve(null),
+              });
+            })
+        : undefined,
+    // `request` closes over the adapter already; its identity changes every
+    // render, so key off the adapter alone.
+    [adapter],
+  );
 
   /** Show a transient toast notification; it auto-clears after `durationMs` (issue #225) instead of sticking around forever. */
   const showStatus = useCallback((message: string, durationMs = 4000): void => {
@@ -521,8 +548,9 @@ export function App(): React.JSX.Element {
                   {navBarEl &&
                     createPortal(
                       <>
-                        <DocumentThemeEditor />
+                        <DocumentThemeEditor onPickLogo={pickLogo} />
                         <SlidePropertyEditor
+                          onPickLogo={pickLogo}
                           adjustingBackground={adjustingBackground}
                           onAdjustingBackgroundChange={setAdjustingBackground}
                           onPickBackgroundImage={
@@ -608,6 +636,8 @@ export function App(): React.JSX.Element {
           </div>
         </div>
       )}
+
+      {imagePicker.dialog}
 
       {folderPicker && (
         <div

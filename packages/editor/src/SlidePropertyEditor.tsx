@@ -20,6 +20,7 @@ import {
   type BackgroundKind,
   type GradientStop,
 } from './background.js';
+import { LogoField, type LogoCommit } from './LogoField.js';
 import { TokenFieldGrid } from './TokenFieldGrid.js';
 import { useThemeSwatches } from './themeSwatches.js';
 import {
@@ -39,6 +40,8 @@ export interface SlidePropertyEditorProps {
    * host app (e.g. `@emiljs/editor-app`'s Tauri shell) injects this.
    */
   onPickBackgroundImage?: () => Promise<string | null>;
+  /** Picks the slide's own `logo` image (issue #324); the host wires this to its image-asset library picker. When omitted, the Logo panel falls back to a plain path/URL text field. */
+  onPickLogo?: () => Promise<string | null>;
   /** Whether `BackgroundOverlay`'s on-canvas framing gesture (issue #331) is active, controlled by the host (which mounts the overlay inside its canvas), mirroring the crop-mode flag. Omit both props to hide the "Adjust" button. */
   adjustingBackground?: boolean;
   onAdjustingBackgroundChange?: (adjusting: boolean) => void;
@@ -497,6 +500,7 @@ function BackgroundField({
 export function SlidePropertyEditor({
   index,
   onPickBackgroundImage,
+  onPickLogo,
   adjustingBackground,
   onAdjustingBackgroundChange,
 }: SlidePropertyEditorProps): React.JSX.Element {
@@ -548,6 +552,21 @@ export function SlidePropertyEditor({
     else style[name] = value;
     editSlideConfig(activeIndex, {
       style: Object.keys(style).length > 0 ? style : undefined,
+    });
+  };
+  const authoredLogo = slide.frontmatter?.logo as string | false | undefined;
+  const authoredLogoAlt = slide.frontmatter?.['logo-alt'] as string | undefined;
+  const docDefaults = deck.frontmatter.defaults;
+  const commitLogo = ({ logo, logoAlt }: LogoCommit) => {
+    editSlideConfig(activeIndex, {
+      logo,
+      // A slide-specific image must not silently inherit the document logo's
+      // alt text: state "decorative" explicitly when it would otherwise leak.
+      'logo-alt':
+        logoAlt ??
+        (typeof logo === 'string' && docDefaults?.['logo-alt']
+          ? ''
+          : undefined),
     });
   };
   const styleSwatches = useThemeSwatches(
@@ -611,6 +630,37 @@ export function SlidePropertyEditor({
         onAdjustingChange={onAdjustingBackgroundChange}
         onCommit={commitBackground}
       />
+
+      <details style={{ position: 'relative' }}>
+        <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
+          Logo
+        </summary>
+        <div
+          style={{
+            position: 'absolute',
+            top: '100%',
+            left: 0,
+            zIndex: 100,
+            background: '#fff',
+            border: '1px solid #ccc',
+            borderRadius: '4px',
+            padding: '0.5rem',
+            marginTop: '0.25rem',
+            minWidth: '14rem',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+          }}
+        >
+          <LogoField
+            key={`logo-${slide.id}`}
+            scope="slide"
+            logo={authoredLogo}
+            logoAlt={authoredLogoAlt}
+            inheritedLogo={docDefaults?.logo}
+            onPickLogo={onPickLogo}
+            onCommit={commitLogo}
+          />
+        </div>
+      </details>
 
       <details style={{ position: 'relative' }}>
         <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
