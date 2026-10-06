@@ -511,6 +511,12 @@ export function FilmStrip({
     e: React.PointerEvent<HTMLButtonElement>,
     i: number,
   ): void {
+    // Only a primary-button press starts a drag. A right-click (or ctrl-click
+    // on macOS) opens the context menu instead: capturing the pointer there
+    // would never be released (no `pointerup` reaches us once the browser's
+    // contextmenu takes over) and would retarget the menu's own clicks to this
+    // thumbnail, so its buttons did nothing.
+    if (e.button !== 0 || e.ctrlKey) return;
     const list = listRef.current;
     if (!list) return;
     const thumbEls = Array.from(

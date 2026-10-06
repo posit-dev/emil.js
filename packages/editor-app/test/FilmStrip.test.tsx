@@ -153,6 +153,17 @@ describe('FilmStrip', () => {
     ).toEqual(['# Two', '# Two', '# Three']);
   });
 
+  test('a right-button press does not start a drag or capture the pointer (issue #126)', () => {
+    render(<Harness source={SRC_3} />);
+
+    fireEvent.pointerDown(screen.getByLabelText('Slide 2'), {
+      button: 2,
+      pointerId: 1,
+    });
+
+    expect(Element.prototype.setPointerCapture).not.toHaveBeenCalled();
+  });
+
   test('Escape closes the right-click menu without acting', () => {
     const onChange = vi.fn();
     render(<Harness source={SRC_3} onChange={onChange} />);
