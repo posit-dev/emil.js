@@ -147,6 +147,26 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  test('a style-only change (toolbar font size / alignment) is written back on blur even with no text edit', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const el = blockEl('b1');
+    el.style.fontSize = '1.4em';
+    el.style.textAlign = 'center';
+    fireEvent.blur(el);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe(
+      '# One\n\ntext one {style="text-align: center; font-size: 1.4em"}',
+    );
+  });
+
   test('Enter inside a heading commits instead of inserting a line break', () => {
     render(
       <Deck source={SRC}>
