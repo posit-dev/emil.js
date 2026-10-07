@@ -266,6 +266,43 @@ describe('AddElementMenu', () => {
     });
   });
 
+  // Issue #159: Video copies a picked file into assets/ and inserts a raw
+  // <video> block (SPEC A21); it needs an open folder, so it's not offered
+  // without one.
+  describe('Video', () => {
+    test('is offered only when a deck folder is open', () => {
+      const { unmount } = render(<Harness source={SRC} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      expect(screen.queryByRole('menuitem', { name: /Video/ })).toBeNull();
+      unmount();
+
+      render(<Harness source={SRC} adapter={new MemoryStorageAdapter()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      expect(screen.getByRole('menuitem', { name: /Video/ })).not.toBeNull();
+    });
+
+    test('picking a file copies it into assets/ and inserts a <video> block', async () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Video/ }));
+      expect(onChange).not.toHaveBeenCalled();
+
+      const file = new File(['fake-bytes'], 'clip.mp4', { type: 'video/mp4' });
+      const input = document.querySelector('input[accept="video/*"]')!;
+      fireEvent.change(input, { target: { files: [file] } });
+
+      await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+      const next = onChange.mock.calls[0]![0];
+      expect(next.slides[0]!.blocks).toHaveLength(3);
+      expect(next.slides[0]!.source).toContain(
+        '<video src="assets/clip.mp4" controls></video>',
+      );
+    });
+  });
+
   test('the button is enabled once a slide is present', () => {
     // `parse` (which every `<Deck source>` string goes through) always
     // yields at least one slide, so "no current slide" isn't reachable via
