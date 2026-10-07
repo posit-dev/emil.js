@@ -57,6 +57,9 @@ describe('TextFormatToolbar', () => {
     ]) {
       expect(screen.getByRole('button', { name })).not.toBeNull();
     }
+    expect(
+      screen.getByRole('spinbutton', { name: 'Font size' }),
+    ).not.toBeNull();
   });
 
   test('clicking a button keeps focus on the editable block, not the button (mousedown is prevented)', () => {
@@ -83,6 +86,57 @@ describe('TextFormatToolbar', () => {
     fireEvent.click(button);
     expect(el.style.textAlign).toBe('');
     expect(button.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  function setFontSize(value: string, key = 'Enter'): void {
+    const input = screen.getByRole<HTMLInputElement>('spinbutton', {
+      name: 'Font size',
+    });
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key });
+  }
+
+  test('the font size box shows the block size in em (1 when unset) and applies a typed value on Enter', () => {
+    render(<Harness anchor="b1" />);
+    const el = blockEl('b1');
+    const input = screen.getByRole<HTMLInputElement>('spinbutton', {
+      name: 'Font size',
+    });
+    expect(input.value).toBe('1');
+
+    setFontSize('1.4');
+    expect(el.style.fontSize).toBe('1.4em');
+    expect(input.value).toBe('1.4');
+  });
+
+  test('the font size box clamps to its range and 1 clears the size', () => {
+    render(<Harness anchor="b1" />);
+    const el = blockEl('b1');
+
+    setFontSize('50');
+    expect(el.style.fontSize).toBe('9em');
+    setFontSize('0.1');
+    expect(el.style.fontSize).toBe('0.5em');
+    setFontSize('1');
+    expect(el.style.fontSize).toBe('');
+  });
+
+  test('Escape discards a typed value, and an empty value changes nothing', () => {
+    render(<Harness anchor="b1" />);
+    const el = blockEl('b1');
+
+    setFontSize('2', 'Escape');
+    expect(el.style.fontSize).toBe('');
+    setFontSize('');
+    expect(el.style.fontSize).toBe('');
+  });
+
+  test('the font size box is disabled for a list', () => {
+    render(<Harness anchor="b2" />);
+    expect(
+      screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Font size' })
+        .disabled,
+    ).toBe(true);
   });
 
   test('alignment buttons are disabled for a list (not in the alignable-tag allow-list)', () => {

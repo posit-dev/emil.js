@@ -579,7 +579,15 @@ export function BlockTextEditor({
     // content here means an unedited session skips the lossy HTML->Markdown
     // conversion entirely, rather than only skipping the write-back after
     // the conversion has already happened.
-    const initialContent = rich ? editEl.innerHTML : editEl.textContent;
+    //
+    // The editable root's own `style` is part of the snapshot: the toolbar's
+    // alignment and font-size buttons change only that, never `innerHTML`, and
+    // `elementToMarkdown` is what carries them into the source.
+    const snapshot = (): string | null =>
+      rich
+        ? `${editEl.getAttribute('style') ?? ''}|${editEl.innerHTML}`
+        : editEl.textContent;
+    const initialContent = snapshot();
 
     // Writes back whatever is currently in `editEl`, but never calls
     // `onDone` -- this also runs from the effect's cleanup (below), which
@@ -592,10 +600,12 @@ export function BlockTextEditor({
     function commit(): void {
       if (committed) return;
       committed = true;
+      // Compared before the outline below is removed: the initial snapshot was
+      // taken with it set, and it's part of `style`.
+      const unchanged = snapshot() === initialContent;
       editEl.removeAttribute('contenteditable');
       editEl.style.removeProperty('outline');
-      const currentContent = rich ? editEl.innerHTML : editEl.textContent;
-      if (currentContent === initialContent) return;
+      if (unchanged) return;
       const nextInner = rich
         ? elementToMarkdown(editEl)
         : (editEl.textContent ?? '');
@@ -653,13 +663,25 @@ export function BlockTextEditor({
       editEl.removeAttribute('data-emiljs-placeholder-text');
     }
 
-    editEl.addEventListener('blur', commitAndNotify);
+    // Focus moving to a toolbar control that needs to be focused itself (the
+    // font-size number box) is not "done editing": anything marked
+    // `data-emiljs-keep-editing` keeps edit mode open. The commit then happens
+    // on the real exit (outside click, another block, unmount), same as for
+    // any other path that doesn't blur this element.
+    function onBlur(e: FocusEvent): void {
+      const next = e.relatedTarget;
+      if (next instanceof Element && next.closest('[data-emiljs-keep-editing]'))
+        return;
+      commitAndNotify();
+    }
+
+    editEl.addEventListener('blur', onBlur);
     editEl.addEventListener('keydown', onKeyDown);
     editEl.addEventListener('paste', onPaste);
     editEl.addEventListener('input', onInput);
 
     return () => {
-      editEl.removeEventListener('blur', commitAndNotify);
+      editEl.removeEventListener('blur', onBlur);
       editEl.removeEventListener('keydown', onKeyDown);
       editEl.removeEventListener('paste', onPaste);
       editEl.removeEventListener('input', onInput);

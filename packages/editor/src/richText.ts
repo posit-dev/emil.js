@@ -146,6 +146,13 @@ export function isAlignableElement(el: Element): boolean {
 }
 
 /**
+ * A block font size `elementToMarkdown` carries across: a single-digit `em`
+ * multiple of the theme's own size (the same shape `@emiljs/core`'s sanitizer
+ * allow-lists), never an absolute unit.
+ */
+const FONT_SIZE = /^\d(\.\d+)?em$/;
+
+/**
  * Convert a single rendered block element's `outerHTML` to Markdown. The
  * element's own tag (`h1`-`h6`, `p`, `ul`/`ol`, `blockquote`, `pre`) drives
  * the correct Markdown prefix/structure via Turndown's built-in rules --
@@ -160,12 +167,16 @@ export function isAlignableElement(el: Element): boolean {
  */
 export function elementToMarkdown(el: Element): string {
   const markdown = turndown.turndown(el.outerHTML).trim();
-  const align = (el as HTMLElement).style?.textAlign;
-  if (
-    ALIGNABLE_TAGS.has(el.tagName) &&
-    (align === 'left' || align === 'center' || align === 'right')
-  ) {
-    return appendBlockAttr(markdown, `style="text-align: ${align}"`);
+  if (!ALIGNABLE_TAGS.has(el.tagName)) return markdown;
+  const { textAlign, fontSize } = (el as HTMLElement).style ?? {};
+  const declarations: string[] = [];
+  if (textAlign === 'left' || textAlign === 'center' || textAlign === 'right') {
+    declarations.push(`text-align: ${textAlign}`);
   }
-  return markdown;
+  if (fontSize && FONT_SIZE.test(fontSize)) {
+    declarations.push(`font-size: ${fontSize}`);
+  }
+  return declarations.length > 0
+    ? appendBlockAttr(markdown, `style="${declarations.join('; ')}"`)
+    : markdown;
 }

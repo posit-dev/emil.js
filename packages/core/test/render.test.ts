@@ -510,6 +510,18 @@ describe('attribute syntax (issue #82)', () => {
     ).toContain('style="text-align:left"');
   });
 
+  test('a paragraph font-size in em survives sanitizing, alongside text-align; absolute units are stripped', () => {
+    expect(
+      renderMarkdown(
+        'big {style="text-align: center; font-size: 1.4em"}\n',
+        true,
+      ),
+    ).toContain('style="text-align:center;font-size:1.4em"');
+    expect(
+      renderMarkdown('huge {style="font-size: 400px"}\n', true),
+    ).not.toContain('font-size');
+  });
+
   test('a text-align style on a tag not in the alignment allow-list is stripped under --sanitize', () => {
     const html = renderMarkdown('- item {style="text-align: center"}\n', true);
     expect(html).not.toContain('text-align');

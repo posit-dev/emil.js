@@ -22,7 +22,7 @@
  * `richText.ts`) is simpler and far more predictable across engines than
  * relying on `execCommand`'s DOM output for justify commands.
  */
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { isAlignableElement } from '@emiljs/editor';
 import { activateOn } from './toolbarActivation.js';
 
@@ -112,6 +112,66 @@ function toggleAlign(align: Align): void {
   el.style.textAlign = el.style.textAlign === align ? '' : align;
 }
 
+const FONT_SIZE_MIN = 0.5;
+const FONT_SIZE_MAX = 9;
+
+/** The block's current font size as a number of `em` (1 when unset or not in `em`). */
+function currentFontSize(el: HTMLElement | null): number {
+  const match = el?.style.fontSize.match(/^(\d(?:\.\d+)?)em$/);
+  return match ? Number(match[1]) : 1;
+}
+
+/**
+ * A number box for the block's font size, in `em` (a multiple of the theme's
+ * own size; 1 is the unset default). Unlike the buttons, an `<input>` has to
+ * take focus, so the editable block blurs while it's used: it carries
+ * `data-emiljs-keep-editing`, which `BlockTextEditor`'s blur handler treats as
+ * "still editing". The value applies on Enter or blur, not per keystroke, so
+ * typing `1.4` doesn't pass through a size of `1` on the way, and focus goes
+ * back to the block afterward.
+ */
+function FontSizeInput({
+  target,
+}: {
+  target: HTMLElement | null;
+}): React.JSX.Element {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  function apply(): void {
+    const value = Number(draft);
+    setDraft(null);
+    if (!target || draft == null || draft.trim() === '' || Number.isNaN(value))
+      return;
+    const size = Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, value));
+    // 1em is the unset default, never written out.
+    target.style.fontSize = size === 1 ? '' : `${Number(size.toFixed(2))}em`;
+  }
+
+  return (
+    <input
+      type="number"
+      aria-label="Font size"
+      data-emiljs-keep-editing=""
+      min={FONT_SIZE_MIN}
+      max={FONT_SIZE_MAX}
+      step={0.1}
+      style={{ width: '4.5rem' }}
+      disabled={target == null || !isAlignableElement(target)}
+      value={draft ?? currentFontSize(target)}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={apply}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          e.preventDefault();
+          if (e.key === 'Escape') setDraft(null);
+          else apply();
+          target?.focus();
+        }
+      }}
+    />
+  );
+}
+
 export function TextFormatToolbar({
   anchor,
 }: {
@@ -147,7 +207,19 @@ export function TextFormatToolbar({
     });
   }
 
-  const editable = activeEditable();
+  // While the font-size box has focus the block isn't `document.activeElement`
+  // (see `FontSizeInput`), so remember the last one that was: the toolbar keeps
+  // acting on it until the block really exits edit mode (`contenteditable`
+  // removed) rather than disabling itself the moment the box is clicked.
+  const lastEditable = useRef<HTMLElement | null>(null);
+  const active = activeEditable();
+  if (active) lastEditable.current = active;
+  const remembered = lastEditable.current;
+  const editable =
+    active ??
+    (remembered?.isConnected && remembered.isContentEditable
+      ? remembered
+      : null);
   const alignable = editable != null && isAlignableElement(editable);
   const align = editable?.style.textAlign as Align | '' | undefined;
   // `execCommand('indent'/'outdent')` on a non-list block (e.g. a paragraph)
@@ -230,6 +302,7 @@ export function TextFormatToolbar({
       >
         ⇥
       </button>
+      <FontSizeInput target={editable} />
       <button
         type="button"
         aria-label="Outdent list item"

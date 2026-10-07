@@ -147,6 +147,50 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  test('a style-only change (toolbar font size / alignment) is written back on blur even with no text edit', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const el = blockEl('b1');
+    el.style.fontSize = '1.4em';
+    el.style.textAlign = 'center';
+    fireEvent.blur(el);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe(
+      '# One\n\ntext one {style="text-align: center; font-size: 1.4em"}',
+    );
+  });
+
+  test('focus moving to a data-emiljs-keep-editing control does not commit or exit edit mode', () => {
+    const onChange = vi.fn();
+    const onDone = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" onDone={onDone} />
+      </Deck>,
+    );
+    const keep = document.createElement('input');
+    keep.setAttribute('data-emiljs-keep-editing', '');
+    document.body.appendChild(keep);
+
+    const el = blockEl('b1');
+    el.style.fontSize = '1.4em';
+    fireEvent.blur(el, { relatedTarget: keep });
+    expect(onDone).not.toHaveBeenCalled();
+    expect(el.isContentEditable).toBe(true);
+
+    fireEvent.blur(el);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    keep.remove();
+  });
+
   test('Enter inside a heading commits instead of inserting a line break', () => {
     render(
       <Deck source={SRC}>

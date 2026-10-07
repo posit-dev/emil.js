@@ -179,6 +179,12 @@ function sanitize(html: string): string {
   return _sanitize(html, SANITIZE_OPTIONS);
 }
 
+/** The inline styles the contextual text toolbar may set on a text block (alignment, and the size scale as a single-digit `em` multiple). */
+const TEXT_BLOCK_STYLES = {
+  'text-align': [/^(left|right|center)$/],
+  'font-size': [/^\d(\.\d+)?em$/],
+};
+
 const SANITIZE_OPTIONS: IOptions = {
   allowedTags: [
     'h1',
@@ -316,15 +322,16 @@ const SANITIZE_OPTIONS: IOptions = {
     // `@emiljs/editor`'s `elementToMarkdown`, as a `markdown-it-attrs`
     // `style="text-align: …"` attribute on the block's own line) -- same
     // narrow-regex treatment as the table cell entries above, not a general
-    // style escape hatch.
-    p: { 'text-align': [/^(left|right|center)$/] },
-    h1: { 'text-align': [/^(left|right|center)$/] },
-    h2: { 'text-align': [/^(left|right|center)$/] },
-    h3: { 'text-align': [/^(left|right|center)$/] },
-    h4: { 'text-align': [/^(left|right|center)$/] },
-    h5: { 'text-align': [/^(left|right|center)$/] },
-    h6: { 'text-align': [/^(left|right|center)$/] },
-    blockquote: { 'text-align': [/^(left|right|center)$/] },
+    // style escape hatch. `font-size` is the toolbar's size-scale buttons: a
+    // single-digit em multiple (e.g. `1.4em`), never an absolute unit.
+    p: TEXT_BLOCK_STYLES,
+    h1: TEXT_BLOCK_STYLES,
+    h2: TEXT_BLOCK_STYLES,
+    h3: TEXT_BLOCK_STYLES,
+    h4: TEXT_BLOCK_STYLES,
+    h5: TEXT_BLOCK_STYLES,
+    h6: TEXT_BLOCK_STYLES,
+    blockquote: TEXT_BLOCK_STYLES,
   },
   // Drop <script>/<style> content entirely rather than leaving the text behind.
   nonTextTags: ['script', 'style', 'textarea', 'noscript'],
