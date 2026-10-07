@@ -109,7 +109,11 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Deck as DeckModel, Slide as SlideModel } from '@emiljs/core';
+import type {
+  Deck as DeckModel,
+  Slide as SlideModel,
+  SlideConfig,
+} from '@emiljs/core';
 import {
   containerStyleEntries,
   renderMarkdown,
@@ -236,6 +240,7 @@ interface StepThumbProps {
   sectionBadge?: boolean;
   style?: React.CSSProperties;
   onClick: () => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
   onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerMove?: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerUp?: (e: React.PointerEvent<HTMLButtonElement>) => void;
@@ -265,6 +270,7 @@ function StepThumb({
   sectionBadge,
   style,
   onClick,
+  onKeyDown,
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -290,6 +296,7 @@ function StepThumb({
       data-emiljs-step-label={stepLabel}
       data-emiljs-section={sectionBadge ? 'true' : undefined}
       data-emiljs-slide-index={slideIndex}
+      onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -346,6 +353,31 @@ export function FilmStrip({
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
   const [drag, setDrag] = useState<DragVisual | null>(null);
+
+  // Slide clipboard for Cmd/Ctrl+C/X/V on a focused thumbnail (issue #343).
+  // In-app only (a distinct buffer from element copy/paste, #140): the raw
+  // per-slide frontmatter and source, which is all `insertSlideAfter` needs.
+  const slideClipboardRef = useRef<{
+    frontmatter: SlideConfig | null;
+    source: string;
+  } | null>(null);
+  // Which slide's thumbnail to focus after the next render: an edit re-renders
+  // the list with positional ids, so the DOM node holding focus is the old
+  // position's, not the slide the user just moved/pasted/duplicated.
+  const pendingFocusRef = useRef<number | null>(null);
+  function focusThumb(i: number): void {
+    listRef.current
+      ?.querySelector<HTMLElement>(
+        `.filmstrip-thumb[data-emiljs-slide-index="${i}"]`,
+      )
+      ?.focus();
+  }
+  useEffect(() => {
+    const target = pendingFocusRef.current;
+    if (target === null) return;
+    pendingFocusRef.current = null;
+    focusThumb(target);
+  });
 
   const stepCounts = useMemo(
     () => deck.slides.map(countFragments),
@@ -563,6 +595,87 @@ export function FilmStrip({
     return toIndex(state.from, insertBeforeReal, deck.slides.length);
   }
 
+  /**
+   * Keyboard commands on a focused main thumbnail (issue #343). Everything
+   * writes back through the same `useEmilDeck` slide primitives the toolbar
+   * uses, so each action is one undo step. Modified keys the filmstrip doesn't
+   * own are left alone so browser/app shortcuts still work.
+   */
+  function onThumbKeyDown(
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    i: number,
+  ): void {
+    const count = deck.slides.length;
+    const mod = e.metaKey || e.ctrlKey;
+    const key = e.key.toLowerCase();
+
+    if (
+      !mod &&
+      !e.shiftKey &&
+      e.altKey &&
+      (key === 'arrowup' || key === 'arrowdown')
+    ) {
+      e.preventDefault();
+      const to = key === 'arrowup' ? i - 1 : i + 1;
+      if (to < 0 || to >= count) return;
+      pendingFocusRef.current = to;
+      moveSlide(i, to);
+      return;
+    }
+    if (e.altKey || e.shiftKey) return;
+
+    if (!mod) {
+      if (key === 'arrowup' || key === 'arrowdown') {
+        e.preventDefault();
+        const to = nextVisibleIndex(i, key === 'arrowup' ? -1 : 1);
+        if (to === null) return;
+        focusThumb(to);
+        goToStep(to, 0);
+      } else if (key === 'delete' || key === 'backspace') {
+        e.preventDefault();
+        deleteSlide(i);
+      }
+      return;
+    }
+
+    if (key === 'c' || key === 'x') {
+      const slide = deck.slides[i];
+      if (!slide) return;
+      if (key === 'x' && count <= 1) return;
+      e.preventDefault();
+      slideClipboardRef.current = {
+        frontmatter: slide.frontmatter ? { ...slide.frontmatter } : null,
+        source: slide.source,
+      };
+      if (key === 'x') deleteSlide(i);
+    } else if (key === 'v') {
+      const clip = slideClipboardRef.current;
+      if (!clip) return;
+      e.preventDefault();
+      pendingFocusRef.current = i + 1;
+      insertSlideAfter(i, clip.frontmatter, clip.source);
+    } else if (key === 'd') {
+      // Cmd/Ctrl+D is the browser's bookmark shortcut.
+      e.preventDefault();
+      pendingFocusRef.current = i + 1;
+      duplicateSlide(i);
+    }
+  }
+
+  function deleteSlide(i: number): void {
+    if (deck.slides.length <= 1) return;
+    pendingFocusRef.current = Math.min(i, deck.slides.length - 2);
+    removeSlide(i);
+  }
+
+  /** The nearest slide index from `i` in `dir` whose thumbnail isn't hidden by a collapsed group, or null at the ends. */
+  function nextVisibleIndex(i: number, dir: -1 | 1): number | null {
+    for (let n = i + dir; n >= 0 && n < deck.slides.length; n += dir) {
+      if (!isHidden(n)) return n;
+    }
+    return null;
+  }
+
   function onPointerMove(e: React.PointerEvent<HTMLButtonElement>): void {
     const state = dragRef.current;
     if (!state || e.pointerId !== state.pointerId) return;
@@ -579,13 +692,26 @@ export function FilmStrip({
     dragRef.current = null;
     setDrag(null);
 
+    // Focus the thumbnail explicitly, at pointerup rather than pointerdown
+    // (issue #343): WebKit (Safari, the Tauri macOS webview) doesn't focus a
+    // <button> on click, and its mousedown default would undo a focus() made
+    // any earlier. Without this the keyboard commands never see keystrokes and
+    // arrows just scroll the sidebar.
     const dy = e.clientY - state.startClientY;
-    if (Math.abs(dy) < CLICK_THRESHOLD_PX) return; // A click: onClick handles navigation.
+    if (Math.abs(dy) < CLICK_THRESHOLD_PX) {
+      e.currentTarget.focus({ preventScroll: true });
+      return; // A click: onClick handles navigation.
+    }
 
     suppressClickRef.current = true;
     const rawTarget = slotAtY(state.rects, e.clientY);
     const to = targetIndex(state, rawTarget);
-    if (to !== state.from) moveSlide(state.from, to);
+    if (to !== state.from) {
+      pendingFocusRef.current = to;
+      moveSlide(state.from, to);
+    } else {
+      e.currentTarget.focus({ preventScroll: true });
+    }
   }
 
   return createPortal(
@@ -683,6 +809,7 @@ export function FilmStrip({
                     zIndex: dragging ? 1 : undefined,
                   }}
                   grabbed={dragging}
+                  onKeyDown={(e) => onThumbKeyDown(e, i)}
                   onPointerDown={(e) => beginDrag(e, i)}
                   onPointerMove={onPointerMove}
                   onPointerUp={endDrag}
