@@ -17,6 +17,13 @@
  * fill in afterwards, there's no reason to interpose an empty placeholder
  * step when a real image is already pickable.
  *
+ * Video (issue #159) is likewise special-cased and only offered when a deck
+ * folder is open: it opens the native file picker, copies the pick into
+ * `assets/` (a `data:` URL for a video is impractically large, so there's no
+ * folder-less fallback like Image has), and appends a raw
+ * `<video src="assets/..." controls></video>` block (SPEC A21). Audio is not
+ * offered: the sanitize allowlist has no `audio` tag yet.
+ *
  * Code block is also left out for now (not yet wired up in this iteration).
  *
  * Block anchors are recomputed sequentially (`b0`, `b1`, ... SPEC A12) on
@@ -68,6 +75,19 @@ const TEMPLATES: ElementTemplate[] = [
   },
 ];
 
+const ITEM_STYLE: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: '0.25rem',
+  padding: '0.5rem',
+  minWidth: '4rem',
+  border: '1px solid transparent',
+  borderRadius: '6px',
+  background: 'none',
+  cursor: 'pointer',
+};
+
 export function AddElementMenu({
   menuEl,
   onSelectChange,
@@ -84,6 +104,7 @@ export function AddElementMenu({
   const containerRef = useRef<HTMLDivElement>(null);
   const pendingScrollAnchorRef = useRef<string | null>(null);
   const imageFileInputRef = useRef<HTMLInputElement | null>(null);
+  const videoFileInputRef = useRef<HTMLInputElement | null>(null);
   const { dialog: imageLibraryDialog, request: requestImage } =
     useImagePicker(adapter);
 
@@ -152,6 +173,16 @@ export function AddElementMenu({
     handleInsert(`![](<${src}>)`);
   }
 
+  async function handleVideoPick(file: File): Promise<void> {
+    if (!adapter) return;
+    const src = await importImageFile(adapter, file, file.type);
+    // Raw HTML (SPEC A21: no Markdown syntax for media). Double-quoted
+    // attribute, so a `"` in the filename is escaped.
+    handleInsert(
+      `<video src="${src.replaceAll('"', '&quot;')}" controls></video>`,
+    );
+  }
+
   return createPortal(
     <div ref={containerRef} style={{ position: 'relative' }}>
       <button
@@ -187,18 +218,7 @@ export function AddElementMenu({
               type="button"
               role="menuitem"
               onClick={() => handleInsert(template.markdown)}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0.25rem',
-                padding: '0.5rem',
-                minWidth: '4rem',
-                border: '1px solid transparent',
-                borderRadius: '6px',
-                background: 'none',
-                cursor: 'pointer',
-              }}
+              style={ITEM_STYLE}
             >
               <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
                 {template.icon}
@@ -216,24 +236,29 @@ export function AddElementMenu({
                 onImportNew: () => imageFileInputRef.current?.click(),
               });
             }}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '0.25rem',
-              padding: '0.5rem',
-              minWidth: '4rem',
-              border: '1px solid transparent',
-              borderRadius: '6px',
-              background: 'none',
-              cursor: 'pointer',
-            }}
+            style={ITEM_STYLE}
           >
             <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
               ▣
             </span>
             <span style={{ fontSize: '0.75rem' }}>Image</span>
           </button>
+          {adapter && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                videoFileInputRef.current?.click();
+              }}
+              style={ITEM_STYLE}
+            >
+              <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
+                ▶
+              </span>
+              <span style={{ fontSize: '0.75rem' }}>Video</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -246,6 +271,17 @@ export function AddElementMenu({
           const file = e.target.files?.[0];
           e.target.value = '';
           if (file) void handleImagePick(file);
+        }}
+      />
+      <input
+        ref={videoFileInputRef}
+        type="file"
+        accept="video/*"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void handleVideoPick(file);
         }}
       />
       {imageLibraryDialog}
