@@ -46,6 +46,7 @@
  * same live region as a move.
  */
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useReducer,
@@ -54,7 +55,12 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { BlockAnchor } from '@emiljs/core';
-import { findSlideEl, isImageElement } from '@emiljs/editor';
+import {
+  findSlideEl,
+  isImageElement,
+  structuralChildClass,
+  structuralChildEls,
+} from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import './element-list.css';
 
@@ -173,10 +179,15 @@ export function ElementList({
   sidebarEl,
   selected,
   onSelectChange,
+  selectedChild = null,
+  onSelectedChildChange,
 }: {
   sidebarEl: HTMLDivElement | null;
   selected: string | null;
   onSelectChange: (anchor: string | null) => void;
+  /** Issue #248: the selected `.column`/`.row` child of the selected wrapper block, if any. */
+  selectedChild?: number | null;
+  onSelectedChildChange?: (child: number | null) => void;
 }): React.JSX.Element | null {
   const { deck, index, rootEl, moveBlock, removeBlock } = useEmilDeck();
   const listRef = useRef<HTMLDivElement>(null);
@@ -360,60 +371,95 @@ export function ElementList({
               : undefined;
           const label = labelFor(el);
           const placeholder = isPlaceholder(el);
+          // Issue #248: a `.columns`/`.rows` wrapper lists its `.column`/
+          // `.row` children as nested, individually selectable rows. They
+          // use their own class (not `.element-list-row`) so drag-reorder's
+          // per-row rect indexing, which is by top-level block, is unchanged.
+          const childEls =
+            el && onSelectedChildChange
+              ? structuralChildEls(slide.source, block, el)
+              : [];
+          const childClass = structuralChildClass(slide.source, block);
           return (
-            <div key={block.anchor} className="element-list-row-wrap">
-              <button
-                type="button"
-                role="listitem"
-                aria-label={`${label} block${placeholder ? ', placeholder' : ''}`}
-                aria-current={active ? 'true' : undefined}
-                aria-grabbed={dragging ? 'true' : undefined}
-                onPointerDown={(e) => beginDrag(e, i)}
-                onPointerMove={onPointerMove}
-                onPointerUp={endDrag}
-                onKeyDown={(e) => onKeyDown(e, i)}
-                onClick={() => {
-                  if (suppressClickRef.current) {
-                    suppressClickRef.current = false;
-                    return;
-                  }
-                  onSelectChange(block.anchor);
-                }}
-                className="element-list-row"
-                data-active={active ? 'true' : undefined}
-                style={{
-                  transform,
-                  // The dragged row tracks the pointer instantly; every other
-                  // row eases into its shifted (or settled) slot, so the gap
-                  // opens and closes fluidly rather than jumping.
-                  transition: dragging ? 'none' : 'transform 150ms ease',
-                  position: dragging ? 'relative' : undefined,
-                  zIndex: dragging ? 1 : undefined,
-                  touchAction: 'none',
-                }}
-              >
-                <span className="element-list-row-icon" aria-hidden="true">
-                  {iconFor(label)}
-                </span>
-                <span className="element-list-row-text">
-                  <span className="element-list-row-type">{label}</span>
-                  <span
-                    className="element-list-row-preview"
-                    data-placeholder={placeholder ? 'true' : undefined}
-                  >
-                    {previewFor(el)}
+            <Fragment key={block.anchor}>
+              <div className="element-list-row-wrap">
+                <button
+                  type="button"
+                  role="listitem"
+                  aria-label={`${label} block${placeholder ? ', placeholder' : ''}`}
+                  aria-current={active ? 'true' : undefined}
+                  aria-grabbed={dragging ? 'true' : undefined}
+                  onPointerDown={(e) => beginDrag(e, i)}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={endDrag}
+                  onKeyDown={(e) => onKeyDown(e, i)}
+                  onClick={() => {
+                    if (suppressClickRef.current) {
+                      suppressClickRef.current = false;
+                      return;
+                    }
+                    onSelectChange(block.anchor);
+                  }}
+                  className="element-list-row"
+                  data-active={active ? 'true' : undefined}
+                  style={{
+                    transform,
+                    // The dragged row tracks the pointer instantly; every other
+                    // row eases into its shifted (or settled) slot, so the gap
+                    // opens and closes fluidly rather than jumping.
+                    transition: dragging ? 'none' : 'transform 150ms ease',
+                    position: dragging ? 'relative' : undefined,
+                    zIndex: dragging ? 1 : undefined,
+                    touchAction: 'none',
+                  }}
+                >
+                  <span className="element-list-row-icon" aria-hidden="true">
+                    {iconFor(label)}
                   </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="element-list-row-delete"
-                aria-label={`Delete ${label.toLowerCase()} block`}
-                onClick={() => commitDelete(i)}
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-            </div>
+                  <span className="element-list-row-text">
+                    <span className="element-list-row-type">{label}</span>
+                    <span
+                      className="element-list-row-preview"
+                      data-placeholder={placeholder ? 'true' : undefined}
+                    >
+                      {previewFor(el)}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="element-list-row-delete"
+                  aria-label={`Delete ${label.toLowerCase()} block`}
+                  onClick={() => commitDelete(i)}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
+              {childEls.map((childEl, c) => {
+                const childActive = active && selectedChild === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    className="element-list-child-row"
+                    aria-label={`${childClass === 'row' ? 'Row' : 'Column'} ${c + 1}`}
+                    aria-current={childActive ? 'true' : undefined}
+                    data-active={childActive ? 'true' : undefined}
+                    onClick={() => {
+                      onSelectChange(block.anchor);
+                      onSelectedChildChange!(c);
+                    }}
+                  >
+                    <span className="element-list-row-type">
+                      {`${childClass === 'row' ? 'Row' : 'Column'} ${c + 1}`}
+                    </span>
+                    <span className="element-list-row-preview">
+                      {previewFor(childEl)}
+                    </span>
+                  </button>
+                );
+              })}
+            </Fragment>
           );
         })}
       </div>

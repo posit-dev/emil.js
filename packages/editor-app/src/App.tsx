@@ -116,7 +116,15 @@ export function App(): React.JSX.Element {
   const [sidebarView, setSidebarView] = useState<'slides' | 'elements'>(
     'slides',
   );
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelectedAnchor] = useState<string | null>(null);
+  // Issue #248: index of the selected `.column`/`.row` child within the
+  // selected `.columns`/`.rows` wrapper, if any. Always scoped to `selected`,
+  // so changing the block selection (even to the same anchor) clears it.
+  const [selectedChild, setSelectedChild] = useState<number | null>(null);
+  const setSelected = useCallback((anchor: string | null) => {
+    setSelectedAnchor(anchor);
+    setSelectedChild(null);
+  }, []);
   const [editing, setEditing] = useState(false);
   const [cropping, setCropping] = useState(false);
   const [adjustingBackground, setAdjustingBackground] = useState(false);
@@ -524,6 +532,8 @@ export function App(): React.JSX.Element {
                     contextEl={contextEl}
                     selected={selected}
                     onSelectChange={setSelected}
+                    selectedChild={selectedChild}
+                    onSelectedChildChange={setSelectedChild}
                     editing={editing}
                     onEditingChange={setEditing}
                     cropping={cropping}
@@ -541,6 +551,8 @@ export function App(): React.JSX.Element {
                     sidebarEl={sidebarView === 'elements' ? sidebarEl : null}
                     selected={selected}
                     onSelectChange={setSelected}
+                    selectedChild={selectedChild}
+                    onSelectedChildChange={setSelectedChild}
                   />
                   <LayoutPicker menuEl={menuEndEl} />
                   <AddElementMenu
@@ -552,6 +564,7 @@ export function App(): React.JSX.Element {
                   <ContextualToolbar
                     contextEl={contextEl}
                     selected={selected}
+                    selectedChild={selectedChild}
                     editing={editing}
                     cropping={cropping}
                     onCroppingChange={setCropping}

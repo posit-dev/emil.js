@@ -27,6 +27,7 @@
 import { createPortal } from 'react-dom';
 import { findSlideEl, getElementKind, isFencedWrapper } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
+import { ChildPropertyEditor } from './ChildSelection.js';
 import { ImageToolbar } from './ImageToolbar.js';
 import type { StorageAdapter } from './storage/adapter.js';
 import { TableToolbar } from './TableToolbar.js';
@@ -35,6 +36,7 @@ import { TextFormatToolbar } from './TextFormatToolbar.js';
 export function ContextualToolbar({
   contextEl,
   selected,
+  selectedChild = null,
   editing,
   cropping,
   onCroppingChange,
@@ -44,6 +46,8 @@ export function ContextualToolbar({
   contextEl: HTMLDivElement | null;
   /** The currently selected block's anchor, shared with the canvas/element list. */
   selected: string | null;
+  /** Issue #248: the selected `.column`/`.row` child of the selected wrapper, if any; swaps in `ChildPropertyEditor` for per-child class/attribute editing. */
+  selectedChild?: number | null;
   /** Whether the selected block is actively being edited (live `contentEditable`/table-textarea), not just selected. */
   editing: boolean;
   /** Whether the selected image block is in `CropOverlay`'s on-canvas crop gesture (issue #209), shared with `EditorCanvas`. */
@@ -69,7 +73,9 @@ export function ContextualToolbar({
   const kind = getElementKind(el);
 
   const toolbar =
-    kind === 'text' && editing ? (
+    selectedChild != null && !editing ? (
+      <ChildPropertyEditor anchor={selected} child={selectedChild} />
+    ) : kind === 'text' && editing ? (
       <TextFormatToolbar anchor={selected} />
     ) : kind === 'table' ? (
       <TableToolbar anchor={selected} />
