@@ -76,7 +76,10 @@ describe('elementToMarkdown', () => {
     ).toBe('## T {style="text-align: center; font-size: 2em"}');
   });
 
-  test('a font-size outside the scale is not carried across', () => {
+  test('any single-digit em font-size is carried across; absolute units are not', () => {
+    expect(
+      elementToMarkdown(elFromHtml('<p style="font-size: 1.25em;">x</p>')),
+    ).toBe('x {style="font-size: 1.25em"}');
     expect(
       elementToMarkdown(elFromHtml('<p style="font-size: 40px;">x</p>')),
     ).toBe('x');

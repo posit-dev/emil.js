@@ -663,13 +663,25 @@ export function BlockTextEditor({
       editEl.removeAttribute('data-emiljs-placeholder-text');
     }
 
-    editEl.addEventListener('blur', commitAndNotify);
+    // Focus moving to a toolbar control that needs to be focused itself (the
+    // font-size number box) is not "done editing": anything marked
+    // `data-emiljs-keep-editing` keeps edit mode open. The commit then happens
+    // on the real exit (outside click, another block, unmount), same as for
+    // any other path that doesn't blur this element.
+    function onBlur(e: FocusEvent): void {
+      const next = e.relatedTarget;
+      if (next instanceof Element && next.closest('[data-emiljs-keep-editing]'))
+        return;
+      commitAndNotify();
+    }
+
+    editEl.addEventListener('blur', onBlur);
     editEl.addEventListener('keydown', onKeyDown);
     editEl.addEventListener('paste', onPaste);
     editEl.addEventListener('input', onInput);
 
     return () => {
-      editEl.removeEventListener('blur', commitAndNotify);
+      editEl.removeEventListener('blur', onBlur);
       editEl.removeEventListener('keydown', onKeyDown);
       editEl.removeEventListener('paste', onPaste);
       editEl.removeEventListener('input', onInput);

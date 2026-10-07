@@ -146,14 +146,11 @@ export function isAlignableElement(el: Element): boolean {
 }
 
 /**
- * The block-level font-size scale the contextual text toolbar steps through,
- * smallest to largest. `1em` (the theme's own size) is the unset default and
- * is never written out; the others are the only values `elementToMarkdown`
- * carries across (and `@emiljs/core`'s sanitizer allow-lists as `\d(\.\d+)?em`).
+ * A block font size `elementToMarkdown` carries across: a single-digit `em`
+ * multiple of the theme's own size (the same shape `@emiljs/core`'s sanitizer
+ * allow-lists), never an absolute unit.
  */
-export const FONT_SIZE_STEPS = ['0.8em', '', '1.4em', '2em'] as const;
-
-const FONT_SIZE_VALUES = new Set<string>(FONT_SIZE_STEPS.filter(Boolean));
+const FONT_SIZE = /^\d(\.\d+)?em$/;
 
 /**
  * Convert a single rendered block element's `outerHTML` to Markdown. The
@@ -176,7 +173,7 @@ export function elementToMarkdown(el: Element): string {
   if (textAlign === 'left' || textAlign === 'center' || textAlign === 'right') {
     declarations.push(`text-align: ${textAlign}`);
   }
-  if (fontSize && FONT_SIZE_VALUES.has(fontSize)) {
+  if (fontSize && FONT_SIZE.test(fontSize)) {
     declarations.push(`font-size: ${fontSize}`);
   }
   return declarations.length > 0
