@@ -23,7 +23,7 @@
  * relying on `execCommand`'s DOM output for justify commands.
  */
 import { useEffect, useReducer } from 'react';
-import { isAlignableElement } from '@emiljs/editor';
+import { FONT_SIZE_STEPS, isAlignableElement } from '@emiljs/editor';
 import { activateOn } from './toolbarActivation.js';
 
 type Align = 'left' | 'center' | 'right';
@@ -110,6 +110,21 @@ function toggleAlign(align: Align): void {
   const el = activeEditable();
   if (!el || !isAlignableElement(el)) return;
   el.style.textAlign = el.style.textAlign === align ? '' : align;
+}
+
+/** Steps the editable block's font size one notch along `FONT_SIZE_STEPS` (clamped at either end); the unset default (`''`) is the middle notch. */
+function stepFontSize(direction: -1 | 1): void {
+  const el = activeEditable();
+  if (!el || !isAlignableElement(el)) return;
+  const current = FONT_SIZE_STEPS.indexOf(
+    el.style.fontSize as (typeof FONT_SIZE_STEPS)[number],
+  );
+  const index = current === -1 ? FONT_SIZE_STEPS.indexOf('') : current;
+  const next = Math.min(
+    FONT_SIZE_STEPS.length - 1,
+    Math.max(0, index + direction),
+  );
+  el.style.fontSize = FONT_SIZE_STEPS[next]!;
 }
 
 export function TextFormatToolbar({
@@ -229,6 +244,26 @@ export function TextFormatToolbar({
         {...run(() => toggleAlign('right'))}
       >
         ⇥
+      </button>
+      <button
+        type="button"
+        aria-label="Decrease font size"
+        disabled={!alignable || editable?.style.fontSize === FONT_SIZE_STEPS[0]}
+        {...run(() => stepFontSize(-1))}
+      >
+        A-
+      </button>
+      <button
+        type="button"
+        aria-label="Increase font size"
+        disabled={
+          !alignable ||
+          editable?.style.fontSize ===
+            FONT_SIZE_STEPS[FONT_SIZE_STEPS.length - 1]
+        }
+        {...run(() => stepFontSize(1))}
+      >
+        A+
       </button>
       <button
         type="button"

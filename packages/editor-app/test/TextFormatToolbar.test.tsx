@@ -52,6 +52,8 @@ describe('TextFormatToolbar', () => {
       'Align left',
       'Align center',
       'Align right',
+      'Decrease font size',
+      'Increase font size',
       'Outdent list item',
       'Indent list item',
     ]) {
@@ -83,6 +85,46 @@ describe('TextFormatToolbar', () => {
     fireEvent.click(button);
     expect(el.style.textAlign).toBe('');
     expect(button.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  test('font size buttons step the block along the scale and clamp at either end', () => {
+    render(<Harness anchor="b0" />);
+    const el = blockEl('b0');
+    const press = (name: string): void => {
+      const button = screen.getByRole('button', { name });
+      fireEvent.mouseDown(button);
+      fireEvent.click(button);
+    };
+
+    press('Increase font size');
+    expect(el.style.fontSize).toBe('1.4em');
+    press('Increase font size');
+    expect(el.style.fontSize).toBe('2em');
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: 'Increase font size',
+      }).disabled,
+    ).toBe(true);
+
+    press('Decrease font size');
+    press('Decrease font size');
+    expect(el.style.fontSize).toBe('');
+    press('Decrease font size');
+    expect(el.style.fontSize).toBe('0.8em');
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: 'Decrease font size',
+      }).disabled,
+    ).toBe(true);
+  });
+
+  test('font size buttons are disabled for a list', () => {
+    render(<Harness anchor="b2" />);
+    for (const name of ['Decrease font size', 'Increase font size']) {
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name }).disabled,
+      ).toBe(true);
+    }
   });
 
   test('alignment buttons are disabled for a list (not in the alignable-tag allow-list)', () => {

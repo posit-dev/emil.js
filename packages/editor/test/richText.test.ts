@@ -65,6 +65,23 @@ describe('elementToMarkdown', () => {
     );
   });
 
+  test('a font-size from the scale gets a trailing marker, merged with text-align in one style attribute', () => {
+    expect(
+      elementToMarkdown(elFromHtml('<p style="font-size: 1.4em;">big</p>')),
+    ).toBe('big {style="font-size: 1.4em"}');
+    expect(
+      elementToMarkdown(
+        elFromHtml('<h2 style="text-align: center; font-size: 2em;">T</h2>'),
+      ),
+    ).toBe('## T {style="text-align: center; font-size: 2em"}');
+  });
+
+  test('a font-size outside the scale is not carried across', () => {
+    expect(
+      elementToMarkdown(elFromHtml('<p style="font-size: 40px;">x</p>')),
+    ).toBe('x');
+  });
+
   test('a list does not get an alignment marker (not in the alignable-tag allow-list)', () => {
     const el = elFromHtml('<ul style="text-align: center;"><li>item</li></ul>');
     expect(elementToMarkdown(el)).not.toContain('text-align');

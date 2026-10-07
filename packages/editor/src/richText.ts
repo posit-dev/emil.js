@@ -146,6 +146,16 @@ export function isAlignableElement(el: Element): boolean {
 }
 
 /**
+ * The block-level font-size scale the contextual text toolbar steps through,
+ * smallest to largest. `1em` (the theme's own size) is the unset default and
+ * is never written out; the others are the only values `elementToMarkdown`
+ * carries across (and `@emiljs/core`'s sanitizer allow-lists as `\d(\.\d+)?em`).
+ */
+export const FONT_SIZE_STEPS = ['0.8em', '', '1.4em', '2em'] as const;
+
+const FONT_SIZE_VALUES = new Set<string>(FONT_SIZE_STEPS.filter(Boolean));
+
+/**
  * Convert a single rendered block element's `outerHTML` to Markdown. The
  * element's own tag (`h1`-`h6`, `p`, `ul`/`ol`, `blockquote`, `pre`) drives
  * the correct Markdown prefix/structure via Turndown's built-in rules --
@@ -160,12 +170,16 @@ export function isAlignableElement(el: Element): boolean {
  */
 export function elementToMarkdown(el: Element): string {
   const markdown = turndown.turndown(el.outerHTML).trim();
-  const align = (el as HTMLElement).style?.textAlign;
-  if (
-    ALIGNABLE_TAGS.has(el.tagName) &&
-    (align === 'left' || align === 'center' || align === 'right')
-  ) {
-    return appendBlockAttr(markdown, `style="text-align: ${align}"`);
+  if (!ALIGNABLE_TAGS.has(el.tagName)) return markdown;
+  const { textAlign, fontSize } = (el as HTMLElement).style ?? {};
+  const declarations: string[] = [];
+  if (textAlign === 'left' || textAlign === 'center' || textAlign === 'right') {
+    declarations.push(`text-align: ${textAlign}`);
   }
-  return markdown;
+  if (fontSize && FONT_SIZE_VALUES.has(fontSize)) {
+    declarations.push(`font-size: ${fontSize}`);
+  }
+  return declarations.length > 0
+    ? appendBlockAttr(markdown, `style="${declarations.join('; ')}"`)
+    : markdown;
 }
