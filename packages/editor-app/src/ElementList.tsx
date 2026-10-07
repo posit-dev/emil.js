@@ -154,6 +154,37 @@ interface DragVisual {
   step: number;
 }
 
+type ArrangeAction = 'front' | 'forward' | 'backward' | 'back';
+
+const ARRANGE_ACTIONS: {
+  action: ArrangeAction;
+  label: string;
+  glyph: string;
+}[] = [
+  { action: 'front', label: 'Bring to front', glyph: '⤒' },
+  { action: 'forward', label: 'Bring forward', glyph: '↑' },
+  { action: 'backward', label: 'Send backward', glyph: '↓' },
+  { action: 'back', label: 'Send to back', glyph: '⤓' },
+];
+
+/** The `moveBlock` target slot for a layer action: later blocks paint on top, so "forward" is toward the end of source order. */
+function arrangeTarget(
+  i: number,
+  total: number,
+  action: ArrangeAction,
+): number {
+  switch (action) {
+    case 'front':
+      return total - 1;
+    case 'back':
+      return 0;
+    case 'forward':
+      return Math.min(i + 1, total - 1);
+    case 'backward':
+      return Math.max(i - 1, 0);
+  }
+}
+
 /** The index (0..rects.length) of the original slot `y` falls before — i.e. "insert before this slot." */
 function slotAtY(rects: RowRect[], y: number): number {
   for (let i = 0; i < rects.length; i++) {
@@ -318,17 +349,30 @@ export function ElementList({
     if (to !== state.from) commitMove(state.from, to);
   }
 
+  /** Layer ordering (issue #139): the list is in source order, so the last row paints on top; "front" is the last slot, "back" the first. */
+  function arrange(i: number, action: ArrangeAction): void {
+    const to = arrangeTarget(i, total, action);
+    if (to === i) return;
+    commitMove(i, to);
+  }
+
+  const selectedIndex = slide.blocks.findIndex((b) => b.anchor === selected);
+
   function onKeyDown(
     e: React.KeyboardEvent<HTMLButtonElement>,
     i: number,
   ): void {
     if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
-      const to = Math.min(
-        Math.max(i + (e.key === 'ArrowUp' ? -1 : 1), 0),
-        total - 1,
-      );
-      if (to !== i) commitMove(i, to);
+      // Alt+Shift jumps to the very back (Up) / front (Down).
+      const action: ArrangeAction = e.shiftKey
+        ? e.key === 'ArrowUp'
+          ? 'back'
+          : 'front'
+        : e.key === 'ArrowUp'
+          ? 'backward'
+          : 'forward';
+      arrange(i, action);
       return;
     }
     if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -347,6 +391,25 @@ export function ElementList({
       >
         {announcement}
       </div>
+      {selectedIndex >= 0 && (
+        <div role="group" aria-label="Arrange" className="element-list-arrange">
+          {ARRANGE_ACTIONS.map(({ action, label, glyph }) => (
+            <button
+              key={action}
+              type="button"
+              className="element-list-arrange-button"
+              aria-label={label}
+              title={label}
+              disabled={
+                arrangeTarget(selectedIndex, total, action) === selectedIndex
+              }
+              onClick={() => arrange(selectedIndex, action)}
+            >
+              <span aria-hidden="true">{glyph}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div
         ref={listRef}
         role="list"

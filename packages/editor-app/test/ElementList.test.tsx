@@ -324,6 +324,86 @@ describe('ElementList', () => {
     });
   });
 
+  describe('layer ordering (issue #139)', () => {
+    test('Bring to front moves the selected block last in source order', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={HEADING_AND_TWO_PARAS}
+          selected="b0"
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Bring to front' }));
+
+      const text = onChange.mock.calls[0]![0].slides[0]!.source;
+      expect(text.indexOf('Text formatting')).toBeGreaterThan(
+        text.indexOf('second paragraph'),
+      );
+    });
+
+    test('Send to back moves the selected block first, and is disabled when already there', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={HEADING_AND_TWO_PARAS}
+          selected="b2"
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+
+      expect(
+        screen
+          .getByRole('button', { name: 'Bring to front' })
+          .hasAttribute('disabled'),
+      ).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Send to back' }));
+
+      const text = onChange.mock.calls[0]![0].slides[0]!.source;
+      expect(text.indexOf('second paragraph')).toBeLessThan(
+        text.indexOf('Text formatting'),
+      );
+    });
+
+    test('Alt+Shift+ArrowDown jumps the focused row to the front', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={HEADING_AND_TWO_PARAS}
+          selected={null}
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+
+      const heading = screen.getByLabelText('Heading block');
+      fireEvent.keyDown(heading, {
+        key: 'ArrowDown',
+        altKey: true,
+        shiftKey: true,
+      });
+
+      const text = onChange.mock.calls[0]![0].slides[0]!.source;
+      expect(text.indexOf('Text formatting')).toBeGreaterThan(
+        text.indexOf('second paragraph'),
+      );
+    });
+
+    test('no Arrange group without a selection', () => {
+      render(
+        <Harness
+          source={HEADING_AND_TWO_PARAS}
+          selected={null}
+          onSelectChange={vi.fn()}
+        />,
+      );
+      expect(screen.queryByRole('group', { name: 'Arrange' })).toBeNull();
+    });
+  });
+
   describe('delete (issue #202)', () => {
     test("clicking a row's delete button removes that block, writing back through editSlide", () => {
       const onChange = vi.fn<(d: DeckModel) => void>();
