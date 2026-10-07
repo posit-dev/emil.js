@@ -51,6 +51,13 @@ export {
   wrapBlockText,
 } from './blocks.js';
 export type { FlipValue } from './blocks.js';
+export {
+  readChildAttrs,
+  setChildAttrs,
+  structuralChildClass,
+  structuralChildEls,
+  structuralChildren,
+} from './childBlocks.js';
 export { elementToMarkdown, isAlignableElement } from './richText.js';
 export { DragResizeOverlay } from './DragResizeOverlay.js';
 export type { DragResizeOverlayProps } from './DragResizeOverlay.js';

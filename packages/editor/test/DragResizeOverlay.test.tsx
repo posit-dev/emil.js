@@ -364,7 +364,7 @@ describe('DragResizeOverlay', () => {
     fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
     fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 1 });
 
-    expect(onClick).toHaveBeenCalledWith('b0');
+    expect(onClick).toHaveBeenCalledWith('b0', { x: 0, y: 0 });
     expect(onSelect).not.toHaveBeenCalled();
   });
 

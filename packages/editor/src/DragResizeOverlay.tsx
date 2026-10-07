@@ -96,9 +96,11 @@ export interface DragResizeOverlayProps {
    * double-click gesture -- the two aren't mutually exclusive). Lets a
    * caller give some block kinds (e.g. an unfilled image placeholder, issue
    * #318) a "click when selected" action distinct from drag-to-move,
-   * without reinventing this click/drag distinction itself.
+   * without reinventing this click/drag distinction itself. `point` is the
+   * click's viewport coordinates (issue #248: lets a caller hit-test which
+   * `.column`/`.row` child of a selected wrapper was clicked).
    */
-  onClick?: (anchor: string) => void;
+  onClick?: (anchor: string, point: { x: number; y: number }) => void;
   /**
    * The anchor currently in text-edit mode (e.g. via `BlockTextEditor`), if
    * any: that block's handle becomes click-through (`pointer-events: none`)
@@ -448,7 +450,7 @@ export function DragResizeOverlay({
       // shouldn't need to special-case (e.g. a corner-handle misclick
       // shouldn't open an image placeholder's file picker).
       if (drag.mode === 'move' && !selectingPressRef.current) {
-        onClick?.(drag.anchor);
+        onClick?.(drag.anchor, { x: e.clientX, y: e.clientY });
       }
       return;
     }
