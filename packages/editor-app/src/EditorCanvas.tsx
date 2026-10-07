@@ -72,7 +72,9 @@ import {
   placeholderEditTarget,
   placeholdersInSlide,
   resetPositionAttrs,
+  structuralChildEls,
 } from '@emiljs/editor';
+import { ChildSelectionOutline } from './ChildSelection.js';
 import {
   readAsDataUrl,
   readImageBlock,
@@ -95,6 +97,8 @@ export function EditorCanvas({
   contextEl,
   selected,
   onSelectChange,
+  selectedChild = null,
+  onSelectedChildChange,
   editing,
   onEditingChange,
   cropping,
@@ -111,6 +115,9 @@ export function EditorCanvas({
   /** Controlled selected block anchor, shared with the sidebar's element list. */
   selected: string | null;
   onSelectChange: (anchor: string | null) => void;
+  /** Issue #248: index of the selected `.column`/`.row` child of the selected `.columns`/`.rows` wrapper, if any. A click on the already-selected wrapper hit-tests its children and reports the one under the pointer. */
+  selectedChild?: number | null;
+  onSelectedChildChange?: (child: number | null) => void;
   /** Controlled edit-mode flag (selected block is live-`contentEditable`/table-textarea, not just selected), shared with the contextual formatting toolbar. */
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
@@ -354,6 +361,36 @@ export function EditorCanvas({
     return readImageBlock(slide.source, block).parsed !== null;
   }
 
+  // Issue #248: a click on an already-selected `.columns`/`.rows` wrapper
+  // selects the `.column`/`.row` child under the pointer (the first click
+  // selected the wrapper itself, as before). Clicking outside every child
+  // (e.g. the gap between columns) keeps the wrapper selected and clears any
+  // child selection.
+  function selectChildAtPoint(
+    anchor: string,
+    point: { x: number; y: number },
+  ): void {
+    if (!onSelectedChildChange) return;
+    const slide = deck.slides[index];
+    const block = slide?.blocks.find((b) => b.anchor === anchor);
+    const sectionEl = slide && findSlideEl(rootEl, slide.id);
+    const wrapperEl = sectionEl?.querySelector(
+      `[data-emiljs-anchor="${anchor}"]`,
+    );
+    if (!slide || !block || !wrapperEl) return;
+    const childEls = structuralChildEls(slide.source, block, wrapperEl);
+    const hit = childEls.findIndex((el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        point.x >= r.left &&
+        point.x <= r.right &&
+        point.y >= r.top &&
+        point.y <= r.bottom
+      );
+    });
+    onSelectedChildChange(hit === -1 ? null : hit);
+  }
+
   function openPlaceholderFilePicker(anchor: string): void {
     // A real double-click (pointerdown/up twice) fires this component's own
     // `onClick` for the stationary first click, then `onEditRequest` for the
@@ -533,14 +570,16 @@ export function EditorCanvas({
         index={index}
         selected={selected}
         onSelect={onSelectChange}
-        onClick={(anchor) => {
+        onClick={(anchor, point) => {
           // Issue #318: a plain click on an already-selected image
           // placeholder opens the file picker directly rather than doing
           // nothing (its usual "clicked while selected" outcome would
           // otherwise be a drag-to-move gesture, same as any other block).
           if (isImagePlaceholderAnchor(anchor)) {
             openPlaceholderFilePicker(anchor);
+            return;
           }
+          selectChildAtPoint(anchor, point);
         }}
         onEditRequest={(anchor, point) => {
           if (isImagePlaceholderAnchor(anchor)) {
@@ -557,6 +596,10 @@ export function EditorCanvas({
         }}
         editingAnchor={editing || cropping ? selected : null}
       />
+
+      {selected != null && selectedChild != null && !editing && (
+        <ChildSelectionOutline anchor={selected} child={selectedChild} />
+      )}
 
       {editing && selected != null && (
         <BlockTextEditor
