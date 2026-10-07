@@ -243,6 +243,130 @@ describe('FilmStrip', () => {
   });
 });
 
+describe('FilmStrip keyboard commands (issue #343)', () => {
+  const titles = (d: DeckModel): string[] =>
+    d.slides.map((s) => s.source.trim());
+
+  test('Up/Down move focus and select the slide', () => {
+    render(<Harness source={SRC_3} />);
+
+    const t1 = screen.getByLabelText('Slide 1');
+    t1.focus();
+    fireEvent.keyDown(t1, { key: 'ArrowDown' });
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Slide 2'));
+    expect(screen.getByTestId('current-index').textContent).toBe('1');
+
+    fireEvent.keyDown(screen.getByLabelText('Slide 2'), { key: 'ArrowUp' });
+    expect(screen.getByTestId('current-index').textContent).toBe('0');
+  });
+
+  test('pressing a thumbnail focuses it (WebKit does not focus buttons on click)', () => {
+    render(<Harness source={SRC_3} />);
+
+    const t2 = screen.getByLabelText('Slide 2');
+    fireEvent.pointerDown(t2, { button: 0, pointerId: 1 });
+    // WebKit's mousedown default would clear focus here; focus lands on release.
+    t2.blur();
+    fireEvent.pointerUp(t2, { button: 0, pointerId: 1 });
+
+    expect(document.activeElement).toBe(t2);
+  });
+
+  test('Cmd+D duplicates the focused slide and keeps focus on the copy', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC_3} onChange={onChange} />);
+
+    fireEvent.keyDown(screen.getByLabelText('Slide 2'), {
+      key: 'd',
+      metaKey: true,
+    });
+
+    expect(titles(onChange.mock.calls[0]![0])).toEqual([
+      '# One',
+      '# Two',
+      '# Two',
+      '# Three',
+    ]);
+    expect(document.activeElement).toBe(screen.getByLabelText('Slide 3'));
+  });
+
+  test('Delete removes the focused slide, never the last one', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC} onChange={onChange} />);
+
+    fireEvent.keyDown(screen.getByLabelText('Slide 2'), { key: 'Delete' });
+    expect(titles(onChange.mock.calls[0]![0])).toEqual(['# One\n\ntext one']);
+
+    fireEvent.keyDown(screen.getByLabelText('Slide 1'), { key: 'Backspace' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  test('Cmd+C then Cmd+V pastes after the focused slide; Cmd+X cuts', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC_3} onChange={onChange} />);
+
+    fireEvent.keyDown(screen.getByLabelText('Slide 1'), {
+      key: 'c',
+      ctrlKey: true,
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByLabelText('Slide 3'), {
+      key: 'v',
+      ctrlKey: true,
+    });
+    expect(titles(onChange.mock.calls[0]![0])).toEqual([
+      '# One',
+      '# Two',
+      '# Three',
+      '# One',
+    ]);
+
+    fireEvent.keyDown(screen.getByLabelText('Slide 2'), {
+      key: 'x',
+      ctrlKey: true,
+    });
+    expect(titles(onChange.mock.calls[1]![0])).toEqual([
+      '# One',
+      '# Three',
+      '# One',
+    ]);
+    fireEvent.keyDown(screen.getByLabelText('Slide 1'), {
+      key: 'v',
+      ctrlKey: true,
+    });
+    expect(titles(onChange.mock.calls[2]![0])).toEqual([
+      '# One',
+      '# Two',
+      '# Three',
+      '# One',
+    ]);
+  });
+
+  test('Alt+Up/Down reorders the focused slide and focus follows it', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC_3} onChange={onChange} />);
+
+    fireEvent.keyDown(screen.getByLabelText('Slide 1'), {
+      key: 'ArrowDown',
+      altKey: true,
+    });
+    expect(titles(onChange.mock.calls[0]![0])).toEqual([
+      '# Two',
+      '# One',
+      '# Three',
+    ]);
+    expect(document.activeElement).toBe(screen.getByLabelText('Slide 2'));
+
+    // Already last-but-one; moving the first slide up is a no-op.
+    fireEvent.keyDown(screen.getByLabelText('Slide 1'), {
+      key: 'ArrowUp',
+      altKey: true,
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('FilmStrip fragment sub-frames (issue #286)', () => {
   const SRC_FRAGMENTS = `# One\n\n<ul>\n<li data-fragment>First</li>\n<li data-fragment data-fragment-index="2">Second</li>\n</ul>\n\n***\n\n# Two\n`;
 
