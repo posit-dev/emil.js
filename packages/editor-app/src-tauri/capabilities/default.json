@@ -17,6 +17,7 @@
     "fs:allow-remove",
     "fs:allow-rename",
     "store:default",
+    "window-state:default",
     "core:window:allow-set-fullscreen",
     "core:window:allow-set-title",
     "core:window:allow-destroy",

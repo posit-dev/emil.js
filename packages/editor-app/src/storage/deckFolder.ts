@@ -48,6 +48,18 @@ export async function loadDeckFolder(
 /** The Markdown a New deck starts from: one title slide. */
 export const NEW_DECK_SOURCE = '# Untitled deck\n';
 
+/** Whether the folder exists and holds `filename` at its top level (a folder that cannot be listed counts as no). */
+export async function deckExists(
+  adapter: StorageAdapter,
+  filename: string,
+): Promise<boolean> {
+  try {
+    return (await adapter.listTopLevelFiles()).includes(filename);
+  } catch {
+    return false;
+  }
+}
+
 /** The file's current text, or `null` when it does not exist (or cannot be read). */
 export async function readDeckText(
   adapter: StorageAdapter,

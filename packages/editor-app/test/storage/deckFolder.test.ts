@@ -13,6 +13,7 @@ import {
   copyDeckAssets,
   copyDeckFileName,
   copyProjectFiles,
+  deckExists,
   findAssetIssues,
   listDeckFiles,
   loadDeckFolder,
@@ -47,6 +48,27 @@ describe('readDeckText', () => {
 
     expect(await readDeckText(adapter, DECK_FILENAME)).toBe(SRC);
     expect(await readDeckText(adapter, 'nope.md')).toBeNull();
+  });
+});
+
+describe('deckExists', () => {
+  test('is true only for a file at the folder top level', async () => {
+    const adapter = new MemoryStorageAdapter({
+      [DECK_FILENAME]: SRC,
+      'assets/deck.md': 'x',
+    });
+
+    expect(await deckExists(adapter, DECK_FILENAME)).toBe(true);
+    expect(await deckExists(adapter, 'nope.md')).toBe(false);
+  });
+
+  test('is false when the folder cannot be listed', async () => {
+    const adapter = new MemoryStorageAdapter();
+    adapter.listTopLevelFiles = async () => {
+      throw new Error('no such folder');
+    };
+
+    expect(await deckExists(adapter, DECK_FILENAME)).toBe(false);
   });
 });
 

@@ -17,24 +17,32 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-const { pickFolderMock, pickNewFolderMock, listenMock, appWindow, prefsStore } =
-  vi.hoisted(() => ({
-    pickFolderMock: vi.fn(),
-    pickNewFolderMock: vi.fn(),
-    prefsStore: new Map<string, unknown>(),
-    listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
-    appWindow: {
-      closeHandler: null as
-        null | ((event: { preventDefault: () => void }) => unknown),
-      onCloseRequested: vi.fn(),
-      destroy: vi.fn(async () => {}),
-    },
-  }));
+const {
+  pickFolderMock,
+  pickNewFolderMock,
+  adapterForPathMock,
+  listenMock,
+  appWindow,
+  prefsStore,
+} = vi.hoisted(() => ({
+  pickFolderMock: vi.fn(),
+  pickNewFolderMock: vi.fn(),
+  adapterForPathMock: vi.fn(),
+  prefsStore: new Map<string, unknown>(),
+  listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
+  appWindow: {
+    closeHandler: null as
+      null | ((event: { preventDefault: () => void }) => unknown),
+    onCloseRequested: vi.fn(),
+    destroy: vi.fn(async () => {}),
+  },
+}));
 
 vi.mock('../src/storage/tauriAdapter.js', () => ({
   isTauriRuntime: () => true,
   pickFolder: pickFolderMock,
   pickNewFolder: pickNewFolderMock,
+  adapterForPath: adapterForPathMock,
   pickBackgroundImage: vi.fn(),
   TauriStorageAdapter: class {},
 }));
@@ -127,6 +135,7 @@ afterEach(() => {
   // behind to be consumed by the next test's Open folder.
   pickFolderMock.mockReset();
   pickNewFolderMock.mockReset();
+  adapterForPathMock.mockReset();
 });
 
 // Autosave is on by default; most tests here are about explicit saving and
@@ -458,6 +467,206 @@ describe('App', () => {
         },
         { timeout: 4000 },
       );
+    });
+  });
+
+  // Issues #167 and #353: the launch screen, recents and session restore. The
+  // launch flow is off under `tauri dev` (`import.meta.env.DEV`), so these
+  // tests switch that off to behave like a release build.
+  describe('Launch screen, recents and session restore', () => {
+    const THREE_SLIDES = '# One\n\n***\n\n# Two\n\n***\n\n# Three\n';
+    const folders = new Map<string, ReturnType<typeof fakeFolder>>();
+    const welcome = (): HTMLElement =>
+      screen.getByRole('main', { name: 'Welcome' });
+    const storedRecents = (): { path: string; file: string }[] =>
+      (prefsStore.get('recents') as { path: string; file: string }[]) ?? [];
+
+    beforeEach(() => {
+      vi.stubEnv('DEV', false);
+      folders.clear();
+      adapterForPathMock.mockImplementation(
+        (path: string) => folders.get(path) ?? fakeFolder({}, path),
+      );
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+
+    test('with nothing to restore, the launch screen replaces the demo deck, and Try the demo dismisses it', async () => {
+      render(<App />);
+
+      await within(welcome()).findByText('Decks you open will show up here.');
+      fireEvent.click(
+        within(welcome()).getByRole('button', { name: 'Try the demo' }),
+      );
+
+      expect(screen.queryByRole('main', { name: 'Welcome' })).toBeNull();
+    });
+
+    test('opening a folder from the launch screen dismisses it and records a recent', async () => {
+      pickFolderMock.mockResolvedValueOnce(
+        fakeFolder({ 'deck.md': '# Only deck' }, '/talks/intro'),
+      );
+      render(<App />);
+      await within(welcome()).findByText('Decks you open will show up here.');
+
+      fireEvent.click(
+        within(welcome()).getByRole('button', { name: 'Open folder' }),
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByRole('main', { name: 'Welcome' })).toBeNull();
+      });
+      await waitFor(() => {
+        expect(storedRecents()).toMatchObject([
+          { path: '/talks/intro', file: 'deck.md', label: 'intro' },
+        ]);
+      });
+      expect(
+        screen.getByRole('combobox', { name: 'Open recent' }),
+      ).not.toBeNull();
+    });
+
+    test('recents are listed, a missing one is marked and cannot be opened, and Remove drops it', async () => {
+      folders.set(
+        '/talks/intro',
+        fakeFolder({ 'deck.md': '# Intro' }, '/talks/intro'),
+      );
+      folders.set('/talks/gone', fakeFolder({}, '/talks/gone'));
+      prefsStore.set('recents', [
+        {
+          kind: 'folder',
+          path: '/talks/intro',
+          file: 'deck.md',
+          label: 'intro',
+          lastOpened: 2,
+        },
+        {
+          kind: 'folder',
+          path: '/talks/gone',
+          file: 'deck.md',
+          label: 'gone',
+          lastOpened: 1,
+        },
+      ]);
+      render(<App />);
+
+      const gone = await within(welcome()).findByText('gone (not found)');
+      expect((gone.closest('button') as HTMLButtonElement).disabled).toBe(true);
+      expect(within(welcome()).queryByText('intro (not found)')).toBeNull();
+
+      fireEvent.click(
+        within(welcome()).getByRole('button', {
+          name: 'Remove gone from recents',
+        }),
+      );
+      await waitFor(() => {
+        expect(storedRecents().map((entry) => entry.path)).toEqual([
+          '/talks/intro',
+        ]);
+      });
+
+      fireEvent.click(within(welcome()).getByText('intro'));
+      await screen.findByText('Opened deck.md in /talks/intro');
+      await waitFor(() => {
+        expect(screen.queryByRole('main', { name: 'Welcome' })).toBeNull();
+      });
+    });
+
+    test('Clear recents empties the list', async () => {
+      prefsStore.set('recents', [
+        {
+          kind: 'folder',
+          path: '/talks/intro',
+          file: 'deck.md',
+          label: 'intro',
+          lastOpened: 2,
+        },
+      ]);
+      render(<App />);
+
+      fireEvent.click(
+        await within(welcome()).findByRole('button', { name: 'Clear recents' }),
+      );
+
+      await within(welcome()).findByText('Decks you open will show up here.');
+      await waitFor(() => expect(storedRecents()).toEqual([]));
+    });
+
+    test('the last session is reopened on launch: deck, sidebar tab, and no launch screen', async () => {
+      folders.set(
+        '/talks/intro',
+        fakeFolder({ 'deck.md': THREE_SLIDES }, '/talks/intro'),
+      );
+      prefsStore.set('session', {
+        path: '/talks/intro',
+        file: 'deck.md',
+        index: 2,
+        sidebar: 'elements',
+      });
+
+      render(<App />);
+
+      await screen.findByText('Opened deck.md in /talks/intro');
+      await waitFor(() => {
+        expect(screen.queryByRole('main', { name: 'Welcome' })).toBeNull();
+      });
+      expect(
+        screen
+          .getByRole('tab', { name: 'Elements' })
+          .getAttribute('aria-selected'),
+      ).toBe('true');
+    });
+
+    test('a session whose folder has gone falls back to the launch screen without an error', async () => {
+      prefsStore.set('session', {
+        path: '/talks/gone',
+        file: 'deck.md',
+        index: 0,
+        sidebar: 'slides',
+      });
+
+      render(<App />);
+
+      await within(welcome()).findByText('Decks you open will show up here.');
+      expect(screen.queryByText(/Opened deck\.md/)).toBeNull();
+    });
+
+    test('where the user is gets remembered for the next launch', async () => {
+      pickFolderMock.mockResolvedValueOnce(
+        fakeFolder({ 'deck.md': THREE_SLIDES }, '/talks/intro'),
+      );
+      render(<App />);
+      fireEvent.click(
+        await within(welcome()).findByRole('button', { name: 'Open folder' }),
+      );
+      await screen.findByText('Opened deck.md in /talks/intro');
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Elements' }));
+
+      await waitFor(() => {
+        expect(prefsStore.get('session')).toMatchObject({
+          path: '/talks/intro',
+          file: 'deck.md',
+          sidebar: 'elements',
+        });
+      });
+    });
+
+    test('the dev scratch folder is never recorded', async () => {
+      vi.stubGlobal('__DEV_DECK_FOLDER__', '/repo/.dev-deck');
+      pickFolderMock.mockResolvedValueOnce(
+        fakeFolder({ 'deck.md': '# Scratch' }, '/repo/.dev-deck'),
+      );
+      render(<App />);
+      fireEvent.click(
+        await within(welcome()).findByRole('button', { name: 'Open folder' }),
+      );
+      await screen.findByText('Opened deck.md in /repo/.dev-deck');
+
+      expect(storedRecents()).toEqual([]);
+      expect(prefsStore.get('session')).toBeUndefined();
     });
   });
 
