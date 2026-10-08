@@ -12,6 +12,7 @@ import { DECK_FILENAME } from '@emiljs/core';
 import {
   copyDeckAssets,
   copyDeckFileName,
+  copyProjectFiles,
   findAssetIssues,
   listDeckFiles,
   loadDeckFolder,
@@ -46,6 +47,28 @@ describe('readDeckText', () => {
 
     expect(await readDeckText(adapter, DECK_FILENAME)).toBe(SRC);
     expect(await readDeckText(adapter, 'nope.md')).toBeNull();
+  });
+});
+
+describe('copyProjectFiles', () => {
+  test('copies assets, style sheets and config but not other decks or temp files', async () => {
+    const source = new MemoryStorageAdapter({
+      'deck.md': SRC,
+      'other.md': '# other',
+      'theme.css': 'body {}',
+      'assets/pic.png': 'bytes',
+      '.emiljs/editor.json': '{}',
+      'deck.md.emiljs-tmp': 'half',
+    });
+    const destination = new MemoryStorageAdapter();
+
+    await copyProjectFiles(source, destination);
+
+    expect(await destination.listFiles()).toEqual([
+      '.emiljs/editor.json',
+      'assets/pic.png',
+      'theme.css',
+    ]);
   });
 });
 

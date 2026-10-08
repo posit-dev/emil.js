@@ -94,6 +94,23 @@ export async function saveDeckFolder(
  * `DECK_FILENAME`.
  */
 /**
+ * Copy a whole project folder into `destination` for Save As: every file
+ * (assets, style sheets, fonts, the `.emiljs/` editor config) except other
+ * decks (`.md` files in the folder root) and stray temp files from an
+ * interrupted atomic write. The caller then writes the open deck itself.
+ */
+export async function copyProjectFiles(
+  source: StorageAdapter,
+  destination: StorageAdapter,
+): Promise<void> {
+  for (const path of await source.listFiles()) {
+    if (!path.includes('/') && path.endsWith('.md')) continue;
+    if (path.endsWith('.emiljs-tmp')) continue;
+    await destination.writeFile(path, await source.readFile(path));
+  }
+}
+
+/**
  * Copy every relative asset `deck` references (`@emiljs/core.extractAssetRefs`)
  * from `source` into `destination`, preserving its relative path. Used to
  * carry a deck's sibling assets along when it's seeded into a folder other

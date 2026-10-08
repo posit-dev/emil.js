@@ -46,6 +46,7 @@ import { applyDeckFonts } from './storage/deckFonts.js';
 import type { AssetAudit } from './storage/deckFolder.js';
 import {
   copyDeckAssets,
+  copyProjectFiles,
   copyDeckFileName,
   findAssetIssues,
   listDeckFiles,
@@ -57,7 +58,7 @@ import {
   isTauriRuntime,
   pickBackgroundImage,
   pickFolder,
-  pickSaveLocation,
+  pickNewFolder,
   TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
 import { UndoRedoControls } from './UndoRedoControls.js';
@@ -488,23 +489,45 @@ export function App(): React.JSX.Element {
     await openFolderFile(adapter, filename, true);
   }
 
-  /** Issue #351: write the open deck to a new file chosen in the native save dialog, and carry on editing that one. */
-  async function handleSaveAs(): Promise<void> {
+  /**
+   * Ask for a new project folder (native save dialog; the name is a folder).
+   * Null when cancelled, or when the folder already has content, which is
+   * refused with a toast rather than merged into.
+   */
+  async function chooseNewFolder(
+    defaultName: string,
+  ): Promise<TauriStorageAdapter | null> {
+    const root = adapter?.root.replace(/[\\/]+$/, '');
+    const parent = root?.replace(/[\\/][^\\/]*$/, '');
     setChoosingLocation(true);
-    let target;
+    let target: TauriStorageAdapter | null;
     try {
-      target = await pickSaveLocation(currentFile, adapter?.root);
+      target = await pickNewFolder(defaultName, parent);
     } finally {
       setChoosingLocation(false);
     }
+    if (!target) return null;
+    // A folder that does not exist yet cannot be listed: that is the good case.
+    const existing = await target.listTopLevelFiles().catch(() => []);
+    if (existing.length > 0) {
+      showStatus(
+        `${target.root} already has files in it; choose a new folder name`,
+        8000,
+      );
+      return null;
+    }
+    return target;
+  }
+
+  /** Issue #351: copy the open project (deck, assets, style sheets) into a new folder and carry on editing there. */
+  async function handleSaveAs(): Promise<void> {
+    const name =
+      (adapter?.root.split(/[\\/]/).filter(Boolean).pop() ?? 'deck') + '-copy';
+    const target = await chooseNewFolder(name);
     if (!target) return;
     try {
-      // Assets are referenced by relative path, so a deck moving to another
-      // folder has to bring its images, fonts and video along.
-      if (adapter && adapter.root !== target.adapter.root) {
-        await copyDeckAssets(adapter, target.adapter, deck);
-      }
-      await saveDeckFolder(target.adapter, deck, target.fileName);
+      if (adapter) await copyProjectFiles(adapter, target);
+      await saveDeckFolder(target, deck, currentFile);
     } catch (err) {
       showStatus(
         `Save failed: ${err instanceof Error ? err.message : String(err)}`,
@@ -512,27 +535,20 @@ export function App(): React.JSX.Element {
       );
       return;
     }
-    setAdapter(target.adapter);
-    setCurrentFile(target.fileName);
+    setAdapter(target);
     markSaved(serialize(deck));
     setConflictPrompt(false);
-    showStatus(`Saved to ${target.fileName} in ${target.adapter.root}`);
+    showStatus(`Saved ${currentFile} to a new folder, ${target.root}`);
   }
 
-  /** Issue #351: start a blank deck at a location chosen in the native save dialog. */
+  /** Issue #351: start a blank deck in a new project folder. */
   async function handleNewDeck(): Promise<void> {
     if (!(await confirmLeave('new'))) return;
-    setChoosingLocation(true);
-    let target;
-    try {
-      target = await pickSaveLocation('untitled.md', adapter?.root);
-    } finally {
-      setChoosingLocation(false);
-    }
+    const target = await chooseNewFolder('untitled-deck');
     if (!target) return;
     const blank = parse(NEW_DECK_SOURCE);
     try {
-      await saveDeckFolder(target.adapter, blank, target.fileName);
+      await saveDeckFolder(target, blank, DECK_FILENAME);
     } catch (err) {
       showStatus(
         `Could not create the deck: ${err instanceof Error ? err.message : String(err)}`,
@@ -540,15 +556,15 @@ export function App(): React.JSX.Element {
       );
       return;
     }
-    setAdapter(target.adapter);
-    setCurrentFile(target.fileName);
+    setAdapter(target);
+    setCurrentFile(DECK_FILENAME);
     setDeckSeed(blank);
     setDeck(blank);
     setCurrentIndex(0);
     setSelected(null);
     markSaved(serialize(blank));
     setConflictPrompt(false);
-    showStatus(`Created ${target.fileName} in ${target.adapter.root}`);
+    showStatus(`Created ${DECK_FILENAME} in ${target.root}`);
   }
 
   /** Save and report the outcome as a toast; true when it is safe to carry on as if saved (written, or nothing to write). */

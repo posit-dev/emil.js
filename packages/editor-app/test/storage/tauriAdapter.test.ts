@@ -15,7 +15,7 @@ import {
   isTauriRuntime,
   pickBackgroundImage,
   pickFolder,
-  pickSaveLocation,
+  pickNewFolder,
   TauriStorageAdapter,
 } from '../../src/storage/tauriAdapter.js';
 
@@ -212,29 +212,22 @@ describe('pickFolder', () => {
   });
 });
 
-describe('pickSaveLocation', () => {
-  test('splits the chosen path into a folder adapter and a file name', async () => {
-    saveMock.mockResolvedValue('/Users/demo/Talks/intro.md');
-
-    const target = await pickSaveLocation('deck.md', '/Users/demo/Old');
-
-    expect(target?.adapter.root).toBe('/Users/demo/Talks');
-    expect(target?.fileName).toBe('intro.md');
-    expect(saveMock).toHaveBeenCalledWith(
-      expect.objectContaining({ defaultPath: '/Users/demo/Old/deck.md' }),
-    );
-  });
-
-  test('appends .md when the name has no extension', async () => {
+describe('pickNewFolder', () => {
+  test('treats the chosen path as a folder', async () => {
     saveMock.mockResolvedValue('/Users/demo/Talks/intro');
 
-    expect((await pickSaveLocation('deck.md'))?.fileName).toBe('intro.md');
+    const adapter = await pickNewFolder('deck-copy', '/Users/demo/Old');
+
+    expect(adapter?.root).toBe('/Users/demo/Talks/intro');
+    expect(saveMock).toHaveBeenCalledWith({
+      defaultPath: '/Users/demo/Old/deck-copy',
+    });
   });
 
   test('is null when the dialog is cancelled', async () => {
     saveMock.mockResolvedValue(null);
 
-    expect(await pickSaveLocation('deck.md')).toBeNull();
+    expect(await pickNewFolder('deck-copy')).toBeNull();
   });
 });
 
