@@ -11,10 +11,12 @@ import { describe, expect, test } from 'vitest';
 import { DECK_FILENAME } from '@emiljs/core';
 import {
   copyDeckAssets,
+  copyDeckFileName,
   findAssetIssues,
   listDeckFiles,
   loadDeckFolder,
   openDeckFolder,
+  readDeckText,
   saveDeckFolder,
 } from '../../src/storage/deckFolder.js';
 import { MemoryStorageAdapter } from './memoryAdapter.js';
@@ -29,6 +31,37 @@ describe('loadDeckFolder', () => {
 
     expect(deck.slides).toHaveLength(2);
     expect(assetRefs).toEqual(['assets/bg.png', 'images/cat.png']);
+  });
+
+  test('returns the file text exactly as read, for the conflict check', async () => {
+    const adapter = new MemoryStorageAdapter({ [DECK_FILENAME]: SRC });
+
+    expect((await loadDeckFolder(adapter)).text).toBe(SRC);
+  });
+});
+
+describe('readDeckText', () => {
+  test('reads the current text, or null when the file is missing', async () => {
+    const adapter = new MemoryStorageAdapter({ [DECK_FILENAME]: SRC });
+
+    expect(await readDeckText(adapter, DECK_FILENAME)).toBe(SRC);
+    expect(await readDeckText(adapter, 'nope.md')).toBeNull();
+  });
+});
+
+describe('copyDeckFileName', () => {
+  test('appends -copy, then a counter while the name is taken', () => {
+    expect(copyDeckFileName('deck.md', [])).toBe('deck-copy.md');
+    expect(copyDeckFileName('deck.md', ['deck-copy.md'])).toBe(
+      'deck-copy-2.md',
+    );
+    expect(
+      copyDeckFileName('deck.md', ['deck-copy.md', 'deck-copy-2.md']),
+    ).toBe('deck-copy-3.md');
+  });
+
+  test('keeps a non-default deck name as the stem', () => {
+    expect(copyDeckFileName('talk.md', ['deck-copy.md'])).toBe('talk-copy.md');
   });
 });
 

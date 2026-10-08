@@ -24,6 +24,8 @@ const {
   readFileMock,
   writeFileMock,
   mkdirMock,
+  renameMock,
+  removeMock,
   joinMock,
 } = vi.hoisted(() => ({
   openMock: vi.fn(),
@@ -31,6 +33,8 @@ const {
   readFileMock: vi.fn(),
   writeFileMock: vi.fn(),
   mkdirMock: vi.fn(),
+  renameMock: vi.fn(async () => {}),
+  removeMock: vi.fn(async () => {}),
   joinMock: vi.fn(async (...parts: string[]) => parts.join('/')),
 }));
 
@@ -40,6 +44,8 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   readFile: readFileMock,
   writeFile: writeFileMock,
   mkdir: mkdirMock,
+  rename: renameMock,
+  remove: removeMock,
 }));
 vi.mock('@tauri-apps/api/path', () => ({
   join: joinMock,
@@ -121,7 +127,14 @@ describe('TauriStorageAdapter', () => {
     await adapter.writeFile('photo.png', data);
 
     expect(readFileMock).toHaveBeenCalledWith('/deck/photo.png');
-    expect(writeFileMock).toHaveBeenCalledWith('/deck/photo.png', data);
+    expect(writeFileMock).toHaveBeenCalledWith(
+      '/deck/photo.png.emiljs-tmp',
+      data,
+    );
+    expect(renameMock).toHaveBeenCalledWith(
+      '/deck/photo.png.emiljs-tmp',
+      '/deck/photo.png',
+    );
   });
 
   // The editor-config sidecar (issue #229) is the first file written under a
@@ -135,9 +148,45 @@ describe('TauriStorageAdapter', () => {
       recursive: true,
     });
     expect(writeFileMock).toHaveBeenCalledWith(
-      '/deck/.emiljs/editor.json',
+      '/deck/.emiljs/editor.json.emiljs-tmp',
       new Uint8Array([1]),
     );
+  });
+
+  // A crash mid-write must never leave a truncated target: the bytes go to a
+  // temp file first and only a rename replaces the real one.
+  test('writeFile never writes the target path directly', async () => {
+    const adapter = new TauriStorageAdapter('/deck');
+
+    await adapter.writeFile('deck.md', new Uint8Array([1]));
+
+    const written = writeFileMock.mock.calls.map((call) => call[0]);
+    expect(written).not.toContain('/deck/deck.md');
+    expect(renameMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('a failed write cleans up its temp file and rethrows, leaving the target alone', async () => {
+    writeFileMock.mockRejectedValueOnce(new Error('disk full'));
+    const adapter = new TauriStorageAdapter('/deck');
+
+    await expect(
+      adapter.writeFile('deck.md', new Uint8Array([1])),
+    ).rejects.toThrow('disk full');
+
+    expect(renameMock).not.toHaveBeenCalled();
+    expect(removeMock).toHaveBeenCalledWith('/deck/deck.md.emiljs-tmp');
+  });
+
+  test('a failed rename also cleans up the temp file', async () => {
+    renameMock.mockRejectedValueOnce(new Error('permission denied'));
+    removeMock.mockRejectedValueOnce(new Error('already gone'));
+    const adapter = new TauriStorageAdapter('/deck');
+
+    await expect(
+      adapter.writeFile('deck.md', new Uint8Array([1])),
+    ).rejects.toThrow('permission denied');
+
+    expect(removeMock).toHaveBeenCalledWith('/deck/deck.md.emiljs-tmp');
   });
 });
 
@@ -185,7 +234,7 @@ describe('pickBackgroundImage', () => {
     expect(result).toBe('assets/bg-1.png');
     expect(readFileMock).toHaveBeenCalledWith('/Users/demo/Desktop/bg.png');
     expect(writeFileMock).toHaveBeenCalledWith(
-      '/deck/assets/bg-1.png',
+      '/deck/assets/bg-1.png.emiljs-tmp',
       new Uint8Array([9, 9, 9]),
     );
   });

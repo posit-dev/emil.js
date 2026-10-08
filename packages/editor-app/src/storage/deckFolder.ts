@@ -30,6 +30,8 @@ export interface LoadedDeckFolder {
   deck: Deck;
   /** Relative asset paths the deck references (`@emiljs/core.extractAssetRefs`). */
   assetRefs: string[];
+  /** The file's text exactly as read, before parsing (the conflict check compares against it). */
+  text: string;
 }
 
 /** Read `filename` (default `DECK_FILENAME`) out of the adapter's folder and parse it. */
@@ -38,8 +40,35 @@ export async function loadDeckFolder(
   filename: string = DECK_FILENAME,
 ): Promise<LoadedDeckFolder> {
   const bytes = await adapter.readFile(filename);
-  const deck = parse(decoder.decode(bytes));
-  return { deck, assetRefs: extractAssetRefs(deck) };
+  const text = decoder.decode(bytes);
+  const deck = parse(text);
+  return { deck, assetRefs: extractAssetRefs(deck), text };
+}
+
+/** The file's current text, or `null` when it does not exist (or cannot be read). */
+export async function readDeckText(
+  adapter: StorageAdapter,
+  filename: string,
+): Promise<string | null> {
+  try {
+    return decoder.decode(await adapter.readFile(filename));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A deck file name for saving a copy next to `filename`: `deck.md` becomes
+ * `deck-copy.md`, then `deck-copy-2.md`, and so on, skipping names in `taken`.
+ */
+export function copyDeckFileName(filename: string, taken: string[]): string {
+  const stem = filename.replace(/\.md$/, '');
+  const used = new Set(taken);
+  let candidate = `${stem}-copy.md`;
+  for (let n = 2; used.has(candidate); n += 1) {
+    candidate = `${stem}-copy-${n}.md`;
+  }
+  return candidate;
 }
 
 /** Serialize a `Deck` and write it back to `filename` (default `DECK_FILENAME`) in the adapter's folder. */

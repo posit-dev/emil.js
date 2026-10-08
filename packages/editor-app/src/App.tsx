@@ -46,6 +46,7 @@ import { applyDeckFonts } from './storage/deckFonts.js';
 import type { AssetAudit } from './storage/deckFolder.js';
 import {
   copyDeckAssets,
+  copyDeckFileName,
   findAssetIssues,
   listDeckFiles,
   openDeckFolder,
@@ -60,6 +61,9 @@ import {
 import { UndoRedoControls } from './UndoRedoControls.js';
 import { isCloseGuardEnabled, useCloseGuard } from './closeGuard.js';
 import { useDiscardGuard } from './useDiscardGuard.js';
+import type { DiscardContext } from './useDiscardGuard.js';
+import { ConflictDialog } from './ConflictDialog.js';
+import { usePref } from './appPrefs.js';
 import { useDocumentPersistence } from './useDocumentPersistence.js';
 import type { SaveState } from './useDocumentPersistence.js';
 import { formatWindowTitle, setWindowTitle } from './windowTitle.js';
@@ -108,6 +112,7 @@ const SAVE_STATE_LABELS: Record<SaveState, string> = {
   dirty: 'Unsaved changes',
   saving: 'Saving...',
   error: 'Save failed',
+  conflict: 'File changed on disk',
 };
 
 export function App(): React.JSX.Element {
@@ -275,11 +280,27 @@ export function App(): React.JSX.Element {
     () => sourceMarkdown.split('\n'),
     [sourceMarkdown],
   );
+  // Autosave (issue #145) is on by default and remembered across launches. It
+  // waits for the stored choice to load so a user who turned it off is never
+  // autosaved in the meantime, and holds off in present mode (the deck is
+  // remounted) and while the folder chooser is mid-decision.
+  const [autosaveChoice, setAutosaveChoice, autosaveLoaded] = usePref(
+    'autosave',
+    true,
+  );
+  const autosaveOn = autosaveChoice && autosaveLoaded;
+  const [conflictPrompt, setConflictPrompt] = useState(false);
+  const [resolvingConflict, setResolvingConflict] = useState(false);
   const persistence = useDocumentPersistence({
     deck,
     source: sourceMarkdown,
     adapter,
     fileName: currentFile,
+    autosave: autosaveOn,
+    autosavePaused: presentMode || folderPicker !== null,
+    onConflict: () => setConflictPrompt(true),
+    onAutosaveError: (message) =>
+      showStatus(`Autosave failed: ${message}`, 10_000),
   });
   const { markSaved } = persistence;
 
@@ -387,13 +408,13 @@ export function App(): React.JSX.Element {
     // with no folder yet (picking a folder is how it gets a home), where
     // there is only something to lose if the folder has a deck to load. A
     // folder with no such file keeps the current deck, so there is no prompt.
-    if (loaded && !alreadyConfirmed && !(await confirmDiscard('open'))) return;
+    if (loaded && !alreadyConfirmed && !(await confirmLeave('open'))) return;
     setAdapter(picked);
     setCurrentFile(filename);
     if (loaded) {
       setDeckSeed(loaded.deck);
       setDeck(loaded.deck);
-      markSaved(serialize(loaded.deck));
+      markSaved(serialize(loaded.deck), loaded.text);
       showStatus(`Opened ${filename} in ${picked.root}`);
     } else {
       // No such file in the picked folder yet: keep whatever deck is already
@@ -414,7 +435,7 @@ export function App(): React.JSX.Element {
     // after picking instead (see `openFolderFile`).
     let confirmed = false;
     if (adapter) {
-      if (!(await confirmDiscard('open'))) return;
+      if (!(await confirmLeave('open'))) return;
       confirmed = true;
     }
     const picked = await pickFolder();
@@ -442,6 +463,8 @@ export function App(): React.JSX.Element {
       showStatus(`Saved to ${currentFile} in ${adapter.root}`);
     } else if (result.status === 'unchanged') {
       showStatus('No changes to save');
+    } else if (result.status === 'conflict') {
+      // The conflict dialog (opened by the hook's `onConflict`) takes over.
     } else if (result.status === 'error') {
       // Longer than the usual toast: the user needs time to read why it
       // failed. The menu bar's "Save failed" label stays until it's retried.
@@ -452,6 +475,82 @@ export function App(): React.JSX.Element {
 
   async function handleSave(): Promise<void> {
     await saveAndReport();
+  }
+
+  /** Conflict dialog: replace the file on disk with the editor's version. */
+  async function resolveOverwrite(): Promise<void> {
+    if (!adapter) return;
+    setResolvingConflict(true);
+    const result = await persistence.save({ overwrite: true });
+    setResolvingConflict(false);
+    if (result.status === 'error') {
+      showStatus(`Save failed: ${result.message}`, 10_000);
+      return;
+    }
+    setConflictPrompt(false);
+    showStatus(`Overwrote ${currentFile} in ${adapter.root}`);
+  }
+
+  /** Conflict dialog: drop the editor's unsaved changes and load what is on disk now. */
+  async function resolveReload(): Promise<void> {
+    if (!adapter) return;
+    setResolvingConflict(true);
+    const loaded = await openDeckFolder(adapter, currentFile);
+    setResolvingConflict(false);
+    if (!loaded) {
+      showStatus(
+        `Could not read ${currentFile} from disk (it may have been deleted); use Overwrite or Save as copy`,
+        10_000,
+      );
+      return;
+    }
+    setDeckSeed(loaded.deck);
+    setDeck(loaded.deck);
+    markSaved(serialize(loaded.deck), loaded.text);
+    setConflictPrompt(false);
+    showStatus(`Reloaded ${currentFile} from disk`);
+  }
+
+  /** Conflict dialog: keep both, writing the editor's version next to the file on disk. */
+  async function resolveSaveCopy(): Promise<void> {
+    if (!adapter) return;
+    setResolvingConflict(true);
+    try {
+      const name = copyDeckFileName(
+        currentFile,
+        await adapter.listTopLevelFiles(),
+      );
+      await saveDeckFolder(adapter, deck, name);
+      setConflictPrompt(false);
+      // The original is still changed on disk, so the deck stays unsaved and
+      // autosave stays paused; a later Save raises the dialog again.
+      showStatus(
+        `Saved a copy as ${name}; ${currentFile} on disk is unchanged`,
+        8000,
+      );
+    } catch (err) {
+      showStatus(
+        `Save failed: ${err instanceof Error ? err.message : String(err)}`,
+        10_000,
+      );
+    } finally {
+      setResolvingConflict(false);
+    }
+  }
+
+  /**
+   * Leaving the open deck (opening another folder, closing, quitting): with
+   * autosave on, write the pending changes first and only ask when that did
+   * not work (a conflict, a failed write), instead of prompting on every exit.
+   */
+  async function confirmLeave(context: DiscardContext): Promise<boolean> {
+    if (autosaveOn && adapter && persistence.isDirty) {
+      const result = await persistence.save({ notifyConflict: false });
+      if (result.status === 'saved' || result.status === 'unchanged') {
+        return true;
+      }
+    }
+    return confirmDiscard(context);
   }
 
   // Issue #322: opening another folder, closing the window and quitting all
@@ -466,7 +565,7 @@ export function App(): React.JSX.Element {
   useCloseGuard({
     enabled: isCloseGuardEnabled(import.meta.env),
     isDirty: persistence.isDirty,
-    confirmDiscard,
+    confirmDiscard: confirmLeave,
   });
 
   // The native File menu (`src-tauri/src/main.rs`) forwards its clicks as app
@@ -556,6 +655,22 @@ export function App(): React.JSX.Element {
                 </span>{' '}
                 {SAVE_STATE_LABELS[persistence.saveState]}
               </span>
+              <label
+                style={{
+                  fontSize: '0.85rem',
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  gap: '0.25rem',
+                  alignItems: 'center',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={autosaveChoice}
+                  onChange={(e) => setAutosaveChoice(e.target.checked)}
+                />
+                Autosave
+              </label>
               <button
                 type="button"
                 onClick={() => void handleCheckAssets()}
@@ -794,6 +909,16 @@ export function App(): React.JSX.Element {
       {imagePicker.dialog}
 
       {discardDialog}
+      {conflictPrompt && adapter && (
+        <ConflictDialog
+          fileName={currentFile}
+          busy={resolvingConflict}
+          onOverwrite={() => void resolveOverwrite()}
+          onReload={() => void resolveReload()}
+          onSaveCopy={() => void resolveSaveCopy()}
+          onCancel={() => setConflictPrompt(false)}
+        />
+      )}
 
       {folderPicker && (
         <div
