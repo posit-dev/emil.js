@@ -45,6 +45,9 @@ export async function loadDeckFolder(
   return { deck, assetRefs: extractAssetRefs(deck), text };
 }
 
+/** The Markdown a New deck starts from: one title slide. */
+export const NEW_DECK_SOURCE = '# Untitled deck\n';
+
 /** The file's current text, or `null` when it does not exist (or cannot be read). */
 export async function readDeckText(
   adapter: StorageAdapter,
@@ -90,6 +93,23 @@ export async function saveDeckFolder(
  * more than one candidate deck instead of always reading the hardcoded
  * `DECK_FILENAME`.
  */
+/**
+ * Copy a whole project folder into `destination` for Save As: every file
+ * (assets, style sheets, fonts, the `.emiljs/` editor config) except other
+ * decks (`.md` files in the folder root) and stray temp files from an
+ * interrupted atomic write. The caller then writes the open deck itself.
+ */
+export async function copyProjectFiles(
+  source: StorageAdapter,
+  destination: StorageAdapter,
+): Promise<void> {
+  for (const path of await source.listFiles()) {
+    if (!path.includes('/') && path.endsWith('.md')) continue;
+    if (path.endsWith('.emiljs-tmp')) continue;
+    await destination.writeFile(path, await source.readFile(path));
+  }
+}
+
 /**
  * Copy every relative asset `deck` references (`@emiljs/core.extractAssetRefs`)
  * from `source` into `destination`, preserving its relative path. Used to

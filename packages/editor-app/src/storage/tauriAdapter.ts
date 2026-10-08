@@ -7,7 +7,7 @@
  * `src-tauri/capabilities/default.json`) already cover read/write/list/pick.
  */
 import { basename, dirname, join, normalize, sep } from '@tauri-apps/api/path';
-import { open } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import {
   mkdir,
   readDir,
@@ -79,6 +79,24 @@ export class TauriStorageAdapter implements StorageAdapter {
 export async function pickFolder(): Promise<TauriStorageAdapter | null> {
   const dir = await open({ directory: true, multiple: false });
   return typeof dir === 'string' ? new TauriStorageAdapter(dir) : null;
+}
+
+/**
+ * Prompt for a new project folder (Save As, New deck) via the native save
+ * dialog: the chosen name becomes a folder, not a file, so the deck can live
+ * next to its assets and style sheets. The dialog's own overwrite prompt is
+ * not relied on (it would be about a file); the caller refuses a folder that
+ * already has content. Null if cancelled.
+ */
+export async function pickNewFolder(
+  defaultName: string,
+  defaultParent?: string,
+): Promise<TauriStorageAdapter | null> {
+  const defaultPath = defaultParent
+    ? await join(defaultParent, defaultName)
+    : defaultName;
+  const picked = await save({ defaultPath });
+  return typeof picked === 'string' ? new TauriStorageAdapter(picked) : null;
 }
 
 /** Deck-relative subfolder that image inserts are copied into (matches the CLI build's `assets/` output-copying convention, `packages/cli/src/commands/build.ts`). */
