@@ -21,6 +21,7 @@ const {
   pickFolderMock,
   pickNewFolderMock,
   adapterForPathMock,
+  invokeMock,
   listenMock,
   appWindow,
   prefsStore,
@@ -28,6 +29,7 @@ const {
   pickFolderMock: vi.fn(),
   pickNewFolderMock: vi.fn(),
   adapterForPathMock: vi.fn(),
+  invokeMock: vi.fn(async (_command: string, _args?: unknown) => {}),
   prefsStore: new Map<string, unknown>(),
   listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
   appWindow: {
@@ -93,7 +95,7 @@ vi.mock('@tauri-apps/api/path', () => ({
 // real Tauri IPC bridge here, so stub them out rather than let them reject.
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: vi.fn((path: string) => `asset://localhost/${path}`),
-  invoke: vi.fn(async () => {}),
+  invoke: invokeMock,
 }));
 
 const { App } = await import('../src/App.js');
@@ -572,6 +574,53 @@ describe('App', () => {
       await waitFor(() => {
         expect(screen.queryByRole('main', { name: 'Welcome' })).toBeNull();
       });
+    });
+
+    test('the native File > Open Recent submenu is kept in sync, and its events open and clear recents', async () => {
+      folders.set(
+        '/talks/intro',
+        fakeFolder({ 'deck.md': '# Intro' }, '/talks/intro'),
+      );
+      prefsStore.set('recents', [
+        {
+          kind: 'folder',
+          path: '/talks/intro',
+          file: 'deck.md',
+          label: 'intro',
+          lastOpened: 2,
+        },
+        {
+          kind: 'folder',
+          path: '/talks/intro',
+          file: 'talk.md',
+          label: 'intro',
+          lastOpened: 1,
+        },
+      ]);
+      render(<App />);
+      await waitFor(() => {
+        expect(invokeMock).toHaveBeenCalledWith('set_recent_menu', {
+          labels: ['intro', 'intro / talk.md'],
+        });
+      });
+      const handlerFor = (event: string): ((e: unknown) => void) => {
+        const call = [...listenMock.mock.calls]
+          .reverse()
+          .find(([name]) => name === event);
+        if (!call) throw new Error(`no listener registered for ${event}`);
+        return call[1] as (e: unknown) => void;
+      };
+
+      handlerFor('editor-open-recent')({ payload: 0 });
+      await screen.findByText('Opened deck.md in /talks/intro');
+
+      handlerFor('editor-clear-recents')(undefined);
+      await waitFor(() => {
+        expect(invokeMock).toHaveBeenLastCalledWith('set_recent_menu', {
+          labels: [],
+        });
+      });
+      expect(storedRecents()).toEqual([]);
     });
 
     test('Clear recents empties the list', async () => {

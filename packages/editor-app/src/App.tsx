@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { mkdir, remove } from '@tauri-apps/plugin-fs';
 import type { Deck as DeckModel } from '@emiljs/core';
@@ -820,6 +821,11 @@ export function App(): React.JSX.Element {
     save: handleSave,
     saveAs: handleSaveAs,
     newDeck: handleNewDeck,
+    openRecent: (index: number) => {
+      const entry = recentDecks.recents[index];
+      if (entry) void handleOpenRecent(entry);
+    },
+    clearRecents: recentDecks.clear,
   });
   useEffect(() => {
     fileMenuHandlers.current = {
@@ -827,8 +833,25 @@ export function App(): React.JSX.Element {
       save: handleSave,
       saveAs: handleSaveAs,
       newDeck: handleNewDeck,
+      openRecent: (index: number) => {
+        const entry = recentDecks.recents[index];
+        if (entry) void handleOpenRecent(entry);
+      },
+      clearRecents: recentDecks.clear,
     };
   });
+  // File > Open Recent (issue #167) is built natively, so the list is pushed to
+  // the Rust side whenever it changes (and once loaded, so a stale default
+  // never replaces it).
+  useEffect(() => {
+    if (!isTauriRuntime() || !recentDecks.loaded) return;
+    const labels = recentDecks.recents.map((entry) =>
+      entry.file === DECK_FILENAME
+        ? entry.label
+        : `${entry.label} / ${entry.file}`,
+    );
+    void invoke('set_recent_menu', { labels }).catch(() => {});
+  }, [recentDecks.recents, recentDecks.loaded]);
   useEffect(() => {
     if (!isTauriRuntime()) return;
     const unlistenPromises = [
@@ -843,6 +866,12 @@ export function App(): React.JSX.Element {
       }),
       listen('editor-new-deck', () => {
         void fileMenuHandlers.current.newDeck();
+      }),
+      listen<number>('editor-open-recent', (event) => {
+        fileMenuHandlers.current.openRecent(event.payload);
+      }),
+      listen('editor-clear-recents', () => {
+        fileMenuHandlers.current.clearRecents();
       }),
     ];
     return () => {
