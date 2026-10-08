@@ -137,11 +137,36 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Submen
     let recent_menu = Submenu::with_id(app, "editor-recent-menu", "Open Recent", true)?;
     rebuild_recent_menu(app, &recent_menu, &[])?;
 
+    // File > Export Zip / Import Zip (issue #114).
+    let export_zip = MenuItem::with_id(
+        app,
+        "editor-export-zip",
+        "Export Zip...",
+        true,
+        None::<&str>,
+    )?;
+    let import_zip = MenuItem::with_id(
+        app,
+        "editor-import-zip",
+        "Import Zip...",
+        true,
+        None::<&str>,
+    )?;
+
     let file_menu = Submenu::with_items(
         app,
         "File",
         true,
-        &[&new_deck, &open_folder, &recent_menu, &save, &save_as],
+        &[
+            &new_deck,
+            &open_folder,
+            &recent_menu,
+            &save,
+            &save_as,
+            &PredefinedMenuItem::separator(app)?,
+            &export_zip,
+            &import_zip,
+        ],
     )?;
 
     let edit_menu = Submenu::with_items(
@@ -257,6 +282,10 @@ fn main() {
                 let _ = app.emit("editor-save-as", ());
             } else if event.id() == "editor-new-deck" {
                 let _ = app.emit("editor-new-deck", ());
+            } else if event.id() == "editor-export-zip" {
+                let _ = app.emit("editor-export-zip", ());
+            } else if event.id() == "editor-import-zip" {
+                let _ = app.emit("editor-import-zip", ());
             } else if event.id() == "editor-clear-recents" {
                 let _ = app.emit("editor-clear-recents", ());
             } else if let Some(index) = event

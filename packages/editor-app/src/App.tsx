@@ -56,7 +56,7 @@ import {
   openDeckFolder,
   saveDeckFolder,
 } from './storage/deckFolder.js';
-import { normalizeSession, recentKey } from './storage/recents.js';
+import { folderLabel, normalizeSession, recentKey } from './storage/recents.js';
 import type { RecentEntry } from './storage/recents.js';
 import {
   adapterForPath,
@@ -64,9 +64,18 @@ import {
   pickBackgroundImage,
   pickFolder,
   pickNewFolder,
+  pickZipToImport,
+  pickZipToSave,
   resolveOpenedPath,
   TauriStorageAdapter,
+  writeBytesAt,
 } from './storage/tauriAdapter.js';
+import {
+  exportProjectZip,
+  importProjectZip,
+  readProjectZip,
+  ZipImportError,
+} from './storage/zipProject.js';
 import { UndoRedoControls } from './UndoRedoControls.js';
 import { isCloseGuardEnabled, useCloseGuard } from './closeGuard.js';
 import { useDiscardGuard } from './useDiscardGuard.js';
@@ -749,6 +758,71 @@ export function App(): React.JSX.Element {
     showStatus(`Created ${DECK_FILENAME} in ${target.label}`);
   }
 
+  /** Issue #114: write the open project (decks, assets, style sheets, editor config) to a zip the user names. */
+  async function handleExportZip(): Promise<void> {
+    if (!adapter) return;
+    // The zip is made from what is on disk, so unsaved edits go in first.
+    if (persistence.isDirty && !(await saveAndReport())) return;
+    const name = folderLabel(adapter.root);
+    const root = adapter.root.replace(/[\\/]+$/, '');
+    const parent = root.replace(/[\\/][^\\/]*$/, '');
+    setChoosingLocation(true);
+    let dest: string | null;
+    try {
+      dest = await pickZipToSave(`${name}.zip`, parent);
+    } finally {
+      setChoosingLocation(false);
+    }
+    if (!dest) return;
+    try {
+      await writeBytesAt(dest, await exportProjectZip(adapter, name));
+    } catch (err) {
+      showStatus(
+        `Export failed: ${err instanceof Error ? err.message : String(err)}`,
+        10_000,
+      );
+      return;
+    }
+    showStatus(`Exported ${name} to ${dest}`, 8000);
+  }
+
+  /** Issue #114: unpack a project zip into a new folder and open it. */
+  async function handleImportZip(): Promise<void> {
+    if (!(await confirmLeave('open'))) return;
+    setChoosingLocation(true);
+    let picked: Awaited<ReturnType<typeof pickZipToImport>>;
+    try {
+      picked = await pickZipToImport();
+    } finally {
+      setChoosingLocation(false);
+    }
+    if (!picked) return;
+    // Check the archive before asking where to put it, so a bad zip fails early.
+    try {
+      readProjectZip(picked.bytes);
+    } catch (err) {
+      showStatus(
+        err instanceof ZipImportError
+          ? err.message
+          : `Could not read the zip: ${err instanceof Error ? err.message : String(err)}`,
+        10_000,
+      );
+      return;
+    }
+    const target = await chooseNewFolder(picked.name.replace(/\.zip$/i, ''));
+    if (!target) return;
+    try {
+      await importProjectZip(picked.bytes, target);
+    } catch (err) {
+      showStatus(
+        `Import failed: ${err instanceof Error ? err.message : String(err)}`,
+        10_000,
+      );
+      return;
+    }
+    await openPickedFolder(target, true);
+  }
+
   /** Save and report the outcome as a toast; true when it is safe to carry on as if saved (written, or nothing to write). */
   async function saveAndReport(): Promise<boolean> {
     if (!adapter) return false;
@@ -876,6 +950,8 @@ export function App(): React.JSX.Element {
     },
     clearRecents: recentDecks.clear,
     openPath: handleOpenPath,
+    exportZip: handleExportZip,
+    importZip: handleImportZip,
   });
   useEffect(() => {
     fileMenuHandlers.current = {
@@ -889,6 +965,8 @@ export function App(): React.JSX.Element {
       },
       clearRecents: recentDecks.clear,
       openPath: handleOpenPath,
+      exportZip: handleExportZip,
+      importZip: handleImportZip,
     };
   });
   // File > Open Recent (issue #167) is built natively, so the list is pushed to
@@ -926,6 +1004,12 @@ export function App(): React.JSX.Element {
       }),
       listen('editor-clear-recents', () => {
         fileMenuHandlers.current.clearRecents();
+      }),
+      listen('editor-export-zip', () => {
+        void fileMenuHandlers.current.exportZip();
+      }),
+      listen('editor-import-zip', () => {
+        void fileMenuHandlers.current.importZip();
       }),
     ];
     return () => {
@@ -1028,6 +1112,16 @@ export function App(): React.JSX.Element {
               </button>
               <button type="button" onClick={() => void handleSaveAs()}>
                 Save as...
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleExportZip()}
+                disabled={!adapter}
+              >
+                Export zip
+              </button>
+              <button type="button" onClick={() => void handleImportZip()}>
+                Import zip...
               </button>
               <span
                 role="status"

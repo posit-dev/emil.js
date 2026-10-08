@@ -139,6 +139,41 @@ export async function pickNewFolder(
   return typeof picked === 'string' ? new TauriStorageAdapter(picked) : null;
 }
 
+const ZIP_FILTERS = [{ name: 'Zip archive', extensions: ['zip'] }];
+
+/** Ask where to save an exported project zip (issue #114); null if cancelled. */
+export async function pickZipToSave(
+  defaultName: string,
+  defaultParent?: string,
+): Promise<string | null> {
+  const defaultPath = defaultParent
+    ? await join(defaultParent, defaultName)
+    : defaultName;
+  const picked = await save({ defaultPath, filters: ZIP_FILTERS });
+  return typeof picked === 'string' ? picked : null;
+}
+
+/** Write bytes to a path the user chose in a dialog (outside any deck folder). */
+export async function writeBytesAt(
+  path: string,
+  data: Uint8Array,
+): Promise<void> {
+  await writeFile(path, data);
+}
+
+/** Ask for a project zip to import and read it (issue #114); null if cancelled. */
+export async function pickZipToImport(): Promise<{
+  name: string;
+  bytes: Uint8Array;
+} | null> {
+  const picked = await open({
+    multiple: false,
+    filters: ZIP_FILTERS,
+  });
+  if (typeof picked !== 'string') return null;
+  return { name: await basename(picked), bytes: await readFile(picked) };
+}
+
 /** Deck-relative subfolder that image inserts are copied into (matches the CLI build's `assets/` output-copying convention, `packages/cli/src/commands/build.ts`). */
 const ASSETS_DIR = 'assets';
 
