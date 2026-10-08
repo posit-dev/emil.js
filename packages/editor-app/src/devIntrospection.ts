@@ -21,6 +21,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { toPng } from 'html-to-image';
 import { isTauriRuntime } from './storage/tauriAdapter.js';
+import type { SaveState } from './useDocumentPersistence.js';
 
 export interface IntrospectionState {
   currentIndex: number;
@@ -38,6 +39,10 @@ export interface IntrospectionState {
    * slide's own content, e.g. a code block, with no special meaning there).
    */
   currentSlideMarkdown: string;
+  /** Unsaved changes (issue #145): the deck differs from what was last opened or saved. */
+  dirty: boolean;
+  /** `clean`, `dirty`, `saving` or `error` (`useDocumentPersistence`'s `SaveState`). */
+  saveState: SaveState;
 }
 
 /**
@@ -67,6 +72,8 @@ export function useDevIntrospection(state: IntrospectionState): void {
     state.currentFile,
     state.sourceMarkdown,
     state.currentSlideMarkdown,
+    state.dirty,
+    state.saveState,
   ]);
 
   useEffect(() => {

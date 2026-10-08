@@ -48,6 +48,10 @@ pub struct IntrospectionState {
     /// `***` itself (fragile and easy to miscount -- that string can also
     /// appear inside a slide's own content with no special meaning there).
     pub current_slide_markdown: String,
+    /// Whether the open deck has unsaved changes (issue #145).
+    pub dirty: bool,
+    /// `clean`, `dirty`, `saving` or `error`: the frontend's `SaveState`.
+    pub save_state: String,
 }
 
 #[derive(Default)]
@@ -197,10 +201,14 @@ mod tests {
             current_file: "deck.md".into(),
             source_markdown: "# Title\n\n---\n\nSecond slide".into(),
             current_slide_markdown: "Second slide".into(),
+            dirty: true,
+            save_state: "dirty".into(),
         };
 
         let json = serde_json::to_string(&state).unwrap();
         assert!(json.contains("\"currentIndex\":2"));
+        assert!(json.contains("\"dirty\":true"));
+        assert!(json.contains("\"saveState\":\"dirty\""));
         assert!(json.contains("\"sourceMarkdown\""));
         assert!(json.contains("\"currentSlideMarkdown\""));
 
@@ -214,5 +222,7 @@ mod tests {
             round_tripped.current_slide_markdown,
             state.current_slide_markdown
         );
+        assert_eq!(round_tripped.dirty, state.dirty);
+        assert_eq!(round_tripped.save_state, state.save_state);
     }
 }

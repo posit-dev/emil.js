@@ -25,6 +25,18 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let undo = MenuItem::with_id(app, "editor-undo", "Undo", true, Some("CmdOrCtrl+Z"))?;
     let redo = MenuItem::with_id(app, "editor-redo", "Redo", true, Some("CmdOrCtrl+Shift+Z"))?;
 
+    // File > Open Folder / Save (issue #352): like undo/redo above, clicks are
+    // forwarded to the frontend as app events (`App.tsx` listens for them),
+    // which also makes Cmd/Ctrl+O and Cmd/Ctrl+S work on desktop.
+    let open_folder = MenuItem::with_id(
+        app,
+        "editor-open-folder",
+        "Open Folder...",
+        true,
+        Some("CmdOrCtrl+O"),
+    )?;
+    let save = MenuItem::with_id(app, "editor-save", "Save", true, Some("CmdOrCtrl+S"))?;
+
     let app_menu = Submenu::with_items(
         app,
         app.package_info().name.clone(),
@@ -41,6 +53,8 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &PredefinedMenuItem::quit(app, None)?,
         ],
     )?;
+
+    let file_menu = Submenu::with_items(app, "File", true, &[&open_folder, &save])?;
 
     let edit_menu = Submenu::with_items(
         app,
@@ -69,7 +83,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ],
     )?;
 
-    Menu::with_items(app, &[&app_menu, &edit_menu, &window_menu])
+    Menu::with_items(app, &[&app_menu, &file_menu, &edit_menu, &window_menu])
 }
 
 fn main() {
@@ -96,6 +110,10 @@ fn main() {
                 let _ = app.emit("editor-undo", ());
             } else if event.id() == "editor-redo" {
                 let _ = app.emit("editor-redo", ());
+            } else if event.id() == "editor-open-folder" {
+                let _ = app.emit("editor-open-folder", ());
+            } else if event.id() == "editor-save" {
+                let _ = app.emit("editor-save", ());
             }
         })
         .run(tauri::generate_context!())
