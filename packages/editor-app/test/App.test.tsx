@@ -7,17 +7,25 @@
  * `<App>` tree the way a browser actually would.
  */
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-const { pickFolderMock, listenMock } = vi.hoisted(() => ({
+const { pickFolderMock, listenMock, appWindow } = vi.hoisted(() => ({
   pickFolderMock: vi.fn(),
   listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
+  appWindow: {
+    closeHandler: null as
+      null | ((event: { preventDefault: () => void }) => unknown),
+    onCloseRequested: vi.fn(),
+    destroy: vi.fn(async () => {}),
+  },
 }));
 
 vi.mock('../src/storage/tauriAdapter.js', () => ({
@@ -38,7 +46,11 @@ vi.mock('@tauri-apps/api/event', () => ({
 // same `isTauriRuntime() === true` path; stub it out for the same reason
 // `@tauri-apps/api/event` is stubbed above -- no real Tauri IPC bridge here.
 vi.mock('@tauri-apps/api/window', () => ({
-  getCurrentWindow: () => ({ setFullscreen: vi.fn(async () => {}) }),
+  getCurrentWindow: () => ({
+    setFullscreen: vi.fn(async () => {}),
+    onCloseRequested: appWindow.onCloseRequested,
+    destroy: appWindow.destroy,
+  }),
 }));
 
 // EditorCanvas's folder-relative image/background resolution (issues
@@ -65,9 +77,12 @@ const { App } = await import('../src/App.js');
  * `writeFile` mutates `files` in place so a test can assert what got written
  * (and, just as importantly, what didn't).
  */
-function fakeFolder(files: Record<string, Uint8Array | string>) {
+function fakeFolder(
+  files: Record<string, Uint8Array | string>,
+  root = '/fake/folder',
+) {
   return {
-    root: '/fake/folder',
+    root,
     files,
     async listFiles() {
       return Object.keys(files).sort();
@@ -408,6 +423,180 @@ describe('App', () => {
       handlerFor('editor-open-folder')();
       await waitFor(() => {
         expect(pickFolderMock).toHaveBeenCalledTimes(pickedBefore + 1);
+      });
+    });
+  });
+
+  // Issue #322: throwing away unsaved edits always asks first.
+  describe('unsaved changes guard', () => {
+    const promptDialog = () =>
+      screen.queryByRole('dialog', { name: 'Unsaved changes' });
+
+    /** The prompt's own Save button (the menu bar has one too, so a page-wide query is ambiguous). */
+    const promptSaveButton = async (): Promise<HTMLElement> =>
+      within(
+        await screen.findByRole('dialog', { name: 'Unsaved changes' }),
+      ).getByRole('button', { name: 'Save' });
+
+    /** Start opening a second folder (at `/other/folder`) while the first has unsaved edits. */
+    async function openSecondFolder(files: Record<string, string>) {
+      const next = fakeFolder(files, '/other/folder');
+      pickFolderMock.mockResolvedValueOnce(next);
+      fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+      return next;
+    }
+
+    async function withUnsavedEdits() {
+      render(<App />);
+      const first = await openFolder({ 'deck.md': '# First' });
+      makeAnEdit();
+      return first;
+    }
+
+    afterEach(() => vi.unstubAllEnvs());
+
+    test('opening another deck asks first; Cancel keeps the current deck and its unsaved state', async () => {
+      await withUnsavedEdits();
+      await openSecondFolder({ 'deck.md': '# Second' });
+
+      await screen.findByRole('dialog', { name: 'Unsaved changes' });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() => expect(promptDialog()).toBeNull());
+      expect(screen.queryByText(/\/other\/folder/)).toBeNull();
+      expect(saveIndicator().dataset.saveState).toBe('dirty');
+    });
+
+    test("Don't save discards the edits and opens the other deck", async () => {
+      const first = await withUnsavedEdits();
+      await openSecondFolder({ 'deck.md': '# Second' });
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Don’t save' }),
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Opened deck.md in /other/folder'),
+        ).not.toBeNull();
+      });
+      expect(first.files['deck.md']).toBe('# First');
+      expect(saveIndicator().dataset.saveState).toBe('clean');
+    });
+
+    test('Save writes the edits to the first folder, then opens the other deck', async () => {
+      const first = await withUnsavedEdits();
+      await openSecondFolder({ 'deck.md': '# Second' });
+
+      fireEvent.click(await promptSaveButton());
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Opened deck.md in /other/folder'),
+        ).not.toBeNull();
+      });
+      expect(first.files['deck.md']).not.toBe('# First');
+      expect(first.files['deck.md']).toBeDefined();
+    });
+
+    test('a failed save stays on the current deck instead of discarding it', async () => {
+      const first = await withUnsavedEdits();
+      first.writeFile = async () => {
+        throw new Error('disk full');
+      };
+      await openSecondFolder({ 'deck.md': '# Second' });
+
+      fireEvent.click(await promptSaveButton());
+
+      await waitFor(() => {
+        expect(screen.getByText(/Save failed: disk full/)).not.toBeNull();
+      });
+      await waitFor(() => expect(promptDialog()).toBeNull());
+      expect(screen.queryByText(/\/other\/folder/)).toBeNull();
+      expect(saveIndicator().dataset.saveState).toBe('error');
+    });
+
+    test('a folder with no deck file keeps the current deck, so there is nothing to ask about', async () => {
+      await withUnsavedEdits();
+      await openSecondFolder({});
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(/^\/other\/folder has no deck\.md yet/),
+        ).not.toBeNull();
+      });
+      expect(promptDialog()).toBeNull();
+    });
+
+    test('no prompt when there are no unsaved changes', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# First' });
+      await openSecondFolder({ 'deck.md': '# Second' });
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Opened deck.md in /other/folder'),
+        ).not.toBeNull();
+      });
+      expect(promptDialog()).toBeNull();
+    });
+
+    describe('closing the window', () => {
+      const registerCloseHandler = () => {
+        appWindow.closeHandler = null;
+        appWindow.onCloseRequested.mockReset();
+        appWindow.destroy.mockClear();
+        appWindow.onCloseRequested.mockImplementation(async (handler) => {
+          appWindow.closeHandler = handler;
+          return () => {};
+        });
+      };
+
+      test('with the guard on, unsaved changes hold the close until you choose', async () => {
+        vi.stubEnv('EMILJS_EDITOR_CLOSE_GUARD', '1');
+        registerCloseHandler();
+        await withUnsavedEdits();
+        await waitFor(() => expect(appWindow.closeHandler).not.toBeNull());
+
+        const event = { preventDefault: vi.fn() };
+        let closing: unknown;
+        act(() => {
+          closing = appWindow.closeHandler?.(event);
+        });
+        expect(event.preventDefault).toHaveBeenCalled();
+        await screen.findByRole('dialog', { name: 'Unsaved changes' });
+        expect(
+          screen.getByText('Save changes to deck.md before closing?'),
+        ).not.toBeNull();
+        expect(appWindow.destroy).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Don’t save' }));
+        await closing;
+        expect(appWindow.destroy).toHaveBeenCalled();
+      });
+
+      test('with the guard on, Cancel keeps the window open', async () => {
+        vi.stubEnv('EMILJS_EDITOR_CLOSE_GUARD', '1');
+        registerCloseHandler();
+        await withUnsavedEdits();
+        await waitFor(() => expect(appWindow.closeHandler).not.toBeNull());
+
+        let closing: unknown;
+        act(() => {
+          closing = appWindow.closeHandler?.({ preventDefault: vi.fn() });
+        });
+        fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+        await closing;
+
+        expect(appWindow.destroy).not.toHaveBeenCalled();
+      });
+
+      test('in a dev build the guard is off by default, so debugging never prompts', async () => {
+        registerCloseHandler();
+        await withUnsavedEdits();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(appWindow.onCloseRequested).not.toHaveBeenCalled();
       });
     });
   });

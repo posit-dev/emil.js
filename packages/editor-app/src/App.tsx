@@ -58,6 +58,8 @@ import {
   TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
 import { UndoRedoControls } from './UndoRedoControls.js';
+import { isCloseGuardEnabled, useCloseGuard } from './closeGuard.js';
+import { useDiscardGuard } from './useDiscardGuard.js';
 import { useDocumentPersistence } from './useDocumentPersistence.js';
 import type { SaveState } from './useDocumentPersistence.js';
 import { formatWindowTitle, setWindowTitle } from './windowTitle.js';
@@ -375,9 +377,13 @@ export function App(): React.JSX.Element {
     picked: TauriStorageAdapter,
     filename: string,
   ): Promise<void> {
+    const loaded = await openDeckFolder(picked, filename);
+    // Loading a deck replaces the open one, so give unsaved edits a chance
+    // to be saved (to the folder they came from) first. A folder with no such
+    // file keeps the current deck, so nothing is lost and there is no prompt.
+    if (loaded && !(await confirmDiscard('open'))) return;
     setAdapter(picked);
     setCurrentFile(filename);
-    const loaded = await openDeckFolder(picked, filename);
     if (loaded) {
       setDeckSeed(loaded.deck);
       setDeck(loaded.deck);
@@ -413,8 +419,9 @@ export function App(): React.JSX.Element {
     await openFolderFile(picked, filename);
   }
 
-  async function handleSave(): Promise<void> {
-    if (!adapter) return;
+  /** Save and report the outcome as a toast; true when it is safe to carry on as if saved (written, or nothing to write). */
+  async function saveAndReport(): Promise<boolean> {
+    if (!adapter) return false;
     const result = await persistence.save();
     if (result.status === 'saved') {
       showStatus(`Saved to ${currentFile} in ${adapter.root}`);
@@ -425,7 +432,27 @@ export function App(): React.JSX.Element {
       // failed. The menu bar's "Save failed" label stays until it's retried.
       showStatus(`Save failed: ${result.message}`, 10_000);
     }
+    return result.status === 'saved' || result.status === 'unchanged';
   }
+
+  async function handleSave(): Promise<void> {
+    await saveAndReport();
+  }
+
+  // Issue #322: opening another folder, closing the window and quitting all
+  // ask first when the deck has unsaved changes. The leave-the-app half is
+  // off in dev builds (see `closeGuard.ts`); in-app navigation always asks.
+  const { confirmDiscard, dialog: discardDialog } = useDiscardGuard({
+    isDirty: persistence.isDirty,
+    canSave: adapter !== null,
+    fileName: currentFile,
+    save: saveAndReport,
+  });
+  useCloseGuard({
+    enabled: isCloseGuardEnabled(import.meta.env),
+    isDirty: persistence.isDirty,
+    confirmDiscard,
+  });
 
   // The native File menu (`src-tauri/src/main.rs`) forwards its clicks as app
   // events, same as Edit > Undo/Redo (`UndoRedoControls.tsx`). Called through
@@ -750,6 +777,8 @@ export function App(): React.JSX.Element {
       )}
 
       {imagePicker.dialog}
+
+      {discardDialog}
 
       {folderPicker && (
         <div
