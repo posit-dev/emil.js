@@ -4,8 +4,8 @@
  * through `SlidePropertyEditor`'s `pickBackgroundImage`, issue #136) the same
  * way `resolveFolderImages` handles `<img src>`: a relative reference has
  * nothing serving it from an arbitrary opened deck folder, so it 404s
- * against the dev server's/bundle's own origin unless converted to a
- * `convertFileSrc` URL Tauri's asset protocol can actually serve.
+ * against the dev server's/bundle's own origin unless converted to the URL the
+ * storage adapter serves it from (`StorageAdapter.resolveUrl`).
  *
  * Scans every inline `style` attribute for `url(...)` occurrences rather
  * than looking for one specific custom-property name, since SPEC A3's
@@ -14,14 +14,13 @@
  * `data:`/`http(s):`/`blob:`/`asset:`/absolute-path references inside
  * `url(...)` are left alone, same rule as `resolveFolderImages`.
  */
-import { convertFileSrc } from '@tauri-apps/api/core';
-import { join } from '@tauri-apps/api/path';
+import type { UrlResolver } from './adapter.js';
 
 const SPECIAL_SRC = /^[a-z][a-z0-9+.-]*:|^\//i;
 const URL_REF = /url\((['"]?)([^'")]+)\1\)/g;
 
 export async function resolveFolderBackgrounds(
-  root: string,
+  resolver: UrlResolver,
   container: ParentNode,
 ): Promise<void> {
   const styled = container.querySelectorAll<HTMLElement>('[style*="url("]');
@@ -41,7 +40,7 @@ export async function resolveFolderBackgrounds(
         // Malformed percent-encoding: fall back to the raw reference rather
         // than fail the whole pass over one bad url(...).
       }
-      const resolved = convertFileSrc(await join(root, relativePath));
+      const resolved = await resolver.resolveUrl(relativePath);
       next = next.replace(full, `url(${quote}${resolved}${quote})`);
       changed = true;
     }

@@ -5,7 +5,19 @@
  * implementation; a browser-storage adapter (OPFS/IndexedDB/File System
  * Access API) is later-phase work, not built yet.
  */
-export interface StorageAdapter {
+/** The slice of an adapter that turns a deck-relative path into a URL the webview can load. */
+export interface UrlResolver {
+  /**
+   * A URL the webview can load the file at `path` (relative to the folder
+   * root) from: Tauri's asset protocol on desktop, an object URL made from the
+   * file's bytes in a browser. Does not check that the file exists.
+   */
+  resolveUrl(path: string): Promise<string>;
+}
+
+export interface StorageAdapter extends UrlResolver {
+  /** Where the deck lives, for people: the folder's path on desktop. Shown in status text. */
+  readonly label: string;
   /** Every relative file path under the deck's folder root, recursively. */
   listFiles(): Promise<string[]>;
   /**

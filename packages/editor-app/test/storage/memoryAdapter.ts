@@ -14,6 +14,12 @@ export class MemoryStorageAdapter implements StorageAdapter {
     }
   }
 
+  readonly label = 'memory';
+
+  async resolveUrl(path: string): Promise<string> {
+    return `memory://${path}`;
+  }
+
   async listFiles(): Promise<string[]> {
     return [...this.files.keys()].sort();
   }

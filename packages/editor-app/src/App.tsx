@@ -201,9 +201,9 @@ export function App(): React.JSX.Element {
   const fontsKey = JSON.stringify(deck.frontmatter.fonts ?? []);
   const folderRoot = adapter?.root ?? null;
   useEffect(() => {
-    void applyDeckFonts(deck.frontmatter.fonts, folderRoot);
+    void applyDeckFonts(deck.frontmatter.fonts, adapter);
     // `fontsKey` stands in for `deck.frontmatter.fonts` (see above).
-  }, [fontsKey, folderRoot]);
+  }, [fontsKey, adapter]);
 
   const imagePicker = useImagePicker(adapter);
   /**
@@ -458,7 +458,7 @@ export function App(): React.JSX.Element {
       setDeck(loaded.deck);
       markSaved(serialize(loaded.deck), loaded.text);
       recordRecent(picked.root, filename);
-      showStatus(`Opened ${filename} in ${picked.root}`);
+      showStatus(`Opened ${filename} in ${picked.label}`);
     } else {
       // No such file in the picked folder yet: keep whatever deck is already
       // open (e.g. the demo deck) and just adopt the folder as somewhere to
@@ -466,7 +466,7 @@ export function App(): React.JSX.Element {
       // the deck counts as unsaved and Save can create it.
       markSaved(null);
       showStatus(
-        `${picked.root} has no ${filename} yet -- using the current deck`,
+        `${picked.label} has no ${filename} yet -- using the current deck`,
       );
     }
     return loaded?.deck ?? null;
@@ -691,7 +691,7 @@ export function App(): React.JSX.Element {
     const existing = await target.listTopLevelFiles().catch(() => []);
     if (existing.length > 0) {
       showStatus(
-        `${target.root} already has files in it; choose a new folder name`,
+        `${target.label} already has files in it; choose a new folder name`,
         8000,
       );
       return null;
@@ -719,7 +719,7 @@ export function App(): React.JSX.Element {
     markSaved(serialize(deck));
     setConflictPrompt(false);
     recordRecent(target.root, currentFile);
-    showStatus(`Saved ${currentFile} to a new folder, ${target.root}`);
+    showStatus(`Saved ${currentFile} to a new folder, ${target.label}`);
   }
 
   /** Issue #351: start a blank deck in a new project folder. */
@@ -746,7 +746,7 @@ export function App(): React.JSX.Element {
     markSaved(serialize(blank));
     setConflictPrompt(false);
     recordRecent(target.root, DECK_FILENAME);
-    showStatus(`Created ${DECK_FILENAME} in ${target.root}`);
+    showStatus(`Created ${DECK_FILENAME} in ${target.label}`);
   }
 
   /** Save and report the outcome as a toast; true when it is safe to carry on as if saved (written, or nothing to write). */
@@ -754,7 +754,7 @@ export function App(): React.JSX.Element {
     if (!adapter) return false;
     const result = await persistence.save();
     if (result.status === 'saved') {
-      showStatus(`Saved to ${currentFile} in ${adapter.root}`);
+      showStatus(`Saved to ${currentFile} in ${adapter.label}`);
     } else if (result.status === 'unchanged') {
       showStatus('No changes to save');
     } else if (result.status === 'conflict') {
@@ -782,7 +782,7 @@ export function App(): React.JSX.Element {
       return;
     }
     setConflictPrompt(false);
-    showStatus(`Overwrote ${currentFile} in ${adapter.root}`);
+    showStatus(`Overwrote ${currentFile} in ${adapter.label}`);
   }
 
   /** Conflict dialog: drop the editor's unsaved changes and load what is on disk now. */
@@ -1170,7 +1170,6 @@ export function App(): React.JSX.Element {
                     onAdjustingBackgroundChange={setAdjustingBackground}
                     onIndexChange={setCurrentIndex}
                     adapter={adapter}
-                    folderRoot={adapter?.root ?? null}
                   />
                   <FilmStrip
                     sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
