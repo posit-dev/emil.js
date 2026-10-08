@@ -453,16 +453,37 @@ describe('App', () => {
       return first;
     }
 
-    afterEach(() => vi.unstubAllEnvs());
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      // A cancelled prompt never opens the picker, leaving its queued
+      // result behind for the next test to trip over.
+      pickFolderMock.mockReset();
+    });
 
-    test('opening another deck asks first; Cancel keeps the current deck and its unsaved state', async () => {
+    test('asks before the folder picker opens, not after', async () => {
       await withUnsavedEdits();
+      const pickedBefore = pickFolderMock.mock.calls.length;
+      await openSecondFolder({ 'deck.md': '# Second' });
+
+      await screen.findByRole('dialog', { name: 'Unsaved changes' });
+      expect(pickFolderMock).toHaveBeenCalledTimes(pickedBefore);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Don’t save' }));
+      await waitFor(() => {
+        expect(pickFolderMock).toHaveBeenCalledTimes(pickedBefore + 1);
+      });
+    });
+
+    test('Cancel never opens the picker and keeps the current deck unsaved', async () => {
+      await withUnsavedEdits();
+      const pickedBefore = pickFolderMock.mock.calls.length;
       await openSecondFolder({ 'deck.md': '# Second' });
 
       await screen.findByRole('dialog', { name: 'Unsaved changes' });
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
       await waitFor(() => expect(promptDialog()).toBeNull());
+      expect(pickFolderMock).toHaveBeenCalledTimes(pickedBefore);
       expect(screen.queryByText(/\/other\/folder/)).toBeNull();
       expect(saveIndicator().dataset.saveState).toBe('dirty');
     });
@@ -516,9 +537,13 @@ describe('App', () => {
       expect(saveIndicator().dataset.saveState).toBe('error');
     });
 
-    test('a folder with no deck file keeps the current deck, so there is nothing to ask about', async () => {
+    test('asks once, up front, even when the chosen folder turns out to have no deck', async () => {
       await withUnsavedEdits();
       await openSecondFolder({});
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Don’t save' }),
+      );
 
       await waitFor(() => {
         expect(
@@ -526,6 +551,71 @@ describe('App', () => {
         ).not.toBeNull();
       });
       expect(promptDialog()).toBeNull();
+    });
+
+    test('a multi-deck folder shows its chooser after the prompt, with no second prompt', async () => {
+      await withUnsavedEdits();
+      await openSecondFolder({
+        'deck.md': '# Default deck',
+        'deck-custom.md': '# Custom deck',
+      });
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Don’t save' }),
+      );
+      await screen.findByRole('dialog', { name: 'Choose deck file' });
+      fireEvent.click(screen.getByRole('button', { name: 'deck-custom.md' }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Opened deck-custom.md in /other/folder'),
+        ).not.toBeNull();
+      });
+      expect(promptDialog()).toBeNull();
+    });
+
+    // With no folder open there is nowhere to save, and opening a folder is
+    // how an unsaved deck gets saved, so the picker must stay reachable.
+    describe('with no folder open yet', () => {
+      test('the picker opens without a prompt', async () => {
+        render(<App />);
+        makeAnEdit();
+        const pickedBefore = pickFolderMock.mock.calls.length;
+
+        await openSecondFolder({});
+
+        await waitFor(() => {
+          expect(pickFolderMock).toHaveBeenCalledTimes(pickedBefore + 1);
+        });
+        await waitFor(() => {
+          expect(
+            screen.getByText(/^\/other\/folder has no deck\.md yet/),
+          ).not.toBeNull();
+        });
+        expect(promptDialog()).toBeNull();
+      });
+
+      test('a folder that has a deck asks after picking, since it would replace the edits', async () => {
+        render(<App />);
+        makeAnEdit();
+        await openSecondFolder({ 'deck.md': '# Second' });
+
+        await screen.findByRole('dialog', { name: 'Unsaved changes' });
+        expect(
+          screen.getByText(
+            'Discard your changes before opening another folder?',
+          ),
+        ).not.toBeNull();
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Discard changes' }),
+        );
+
+        await waitFor(() => {
+          expect(
+            screen.getByText('Opened deck.md in /other/folder'),
+          ).not.toBeNull();
+        });
+      });
     });
 
     test('no prompt when there are no unsaved changes', async () => {

@@ -117,6 +117,8 @@ export function App(): React.JSX.Element {
   const [folderPicker, setFolderPicker] = useState<{
     adapter: TauriStorageAdapter;
     files: string[];
+    /** Unsaved changes were already dealt with before the picker opened. */
+    confirmed: boolean;
   } | null>(null);
   const [assetAudit, setAssetAudit] = useState<AssetAudit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -376,12 +378,16 @@ export function App(): React.JSX.Element {
   async function openFolderFile(
     picked: TauriStorageAdapter,
     filename: string,
+    alreadyConfirmed: boolean,
   ): Promise<void> {
     const loaded = await openDeckFolder(picked, filename);
-    // Loading a deck replaces the open one, so give unsaved edits a chance
-    // to be saved (to the folder they came from) first. A folder with no such
-    // file keeps the current deck, so nothing is lost and there is no prompt.
-    if (loaded && !(await confirmDiscard('open'))) return;
+    // Loading a deck replaces the open one, so unsaved edits need a chance to
+    // be saved first. `handleOpenFolder` already asked before the picker when
+    // a folder was open; this covers the one case it can't, an unsaved deck
+    // with no folder yet (picking a folder is how it gets a home), where
+    // there is only something to lose if the folder has a deck to load. A
+    // folder with no such file keeps the current deck, so there is no prompt.
+    if (loaded && !alreadyConfirmed && !(await confirmDiscard('open'))) return;
     setAdapter(picked);
     setCurrentFile(filename);
     if (loaded) {
@@ -402,21 +408,30 @@ export function App(): React.JSX.Element {
   }
 
   async function handleOpenFolder(): Promise<void> {
+    // Ask before the picker opens, not after, so the answer comes before
+    // choosing a folder. With no folder open there is nowhere to save to, and
+    // opening one is how an unsaved deck gets saved, so that case is asked
+    // after picking instead (see `openFolderFile`).
+    let confirmed = false;
+    if (adapter) {
+      if (!(await confirmDiscard('open'))) return;
+      confirmed = true;
+    }
     const picked = await pickFolder();
     if (!picked) return;
     const files = await listDeckFiles(picked);
     if (files.length > 1) {
-      setFolderPicker({ adapter: picked, files });
+      setFolderPicker({ adapter: picked, files, confirmed });
       return;
     }
-    await openFolderFile(picked, files[0] ?? DECK_FILENAME);
+    await openFolderFile(picked, files[0] ?? DECK_FILENAME, confirmed);
   }
 
   async function handlePickDeckFile(filename: string): Promise<void> {
     if (!folderPicker) return;
-    const { adapter: picked } = folderPicker;
+    const { adapter: picked, confirmed } = folderPicker;
     setFolderPicker(null);
-    await openFolderFile(picked, filename);
+    await openFolderFile(picked, filename, confirmed);
   }
 
   /** Save and report the outcome as a toast; true when it is safe to carry on as if saved (written, or nothing to write). */
