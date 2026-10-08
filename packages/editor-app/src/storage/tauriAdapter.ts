@@ -75,6 +75,11 @@ export class TauriStorageAdapter implements StorageAdapter {
   }
 }
 
+/** An adapter for a folder path remembered from an earlier session (recents, session restore); the fs scope is `**`, so no prompt is needed. */
+export function adapterForPath(path: string): TauriStorageAdapter {
+  return new TauriStorageAdapter(path);
+}
+
 /** Prompt the user to pick a folder via the native dialog; null if cancelled. */
 export async function pickFolder(): Promise<TauriStorageAdapter | null> {
   const dir = await open({ directory: true, multiple: false });

@@ -21,7 +21,60 @@ use tauri::{Emitter, Manager};
 #[cfg(debug_assertions)]
 mod introspection;
 
-fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+// File > Open Recent (issues #167, #352): the list lives in the frontend's
+// prefs, so the frontend pushes it here (`set_recent_menu`) whenever it
+// changes and the submenu is rebuilt. Clicking an entry emits its index back
+// as `editor-open-recent`; "Clear Recents" emits `editor-clear-recents`.
+struct RecentMenu(Submenu<tauri::Wry>);
+
+fn rebuild_recent_menu(
+    app: &tauri::AppHandle,
+    submenu: &Submenu<tauri::Wry>,
+    labels: &[String],
+) -> tauri::Result<()> {
+    for item in submenu.items()? {
+        submenu.remove(&item)?;
+    }
+    if labels.is_empty() {
+        submenu.append(&MenuItem::with_id(
+            app,
+            "editor-recent-none",
+            "No Recent Decks",
+            false,
+            None::<&str>,
+        )?)?;
+        return Ok(());
+    }
+    for (i, label) in labels.iter().enumerate() {
+        submenu.append(&MenuItem::with_id(
+            app,
+            format!("editor-recent-{i}"),
+            label,
+            true,
+            None::<&str>,
+        )?)?;
+    }
+    submenu.append(&PredefinedMenuItem::separator(app)?)?;
+    submenu.append(&MenuItem::with_id(
+        app,
+        "editor-clear-recents",
+        "Clear Recents",
+        true,
+        None::<&str>,
+    )?)?;
+    Ok(())
+}
+
+#[tauri::command]
+fn set_recent_menu(
+    app: tauri::AppHandle,
+    recent: tauri::State<RecentMenu>,
+    labels: Vec<String>,
+) -> Result<(), String> {
+    rebuild_recent_menu(&app, &recent.0, &labels).map_err(|e| e.to_string())
+}
+
+fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Submenu<tauri::Wry>)> {
     let undo = MenuItem::with_id(app, "editor-undo", "Undo", true, Some("CmdOrCtrl+Z"))?;
     let redo = MenuItem::with_id(app, "editor-redo", "Redo", true, Some("CmdOrCtrl+Shift+Z"))?;
 
@@ -81,7 +134,15 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ],
     )?;
 
-    let file_menu = Submenu::with_items(app, "File", true, &[&new_deck, &open_folder, &save, &save_as])?;
+    let recent_menu = Submenu::with_id(app, "editor-recent-menu", "Open Recent", true)?;
+    rebuild_recent_menu(app, &recent_menu, &[])?;
+
+    let file_menu = Submenu::with_items(
+        app,
+        "File",
+        true,
+        &[&new_deck, &open_folder, &recent_menu, &save, &save_as],
+    )?;
 
     let edit_menu = Submenu::with_items(
         app,
@@ -110,25 +171,32 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ],
     )?;
 
-    Menu::with_items(app, &[&app_menu, &file_menu, &edit_menu, &window_menu])
+    let menu = Menu::with_items(app, &[&app_menu, &file_menu, &edit_menu, &window_menu])?;
+    Ok((menu, recent_menu))
 }
 
 fn main() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_store::Builder::new().build());
+        .plugin(tauri_plugin_store::Builder::new().build())
+        // Remembers the window's size and position between launches (issue #353).
+        .plugin(tauri_plugin_window_state::Builder::default().build());
 
     #[cfg(debug_assertions)]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        set_recent_menu,
         introspection::report_state,
         introspection::submit_slide_screenshot,
     ]);
+    #[cfg(not(debug_assertions))]
+    let builder = builder.invoke_handler(tauri::generate_handler![set_recent_menu]);
 
     builder
         .setup(|app| {
-            let menu = build_menu(app.handle())?;
+            let (menu, recent_menu) = build_menu(app.handle())?;
             app.set_menu(menu)?;
+            app.manage(RecentMenu(recent_menu));
             #[cfg(debug_assertions)]
             introspection::start(app.handle());
             Ok(())
@@ -146,6 +214,15 @@ fn main() {
                 let _ = app.emit("editor-save-as", ());
             } else if event.id() == "editor-new-deck" {
                 let _ = app.emit("editor-new-deck", ());
+            } else if event.id() == "editor-clear-recents" {
+                let _ = app.emit("editor-clear-recents", ());
+            } else if let Some(index) = event
+                .id()
+                .as_ref()
+                .strip_prefix("editor-recent-")
+                .and_then(|n| n.parse::<usize>().ok())
+            {
+                let _ = app.emit("editor-open-recent", index);
             } else if event.id() == "editor-quit" {
                 // Raises a close request the frontend can veto; with no
                 // window left to ask, just exit.

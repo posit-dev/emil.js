@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { mkdir, remove } from '@tauri-apps/plugin-fs';
 import type { Deck as DeckModel } from '@emiljs/core';
@@ -48,13 +49,17 @@ import {
   copyDeckAssets,
   copyProjectFiles,
   copyDeckFileName,
+  deckExists,
   findAssetIssues,
   listDeckFiles,
   NEW_DECK_SOURCE,
   openDeckFolder,
   saveDeckFolder,
 } from './storage/deckFolder.js';
+import { normalizeSession, recentKey } from './storage/recents.js';
+import type { RecentEntry } from './storage/recents.js';
 import {
+  adapterForPath,
   isTauriRuntime,
   pickBackgroundImage,
   pickFolder,
@@ -66,7 +71,9 @@ import { isCloseGuardEnabled, useCloseGuard } from './closeGuard.js';
 import { useDiscardGuard } from './useDiscardGuard.js';
 import type { DiscardContext } from './useDiscardGuard.js';
 import { ConflictDialog } from './ConflictDialog.js';
-import { usePref } from './appPrefs.js';
+import { getAppPrefs, usePref } from './appPrefs.js';
+import { LaunchScreen } from './LaunchScreen.js';
+import { useRecents } from './useRecents.js';
 import { useDocumentPersistence } from './useDocumentPersistence.js';
 import type { SaveState } from './useDocumentPersistence.js';
 import { formatWindowTitle, setWindowTitle } from './windowTitle.js';
@@ -109,6 +116,16 @@ function PresentNavSync({
   return null;
 }
 
+/** The `tauri dev` scratch folder is re-seeded on every launch, so it is never worth remembering (recents, session restore). */
+function isDevScratchFolder(root: string): boolean {
+  return (
+    typeof __DEV_DECK_FOLDER__ !== 'undefined' && root === __DEV_DECK_FOLDER__
+  );
+}
+
+/** The "Open recent" select's value for its clear-the-list option. */
+const CLEAR_RECENTS = 'clear';
+
 /** Menu-bar label for the save state: text plus a marker, never color alone. */
 const SAVE_STATE_LABELS: Record<SaveState, string> = {
   clean: 'Saved',
@@ -133,6 +150,20 @@ export function App(): React.JSX.Element {
   // A save dialog is open (Save As, New deck): autosave must not write to the
   // old file while the user is deciding where the deck should live.
   const [choosingLocation, setChoosingLocation] = useState(false);
+  // Launch screen (issue #167): shown instead of the demo deck in the desktop
+  // app until a deck is opened. `pending` while the last session is being
+  // reopened (issue #353). Never in `tauri dev`, which seeds its own scratch
+  // folder, and never in a browser tab, which has no folders to open.
+  const [launch, setLaunch] = useState<'pending' | 'shown' | 'hidden'>(() =>
+    isTauriRuntime() && !import.meta.env.DEV ? 'pending' : 'hidden',
+  );
+  const recentDecks = useRecents();
+  // `recentKey`s of recents found not to exist, checked in the background.
+  const [missingRecents, setMissingRecents] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  // Bumped to remount `<Deck>` at `currentIndex` (session restore).
+  const [deckEpoch, setDeckEpoch] = useState(0);
   const [assetAudit, setAssetAudit] = useState<AssetAudit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
@@ -408,7 +439,7 @@ export function App(): React.JSX.Element {
     picked: TauriStorageAdapter,
     filename: string,
     alreadyConfirmed: boolean,
-  ): Promise<void> {
+  ): Promise<DeckModel | null> {
     const loaded = await openDeckFolder(picked, filename);
     // Loading a deck replaces the open one, so unsaved edits need a chance to
     // be saved first. `handleOpenFolder` already asked before the picker when
@@ -416,13 +447,16 @@ export function App(): React.JSX.Element {
     // with no folder yet (picking a folder is how it gets a home), where
     // there is only something to lose if the folder has a deck to load. A
     // folder with no such file keeps the current deck, so there is no prompt.
-    if (loaded && !alreadyConfirmed && !(await confirmLeave('open'))) return;
+    if (loaded && !alreadyConfirmed && !(await confirmLeave('open'))) {
+      return null;
+    }
     setAdapter(picked);
     setCurrentFile(filename);
     if (loaded) {
       setDeckSeed(loaded.deck);
       setDeck(loaded.deck);
       markSaved(serialize(loaded.deck), loaded.text);
+      recordRecent(picked.root, filename);
       showStatus(`Opened ${filename} in ${picked.root}`);
     } else {
       // No such file in the picked folder yet: keep whatever deck is already
@@ -434,6 +468,12 @@ export function App(): React.JSX.Element {
         `${picked.root} has no ${filename} yet -- using the current deck`,
       );
     }
+    return loaded?.deck ?? null;
+  }
+
+  /** Remember a deck for the recents list; the dev scratch folder never is. */
+  function recordRecent(root: string, file: string): void {
+    if (!isDevScratchFolder(root)) recentDecks.record(root, file);
   }
 
   async function handleOpenFolder(): Promise<void> {
@@ -462,6 +502,97 @@ export function App(): React.JSX.Element {
     setFolderPicker(null);
     await openFolderFile(picked, filename, confirmed);
   }
+
+  /** Issue #167: reopen a recent deck, unless its folder or file has gone away. */
+  async function handleOpenRecent(entry: RecentEntry): Promise<void> {
+    if (!(await confirmLeave('open'))) return;
+    const target = adapterForPath(entry.path);
+    if (!(await deckExists(target, entry.file))) {
+      setMissingRecents((prev) => new Set(prev).add(recentKey(entry)));
+      showStatus(
+        `${entry.file} was not found in ${entry.path}; remove it from recents if it is gone`,
+        8000,
+      );
+      return;
+    }
+    await openFolderFile(target, entry.file, true);
+  }
+
+  // The launch screen opens a deck by one of the paths above; once one is
+  // adopted the screen has done its job.
+  // (While `pending`, the restore effect below settles the state itself.)
+  useEffect(() => {
+    if (adapter && launch === 'shown') setLaunch('hidden');
+  }, [adapter, launch]);
+
+  // Issue #353: on launch, reopen the last session's deck and slide. A folder
+  // or file that has gone away falls back to the launch screen, not an error.
+  useEffect(() => {
+    if (launch !== 'pending') return;
+    let cancelled = false;
+    void (async () => {
+      let restored = false;
+      try {
+        const session = normalizeSession(await getAppPrefs().get('session'));
+        if (!session || isDevScratchFolder(session.path)) return;
+        const target = adapterForPath(session.path);
+        if (!(await deckExists(target, session.file))) return;
+        const opened = await openFolderFile(target, session.file, true);
+        if (!opened || cancelled) return;
+        restored = true;
+        setCurrentIndex(Math.min(session.index, opened.slides.length - 1));
+        setSidebarView(session.sidebar);
+        setDeckEpoch((epoch) => epoch + 1);
+      } catch {
+        // Fall through to the launch screen.
+      } finally {
+        if (!cancelled) setLaunch(restored ? 'hidden' : 'shown');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [launch]);
+
+  // Remember where the user is, for the next launch (debounced: the slide
+  // index changes on every navigation).
+  useEffect(() => {
+    if (!adapter || isDevScratchFolder(adapter.root)) return;
+    const root = adapter.root;
+    const timer = setTimeout(() => {
+      void getAppPrefs()
+        .set('session', {
+          path: root,
+          file: currentFile,
+          index: currentIndex,
+          sidebar: sidebarView,
+        })
+        .catch(() => {});
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [adapter, currentFile, currentIndex, sidebarView]);
+
+  // Check, off the startup path, which recents no longer exist, so the launch
+  // screen can mark them instead of failing on click.
+  const recentList = recentDecks.recents;
+  useEffect(() => {
+    if (launch !== 'shown') return;
+    let cancelled = false;
+    void Promise.all(
+      recentList.map(async (entry) =>
+        (await deckExists(adapterForPath(entry.path), entry.file))
+          ? null
+          : recentKey(entry),
+      ),
+    ).then((keys) => {
+      if (!cancelled) {
+        setMissingRecents(new Set(keys.filter((key) => key !== null)));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [launch, recentList]);
 
   // Keep the deck switcher's list current: after opening a folder, switching,
   // and once a save has created or renamed a file.
@@ -538,6 +669,7 @@ export function App(): React.JSX.Element {
     setAdapter(target);
     markSaved(serialize(deck));
     setConflictPrompt(false);
+    recordRecent(target.root, currentFile);
     showStatus(`Saved ${currentFile} to a new folder, ${target.root}`);
   }
 
@@ -564,6 +696,7 @@ export function App(): React.JSX.Element {
     setSelected(null);
     markSaved(serialize(blank));
     setConflictPrompt(false);
+    recordRecent(target.root, DECK_FILENAME);
     showStatus(`Created ${DECK_FILENAME} in ${target.root}`);
   }
 
@@ -688,6 +821,11 @@ export function App(): React.JSX.Element {
     save: handleSave,
     saveAs: handleSaveAs,
     newDeck: handleNewDeck,
+    openRecent: (index: number) => {
+      const entry = recentDecks.recents[index];
+      if (entry) void handleOpenRecent(entry);
+    },
+    clearRecents: recentDecks.clear,
   });
   useEffect(() => {
     fileMenuHandlers.current = {
@@ -695,8 +833,25 @@ export function App(): React.JSX.Element {
       save: handleSave,
       saveAs: handleSaveAs,
       newDeck: handleNewDeck,
+      openRecent: (index: number) => {
+        const entry = recentDecks.recents[index];
+        if (entry) void handleOpenRecent(entry);
+      },
+      clearRecents: recentDecks.clear,
     };
   });
+  // File > Open Recent (issue #167) is built natively, so the list is pushed to
+  // the Rust side whenever it changes (and once loaded, so a stale default
+  // never replaces it).
+  useEffect(() => {
+    if (!isTauriRuntime() || !recentDecks.loaded) return;
+    const labels = recentDecks.recents.map((entry) =>
+      entry.file === DECK_FILENAME
+        ? entry.label
+        : `${entry.label} / ${entry.file}`,
+    );
+    void invoke('set_recent_menu', { labels }).catch(() => {});
+  }, [recentDecks.recents, recentDecks.loaded]);
   useEffect(() => {
     if (!isTauriRuntime()) return;
     const unlistenPromises = [
@@ -711,6 +866,12 @@ export function App(): React.JSX.Element {
       }),
       listen('editor-new-deck', () => {
         void fileMenuHandlers.current.newDeck();
+      }),
+      listen<number>('editor-open-recent', (event) => {
+        fileMenuHandlers.current.openRecent(event.payload);
+      }),
+      listen('editor-clear-recents', () => {
+        fileMenuHandlers.current.clearRecents();
       }),
     ];
     return () => {
@@ -759,6 +920,31 @@ export function App(): React.JSX.Element {
               <button type="button" onClick={() => void handleOpenFolder()}>
                 Open folder
               </button>
+              {recentDecks.recents.length > 0 && (
+                <select
+                  aria-label="Open recent"
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value === CLEAR_RECENTS) {
+                      recentDecks.clear();
+                      return;
+                    }
+                    const entry = recentDecks.recents[Number(e.target.value)];
+                    if (entry) void handleOpenRecent(entry);
+                  }}
+                >
+                  <option value="" disabled>
+                    Open recent...
+                  </option>
+                  {recentDecks.recents.map((entry, i) => (
+                    <option key={recentKey(entry)} value={i}>
+                      {entry.label}
+                      {entry.file !== DECK_FILENAME && ` / ${entry.file}`}
+                    </option>
+                  ))}
+                  <option value={CLEAR_RECENTS}>Clear recents</option>
+                </select>
+              )}
               {adapter && deckFiles.length > 1 && (
                 <select
                   aria-label="Deck file"
@@ -903,7 +1089,7 @@ export function App(): React.JSX.Element {
             }
           >
             <Deck
-              key={presentMode ? 'present' : 'editor'}
+              key={`${presentMode ? 'present' : 'editor'}-${deckEpoch}`}
               source={deckSeed}
               mode="deck"
               options={presentMode ? undefined : { transition: false }}
@@ -1048,6 +1234,20 @@ export function App(): React.JSX.Element {
             </pre>
           </div>
         </div>
+      )}
+
+      {launch !== 'hidden' && (
+        <LaunchScreen
+          loading={launch === 'pending'}
+          recents={recentDecks.recents}
+          missing={missingRecents}
+          onNewDeck={() => void handleNewDeck()}
+          onOpenFolder={() => void handleOpenFolder()}
+          onOpenRecent={(entry) => void handleOpenRecent(entry)}
+          onRemoveRecent={recentDecks.remove}
+          onClearRecents={recentDecks.clear}
+          onTryDemo={() => setLaunch('hidden')}
+        />
       )}
 
       {imagePicker.dialog}
