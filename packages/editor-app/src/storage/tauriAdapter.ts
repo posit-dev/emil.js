@@ -14,6 +14,7 @@ import {
   readFile,
   remove,
   rename,
+  stat,
   writeFile,
 } from '@tauri-apps/plugin-fs';
 import type { StorageAdapter } from './adapter.js';
@@ -78,6 +79,31 @@ export class TauriStorageAdapter implements StorageAdapter {
 /** An adapter for a folder path remembered from an earlier session (recents, session restore); the fs scope is `**`, so no prompt is needed. */
 export function adapterForPath(path: string): TauriStorageAdapter {
   return new TauriStorageAdapter(path);
+}
+
+/**
+ * Resolve a path the OS handed to the app (Open With, a double-clicked deck,
+ * a command-line argument; issue #354): a folder opens as a folder (`file` is
+ * null, the caller picks the deck), a `.md` file opens as its deck inside its
+ * parent folder. Null for anything else or a path that does not exist.
+ */
+export async function resolveOpenedPath(
+  path: string,
+): Promise<{ adapter: TauriStorageAdapter; file: string | null } | null> {
+  try {
+    const info = await stat(path);
+    if (info.isDirectory)
+      return { adapter: new TauriStorageAdapter(path), file: null };
+    if (info.isFile && path.toLowerCase().endsWith('.md')) {
+      return {
+        adapter: new TauriStorageAdapter(await dirname(path)),
+        file: await basename(path),
+      };
+    }
+  } catch {
+    // Missing or unreadable: not openable.
+  }
+  return null;
 }
 
 /** Prompt the user to pick a folder via the native dialog; null if cancelled. */

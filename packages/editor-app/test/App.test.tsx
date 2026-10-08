@@ -22,6 +22,7 @@ const {
   pickNewFolderMock,
   adapterForPathMock,
   invokeMock,
+  resolveOpenedPathMock,
   listenMock,
   appWindow,
   prefsStore,
@@ -29,7 +30,10 @@ const {
   pickFolderMock: vi.fn(),
   pickNewFolderMock: vi.fn(),
   adapterForPathMock: vi.fn(),
-  invokeMock: vi.fn(async (_command: string, _args?: unknown) => {}),
+  invokeMock: vi.fn(
+    async (_command: string, _args?: unknown): Promise<unknown> => undefined,
+  ),
+  resolveOpenedPathMock: vi.fn(),
   prefsStore: new Map<string, unknown>(),
   listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
   appWindow: {
@@ -45,6 +49,7 @@ vi.mock('../src/storage/tauriAdapter.js', () => ({
   pickFolder: pickFolderMock,
   pickNewFolder: pickNewFolderMock,
   adapterForPath: adapterForPathMock,
+  resolveOpenedPath: resolveOpenedPathMock,
   pickBackgroundImage: vi.fn(),
   TauriStorageAdapter: class {},
 }));
@@ -138,6 +143,9 @@ afterEach(() => {
   pickFolderMock.mockReset();
   pickNewFolderMock.mockReset();
   adapterForPathMock.mockReset();
+  resolveOpenedPathMock.mockReset();
+  invokeMock.mockReset();
+  invokeMock.mockResolvedValue(undefined);
 });
 
 // Autosave is on by default; most tests here are about explicit saving and
@@ -573,6 +581,106 @@ describe('App', () => {
       await screen.findByText('Opened deck.md in /talks/intro');
       await waitFor(() => {
         expect(screen.queryByRole('main', { name: 'Welcome' })).toBeNull();
+      });
+    });
+
+    // Issue #354: a path the OS hands to the app opens through the same flow
+    // as Open folder, whether it was waiting at launch or arrives later.
+    describe('opening from the OS', () => {
+      const handlerFor = (event: string): ((e: unknown) => void) => {
+        const call = [...listenMock.mock.calls]
+          .reverse()
+          .find(([name]) => name === event);
+        if (!call) throw new Error(`no listener registered for ${event}`);
+        return call[1] as (e: unknown) => void;
+      };
+
+      test('a deck waiting at launch opens in place of the last session', async () => {
+        const folder = fakeFolder({ 'talk.md': '# Talk' }, '/talks/intro');
+        resolveOpenedPathMock.mockResolvedValue({
+          adapter: folder,
+          file: 'talk.md',
+        });
+        invokeMock.mockImplementation(async (command: string) =>
+          command === 'take_pending_open' ? '/talks/intro/talk.md' : undefined,
+        );
+        folders.set(
+          '/other',
+          fakeFolder({ 'deck.md': '# Last session' }, '/other'),
+        );
+        prefsStore.set('session', {
+          path: '/other',
+          file: 'deck.md',
+          index: 0,
+          sidebar: 'slides',
+        });
+
+        render(<App />);
+
+        await screen.findByText('Opened talk.md in /talks/intro');
+        expect(resolveOpenedPathMock).toHaveBeenCalledWith(
+          '/talks/intro/talk.md',
+        );
+        expect(screen.queryByText(/in \/other$/)).toBeNull();
+        await waitFor(() => {
+          expect(screen.queryByRole('main', { name: 'Welcome' })).toBeNull();
+        });
+      });
+
+      test('a folder with several decks opens the chooser, even over the launch screen', async () => {
+        resolveOpenedPathMock.mockResolvedValue({
+          adapter: fakeFolder({ 'a.md': '# A', 'b.md': '# B' }, '/talks/many'),
+          file: null,
+        });
+        render(<App />);
+        await within(welcome()).findByText('Decks you open will show up here.');
+
+        handlerFor('editor-open-path')({ payload: '/talks/many' });
+
+        await screen.findByRole('dialog', { name: 'Choose deck file' });
+      });
+
+      test('something that is not a deck or folder is refused with a message', async () => {
+        resolveOpenedPathMock.mockResolvedValue(null);
+        render(<App />);
+        await within(welcome()).findByText('Decks you open will show up here.');
+
+        handlerFor('editor-open-path')({ payload: '/pics/cat.png' });
+
+        await screen.findByText(/Cannot open \/pics\/cat\.png/);
+        expect(screen.getByRole('main', { name: 'Welcome' })).not.toBeNull();
+      });
+
+      test('with unsaved changes it asks first, and Cancel keeps the open deck', async () => {
+        pickFolderMock.mockResolvedValueOnce(
+          fakeFolder({ 'deck.md': '# Open now' }, '/talks/intro'),
+        );
+        render(<App />);
+        fireEvent.click(
+          await within(welcome()).findByRole('button', { name: 'Open folder' }),
+        );
+        await screen.findByText('Opened deck.md in /talks/intro');
+        await waitFor(() => {
+          expect(screen.queryByRole('main', { name: 'Welcome' })).toBeNull();
+        });
+        makeAnEdit();
+        resolveOpenedPathMock.mockResolvedValue({
+          adapter: fakeFolder({ 'new.md': '# New' }, '/talks/new'),
+          file: 'new.md',
+        });
+
+        handlerFor('editor-open-path')({ payload: '/talks/new/new.md' });
+
+        const dialog = await screen.findByRole('dialog', {
+          name: 'Unsaved changes',
+        });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        await waitFor(() => {
+          expect(
+            screen.queryByRole('dialog', { name: 'Unsaved changes' }),
+          ).toBeNull();
+        });
+        expect(screen.queryByText(/Opened new\.md/)).toBeNull();
       });
     });
 
