@@ -15,6 +15,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { strToU8, unzipSync, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const {
@@ -23,6 +24,9 @@ const {
   adapterForPathMock,
   invokeMock,
   resolveOpenedPathMock,
+  pickZipToSaveMock,
+  pickZipToImportMock,
+  writeBytesAtMock,
   listenMock,
   appWindow,
   prefsStore,
@@ -34,6 +38,9 @@ const {
     async (_command: string, _args?: unknown): Promise<unknown> => undefined,
   ),
   resolveOpenedPathMock: vi.fn(),
+  pickZipToSaveMock: vi.fn(),
+  pickZipToImportMock: vi.fn(),
+  writeBytesAtMock: vi.fn(async (_path: string, _data: Uint8Array) => {}),
   prefsStore: new Map<string, unknown>(),
   listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
   appWindow: {
@@ -48,6 +55,9 @@ vi.mock('../src/storage/tauriAdapter.js', () => ({
   isTauriRuntime: () => true,
   pickFolder: pickFolderMock,
   pickNewFolder: pickNewFolderMock,
+  pickZipToSave: pickZipToSaveMock,
+  pickZipToImport: pickZipToImportMock,
+  writeBytesAt: writeBytesAtMock,
   adapterForPath: adapterForPathMock,
   resolveOpenedPath: resolveOpenedPathMock,
   pickBackgroundImage: vi.fn(),
@@ -148,6 +158,9 @@ afterEach(() => {
   pickNewFolderMock.mockReset();
   adapterForPathMock.mockReset();
   resolveOpenedPathMock.mockReset();
+  pickZipToSaveMock.mockReset();
+  pickZipToImportMock.mockReset();
+  writeBytesAtMock.mockClear();
   invokeMock.mockReset();
   invokeMock.mockResolvedValue(undefined);
 });
@@ -481,6 +494,142 @@ describe('App', () => {
         },
         { timeout: 10_000 },
       );
+    });
+  });
+
+  // Issue #114: zip export and import of a whole project.
+  describe('Zip export and import', () => {
+    const text = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
+
+    test('Export zip is off until a folder is open', () => {
+      render(<App />);
+
+      expect(
+        (
+          screen.getByRole('button', {
+            name: 'Export zip',
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true);
+    });
+
+    test('Export zip writes the whole project into a zip under a folder named after it', async () => {
+      render(<App />);
+      await openFolder({
+        'deck.md': '# Only deck',
+        'assets/pic.png': 'png-bytes',
+        'theme.css': 'body {}',
+      });
+      pickZipToSaveMock.mockResolvedValueOnce('/out/folder.zip');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Export zip' }));
+
+      await screen.findByText('Exported folder to /out/folder.zip');
+      expect(writeBytesAtMock).toHaveBeenCalledTimes(1);
+      const [path, bytes] = writeBytesAtMock.mock.calls[0]!;
+      expect(path).toBe('/out/folder.zip');
+      const entries = unzipSync(bytes);
+      expect(Object.keys(entries).sort()).toEqual([
+        'folder/assets/pic.png',
+        'folder/deck.md',
+        'folder/theme.css',
+      ]);
+      expect(text(entries['folder/deck.md']!)).toBe('# Only deck');
+    });
+
+    test('Export zip saves unsaved edits first, so they are in the zip', async () => {
+      render(<App />);
+      const folder = await openFolder({ 'deck.md': '# Only deck' });
+      makeAnEdit();
+      pickZipToSaveMock.mockResolvedValueOnce('/out/folder.zip');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Export zip' }));
+
+      await screen.findByText('Exported folder to /out/folder.zip');
+      const entries = unzipSync(writeBytesAtMock.mock.calls[0]![1]);
+      expect(text(entries['folder/deck.md']!)).not.toBe('# Only deck');
+      expect(folder.files['deck.md']).not.toBe('# Only deck');
+    });
+
+    test('cancelling the export dialog writes nothing', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+      pickZipToSaveMock.mockResolvedValueOnce(null);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Export zip' }));
+
+      await waitFor(() => expect(pickZipToSaveMock).toHaveBeenCalled());
+      expect(writeBytesAtMock).not.toHaveBeenCalled();
+    });
+
+    test('Import zip unpacks into a new folder and opens the deck', async () => {
+      render(<App />);
+      pickZipToImportMock.mockResolvedValueOnce({
+        name: 'talk.zip',
+        bytes: zipSync({
+          'talk/deck.md': strToU8('# From a zip'),
+          'talk/assets/pic.png': strToU8('png-bytes'),
+          '__MACOSX/talk/._deck.md': strToU8('junk'),
+        }),
+      });
+      const target = fakeFolder({}, '/imported/talk');
+      pickNewFolderMock.mockResolvedValueOnce(target);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Import zip...' }));
+
+      await screen.findByText('Opened deck.md in /imported/talk');
+      expect(Object.keys(target.files).sort()).toEqual([
+        'assets/pic.png',
+        'deck.md',
+      ]);
+      expect(pickNewFolderMock).toHaveBeenCalledWith('talk', undefined);
+    });
+
+    test('Import zip says what is wrong with a bad zip, before asking for a folder', async () => {
+      render(<App />);
+      pickZipToImportMock.mockResolvedValueOnce({
+        name: 'bad.zip',
+        bytes: zipSync({ 'theme.css': strToU8('body {}') }),
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Import zip...' }));
+
+      await screen.findByText(/no deck/);
+      expect(pickNewFolderMock).not.toHaveBeenCalled();
+    });
+
+    test('Import zip refuses a folder that already has files', async () => {
+      render(<App />);
+      pickZipToImportMock.mockResolvedValueOnce({
+        name: 'talk.zip',
+        bytes: zipSync({ 'deck.md': strToU8('# From a zip') }),
+      });
+      const target = fakeFolder({ 'notes.txt': 'mine' }, '/taken');
+      pickNewFolderMock.mockResolvedValueOnce(target);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Import zip...' }));
+
+      await screen.findByText(/already has files in it/);
+      expect(Object.keys(target.files)).toEqual(['notes.txt']);
+    });
+
+    test('Import zip asks about unsaved changes first, and Cancel stops before any dialog', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+      makeAnEdit();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Import zip...' }));
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Unsaved changes',
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('dialog', { name: 'Unsaved changes' }),
+        ).toBeNull();
+      });
+      expect(pickZipToImportMock).not.toHaveBeenCalled();
     });
   });
 
