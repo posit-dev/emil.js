@@ -15,7 +15,10 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-const { pickFolderMock } = vi.hoisted(() => ({ pickFolderMock: vi.fn() }));
+const { pickFolderMock, listenMock } = vi.hoisted(() => ({
+  pickFolderMock: vi.fn(),
+  listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
+}));
 
 vi.mock('../src/storage/tauriAdapter.js', () => ({
   isTauriRuntime: () => true,
@@ -28,7 +31,7 @@ vi.mock('../src/storage/tauriAdapter.js', () => ({
 // `@tauri-apps/api/event` listener setup, which needs a real Tauri IPC
 // bridge; stub it out so it no-ops instead of throwing in this DOM-only test.
 vi.mock('@tauri-apps/api/event', () => ({
-  listen: vi.fn(async () => () => {}),
+  listen: listenMock,
 }));
 
 // Present mode (issue #134) asks the native window for fullscreen via this
@@ -86,6 +89,34 @@ function fakeFolder(files: Record<string, Uint8Array | string>) {
 }
 
 afterEach(cleanup);
+
+/** Make a real edit through the UI (adds a heading to the current slide), so the deck differs from what was opened. */
+function makeAnEdit(): void {
+  fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Heading' }));
+}
+
+/** Open a folder holding `files` through the Open folder button and wait for it to load. */
+async function openFolder(
+  files: Record<string, Uint8Array | string>,
+): Promise<ReturnType<typeof fakeFolder>> {
+  const folder = fakeFolder(files);
+  pickFolderMock.mockResolvedValueOnce(folder);
+  fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+  await waitFor(() => {
+    expect(
+      screen.getByText(/^Opened .* in \/fake\/folder$|^\/fake\/folder has no /),
+    ).not.toBeNull();
+  });
+  return folder;
+}
+
+const saveButton = (): HTMLButtonElement =>
+  screen.getByRole('button', { name: 'Save' });
+const saveIndicator = (): HTMLElement =>
+  screen
+    .getAllByRole('status')
+    .find((el) => el.hasAttribute('data-save-state')) as HTMLElement;
 
 describe('App', () => {
   test('renders without throwing, with the slide nav reachable', () => {
@@ -263,13 +294,122 @@ describe('App', () => {
       expect(screen.getByText(/Opened deck-custom\.md/)).not.toBeNull();
     });
 
+    makeAnEdit();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
       expect(screen.getByText(/Saved to deck-custom\.md/)).not.toBeNull();
     });
+    expect(folder.files['deck-custom.md']).not.toBe('# Custom deck');
     const original = folder.files['deck.md'];
     expect(typeof original === 'string' ? original : '').toBe('# Default deck');
+  });
+
+  // Issues #145, #322: the menu bar always says whether there is anything to
+  // save, and Save only does something when there is.
+  describe('save state', () => {
+    test('a freshly opened deck is saved, with Save disabled', async () => {
+      render(<App />);
+      expect(saveIndicator().textContent).toContain('Saved');
+
+      await openFolder({ 'deck.md': '# Only deck' });
+
+      expect(saveIndicator().textContent).toContain('Saved');
+      expect(saveIndicator().dataset.saveState).toBe('clean');
+      expect(saveButton().disabled).toBe(true);
+    });
+
+    test('editing marks the deck unsaved and enables Save; saving marks it saved again', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+
+      makeAnEdit();
+
+      expect(saveIndicator().textContent).toContain('Unsaved changes');
+      expect(saveButton().disabled).toBe(false);
+
+      fireEvent.click(saveButton());
+
+      await waitFor(() => {
+        expect(saveIndicator().dataset.saveState).toBe('clean');
+      });
+      expect(saveButton().disabled).toBe(true);
+    });
+
+    test('the window title carries the unsaved marker', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+      expect(document.title).toBe('deck.md (folder) - emil.js editor');
+
+      makeAnEdit();
+
+      await waitFor(() => {
+        expect(document.title).toBe('● deck.md (folder) - emil.js editor');
+      });
+    });
+
+    test('a folder with no deck file yet counts as unsaved, so Save can create it', async () => {
+      render(<App />);
+
+      const folder = await openFolder({});
+
+      expect(saveIndicator().dataset.saveState).toBe('dirty');
+      expect(saveButton().disabled).toBe(false);
+
+      fireEvent.click(saveButton());
+
+      await waitFor(() => {
+        expect(folder.files['deck.md']).toBeDefined();
+      });
+      expect(saveIndicator().dataset.saveState).toBe('clean');
+    });
+
+    test('a failed save keeps the deck unsaved and says why', async () => {
+      render(<App />);
+      const folder = await openFolder({ 'deck.md': '# Only deck' });
+      folder.writeFile = async () => {
+        throw new Error('disk full');
+      };
+      makeAnEdit();
+
+      fireEvent.click(saveButton());
+
+      await waitFor(() => {
+        expect(screen.getByText(/Save failed: disk full/)).not.toBeNull();
+      });
+      expect(saveIndicator().dataset.saveState).toBe('error');
+      expect(saveButton().disabled).toBe(false);
+    });
+
+    test('the native File > Save menu event saves, and File > Open Folder opens', async () => {
+      render(<App />);
+      const folder = await openFolder({ 'deck.md': '# Only deck' });
+      makeAnEdit();
+      const handlerFor = (event: string): (() => void) => {
+        // Earlier tests' (unmounted) Apps registered theirs too: take the latest.
+        const call = [...listenMock.mock.calls]
+          .reverse()
+          .find(([name]) => name === event);
+        if (!call) throw new Error(`no listener registered for ${event}`);
+        return call[1];
+      };
+
+      handlerFor('editor-save')();
+
+      await waitFor(() => {
+        expect(saveIndicator().dataset.saveState).toBe('clean');
+      });
+      expect(folder.files['deck.md']).not.toBe('# Only deck');
+
+      pickFolderMock.mockResolvedValueOnce(
+        fakeFolder({ 'deck.md': '# Another' }),
+      );
+      const pickedBefore = pickFolderMock.mock.calls.length;
+      handlerFor('editor-open-folder')();
+      await waitFor(() => {
+        expect(pickFolderMock).toHaveBeenCalledTimes(pickedBefore + 1);
+      });
+    });
   });
 
   // Issue #176: a "Check assets" scan surfaces both a broken reference and an

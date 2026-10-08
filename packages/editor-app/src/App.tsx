@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { listen } from '@tauri-apps/api/event';
 import { mkdir, remove } from '@tauri-apps/plugin-fs';
 import type { Deck as DeckModel } from '@emiljs/core';
 import {
@@ -57,6 +58,9 @@ import {
   TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
 import { UndoRedoControls } from './UndoRedoControls.js';
+import { useDocumentPersistence } from './useDocumentPersistence.js';
+import type { SaveState } from './useDocumentPersistence.js';
+import { formatWindowTitle, setWindowTitle } from './windowTitle.js';
 // The canvas editor's default demo deck is the repo's canonical "show
 // everything" showcase deck (issue #250), not a separate hardcoded string:
 // importing its Markdown directly (Vite's `?raw` loader) keeps the two from
@@ -95,6 +99,14 @@ function PresentNavSync({
   }, [index, onIndexChange]);
   return null;
 }
+
+/** Menu-bar label for the save state: text plus a marker, never color alone. */
+const SAVE_STATE_LABELS: Record<SaveState, string> = {
+  clean: 'Saved',
+  dirty: 'Unsaved changes',
+  saving: 'Saving...',
+  error: 'Save failed',
+};
 
 export function App(): React.JSX.Element {
   const [deck, setDeck] = useState<DeckModel>(() => parse(INITIAL_SOURCE));
@@ -259,6 +271,24 @@ export function App(): React.JSX.Element {
     () => sourceMarkdown.split('\n'),
     [sourceMarkdown],
   );
+  const persistence = useDocumentPersistence({
+    deck,
+    source: sourceMarkdown,
+    adapter,
+    fileName: currentFile,
+  });
+  const { markSaved } = persistence;
+
+  useEffect(() => {
+    void setWindowTitle(
+      formatWindowTitle({
+        fileName: currentFile,
+        folderRoot,
+        dirty: persistence.isDirty,
+      }),
+    );
+  }, [currentFile, folderRoot, persistence.isDirty]);
+
   const currentLine = useMemo(() => {
     const offset = getSlideSourceOffsets(deck)[currentIndex] ?? 0;
     return sourceMarkdown.slice(0, offset).split('\n').length - 1;
@@ -285,6 +315,8 @@ export function App(): React.JSX.Element {
     currentFile,
     sourceMarkdown,
     currentSlideMarkdown,
+    dirty: persistence.isDirty,
+    saveState: persistence.saveState,
   });
 
   // Scrolling only works once the modal's `<pre>` is mounted, so it has to
@@ -311,6 +343,8 @@ export function App(): React.JSX.Element {
         await mkdir(__DEV_DECK_FOLDER__, { recursive: true });
         const devAdapter = new TauriStorageAdapter(__DEV_DECK_FOLDER__);
         await saveDeckFolder(devAdapter, deck);
+        // The scratch folder starts out holding exactly this deck.
+        markSaved(serialize(deck));
         // The showcase deck's assets (examples/showcase-deck/assets/*) live
         // outside the scratch folder `saveDeckFolder` just wrote `deck.md`
         // into, so copy them in too -- otherwise the deck's `<img>`/background
@@ -347,11 +381,14 @@ export function App(): React.JSX.Element {
     if (loaded) {
       setDeckSeed(loaded.deck);
       setDeck(loaded.deck);
+      markSaved(serialize(loaded.deck));
       showStatus(`Opened ${filename} in ${picked.root}`);
     } else {
       // No such file in the picked folder yet: keep whatever deck is already
       // open (e.g. the demo deck) and just adopt the folder as somewhere to
-      // save it / copy dropped-in assets into.
+      // save it / copy dropped-in assets into. The file doesn't exist, so
+      // the deck counts as unsaved and Save can create it.
+      markSaved(null);
       showStatus(
         `${picked.root} has no ${filename} yet -- using the current deck`,
       );
@@ -378,9 +415,45 @@ export function App(): React.JSX.Element {
 
   async function handleSave(): Promise<void> {
     if (!adapter) return;
-    await saveDeckFolder(adapter, deck, currentFile);
-    showStatus(`Saved to ${currentFile} in ${adapter.root}`);
+    const result = await persistence.save();
+    if (result.status === 'saved') {
+      showStatus(`Saved to ${currentFile} in ${adapter.root}`);
+    } else if (result.status === 'unchanged') {
+      showStatus('No changes to save');
+    } else if (result.status === 'error') {
+      // Longer than the usual toast: the user needs time to read why it
+      // failed. The menu bar's "Save failed" label stays until it's retried.
+      showStatus(`Save failed: ${result.message}`, 10_000);
+    }
   }
+
+  // The native File menu (`src-tauri/src/main.rs`) forwards its clicks as app
+  // events, same as Edit > Undo/Redo (`UndoRedoControls.tsx`). Called through
+  // a ref so the listeners subscribe once rather than on every render.
+  const fileMenuHandlers = useRef({
+    openFolder: handleOpenFolder,
+    save: handleSave,
+  });
+  useEffect(() => {
+    fileMenuHandlers.current = {
+      openFolder: handleOpenFolder,
+      save: handleSave,
+    };
+  });
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const unlistenPromises = [
+      listen('editor-open-folder', () => {
+        void fileMenuHandlers.current.openFolder();
+      }),
+      listen('editor-save', () => {
+        void fileMenuHandlers.current.save();
+      }),
+    ];
+    return () => {
+      for (const p of unlistenPromises) void p.then((unlisten) => unlisten());
+    };
+  }, []);
 
   /** Issue #176: diff the deck's asset references against the open folder's actual files, surfaced as a dialog. */
   async function handleCheckAssets(): Promise<void> {
@@ -423,10 +496,24 @@ export function App(): React.JSX.Element {
               <button
                 type="button"
                 onClick={() => void handleSave()}
-                disabled={!adapter}
+                disabled={
+                  !adapter ||
+                  !persistence.isDirty ||
+                  persistence.saveState === 'saving'
+                }
               >
                 Save
               </button>
+              <span
+                role="status"
+                data-save-state={persistence.saveState}
+                style={{ fontSize: '0.85rem', whiteSpace: 'nowrap' }}
+              >
+                <span aria-hidden="true">
+                  {persistence.saveState === 'clean' ? '✓' : '●'}
+                </span>{' '}
+                {SAVE_STATE_LABELS[persistence.saveState]}
+              </span>
               <button
                 type="button"
                 onClick={() => void handleCheckAssets()}
