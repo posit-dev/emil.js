@@ -37,6 +37,10 @@ const showcaseDeckFolder = path.join(
 
 export default defineConfig({
   plugins: [react()],
+  // Also expose `EMILJS_EDITOR_*` env vars to the app, so
+  // `EMILJS_EDITOR_CLOSE_GUARD=1 tauri dev` reaches `closeGuard.ts` as
+  // `import.meta.env.EMILJS_EDITOR_CLOSE_GUARD` (Vite hides unprefixed vars).
+  envPrefix: ['VITE_', 'EMILJS_EDITOR_'],
   define: {
     __DEV_DECK_FOLDER__: JSON.stringify(devDeckFolder),
     __SHOWCASE_DECK_FOLDER__: JSON.stringify(showcaseDeckFolder),

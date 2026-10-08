@@ -16,7 +16,7 @@
 // events, which `UndoRedoControls` listens for and forwards to the same
 // `useEmilDeck().undo`/`redo` the keyboard shortcut already calls.
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
 
 #[cfg(debug_assertions)]
 mod introspection;
@@ -37,6 +37,19 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     )?;
     let save = MenuItem::with_id(app, "editor-save", "Save", true, Some("CmdOrCtrl+S"))?;
 
+    // Quit (issue #322): the predefined item exits the process directly, which
+    // never raises a window close request, so the frontend's unsaved-changes
+    // guard (`closeGuard.ts`) would be skipped. This replacement closes the
+    // main window instead (see `on_menu_event`), which does raise one; closing
+    // the last window then ends the app as usual.
+    let quit = MenuItem::with_id(
+        app,
+        "editor-quit",
+        format!("Quit {}", app.package_info().name),
+        true,
+        Some("CmdOrCtrl+Q"),
+    )?;
+
     let app_menu = Submenu::with_items(
         app,
         app.package_info().name.clone(),
@@ -50,7 +63,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &PredefinedMenuItem::hide_others(app, None)?,
             &PredefinedMenuItem::show_all(app, None)?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::quit(app, None)?,
+            &quit,
         ],
     )?;
 
@@ -114,6 +127,15 @@ fn main() {
                 let _ = app.emit("editor-open-folder", ());
             } else if event.id() == "editor-save" {
                 let _ = app.emit("editor-save", ());
+            } else if event.id() == "editor-quit" {
+                // Raises a close request the frontend can veto; with no
+                // window left to ask, just exit.
+                match app.get_webview_window("main") {
+                    Some(window) => {
+                        let _ = window.close();
+                    }
+                    None => app.exit(0),
+                }
             }
         })
         .run(tauri::generate_context!())

@@ -58,6 +58,8 @@ import {
   TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
 import { UndoRedoControls } from './UndoRedoControls.js';
+import { isCloseGuardEnabled, useCloseGuard } from './closeGuard.js';
+import { useDiscardGuard } from './useDiscardGuard.js';
 import { useDocumentPersistence } from './useDocumentPersistence.js';
 import type { SaveState } from './useDocumentPersistence.js';
 import { formatWindowTitle, setWindowTitle } from './windowTitle.js';
@@ -115,6 +117,8 @@ export function App(): React.JSX.Element {
   const [folderPicker, setFolderPicker] = useState<{
     adapter: TauriStorageAdapter;
     files: string[];
+    /** Unsaved changes were already dealt with before the picker opened. */
+    confirmed: boolean;
   } | null>(null);
   const [assetAudit, setAssetAudit] = useState<AssetAudit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -374,10 +378,18 @@ export function App(): React.JSX.Element {
   async function openFolderFile(
     picked: TauriStorageAdapter,
     filename: string,
+    alreadyConfirmed: boolean,
   ): Promise<void> {
+    const loaded = await openDeckFolder(picked, filename);
+    // Loading a deck replaces the open one, so unsaved edits need a chance to
+    // be saved first. `handleOpenFolder` already asked before the picker when
+    // a folder was open; this covers the one case it can't, an unsaved deck
+    // with no folder yet (picking a folder is how it gets a home), where
+    // there is only something to lose if the folder has a deck to load. A
+    // folder with no such file keeps the current deck, so there is no prompt.
+    if (loaded && !alreadyConfirmed && !(await confirmDiscard('open'))) return;
     setAdapter(picked);
     setCurrentFile(filename);
-    const loaded = await openDeckFolder(picked, filename);
     if (loaded) {
       setDeckSeed(loaded.deck);
       setDeck(loaded.deck);
@@ -396,25 +408,35 @@ export function App(): React.JSX.Element {
   }
 
   async function handleOpenFolder(): Promise<void> {
+    // Ask before the picker opens, not after, so the answer comes before
+    // choosing a folder. With no folder open there is nowhere to save to, and
+    // opening one is how an unsaved deck gets saved, so that case is asked
+    // after picking instead (see `openFolderFile`).
+    let confirmed = false;
+    if (adapter) {
+      if (!(await confirmDiscard('open'))) return;
+      confirmed = true;
+    }
     const picked = await pickFolder();
     if (!picked) return;
     const files = await listDeckFiles(picked);
     if (files.length > 1) {
-      setFolderPicker({ adapter: picked, files });
+      setFolderPicker({ adapter: picked, files, confirmed });
       return;
     }
-    await openFolderFile(picked, files[0] ?? DECK_FILENAME);
+    await openFolderFile(picked, files[0] ?? DECK_FILENAME, confirmed);
   }
 
   async function handlePickDeckFile(filename: string): Promise<void> {
     if (!folderPicker) return;
-    const { adapter: picked } = folderPicker;
+    const { adapter: picked, confirmed } = folderPicker;
     setFolderPicker(null);
-    await openFolderFile(picked, filename);
+    await openFolderFile(picked, filename, confirmed);
   }
 
-  async function handleSave(): Promise<void> {
-    if (!adapter) return;
+  /** Save and report the outcome as a toast; true when it is safe to carry on as if saved (written, or nothing to write). */
+  async function saveAndReport(): Promise<boolean> {
+    if (!adapter) return false;
     const result = await persistence.save();
     if (result.status === 'saved') {
       showStatus(`Saved to ${currentFile} in ${adapter.root}`);
@@ -425,7 +447,27 @@ export function App(): React.JSX.Element {
       // failed. The menu bar's "Save failed" label stays until it's retried.
       showStatus(`Save failed: ${result.message}`, 10_000);
     }
+    return result.status === 'saved' || result.status === 'unchanged';
   }
+
+  async function handleSave(): Promise<void> {
+    await saveAndReport();
+  }
+
+  // Issue #322: opening another folder, closing the window and quitting all
+  // ask first when the deck has unsaved changes. The leave-the-app half is
+  // off in dev builds (see `closeGuard.ts`); in-app navigation always asks.
+  const { confirmDiscard, dialog: discardDialog } = useDiscardGuard({
+    isDirty: persistence.isDirty,
+    canSave: adapter !== null,
+    fileName: currentFile,
+    save: saveAndReport,
+  });
+  useCloseGuard({
+    enabled: isCloseGuardEnabled(import.meta.env),
+    isDirty: persistence.isDirty,
+    confirmDiscard,
+  });
 
   // The native File menu (`src-tauri/src/main.rs`) forwards its clicks as app
   // events, same as Edit > Undo/Redo (`UndoRedoControls.tsx`). Called through
@@ -750,6 +792,8 @@ export function App(): React.JSX.Element {
       )}
 
       {imagePicker.dialog}
+
+      {discardDialog}
 
       {folderPicker && (
         <div
