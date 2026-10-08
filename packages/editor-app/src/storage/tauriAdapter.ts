@@ -8,7 +8,14 @@
  */
 import { basename, dirname, join, normalize, sep } from '@tauri-apps/api/path';
 import { open } from '@tauri-apps/plugin-dialog';
-import { mkdir, readDir, readFile, writeFile } from '@tauri-apps/plugin-fs';
+import {
+  mkdir,
+  readDir,
+  readFile,
+  remove,
+  rename,
+  writeFile,
+} from '@tauri-apps/plugin-fs';
 import type { StorageAdapter } from './adapter.js';
 
 /** True when running inside the Tauri desktop shell rather than a plain browser tab. */
@@ -54,7 +61,17 @@ export class TauriStorageAdapter implements StorageAdapter {
     // under `.emiljs/`, issue #229) need their parent directory created
     // first; `recursive: true` is a no-op once it already exists.
     await mkdir(await dirname(dest), { recursive: true });
-    await writeFile(dest, data);
+    // Atomic: write a sibling temp file, then rename it over the target, so a
+    // crash or full disk mid-write leaves the old file intact instead of a
+    // truncated one (the deck is the only copy of the author's work).
+    const temp = `${dest}.emiljs-tmp`;
+    try {
+      await writeFile(temp, data);
+      await rename(temp, dest);
+    } catch (err) {
+      await remove(temp).catch(() => {});
+      throw err;
+    }
   }
 }
 

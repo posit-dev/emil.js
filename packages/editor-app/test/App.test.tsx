@@ -15,24 +15,41 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-const { pickFolderMock, listenMock, appWindow } = vi.hoisted(() => ({
-  pickFolderMock: vi.fn(),
-  listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
-  appWindow: {
-    closeHandler: null as
-      null | ((event: { preventDefault: () => void }) => unknown),
-    onCloseRequested: vi.fn(),
-    destroy: vi.fn(async () => {}),
-  },
-}));
+const { pickFolderMock, listenMock, appWindow, prefsStore } = vi.hoisted(
+  () => ({
+    pickFolderMock: vi.fn(),
+    prefsStore: new Map<string, unknown>(),
+    listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
+    appWindow: {
+      closeHandler: null as
+        null | ((event: { preventDefault: () => void }) => unknown),
+      onCloseRequested: vi.fn(),
+      destroy: vi.fn(async () => {}),
+    },
+  }),
+);
 
 vi.mock('../src/storage/tauriAdapter.js', () => ({
   isTauriRuntime: () => true,
   pickFolder: pickFolderMock,
   pickBackgroundImage: vi.fn(),
   TauriStorageAdapter: class {},
+}));
+
+// App-level prefs (autosave toggle) persist through `tauri-plugin-store` under
+// the Tauri runtime; back it with a plain map instead of the IPC bridge.
+vi.mock('@tauri-apps/plugin-store', () => ({
+  LazyStore: class {
+    async get(key: string) {
+      return prefsStore.get(key);
+    }
+    async set(key: string, value: unknown) {
+      prefsStore.set(key, value);
+    }
+    async save() {}
+  },
 }));
 
 // `isTauriRuntime` returning true (above) also flips on `UndoRedoControls`'s
@@ -103,7 +120,19 @@ function fakeFolder(
   };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // A test that fails before the picker opens would leave its queued result
+  // behind to be consumed by the next test's Open folder.
+  pickFolderMock.mockReset();
+});
+
+// Autosave is on by default; most tests here are about explicit saving and
+// would race it, so they start with it switched off (as a user can).
+beforeEach(() => {
+  prefsStore.clear();
+  prefsStore.set('autosave', false);
+});
 
 /** Make a real edit through the UI (adds a heading to the current slide), so the deck differs from what was opened. */
 function makeAnEdit(): void {
@@ -421,9 +450,159 @@ describe('App', () => {
       );
       const pickedBefore = pickFolderMock.mock.calls.length;
       handlerFor('editor-open-folder')();
+      await waitFor(
+        () => {
+          expect(pickFolderMock).toHaveBeenCalledTimes(pickedBefore + 1);
+        },
+        { timeout: 4000 },
+      );
+    });
+  });
+
+  // Issue #145: autosave, remembered through the app prefs store.
+  describe('autosave', () => {
+    afterEach(() => {
+      pickFolderMock.mockReset();
+    });
+
+    test('is on by default and saves after a pause in editing', async () => {
+      prefsStore.clear();
+      render(<App />);
+      const folder = await openFolder({ 'deck.md': '# Only deck' });
+      const toggle = screen.getByRole('checkbox', { name: 'Autosave' });
+      await waitFor(() =>
+        expect((toggle as HTMLInputElement).checked).toBe(true),
+      );
+
+      makeAnEdit();
+      expect(saveIndicator().dataset.saveState).toBe('dirty');
+
+      await waitFor(
+        () => expect(saveIndicator().dataset.saveState).toBe('clean'),
+        { timeout: 6000 },
+      );
+      expect(folder.files['deck.md']).not.toBe('# Only deck');
+    }, 10_000);
+
+    test('turning it off is remembered and stops saving by itself', async () => {
+      prefsStore.clear();
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Autosave' }));
+
+      await waitFor(() => expect(prefsStore.get('autosave')).toBe(false));
+      expect(
+        (screen.getByRole('checkbox', { name: 'Autosave' }) as HTMLInputElement)
+          .checked,
+      ).toBe(false);
+    });
+
+    test('a stored off choice is respected on launch', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+
+      expect(
+        (screen.getByRole('checkbox', { name: 'Autosave' }) as HTMLInputElement)
+          .checked,
+      ).toBe(false);
+    });
+
+    test('opening another folder saves pending changes instead of asking', async () => {
+      render(<App />);
+      const first = await openFolder({ 'deck.md': '# First' });
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Autosave' }));
+      makeAnEdit();
+      const next = fakeFolder({ 'deck.md': '# Second' }, '/other/folder');
+      pickFolderMock.mockResolvedValueOnce(next);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+
       await waitFor(() => {
-        expect(pickFolderMock).toHaveBeenCalledTimes(pickedBefore + 1);
+        expect(
+          screen.getByText(/^Opened deck.md in \/other\/folder$/),
+        ).not.toBeNull();
       });
+      expect(
+        screen.queryByRole('dialog', { name: 'Unsaved changes' }),
+      ).toBeNull();
+      expect(first.files['deck.md']).not.toBe('# First');
+    });
+  });
+
+  // Issues #145, #242: a save never silently overwrites a file changed elsewhere.
+  describe('file changed on disk', () => {
+    const conflictDialog = () =>
+      screen.queryByRole('dialog', { name: 'File changed on disk' });
+
+    async function withConflict() {
+      render(<App />);
+      const folder = await openFolder({ 'deck.md': '# Original' });
+      makeAnEdit();
+      folder.files['deck.md'] = '# Changed by something else';
+      fireEvent.click(saveButton());
+      await screen.findByRole('dialog', { name: 'File changed on disk' });
+      return folder;
+    }
+
+    const choose = (name: string): void => {
+      fireEvent.click(
+        within(
+          screen.getByRole('dialog', { name: 'File changed on disk' }),
+        ).getByRole('button', { name }),
+      );
+    };
+
+    test('Save stops with a dialog and writes nothing', async () => {
+      const folder = await withConflict();
+
+      expect(folder.files['deck.md']).toBe('# Changed by something else');
+      expect(saveIndicator().dataset.saveState).toBe('conflict');
+    });
+
+    test('Cancel keeps the edits unsaved, and Save raises the dialog again', async () => {
+      const folder = await withConflict();
+
+      choose('Cancel');
+      expect(conflictDialog()).toBeNull();
+      expect(saveIndicator().dataset.saveState).toBe('conflict');
+      expect(folder.files['deck.md']).toBe('# Changed by something else');
+
+      fireEvent.click(saveButton());
+      expect(
+        await screen.findByRole('dialog', { name: 'File changed on disk' }),
+      ).not.toBeNull();
+    });
+
+    test('Overwrite replaces the file with the editor version', async () => {
+      const folder = await withConflict();
+
+      choose('Overwrite');
+
+      await waitFor(() => expect(conflictDialog()).toBeNull());
+      expect(folder.files['deck.md']).not.toBe('# Changed by something else');
+      expect(saveIndicator().dataset.saveState).toBe('clean');
+    });
+
+    test('Reload from disk drops the edits and loads the other version', async () => {
+      const folder = await withConflict();
+
+      choose('Reload from disk');
+
+      await waitFor(() => expect(conflictDialog()).toBeNull());
+      expect(folder.files['deck.md']).toBe('# Changed by something else');
+      expect(saveIndicator().dataset.saveState).toBe('clean');
+    });
+
+    test('Save as copy writes the editor version next to the file and leaves the original alone', async () => {
+      const folder = await withConflict();
+
+      choose('Save as copy');
+
+      await waitFor(() => expect(folder.files['deck-copy.md']).toBeDefined());
+      expect(folder.files['deck.md']).toBe('# Changed by something else');
+      // Still unsaved against the changed original.
+      expect(saveIndicator().dataset.saveState).toBe('conflict');
     });
   });
 
