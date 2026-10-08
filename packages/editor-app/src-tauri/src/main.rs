@@ -175,8 +175,40 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Submen
     Ok((menu, recent_menu))
 }
 
+// Opening a deck from the OS (issue #354): a path handed to the app (Open With,
+// a double-clicked associated file, a command-line argument). Before the
+// frontend has said it is listening (`take_pending_open`, called once on
+// startup) the path is held, since an event emitted then would be lost; after
+// that it is emitted as `editor-open-path`.
+#[derive(Default)]
+struct OpenState {
+    ready: bool,
+    pending: Option<String>,
+}
+
+#[derive(Default)]
+struct OpenRequests(std::sync::Mutex<OpenState>);
+
+fn request_open(app: &tauri::AppHandle, path: String) {
+    let state = app.state::<OpenRequests>();
+    let mut state = state.0.lock().unwrap();
+    if state.ready {
+        let _ = app.emit("editor-open-path", path);
+    } else {
+        state.pending = Some(path);
+    }
+}
+
+#[tauri::command]
+fn take_pending_open(requests: tauri::State<OpenRequests>) -> Option<String> {
+    let mut state = requests.0.lock().unwrap();
+    state.ready = true;
+    state.pending.take()
+}
+
 fn main() {
     let builder = tauri::Builder::default()
+        .manage(OpenRequests::default())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::new().build())
@@ -186,17 +218,28 @@ fn main() {
     #[cfg(debug_assertions)]
     let builder = builder.invoke_handler(tauri::generate_handler![
         set_recent_menu,
+        take_pending_open,
         introspection::report_state,
         introspection::submit_slide_screenshot,
     ]);
     #[cfg(not(debug_assertions))]
-    let builder = builder.invoke_handler(tauri::generate_handler![set_recent_menu]);
+    let builder =
+        builder.invoke_handler(tauri::generate_handler![set_recent_menu, take_pending_open]);
 
     builder
         .setup(|app| {
             let (menu, recent_menu) = build_menu(app.handle())?;
             app.set_menu(menu)?;
             app.manage(RecentMenu(recent_menu));
+            // Windows and Linux pass the file or folder to open as an argument
+            // (the file manager's Open With, or `emil-js-editor path/to/deck`).
+            #[cfg(not(target_os = "macos"))]
+            if let Some(path) = std::env::args()
+                .skip(1)
+                .find(|arg| !arg.starts_with('-') && std::path::Path::new(arg).exists())
+            {
+                request_open(app.handle(), path);
+            }
             #[cfg(debug_assertions)]
             introspection::start(app.handle());
             Ok(())
@@ -234,6 +277,18 @@ fn main() {
                 }
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running the emil.js editor app");
+        .build(tauri::generate_context!())
+        .expect("error while building the emil.js editor app")
+        .run(|app, event| {
+            // macOS delivers Open With, a double-clicked associated file, and a
+            // file or folder dropped on the dock icon as `Opened`.
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                if let Some(path) = urls.iter().find_map(|url| url.to_file_path().ok()) {
+                    request_open(app, path.to_string_lossy().into_owned());
+                }
+            }
+            #[cfg(not(any(target_os = "macos", target_os = "ios")))]
+            let _ = (app, event);
+        });
 }

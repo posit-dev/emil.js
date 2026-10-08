@@ -64,6 +64,7 @@ import {
   pickBackgroundImage,
   pickFolder,
   pickNewFolder,
+  resolveOpenedPath,
   TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
 import { UndoRedoControls } from './UndoRedoControls.js';
@@ -488,12 +489,38 @@ export function App(): React.JSX.Element {
     }
     const picked = await pickFolder();
     if (!picked) return;
+    await openPickedFolder(picked, confirmed);
+  }
+
+  /** Open a chosen folder: its only deck directly, or the chooser when it holds several. */
+  async function openPickedFolder(
+    picked: TauriStorageAdapter,
+    confirmed: boolean,
+  ): Promise<void> {
     const files = await listDeckFiles(picked);
     if (files.length > 1) {
       setFolderPicker({ adapter: picked, files, confirmed });
       return;
     }
     await openFolderFile(picked, files[0] ?? DECK_FILENAME, confirmed);
+  }
+
+  /** Issue #354: open a file or folder the OS handed to the app, through the same guard and flow as Open folder. */
+  async function handleOpenPath(path: string): Promise<void> {
+    const target = await resolveOpenedPath(path);
+    if (!target) {
+      showStatus(
+        `Cannot open ${path}: only deck (.md) files and folders can be opened`,
+        8000,
+      );
+      return;
+    }
+    if (!(await confirmLeave('open'))) return;
+    if (target.file) {
+      await openFolderFile(target.adapter, target.file, true);
+    } else {
+      await openPickedFolder(target.adapter, true);
+    }
   }
 
   async function handlePickDeckFile(filename: string): Promise<void> {
@@ -525,6 +552,23 @@ export function App(): React.JSX.Element {
     if (adapter && launch === 'shown') setLaunch('hidden');
   }, [adapter, launch]);
 
+  // Issue #354: a path the OS asked the app to open before the window was
+  // ready (double-clicked deck, Open With) is waiting in the shell. Asking for
+  // it also tells the shell to emit later ones as `editor-open-path` events.
+  // Must run before the restore effect below, which prefers it to the last session.
+  const pendingOpen = useRef<Promise<string | null> | null>(null);
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    pendingOpen.current ??= invoke<string | null>('take_pending_open')
+      .then((path) => path ?? null)
+      .catch(() => null);
+    // While `pending`, the restore effect below takes it instead.
+    if (launch === 'pending') return;
+    void pendingOpen.current.then((path) => {
+      if (path) void fileMenuHandlers.current.openPath(path);
+    });
+  }, []);
+
   // Issue #353: on launch, reopen the last session's deck and slide. A folder
   // or file that has gone away falls back to the launch screen, not an error.
   useEffect(() => {
@@ -533,6 +577,11 @@ export function App(): React.JSX.Element {
     void (async () => {
       let restored = false;
       try {
+        const requested = await pendingOpen.current;
+        if (requested) {
+          await handleOpenPath(requested);
+          return;
+        }
         const session = normalizeSession(await getAppPrefs().get('session'));
         if (!session || isDevScratchFolder(session.path)) return;
         const target = adapterForPath(session.path);
@@ -826,6 +875,7 @@ export function App(): React.JSX.Element {
       if (entry) void handleOpenRecent(entry);
     },
     clearRecents: recentDecks.clear,
+    openPath: handleOpenPath,
   });
   useEffect(() => {
     fileMenuHandlers.current = {
@@ -838,6 +888,7 @@ export function App(): React.JSX.Element {
         if (entry) void handleOpenRecent(entry);
       },
       clearRecents: recentDecks.clear,
+      openPath: handleOpenPath,
     };
   });
   // File > Open Recent (issue #167) is built natively, so the list is pushed to
@@ -869,6 +920,9 @@ export function App(): React.JSX.Element {
       }),
       listen<number>('editor-open-recent', (event) => {
         fileMenuHandlers.current.openRecent(event.payload);
+      }),
+      listen<string>('editor-open-path', (event) => {
+        void fileMenuHandlers.current.openPath(event.payload);
       }),
       listen('editor-clear-recents', () => {
         fileMenuHandlers.current.clearRecents();
@@ -1275,6 +1329,8 @@ export function App(): React.JSX.Element {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            // Above the launch screen, which this can be opened from.
+            zIndex: 1000,
           }}
           onClick={() => setFolderPicker(null)}
         >
