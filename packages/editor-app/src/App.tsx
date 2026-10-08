@@ -49,6 +49,7 @@ import {
   copyDeckFileName,
   findAssetIssues,
   listDeckFiles,
+  NEW_DECK_SOURCE,
   openDeckFolder,
   saveDeckFolder,
 } from './storage/deckFolder.js';
@@ -56,6 +57,7 @@ import {
   isTauriRuntime,
   pickBackgroundImage,
   pickFolder,
+  pickSaveLocation,
   TauriStorageAdapter,
 } from './storage/tauriAdapter.js';
 import { UndoRedoControls } from './UndoRedoControls.js';
@@ -125,6 +127,11 @@ export function App(): React.JSX.Element {
     /** Unsaved changes were already dealt with before the picker opened. */
     confirmed: boolean;
   } | null>(null);
+  // Sibling decks in the open folder, for the deck switcher (issue #351).
+  const [deckFiles, setDeckFiles] = useState<string[]>([]);
+  // A save dialog is open (Save As, New deck): autosave must not write to the
+  // old file while the user is deciding where the deck should live.
+  const [choosingLocation, setChoosingLocation] = useState(false);
   const [assetAudit, setAssetAudit] = useState<AssetAudit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
@@ -297,7 +304,7 @@ export function App(): React.JSX.Element {
     adapter,
     fileName: currentFile,
     autosave: autosaveOn,
-    autosavePaused: presentMode || folderPicker !== null,
+    autosavePaused: presentMode || folderPicker !== null || choosingLocation,
     onConflict: () => setConflictPrompt(true),
     onAutosaveError: (message) =>
       showStatus(`Autosave failed: ${message}`, 10_000),
@@ -455,6 +462,95 @@ export function App(): React.JSX.Element {
     await openFolderFile(picked, filename, confirmed);
   }
 
+  // Keep the deck switcher's list current: after opening a folder, switching,
+  // and once a save has created or renamed a file.
+  const isClean = persistence.saveState === 'clean';
+  useEffect(() => {
+    if (!adapter) {
+      setDeckFiles([]);
+      return;
+    }
+    let cancelled = false;
+    void listDeckFiles(adapter)
+      .then((files) => {
+        if (!cancelled) setDeckFiles(files);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [adapter, currentFile, isClean]);
+
+  /** Issue #351: switch to another deck in the open folder, saving or discarding unsaved edits first. */
+  async function handleSwitchDeck(filename: string): Promise<void> {
+    if (!adapter || filename === currentFile) return;
+    if (!(await confirmLeave('switch'))) return;
+    await openFolderFile(adapter, filename, true);
+  }
+
+  /** Issue #351: write the open deck to a new file chosen in the native save dialog, and carry on editing that one. */
+  async function handleSaveAs(): Promise<void> {
+    setChoosingLocation(true);
+    let target;
+    try {
+      target = await pickSaveLocation(currentFile, adapter?.root);
+    } finally {
+      setChoosingLocation(false);
+    }
+    if (!target) return;
+    try {
+      // Assets are referenced by relative path, so a deck moving to another
+      // folder has to bring its images, fonts and video along.
+      if (adapter && adapter.root !== target.adapter.root) {
+        await copyDeckAssets(adapter, target.adapter, deck);
+      }
+      await saveDeckFolder(target.adapter, deck, target.fileName);
+    } catch (err) {
+      showStatus(
+        `Save failed: ${err instanceof Error ? err.message : String(err)}`,
+        10_000,
+      );
+      return;
+    }
+    setAdapter(target.adapter);
+    setCurrentFile(target.fileName);
+    markSaved(serialize(deck));
+    setConflictPrompt(false);
+    showStatus(`Saved to ${target.fileName} in ${target.adapter.root}`);
+  }
+
+  /** Issue #351: start a blank deck at a location chosen in the native save dialog. */
+  async function handleNewDeck(): Promise<void> {
+    if (!(await confirmLeave('new'))) return;
+    setChoosingLocation(true);
+    let target;
+    try {
+      target = await pickSaveLocation('untitled.md', adapter?.root);
+    } finally {
+      setChoosingLocation(false);
+    }
+    if (!target) return;
+    const blank = parse(NEW_DECK_SOURCE);
+    try {
+      await saveDeckFolder(target.adapter, blank, target.fileName);
+    } catch (err) {
+      showStatus(
+        `Could not create the deck: ${err instanceof Error ? err.message : String(err)}`,
+        10_000,
+      );
+      return;
+    }
+    setAdapter(target.adapter);
+    setCurrentFile(target.fileName);
+    setDeckSeed(blank);
+    setDeck(blank);
+    setCurrentIndex(0);
+    setSelected(null);
+    markSaved(serialize(blank));
+    setConflictPrompt(false);
+    showStatus(`Created ${target.fileName} in ${target.adapter.root}`);
+  }
+
   /** Save and report the outcome as a toast; true when it is safe to carry on as if saved (written, or nothing to write). */
   async function saveAndReport(): Promise<boolean> {
     if (!adapter) return false;
@@ -574,11 +670,15 @@ export function App(): React.JSX.Element {
   const fileMenuHandlers = useRef({
     openFolder: handleOpenFolder,
     save: handleSave,
+    saveAs: handleSaveAs,
+    newDeck: handleNewDeck,
   });
   useEffect(() => {
     fileMenuHandlers.current = {
       openFolder: handleOpenFolder,
       save: handleSave,
+      saveAs: handleSaveAs,
+      newDeck: handleNewDeck,
     };
   });
   useEffect(() => {
@@ -589,6 +689,12 @@ export function App(): React.JSX.Element {
       }),
       listen('editor-save', () => {
         void fileMenuHandlers.current.save();
+      }),
+      listen('editor-save-as', () => {
+        void fileMenuHandlers.current.saveAs();
+      }),
+      listen('editor-new-deck', () => {
+        void fileMenuHandlers.current.newDeck();
       }),
     ];
     return () => {
@@ -631,9 +737,28 @@ export function App(): React.JSX.Element {
             <div
               style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
             >
+              <button type="button" onClick={() => void handleNewDeck()}>
+                New deck
+              </button>
               <button type="button" onClick={() => void handleOpenFolder()}>
                 Open folder
               </button>
+              {adapter && deckFiles.length > 1 && (
+                <select
+                  aria-label="Deck file"
+                  value={currentFile}
+                  onChange={(e) => void handleSwitchDeck(e.target.value)}
+                >
+                  {!deckFiles.includes(currentFile) && (
+                    <option value={currentFile}>{currentFile}</option>
+                  )}
+                  {deckFiles.map((file) => (
+                    <option key={file} value={file}>
+                      {file}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button
                 type="button"
                 onClick={() => void handleSave()}
@@ -644,6 +769,9 @@ export function App(): React.JSX.Element {
                 }
               >
                 Save
+              </button>
+              <button type="button" onClick={() => void handleSaveAs()}>
+                Save as...
               </button>
               <span
                 role="status"

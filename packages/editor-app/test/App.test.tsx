@@ -17,9 +17,10 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-const { pickFolderMock, listenMock, appWindow, prefsStore } = vi.hoisted(
-  () => ({
+const { pickFolderMock, pickSaveMock, listenMock, appWindow, prefsStore } =
+  vi.hoisted(() => ({
     pickFolderMock: vi.fn(),
+    pickSaveMock: vi.fn(),
     prefsStore: new Map<string, unknown>(),
     listenMock: vi.fn(async (_event: string, _handler: () => void) => () => {}),
     appWindow: {
@@ -28,12 +29,12 @@ const { pickFolderMock, listenMock, appWindow, prefsStore } = vi.hoisted(
       onCloseRequested: vi.fn(),
       destroy: vi.fn(async () => {}),
     },
-  }),
-);
+  }));
 
 vi.mock('../src/storage/tauriAdapter.js', () => ({
   isTauriRuntime: () => true,
   pickFolder: pickFolderMock,
+  pickSaveLocation: pickSaveMock,
   pickBackgroundImage: vi.fn(),
   TauriStorageAdapter: class {},
 }));
@@ -125,6 +126,7 @@ afterEach(() => {
   // A test that fails before the picker opens would leave its queued result
   // behind to be consumed by the next test's Open folder.
   pickFolderMock.mockReset();
+  pickSaveMock.mockReset();
 });
 
 // Autosave is on by default; most tests here are about explicit saving and
@@ -456,6 +458,133 @@ describe('App', () => {
         },
         { timeout: 4000 },
       );
+    });
+  });
+
+  // Issue #351: Save As, New deck and switching decks inside the open folder.
+  describe('Save As, New deck and the deck switcher', () => {
+    const switcher = (): HTMLSelectElement =>
+      screen.getByRole('combobox', { name: 'Deck file' });
+
+    test('Save as writes the deck to the chosen file and carries on editing it', async () => {
+      render(<App />);
+      const folder = await openFolder({ 'deck.md': '# Only deck' });
+      makeAnEdit();
+      const target = fakeFolder({}, '/elsewhere');
+      pickSaveMock.mockResolvedValueOnce({
+        adapter: target,
+        fileName: 'copy.md',
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save as...' }));
+
+      await waitFor(() => {
+        expect(target.files['copy.md']).toBeDefined();
+      });
+      expect(saveIndicator().dataset.saveState).toBe('clean');
+      // The original is untouched: Save As moves on rather than saving it.
+      expect(folder.files['deck.md']).toBe('# Only deck');
+      await screen.findByText('Saved to copy.md in /elsewhere');
+    });
+
+    test('Save as works before any folder is open, and cancelling changes nothing', async () => {
+      render(<App />);
+      pickSaveMock.mockResolvedValueOnce(null);
+      fireEvent.click(screen.getByRole('button', { name: 'Save as...' }));
+      await waitFor(() => expect(pickSaveMock).toHaveBeenCalledTimes(1));
+      expect(saveButton().disabled).toBe(true);
+
+      const target = fakeFolder({}, '/new/home');
+      pickSaveMock.mockResolvedValueOnce({
+        adapter: target,
+        fileName: 'first.md',
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save as...' }));
+      await waitFor(() => {
+        expect(target.files['first.md']).toBeDefined();
+      });
+      expect(saveIndicator().dataset.saveState).toBe('clean');
+    });
+
+    test('New deck creates a blank deck and adopts it', async () => {
+      render(<App />);
+      const target = fakeFolder({}, '/fresh');
+      pickSaveMock.mockResolvedValueOnce({
+        adapter: target,
+        fileName: 'untitled.md',
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'New deck' }));
+
+      await screen.findByText('Created untitled.md in /fresh');
+      expect(
+        new TextDecoder().decode(target.files['untitled.md'] as Uint8Array),
+      ).toContain('# Untitled deck');
+      expect(saveIndicator().dataset.saveState).toBe('clean');
+    });
+
+    test('New deck asks about unsaved edits before the save dialog opens', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+      makeAnEdit();
+
+      fireEvent.click(screen.getByRole('button', { name: 'New deck' }));
+
+      await screen.findByRole('dialog', { name: 'Unsaved changes' });
+      expect(pickSaveMock).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('dialog', { name: 'Unsaved changes' }),
+        ).toBeNull();
+      });
+      expect(pickSaveMock).not.toHaveBeenCalled();
+    });
+
+    test('the switcher lists sibling decks and opens the chosen one', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# First' });
+      // One deck: nothing to switch between.
+      expect(screen.queryByRole('combobox', { name: 'Deck file' })).toBeNull();
+
+      cleanup();
+      render(<App />);
+      pickFolderMock.mockResolvedValueOnce(
+        fakeFolder({ 'deck.md': '# First', 'talk.md': '# Second' }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'deck.md' }));
+      await screen.findByText(/^Opened deck.md in /);
+
+      await waitFor(() => expect(switcher().options.length).toBe(2));
+      fireEvent.change(switcher(), { target: { value: 'talk.md' } });
+
+      await screen.findByText(/^Opened talk.md in /);
+      expect(switcher().value).toBe('talk.md');
+    });
+
+    test('switching decks with unsaved edits asks first, and Cancel stays put', async () => {
+      render(<App />);
+      pickFolderMock.mockResolvedValueOnce(
+        fakeFolder({ 'deck.md': '# First', 'talk.md': '# Second' }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'deck.md' }));
+      await screen.findByText(/^Opened deck.md in /);
+      await waitFor(() => expect(switcher().options.length).toBe(2));
+      makeAnEdit();
+
+      fireEvent.change(switcher(), { target: { value: 'talk.md' } });
+      await screen.findByRole('dialog', { name: 'Unsaved changes' });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('dialog', { name: 'Unsaved changes' }),
+        ).toBeNull();
+      });
+      expect(switcher().value).toBe('deck.md');
+      expect(saveIndicator().dataset.saveState).toBe('dirty');
     });
   });
 

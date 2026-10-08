@@ -45,6 +45,9 @@ export async function loadDeckFolder(
   return { deck, assetRefs: extractAssetRefs(deck), text };
 }
 
+/** The Markdown a New deck starts from: one title slide. */
+export const NEW_DECK_SOURCE = '# Untitled deck\n';
+
 /** The file's current text, or `null` when it does not exist (or cannot be read). */
 export async function readDeckText(
   adapter: StorageAdapter,

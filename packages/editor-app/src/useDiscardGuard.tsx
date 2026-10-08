@@ -11,11 +11,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 /** What the user is about to do, so the dialog can say so. */
-export type DiscardContext = 'close' | 'open';
+export type DiscardContext = 'close' | 'open' | 'new' | 'switch';
 
 const ACTION_LABELS: Record<DiscardContext, string> = {
   close: 'closing',
   open: 'opening another folder',
+  new: 'starting a new deck',
+  switch: 'switching decks',
 };
 
 interface Prompt {

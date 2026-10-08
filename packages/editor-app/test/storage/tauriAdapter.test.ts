@@ -15,11 +15,13 @@ import {
   isTauriRuntime,
   pickBackgroundImage,
   pickFolder,
+  pickSaveLocation,
   TauriStorageAdapter,
 } from '../../src/storage/tauriAdapter.js';
 
 const {
   openMock,
+  saveMock,
   readDirMock,
   readFileMock,
   writeFileMock,
@@ -29,6 +31,7 @@ const {
   joinMock,
 } = vi.hoisted(() => ({
   openMock: vi.fn(),
+  saveMock: vi.fn(),
   readDirMock: vi.fn(),
   readFileMock: vi.fn(),
   writeFileMock: vi.fn(),
@@ -38,7 +41,10 @@ const {
   joinMock: vi.fn(async (...parts: string[]) => parts.join('/')),
 }));
 
-vi.mock('@tauri-apps/plugin-dialog', () => ({ open: openMock }));
+vi.mock('@tauri-apps/plugin-dialog', () => ({
+  open: openMock,
+  save: saveMock,
+}));
 vi.mock('@tauri-apps/plugin-fs', () => ({
   readDir: readDirMock,
   readFile: readFileMock,
@@ -203,6 +209,32 @@ describe('pickFolder', () => {
     openMock.mockResolvedValue(null);
 
     expect(await pickFolder()).toBeNull();
+  });
+});
+
+describe('pickSaveLocation', () => {
+  test('splits the chosen path into a folder adapter and a file name', async () => {
+    saveMock.mockResolvedValue('/Users/demo/Talks/intro.md');
+
+    const target = await pickSaveLocation('deck.md', '/Users/demo/Old');
+
+    expect(target?.adapter.root).toBe('/Users/demo/Talks');
+    expect(target?.fileName).toBe('intro.md');
+    expect(saveMock).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultPath: '/Users/demo/Old/deck.md' }),
+    );
+  });
+
+  test('appends .md when the name has no extension', async () => {
+    saveMock.mockResolvedValue('/Users/demo/Talks/intro');
+
+    expect((await pickSaveLocation('deck.md'))?.fileName).toBe('intro.md');
+  });
+
+  test('is null when the dialog is cancelled', async () => {
+    saveMock.mockResolvedValue(null);
+
+    expect(await pickSaveLocation('deck.md')).toBeNull();
   });
 });
 

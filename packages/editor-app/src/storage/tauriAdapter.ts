@@ -7,7 +7,7 @@
  * `src-tauri/capabilities/default.json`) already cover read/write/list/pick.
  */
 import { basename, dirname, join, normalize, sep } from '@tauri-apps/api/path';
-import { open } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import {
   mkdir,
   readDir,
@@ -79,6 +79,37 @@ export class TauriStorageAdapter implements StorageAdapter {
 export async function pickFolder(): Promise<TauriStorageAdapter | null> {
   const dir = await open({ directory: true, multiple: false });
   return typeof dir === 'string' ? new TauriStorageAdapter(dir) : null;
+}
+
+/** A deck file chosen in the native save dialog: its folder, adopted as an adapter, and the file name within it. */
+export interface SaveLocation {
+  adapter: TauriStorageAdapter;
+  fileName: string;
+}
+
+/**
+ * Prompt for where to save a deck (Save As, New deck) via the native save
+ * dialog, which also asks before replacing an existing file. A name without
+ * `.md` gets it appended, since the folder's decks are found by that extension.
+ * Null if cancelled.
+ */
+export async function pickSaveLocation(
+  defaultName: string,
+  defaultFolder?: string,
+): Promise<SaveLocation | null> {
+  const defaultPath = defaultFolder
+    ? await join(defaultFolder, defaultName)
+    : defaultName;
+  const picked = await save({
+    defaultPath,
+    filters: [{ name: 'Deck', extensions: ['md'] }],
+  });
+  if (typeof picked !== 'string') return null;
+  const name = await basename(picked);
+  return {
+    adapter: new TauriStorageAdapter(await dirname(picked)),
+    fileName: name.endsWith('.md') ? name : `${name}.md`,
+  };
 }
 
 /** Deck-relative subfolder that image inserts are copied into (matches the CLI build's `assets/` output-copying convention, `packages/cli/src/commands/build.ts`). */

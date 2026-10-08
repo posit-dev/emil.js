@@ -25,7 +25,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let undo = MenuItem::with_id(app, "editor-undo", "Undo", true, Some("CmdOrCtrl+Z"))?;
     let redo = MenuItem::with_id(app, "editor-redo", "Redo", true, Some("CmdOrCtrl+Shift+Z"))?;
 
-    // File > Open Folder / Save (issue #352): like undo/redo above, clicks are
+    // File > New Deck / Open Folder / Save / Save As (issues #352, #351): like undo/redo above, clicks are
     // forwarded to the frontend as app events (`App.tsx` listens for them),
     // which also makes Cmd/Ctrl+O and Cmd/Ctrl+S work on desktop.
     let open_folder = MenuItem::with_id(
@@ -36,6 +36,20 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         Some("CmdOrCtrl+O"),
     )?;
     let save = MenuItem::with_id(app, "editor-save", "Save", true, Some("CmdOrCtrl+S"))?;
+    let save_as = MenuItem::with_id(
+        app,
+        "editor-save-as",
+        "Save As...",
+        true,
+        Some("CmdOrCtrl+Shift+S"),
+    )?;
+    let new_deck = MenuItem::with_id(
+        app,
+        "editor-new-deck",
+        "New Deck...",
+        true,
+        Some("CmdOrCtrl+N"),
+    )?;
 
     // Quit (issue #322): the predefined item exits the process directly, which
     // never raises a window close request, so the frontend's unsaved-changes
@@ -67,7 +81,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         ],
     )?;
 
-    let file_menu = Submenu::with_items(app, "File", true, &[&open_folder, &save])?;
+    let file_menu = Submenu::with_items(app, "File", true, &[&new_deck, &open_folder, &save, &save_as])?;
 
     let edit_menu = Submenu::with_items(
         app,
@@ -128,6 +142,10 @@ fn main() {
                 let _ = app.emit("editor-open-folder", ());
             } else if event.id() == "editor-save" {
                 let _ = app.emit("editor-save", ());
+            } else if event.id() == "editor-save-as" {
+                let _ = app.emit("editor-save-as", ());
+            } else if event.id() == "editor-new-deck" {
+                let _ = app.emit("editor-new-deck", ());
             } else if event.id() == "editor-quit" {
                 // Raises a close request the frontend can veto; with no
                 // window left to ask, just exit.
