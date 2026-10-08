@@ -5,16 +5,9 @@
  * lets these tests exercise the attribute rewrite without happy-dom also
  * trying (and failing) to actually load each fixture's `src`.
  */
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { resolveFolderEmbeds } from '../../src/storage/resolveFolderEmbeds.js';
-
-vi.mock('@tauri-apps/api/path', () => ({
-  join: vi.fn(async (root: string, path: string) => `${root}/${path}`),
-}));
-
-vi.mock('@tauri-apps/api/core', () => ({
-  convertFileSrc: vi.fn((path: string) => `asset://localhost/${path}`),
-}));
+import { resolverFor } from './urlResolver.js';
 
 function detached(html: string): HTMLDivElement {
   const container = document.createElement('div');
@@ -23,10 +16,10 @@ function detached(html: string): HTMLDivElement {
 }
 
 describe('resolveFolderEmbeds', () => {
-  test('rewrites a relative iframe src into a convertFileSrc URL joined against the folder root', async () => {
+  test('rewrites a relative iframe src into the URL the adapter resolves it to', async () => {
     const container = detached('<iframe src="assets/embed.html"></iframe>');
 
-    await resolveFolderEmbeds('/Users/demo/deck', container);
+    await resolveFolderEmbeds(resolverFor('/Users/demo/deck'), container);
 
     expect(container.querySelector('iframe')!.getAttribute('src')).toBe(
       'asset://localhost//Users/demo/deck/assets/embed.html',
@@ -38,7 +31,7 @@ describe('resolveFolderEmbeds', () => {
       '<video src="clip.mp4" controls><source src="clip.webm"></video>',
     );
 
-    await resolveFolderEmbeds('/root', container);
+    await resolveFolderEmbeds(resolverFor('/root'), container);
 
     expect(container.querySelector('video')!.getAttribute('src')).toBe(
       'asset://localhost//root/clip.mp4',
@@ -53,7 +46,7 @@ describe('resolveFolderEmbeds', () => {
       '<iframe src="a.html"></iframe><iframe src="sub/b.html"></iframe>',
     );
 
-    await resolveFolderEmbeds('/root', container);
+    await resolveFolderEmbeds(resolverFor('/root'), container);
 
     const iframes = container.querySelectorAll('iframe');
     expect(iframes[0]!.getAttribute('src')).toBe(
@@ -73,7 +66,7 @@ describe('resolveFolderEmbeds', () => {
   ])('leaves %s src untouched', async (_label, src) => {
     const container = detached(`<iframe src="${src}"></iframe>`);
 
-    await resolveFolderEmbeds('/root', container);
+    await resolveFolderEmbeds(resolverFor('/root'), container);
 
     expect(container.querySelector('iframe')!.getAttribute('src')).toBe(src);
   });
@@ -81,7 +74,7 @@ describe('resolveFolderEmbeds', () => {
   test('decodes a percent-encoded src before joining against the root', async () => {
     const container = detached('<iframe src="my%20embed.html"></iframe>');
 
-    await resolveFolderEmbeds('/root', container);
+    await resolveFolderEmbeds(resolverFor('/root'), container);
 
     expect(container.querySelector('iframe')!.getAttribute('src')).toBe(
       'asset://localhost//root/my embed.html',
@@ -92,7 +85,7 @@ describe('resolveFolderEmbeds', () => {
     const container = detached('<p>no embeds here</p>');
 
     await expect(
-      resolveFolderEmbeds('/root', container),
+      resolveFolderEmbeds(resolverFor('/root'), container),
     ).resolves.toBeUndefined();
   });
 });

@@ -107,7 +107,6 @@ export function EditorCanvas({
   onAdjustingBackgroundChange,
   onIndexChange,
   adapter,
-  folderRoot,
 }: {
   navBarEl: HTMLDivElement | null;
   /** The contextual formatting toolbar's portal target (`ContextualToolbar`'s `contextEl`) -- a click inside it must not count as "outside," the same as `navBarEl`, or every toolbar button would exit edit mode on `pointerdown` before its own click handler ever ran. */
@@ -129,10 +128,8 @@ export function EditorCanvas({
   onAdjustingBackgroundChange?: (adjusting: boolean) => void;
   /** Notified of the current slide index, so ancestors outside `<Deck>` (which can't call `useEmilDeck`) can track it. */
   onIndexChange?: (index: number) => void;
-  /** The open deck folder's storage adapter, if any (issues #151/#163 need somewhere to copy dropped/pasted images into). */
+  /** The open deck folder's storage adapter, if any: somewhere to copy dropped/pasted images into (issues #151/#163), and what rendered `<img>`s, backgrounds and embeds resolve their URLs through (`resolveFolderImages` and friends). */
   adapter?: StorageAdapter | null;
-  /** The open deck folder's absolute root path, if any -- lets rendered `<img>`s resolve against it via Tauri's asset protocol (`resolveFolderImages`). */
-  folderRoot?: string | null;
 }): React.JSX.Element {
   const { deck, index, total, next, prev, editSlide, rootEl } = useEmilDeck();
   const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
@@ -258,13 +255,13 @@ export function EditorCanvas({
   // (dangerouslySetInnerHTML), so a freshly rendered `<img src="relative.png">`,
   // a slide's `--slide-bg: url(relative.png)` (issue #136's background
   // picker), or a raw `<iframe src="relative.html">`/`<video src="...">`
-  // embed (SPEC A21, issue #283) needs re-resolving against the folder root
+  // embed (SPEC A21, issue #283) needs re-resolving against the open folder
   // every time, not just once.
   useEffect(() => {
-    if (!rootEl || !folderRoot) return;
-    void resolveFolderImages(folderRoot, rootEl);
-    void resolveFolderBackgrounds(folderRoot, rootEl);
-    void resolveFolderEmbeds(folderRoot, rootEl);
+    if (!rootEl || !adapter) return;
+    void resolveFolderImages(adapter, rootEl);
+    void resolveFolderBackgrounds(adapter, rootEl);
+    void resolveFolderEmbeds(adapter, rootEl);
   });
 
   // Copies each dropped/pasted image file into the deck folder, fills any

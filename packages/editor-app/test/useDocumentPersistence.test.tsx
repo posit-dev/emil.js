@@ -129,6 +129,8 @@ describe('useDocumentPersistence', () => {
     let failNext = true;
     const flaky: StorageAdapter = {
       listFiles: () => adapter.listFiles(),
+      label: adapter.label,
+      resolveUrl: (path) => adapter.resolveUrl(path),
       listTopLevelFiles: () => adapter.listTopLevelFiles(),
       readFile: (path) => adapter.readFile(path),
       writeFile: async (path, data) => {
@@ -165,6 +167,8 @@ describe('useDocumentPersistence', () => {
     let writing = false;
     const slow: StorageAdapter = {
       listFiles: () => adapter.listFiles(),
+      label: adapter.label,
+      resolveUrl: (path) => adapter.resolveUrl(path),
       listTopLevelFiles: () => adapter.listTopLevelFiles(),
       readFile: (path) => adapter.readFile(path),
       writeFile: async (path, data) => {
@@ -203,6 +207,8 @@ describe('useDocumentPersistence', () => {
     let writes = 0;
     const counting: StorageAdapter = {
       listFiles: () => adapter.listFiles(),
+      label: adapter.label,
+      resolveUrl: (path) => adapter.resolveUrl(path),
       listTopLevelFiles: () => adapter.listTopLevelFiles(),
       readFile: (path) => adapter.readFile(path),
       writeFile: async (path, data) => {
@@ -381,6 +387,8 @@ describe('useDocumentPersistence autosave', () => {
     const stats = { writes: 0, attempts: 0 };
     const adapter: StorageAdapter = {
       listFiles: () => inner.listFiles(),
+      label: inner.label,
+      resolveUrl: (path) => inner.resolveUrl(path),
       listTopLevelFiles: () => inner.listTopLevelFiles(),
       readFile: (path) => inner.readFile(path),
       writeFile: async (path, data) => {

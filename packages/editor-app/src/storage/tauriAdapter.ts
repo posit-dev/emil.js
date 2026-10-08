@@ -6,6 +6,7 @@
  * (registered in `src-tauri/src/main.rs`, permissioned in
  * `src-tauri/capabilities/default.json`) already cover read/write/list/pick.
  */
+import { convertFileSrc } from '@tauri-apps/api/core';
 import { basename, dirname, join, normalize, sep } from '@tauri-apps/api/path';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import {
@@ -26,6 +27,14 @@ export function isTauriRuntime(): boolean {
 
 export class TauriStorageAdapter implements StorageAdapter {
   constructor(readonly root: string) {}
+
+  get label(): string {
+    return this.root;
+  }
+
+  async resolveUrl(path: string): Promise<string> {
+    return convertFileSrc(await join(this.root, path));
+  }
 
   async listFiles(): Promise<string[]> {
     const out: string[] = [];

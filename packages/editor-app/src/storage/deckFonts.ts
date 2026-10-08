@@ -7,8 +7,8 @@
  *
  * Two kinds of declaration, mirroring the CLI:
  * - A local `.woff2` is compiled to `@font-face` by `@emiljs/core`'s
- *   `fontFaceCss`, with each deck-relative `src` first rewritten to a
- *   `convertFileSrc` URL Tauri's asset protocol can serve, the same way
+ *   `fontFaceCss`, with each deck-relative `src` first rewritten to a URL the
+ *   storage adapter serves it from (`StorageAdapter.resolveUrl`), the same way
  *   `resolveFolderImages` does for `<img>` (a relative path would otherwise
  *   resolve against the webview's own origin and 404).
  * - A `provider:` font becomes the provider's `<link>` tags in `<head>`. The
@@ -16,24 +16,23 @@
  *   is an export concern, and the editor has no export yet).
  *
  * `theme:` and absolute/remote `src`s are left alone: only a deck-folder path
- * needs the folder root.
+ * needs the adapter.
  */
-import { convertFileSrc } from '@tauri-apps/api/core';
-import { join } from '@tauri-apps/api/path';
 import type { FontDeclaration } from '@emiljs/core';
 import { fontFaceCss, fontHeadHtml } from '@emiljs/core';
+import type { UrlResolver } from './adapter.js';
 
 const SPECIAL_SRC = /^[a-z][a-z0-9+.-]*:|^\//i;
 
 const STYLE_ID = 'emiljs-deck-fonts';
 const LINK_ATTR = 'data-emiljs-deck-font';
 
-/** `fonts` with each deck-relative file `src` rewritten to a servable URL (unchanged when there is no folder root). */
+/** `fonts` with each deck-relative file `src` rewritten to a servable URL (unchanged when there is no folder open). */
 async function resolveFontSources(
   fonts: readonly FontDeclaration[],
-  root: string | null,
+  resolver: UrlResolver | null,
 ): Promise<FontDeclaration[]> {
-  if (root == null) return [...fonts];
+  if (resolver == null) return [...fonts];
   const resolve = async (src: string): Promise<string> => {
     if (SPECIAL_SRC.test(src)) return src;
     let relative = src;
@@ -42,7 +41,7 @@ async function resolveFontSources(
     } catch {
       // Malformed percent-encoding: use the raw path rather than drop the font.
     }
-    return convertFileSrc(await join(root, relative));
+    return resolver.resolveUrl(relative);
   };
   const out: FontDeclaration[] = [];
   for (const font of fonts) {
@@ -56,12 +55,12 @@ async function resolveFontSources(
   return out;
 }
 
-/** The `@font-face` CSS for the deck's file fonts, sources resolved against `root`. */
+/** The `@font-face` CSS for the deck's file fonts, sources resolved through `resolver`. */
 export async function deckFontsCss(
   fonts: readonly FontDeclaration[] | undefined,
-  root: string | null,
+  resolver: UrlResolver | null,
 ): Promise<string> {
-  return fontFaceCss(await resolveFontSources(fonts ?? [], root));
+  return fontFaceCss(await resolveFontSources(fonts ?? [], resolver));
 }
 
 /**
@@ -71,10 +70,10 @@ export async function deckFontsCss(
  */
 export async function applyDeckFonts(
   fonts: readonly FontDeclaration[] | undefined,
-  root: string | null,
+  resolver: UrlResolver | null,
   doc: Document = document,
 ): Promise<void> {
-  const css = await deckFontsCss(fonts, root);
+  const css = await deckFontsCss(fonts, resolver);
   let style = doc.getElementById(STYLE_ID);
   if (css === '') {
     style?.remove();

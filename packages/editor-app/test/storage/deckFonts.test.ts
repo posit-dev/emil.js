@@ -1,26 +1,19 @@
 /**
  * `applyDeckFonts` registers the open deck's `fonts:` (SPEC A31, issue #227)
- * in the editor's document. As in `resolveFolderImages.test.ts`, Tauri's
- * `join`/`convertFileSrc` need a real IPC bridge, so they are mocked; the
- * actual asset-protocol serving stays a manual Tauri-shell check.
+ * in the editor's document. As in `resolveFolderImages.test.ts`, the adapter
+ * is a stub resolver (here appending `.woff2`, so a rewritten src is easy to
+ * tell from one left alone); the actual asset-protocol serving stays a manual
+ * Tauri-shell check.
  */
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { applyDeckFonts, deckFontsCss } from '../../src/storage/deckFonts.js';
+import { resolverFor } from './urlResolver.js';
 
-vi.mock('@tauri-apps/api/path', () => ({
-  join: vi.fn(async (root: string, path: string) => `${root}/${path}`),
-}));
-
-vi.mock('@tauri-apps/api/core', () => ({
-  convertFileSrc: vi.fn((path: string) => `asset://localhost/${path}.woff2`),
-}));
+const root = resolverFor('/root', '.woff2');
 
 describe('deckFontsCss', () => {
-  test('rewrites a deck-relative src against the folder root', async () => {
-    const css = await deckFontsCss(
-      [{ family: 'Acme', src: 'fonts/a' }],
-      '/root',
-    );
+  test('rewrites a deck-relative src through the adapter', async () => {
+    const css = await deckFontsCss([{ family: 'Acme', src: 'fonts/a' }], root);
     expect(css).toContain('url("asset://localhost//root/fonts/a.woff2")');
   });
 
@@ -32,23 +25,23 @@ describe('deckFontsCss', () => {
           src: ['theme:x.woff2', 'https://h.test/y.woff2', 'z'],
         },
       ],
-      '/root',
+      root,
     );
     expect(css).toContain('url("theme:x.woff2")');
     expect(css).toContain('url("https://h.test/y.woff2")');
     expect(css).toContain('url("asset://localhost//root/z.woff2")');
   });
 
-  test('keeps relative srcs when there is no folder root', async () => {
+  test('keeps relative srcs when there is no folder open', async () => {
     expect(
       await deckFontsCss([{ family: 'A', src: 'fonts/a.woff2' }], null),
     ).toContain('url("fonts/a.woff2")');
   });
 
   test('is empty with no fonts, and ignores provider fonts', async () => {
-    expect(await deckFontsCss(undefined, '/root')).toBe('');
+    expect(await deckFontsCss(undefined, root)).toBe('');
     expect(
-      await deckFontsCss([{ family: 'Inter', provider: 'google' }], '/root'),
+      await deckFontsCss([{ family: 'Inter', provider: 'google' }], root),
     ).toBe('');
   });
 });

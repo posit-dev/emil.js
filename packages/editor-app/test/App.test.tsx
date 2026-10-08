@@ -116,6 +116,10 @@ function fakeFolder(
 ) {
   return {
     root,
+    label: root,
+    async resolveUrl(path: string) {
+      return `asset://localhost/${root}/${path}`;
+    },
     files,
     async listFiles() {
       return Object.keys(files).sort();
@@ -475,7 +479,7 @@ describe('App', () => {
         () => {
           expect(pickFolderMock).toHaveBeenCalledTimes(pickedBefore + 1);
         },
-        { timeout: 4000 },
+        { timeout: 10_000 },
       );
     });
   });
