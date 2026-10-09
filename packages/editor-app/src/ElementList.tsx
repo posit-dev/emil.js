@@ -60,6 +60,8 @@ import {
   isImageElement,
   isBlockLocked,
   isSlideLocked,
+  readHiddenAttr,
+  setHiddenAttr,
   setLockedAttr,
   structuralChildClass,
   structuralChildEls,
@@ -318,6 +320,18 @@ export function ElementList({
     );
   }
 
+  /** Hide/show the block at `i` (issue #173): a hidden block stays in the source and keeps its space, it just isn't drawn. */
+  function toggleHidden(i: number): void {
+    if (isSlideLocked(slide!)) return;
+    const block = slide!.blocks[i]!;
+    const nextHidden = !readHiddenAttr(slide!.source, block);
+    const next = setHiddenAttr(slide!.source, block, nextHidden);
+    if (next !== slide!.source) editSlide(index, next);
+    setAnnouncement(
+      `${nextHidden ? 'Hid' : 'Showed'} ${labelForBlock(block)}.`,
+    );
+  }
+
   function beginDrag(
     e: React.PointerEvent<HTMLButtonElement>,
     i: number,
@@ -452,6 +466,7 @@ export function ElementList({
           const label = labelFor(el);
           const locked = isBlockLocked(slide, block);
           const slideLocked = isSlideLocked(slide);
+          const hidden = readHiddenAttr(slide.source, block);
           const placeholder = isPlaceholder(el);
           // Issue #248: a `.columns`/`.rows` wrapper lists its `.column`/
           // `.row` children as nested, individually selectable rows. They
@@ -484,6 +499,7 @@ export function ElementList({
                   }}
                   className="element-list-row"
                   data-active={active ? 'true' : undefined}
+                  data-hidden={hidden ? 'true' : undefined}
                   style={{
                     transform,
                     // The dragged row tracks the pointer instantly; every other
@@ -524,6 +540,17 @@ export function ElementList({
                   onClick={() => toggleLock(i)}
                 >
                   <span aria-hidden="true">{locked ? '🔒' : '🔓'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="element-list-row-hide"
+                  aria-label={`Hide ${label.toLowerCase()} block`}
+                  aria-pressed={hidden}
+                  disabled={slideLocked}
+                  title={hidden ? 'Show' : 'Hide'}
+                  onClick={() => toggleHidden(i)}
+                >
+                  <span aria-hidden="true">{hidden ? '🙈' : '👁'}</span>
                 </button>
                 <button
                   type="button"

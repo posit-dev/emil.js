@@ -189,6 +189,26 @@ describe('FilmStrip', () => {
     expect(onChange.mock.calls[1]![0].slides[1]!.frontmatter).toBeNull();
   });
 
+  test('right-click menu hides and shows a slide, and a hidden tile is labelled (issue #173)', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC_3} onChange={onChange} />);
+
+    fireEvent.contextMenu(screen.getByLabelText('Slide 2'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Hide slide' }));
+    expect(onChange.mock.calls[0]![0].slides[1]!.frontmatter?.hidden).toBe(
+      true,
+    );
+
+    expect(
+      screen
+        .getByLabelText('Slide 2, hidden')
+        .getAttribute('data-emiljs-slide-hidden'),
+    ).toBe('true');
+    fireEvent.contextMenu(screen.getByLabelText('Slide 2, hidden'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show slide' }));
+    expect(onChange.mock.calls[1]![0].slides[1]!.frontmatter).toBeNull();
+  });
+
   test('a right-button press does not start a drag or capture the pointer (issue #126)', () => {
     render(<Harness source={SRC_3} />);
 

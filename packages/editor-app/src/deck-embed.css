@@ -62,3 +62,23 @@
     );
   }
 }
+
+/*
+ * Hidden content while editing (issue #173). Core renders a hidden block as
+ * `visibility: hidden` and a hidden slide as `display: none` (SPEC A13/A33),
+ * which is right for the audience but would leave nothing to select. While
+ * editing (`data-editing` on the wrapper, absent in present mode) a hidden
+ * block shows as a dimmed ghost in its own box, and a hidden slide that is
+ * current shows dimmed, so both stay selectable and re-showable.
+ */
+.deck-fit[data-editing] .emiljs .slide [data-emiljs-hidden='true'] {
+  visibility: visible;
+  opacity: 0.35 !important;
+}
+
+.deck-fit[data-editing]
+  .emiljs
+  .slide[data-emiljs-hidden='true'][data-emiljs-current] {
+  display: block !important;
+  opacity: 0.45;
+}

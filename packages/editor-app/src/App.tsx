@@ -1241,6 +1241,7 @@ export function App(): React.JSX.Element {
               `--deck-fit-shrink` differs via inline style. */}
           <div
             className="deck-fit"
+            data-editing={presentMode ? undefined : ''}
             style={
               {
                 '--deck-fit-shrink': presentMode ? 1 : 0.75,
