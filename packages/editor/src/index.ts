@@ -42,11 +42,13 @@ export {
   isFencedWrapper,
   readCropAttr,
   readFlipAttr,
+  readLockedAttr,
   readOpacityAttr,
   replaceBlockText,
   resetPositionAttrs,
   setCropAttr,
   setFlipAttr,
+  setLockedAttr,
   setOpacityAttr,
   wrapBlockText,
 } from './blocks.js';

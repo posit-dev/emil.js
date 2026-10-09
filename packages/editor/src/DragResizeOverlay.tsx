@@ -49,6 +49,10 @@
  * commits every member in one `editSlide` call; resize/rotate handles only
  * show for a single selection.
  *
+ * A locked block (issue #172, `locked=true` on its fence) can be selected but
+ * not moved: no drag, no resize/rotate handles, no edit request, and it
+ * stays put while a group it belongs to is dragged.
+ *
  * Two things matter for that hand-off to `BlockTextEditor` (issue #129):
  * `editingAnchor` marks whichever block is currently text-editing so its
  * handle becomes click-through (`pointer-events: none`) and hides its resize
@@ -66,6 +70,7 @@ import { useEmilDeck } from '@emiljs/react';
 import {
   blockText,
   isFencedWrapper,
+  readLockedAttr,
   replaceBlockText,
   setPositionAttrs,
 } from './blocks.js';
@@ -444,6 +449,11 @@ export function DragResizeOverlay({
             .filter((a): a is string => a != null && a !== anchor)
             .flatMap((a) => {
               const box = boxes[a];
+              const member = activeSlide.blocks.find((b) => b.anchor === a);
+              // A locked member (issue #172) stays put while the group moves.
+              if (member && readLockedAttr(activeSlide.source, member)) {
+                return [];
+              }
               return box
                 ? [
                     {
@@ -647,7 +657,8 @@ export function DragResizeOverlay({
         const isInGroup = extra.includes(block.anchor);
         const isSelected =
           !selectionControlled || selected === block.anchor || isInGroup;
-        const showHandles = isSelected && extra.length === 0;
+        const locked = readLockedAttr(activeSlide.source, block);
+        const showHandles = isSelected && extra.length === 0 && !locked;
         const isEditing = editingAnchor === block.anchor;
         // A table's rendered size follows its cell content, not a requested
         // box, so resizing it doesn't make sense (see `beginDrag`'s matching
@@ -684,10 +695,12 @@ export function DragResizeOverlay({
               const selecting = selectionControlled && !isSelected;
               if (selecting) onSelect?.(block.anchor);
               selectingPressRef.current = selecting;
+              // A locked block (issue #172) selects but never starts a drag.
+              if (locked) return;
               beginDrag(e, block.anchor, 'move');
             }}
             onDoubleClick={(e) => {
-              if (isSelected && !isEditing) {
+              if (isSelected && !isEditing && !locked) {
                 onEditRequest?.(block.anchor, { x: e.clientX, y: e.clientY });
               }
             }}
@@ -712,7 +725,7 @@ export function DragResizeOverlay({
                 ? '1px dashed #3b82f6'
                 : '1px dashed transparent',
               outlineOffset: '4px',
-              cursor: isSelected ? 'move' : 'pointer',
+              cursor: locked ? 'default' : isSelected ? 'move' : 'pointer',
               touchAction: 'none',
               // Let clicks fall through to the real, now-contentEditable
               // element underneath instead of starting a drag (#129).
