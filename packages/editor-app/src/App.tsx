@@ -96,6 +96,9 @@ import { formatWindowTitle, setWindowTitle } from './windowTitle.js';
 // with their own e2e fixtures.
 import INITIAL_SOURCE from '../../../examples/showcase-deck/deck.md?raw';
 
+/** Soft dark-gray editing backdrop (issue #135), instead of the stark pure black letterbox. */
+const EDITOR_BACKDROP = '#2b2b2f';
+
 function noopViewportChange(): void {}
 
 /**
@@ -1229,7 +1232,7 @@ export function App(): React.JSX.Element {
               : {
                   flex: 1,
                   padding: '1.5rem',
-                  background: '#000',
+                  background: EDITOR_BACKDROP,
                 }
           }
         >
@@ -1241,6 +1244,12 @@ export function App(): React.JSX.Element {
             style={
               {
                 '--deck-fit-shrink': presentMode ? 1 : 0.75,
+                '--deck-fit-backdrop': presentMode
+                  ? undefined
+                  : EDITOR_BACKDROP,
+                '--deck-fit-slide-shadow': presentMode
+                  ? undefined
+                  : '0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 2.5rem rgba(255, 255, 255, 0.1)',
               } as CSSProperties
             }
           >

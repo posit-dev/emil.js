@@ -33,6 +33,24 @@
   block-size: 100cqh;
 }
 
+/*
+ * Editing-canvas backdrop (issue #135): the letterbox around the slide is the
+ * deck's `--emiljs-margin-bg` (pure black by default), which is stark and hides
+ * the slide edge of a black-backgrounded slide. App.tsx sets
+ * `--deck-fit-backdrop` (a soft neutral gray) and `--deck-fit-slide-shadow` (a
+ * soft glow) on the wrapper only when editing; both fall back to the deck's own
+ * look (margin color, no shadow) in present mode. Like `--deck-fit-shrink`,
+ * only a custom property's value differs between modes, never the selector.
+ */
+.deck-fit .emiljs[data-mode='deck'],
+.deck-fit .emiljs[data-mode='scroll'] {
+  background: var(--deck-fit-backdrop, var(--emiljs-margin-bg));
+}
+
+.deck-fit .emiljs .slide {
+  box-shadow: var(--deck-fit-slide-shadow, none);
+}
+
 @media screen {
   .deck-fit .emiljs .slide {
     --emiljs-scale: calc(
