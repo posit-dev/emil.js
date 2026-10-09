@@ -65,6 +65,7 @@ import { isEditableTarget } from '@emiljs/runtime';
 import {
   BlockTextEditor,
   BackgroundOverlay,
+  blockText,
   CropOverlay,
   DragResizeOverlay,
   findSlideEl,
@@ -73,6 +74,7 @@ import {
   placeholdersInSlide,
   isBlockLocked,
   isSlideLocked,
+  offsetPositionAttrs,
   resetPositionAttrs,
   structuralChildEls,
 } from '@emiljs/editor';
@@ -88,6 +90,9 @@ import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
 import { resolveFolderImages } from './storage/resolveFolderImages.js';
 import { importImageFile } from './storage/tauriAdapter.js';
 import type { StorageAdapter } from './storage/adapter.js';
+
+/** How far (percent of the slide, per successive paste) a pasted positioned block shifts from its source. */
+const PASTE_OFFSET_PERCENT = 3;
 
 function imageFilesFrom(list: FileList | null): File[] {
   if (!list) return [];
@@ -145,6 +150,9 @@ export function EditorCanvas({
     },
     [onSelectChangeProp],
   );
+  const blockClipboardRef = useRef<{ texts: string[]; pastes: number } | null>(
+    null,
+  );
   const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -197,8 +205,58 @@ export function EditorCanvas({
     setEditPoint(resolved.point);
   }
 
+  // Issue #140: Cmd/Ctrl+C copies the selected block(s)' Markdown, Cmd/Ctrl+V
+  // appends a copy to the current slide (same or a different one), through the
+  // same `insertBlock` splice as dropped images. Held in memory, not on the
+  // system clipboard, so it survives slide changes without a permission prompt
+  // and never fights the image-paste handler below.
+  function copySelectedBlocks(): boolean {
+    const slide = deck.slides[index];
+    if (!slide || selected == null) return false;
+    const anchors = new Set([selected, ...extraSelected]);
+    const texts = slide.blocks
+      .filter((b) => anchors.has(b.anchor))
+      .map((b) => blockText(slide.source, b));
+    if (texts.length === 0) return false;
+    blockClipboardRef.current = { texts, pastes: 0 };
+    return true;
+  }
+
+  function pasteBlocks(): boolean {
+    const clip = blockClipboardRef.current;
+    const slide = deck.slides[index];
+    if (!clip || !slide || isSlideLocked(slide)) return false;
+    clip.pastes += 1;
+    const offset = PASTE_OFFSET_PERCENT * clip.pastes;
+    const markdown = clip.texts
+      .map((text) => offsetPositionAttrs(text, offset, offset))
+      .join('\n\n');
+    editSlide(index, insertBlockInSource(slide.source, slide.blocks, markdown));
+    const anchors = clip.texts.map((_, i) => `b${slide.blocks.length + i}`);
+    onSelectChangeProp(anchors[0] ?? null);
+    setExtraSelected(anchors.slice(1));
+    onEditingChange(false);
+    pendingScrollAnchorRef.current = anchors[0] ?? null;
+    return true;
+  }
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent): void {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        (e.key === 'c' || e.key === 'v') &&
+        !e.defaultPrevented &&
+        !editing &&
+        !cropping &&
+        !isEditableTarget(e.target) &&
+        !(e.target as Element | null)?.closest?.('.filmstrip-thumb')
+      ) {
+        const handled = e.key === 'c' ? copySelectedBlocks() : pasteBlocks();
+        if (handled) e.preventDefault();
+        return;
+      }
       if (e.key === 'Escape') {
         // `CropOverlay` owns Escape while it's mounted (cancels the pending
         // crop, then calls `onCroppingChange(false)` itself) -- this handler
@@ -248,7 +306,17 @@ export function EditorCanvas({
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onSelectChange, onEditingChange, cropping, deck, index, rootEl]);
+  }, [
+    onSelectChange,
+    onEditingChange,
+    editing,
+    cropping,
+    selected,
+    extraSelected,
+    deck,
+    index,
+    rootEl,
+  ]);
 
   // Scrolls a just-inserted image block into view once its DOM node exists,
   // same pattern (and same reasoning for running as a dep-less effect) as

@@ -131,6 +131,36 @@ export function setPositionAttrs(text: string, box: Box): string {
   return `::: {${tokens.join(' ')}}\n${lines.join('\n')}\n:::`;
 }
 
+/**
+ * Shift a positioned block's `left`/`top` (percent of the slide, SPEC A13) by
+ * `dx`/`dy`, so a pasted copy (issue #140) doesn't land exactly on top of the
+ * original. Only a fenced-div wrapper carrying both tokens is positioned;
+ * anything else is in flow, where the copy already lands after the original,
+ * and is returned unchanged.
+ */
+export function offsetPositionAttrs(
+  text: string,
+  dx: number,
+  dy: number,
+): string {
+  const lines = text.split('\n');
+  if (!CONTAINER_FENCE_OPEN.test(lines[0]!)) return text;
+  const match = lines[0]!.match(ATTR_BLOCK);
+  if (!match) return text;
+  const tokens = match[1]!.split(/\s+/).filter(Boolean);
+  const read = (key: string): number | null => {
+    const token = tokens.find((t) => t.startsWith(`${key}=`));
+    const n = token ? Number.parseFloat(token.slice(key.length + 1)) : NaN;
+    return Number.isFinite(n) ? n : null;
+  };
+  const left = read('left');
+  const top = read('top');
+  if (left === null || top === null) return text;
+  lines[0] = setAttrToken(lines[0]!, 'left', String(round(left + dx)));
+  lines[0] = setAttrToken(lines[0]!, 'top', String(round(top + dy)));
+  return lines.join('\n');
+}
+
 /** A fenced-div opening line stripped down to just the fence marker, no attrs left. */
 const BARE_FENCE = /^\s*:{3,}\s*$/;
 
