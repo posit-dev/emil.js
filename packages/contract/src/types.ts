@@ -86,6 +86,8 @@ export interface SlideConfig {
   'slide-number'?: boolean;
   /** Names this slide as a layout skeleton when the deck is resolved as a theme's `*.template.md` (SPEC A27, issue #271). Inert: never emitted onto the DOM, read only by picker tooling. */
   'layout-name'?: string;
+  /** Marks the whole slide as locked against accidental editing (issue #172, SPEC A32). Editor-only and inert: never emitted onto the DOM. */
+  locked?: boolean;
   /** Logo image path/URL for this slide, or `false` to hide it (issue #189, SPEC A30). Usually set once via document `defaults`; resolved the same way as any other image `src` (deck-relative path, or the `theme:` scheme, SPEC A28). */
   logo?: string | false;
   /** Accessible-name text for this slide's logo image (issue #189, SPEC A30). Optional: unset emits `alt=""` (decorative) rather than requiring authored alt text. */
