@@ -517,6 +517,9 @@ variant: section
 - Layout-skeleton decks and `layout-name` (SPEC A27, issue #271) -- a
   theme-authoring/tooling convention, not an author-facing Markdown
   construct, so it has no demo slide here by design
+- `locked=true` on a block (SPEC A13, issue #172) -- an editor-only hint with
+  no rendered effect (it is stripped from the output), so there is nothing
+  visible to demonstrate; it only changes what the editor lets you do
 
 ***
 

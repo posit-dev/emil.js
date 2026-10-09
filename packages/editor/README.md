@@ -33,6 +33,8 @@ import { SlidePropertyEditor } from '@emiljs/editor';
 </Deck>;
 ```
 
+A block carrying `locked=true` is locked (`setLockedAttr`/`readLockedAttr`, issue #172; the token sits on its fence, or in the trailing `{...}` of a plain heading or paragraph): the overlay still selects it but never starts a drag, shows no resize/rotate handles, ignores double-click edit requests and leaves it out of group moves. Consumers should also refuse to edit or delete a locked block (`@emiljs/editor-app` does). Handy for brand elements in a template.
+
 A block with no prior position attributes gets them established from its current in-flow rendered position on first drag/resize. The slide's viewport rect is measured once per gesture (cached for its whole duration) and again on layout changes (`ResizeObserver`, window resize/scroll) — never per pointer-move frame, since that would force a synchronous reflow.
 
 ## Status (Stage 7)
