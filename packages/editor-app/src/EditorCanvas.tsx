@@ -57,7 +57,7 @@
  * first, falling back to the native file dialog only when there's nothing to
  * choose from (no adapter, or no assets yet).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { insertBlock as insertBlockInSource } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
@@ -96,7 +96,7 @@ export function EditorCanvas({
   navBarEl,
   contextEl,
   selected,
-  onSelectChange,
+  onSelectChange: onSelectChangeProp,
   selectedChild = null,
   onSelectedChildChange,
   editing,
@@ -132,6 +132,17 @@ export function EditorCanvas({
   adapter?: StorageAdapter | null;
 }): React.JSX.Element {
   const { deck, index, total, next, prev, editSlide, rootEl } = useEmilDeck();
+  // Issue #138: anchors selected alongside the primary `selected` one. Any
+  // single-anchor selection change (the sidebar's, a plain click, Escape)
+  // collapses the group back to just that anchor.
+  const [extraSelected, setExtraSelected] = useState<string[]>([]);
+  const onSelectChange = useCallback(
+    (anchor: string | null) => {
+      setExtraSelected([]);
+      onSelectChangeProp(anchor);
+    },
+    [onSelectChangeProp],
+  );
   const [editPoint, setEditPoint] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -567,6 +578,13 @@ export function EditorCanvas({
         index={index}
         selected={selected}
         onSelect={onSelectChange}
+        extraSelected={extraSelected}
+        marqueeEl={rootEl?.closest('.deck-fit')?.parentElement}
+        onSelectionChange={(anchors) => {
+          onSelectChangeProp(anchors[0] ?? null);
+          setExtraSelected(anchors.slice(1));
+          onEditingChange(false);
+        }}
         onClick={(anchor, point) => {
           // Issue #318: a plain click on an already-selected image
           // placeholder opens the file picker directly rather than doing

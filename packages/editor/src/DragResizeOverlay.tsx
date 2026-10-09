@@ -40,6 +40,15 @@
  * double-clicking the selected block reports `onEditRequest` so a caller can
  * swap in `BlockTextEditor`'s single-block mode.
  *
+ * Multi-select (issue #138): `extraSelected` lists further anchors selected
+ * alongside the primary `selected` one, and `onSelectionChange` reports a new
+ * full selection (primary first). Shift-clicking a block toggles it in/out of
+ * the group, and dragging on empty slide area draws a marquee that selects
+ * every block it touches. Dragging any member of a multi-selection moves the
+ * whole group by the same delta (so relative offsets are preserved) and
+ * commits every member in one `editSlide` call; resize/rotate handles only
+ * show for a single selection.
+ *
  * Two things matter for that hand-off to `BlockTextEditor` (issue #129):
  * `editingAnchor` marks whichever block is currently text-editing so its
  * handle becomes click-through (`pointer-events: none`) and hides its resize
@@ -109,6 +118,16 @@ export interface DragResizeOverlayProps {
    * (dragging and typing at once makes no sense).
    */
   editingAnchor?: string | null;
+  /** Anchors selected in addition to `selected` (issue #138); they move together with it. */
+  extraSelected?: string[];
+  /** Called with the new full selection (primary first) on shift-click or marquee select (issue #138). */
+  onSelectionChange?: (anchors: string[]) => void;
+  /**
+   * Where a marquee may start (issue #138): defaults to the slide itself, but a
+   * caller can pass the whole canvas pane so a drag begun in the margin around
+   * the slide works too. Presses on handles, buttons and inputs never start one.
+   */
+  marqueeEl?: HTMLElement | null;
 }
 
 interface DragState {
@@ -136,6 +155,8 @@ interface DragState {
    */
   rotateCenter?: { x: number; y: number };
   rotateStartAngle?: number;
+  /** The rest of a multi-selection's members, moved by the same delta (issue #138); `move` mode only. */
+  others?: Array<{ anchor: string; start: Box; el: HTMLElement | null }>;
 }
 
 /**
@@ -175,6 +196,9 @@ export function DragResizeOverlay({
   onEditRequest,
   onClick,
   editingAnchor,
+  extraSelected,
+  onSelectionChange,
+  marqueeEl,
 }: DragResizeOverlayProps): React.JSX.Element | null {
   const selectionControlled = selected !== undefined;
   const { deck, rootEl, index: navIndex, editSlide } = useEmilDeck();
@@ -188,7 +212,9 @@ export function DragResizeOverlay({
 
   const sectionEl = findSlideEl(rootEl, activeSlide.id);
   const { slideRect, boxes, setBox } = useBlockBoxes(rootEl, activeSlide);
-  const [live, setLive] = useState<{ anchor: string; box: Box } | null>(null);
+  const [live, setLive] = useState<Record<string, Box> | null>(null);
+  const [marquee, setMarquee] = useState<Rect | null>(null);
+  const extra = extraSelected ?? [];
   const dragRef = useRef<DragState | null>(null);
   const dragElRef = useRef<HTMLElement | null>(null);
   // True when the current move gesture's pointerdown is what selected the block.
@@ -222,6 +248,80 @@ export function DragResizeOverlay({
     sectionEl.addEventListener('dragstart', onDragStart);
     return () => sectionEl.removeEventListener('dragstart', onDragStart);
   }, [sectionEl]);
+
+  // Marquee select (issue #138): a press on the slide that no block handle
+  // caught (the handles sit above the slide, so their presses never reach it)
+  // starts a rubber band; releasing selects every block it touches.
+  useLayoutEffect(() => {
+    const regionEl = marqueeEl ?? sectionEl;
+    if (!regionEl || !selectionControlled || !onSelectionChange) return;
+    const onSelectionChangeFn = onSelectionChange;
+    function onDown(e: PointerEvent): void {
+      if (e.button !== 0 || editingAnchor) return;
+      if (
+        (e.target as Element | null)?.closest(
+          '[aria-label^="Position "], button, input, select, textarea, a, [role="button"], [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
+      const originX = e.clientX;
+      const originY = e.clientY;
+      let active = false;
+      // Suppress native text selection from the press itself: waiting for the
+      // first move is too late, the browser has already started highlighting.
+      const noSelect = (ev: Event): void => ev.preventDefault();
+      document.addEventListener('selectstart', noSelect);
+      document.body.style.userSelect = 'none';
+      window.getSelection()?.removeAllRanges();
+      const rectAt = (x: number, y: number): Rect => ({
+        left: Math.min(originX, x),
+        top: Math.min(originY, y),
+        width: Math.abs(x - originX),
+        height: Math.abs(y - originY),
+      });
+      function onMove(ev: PointerEvent): void {
+        if (
+          !active &&
+          Math.hypot(ev.clientX - originX, ev.clientY - originY) < 3
+        ) {
+          return;
+        }
+        active = true;
+        setMarquee(rectAt(ev.clientX, ev.clientY));
+      }
+      function onUp(ev: PointerEvent): void {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        setMarquee(null);
+        document.removeEventListener('selectstart', noSelect);
+        document.body.style.userSelect = '';
+        if (!active) return;
+        const m = rectAt(ev.clientX, ev.clientY);
+        const sr = sectionEl!.getBoundingClientRect();
+        const hits = activeSlide.blocks
+          .filter((b) => {
+            const box = boxes[b.anchor];
+            if (!box) return false;
+            const px = boxToRect(sr, box);
+            return (
+              px.left < m.left + m.width &&
+              px.left + px.width > m.left &&
+              px.top < m.top + m.height &&
+              px.top + px.height > m.top
+            );
+          })
+          .map((b) => b.anchor);
+        onSelectionChangeFn(hits);
+      }
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+    regionEl.addEventListener('pointerdown', onDown);
+    return () => regionEl.removeEventListener('pointerdown', onDown);
+  });
 
   function applyLiveStyle(el: HTMLElement, box: Box): void {
     el.style.setProperty('--emiljs-pos-x', `${box.x}%`);
@@ -335,6 +435,28 @@ export function DragResizeOverlay({
         e.clientY,
       );
     }
+    // Dragging a member of a multi-selection moves the whole group (issue #138).
+    const others =
+      mode === 'move' &&
+      extra.length > 0 &&
+      (anchor === selected || extra.includes(anchor))
+        ? [selected, ...extra]
+            .filter((a): a is string => a != null && a !== anchor)
+            .flatMap((a) => {
+              const box = boxes[a];
+              return box
+                ? [
+                    {
+                      anchor: a,
+                      start: box,
+                      el: sectionEl.querySelector<HTMLElement>(
+                        `[data-emiljs-anchor="${a}"]`,
+                      ),
+                    },
+                  ]
+                : [];
+            })
+        : undefined;
     dragRef.current = {
       anchor,
       mode,
@@ -348,9 +470,10 @@ export function DragResizeOverlay({
       canLockAspectRatio,
       rotateCenter,
       rotateStartAngle,
+      others,
     };
     dragElRef.current = blockEl;
-    setLive({ anchor, box: start });
+    setLive({ [anchor]: start });
   }
 
   /**
@@ -425,7 +548,18 @@ export function DragResizeOverlay({
       return;
     }
     const box = currentBox(drag, e.clientX, e.clientY, e.shiftKey);
-    setLive({ anchor: drag.anchor, box });
+    const next: Record<string, Box> = { [drag.anchor]: box };
+    for (const o of drag.others ?? []) {
+      const ob = dragBox(
+        drag.rect,
+        o.start,
+        e.clientX - drag.startClientX,
+        e.clientY - drag.startClientY,
+      );
+      next[o.anchor] = ob;
+      if (o.el) applyLiveStyle(o.el, ob);
+    }
+    setLive(next);
     if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
   }
 
@@ -458,30 +592,62 @@ export function DragResizeOverlay({
     const box = currentBox(drag, e.clientX, e.clientY, e.shiftKey);
     if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
     setLive(null);
-    setBox(drag.anchor, box);
 
-    const block = activeSlide.blocks.find((b) => b.anchor === drag.anchor);
-    if (!block) return;
-    const text = blockText(activeSlide.source, block);
-    const nextText = setPositionAttrs(text, box);
-    if (nextText !== text) {
-      editSlide(
-        activeIndex,
-        replaceBlockText(activeSlide.source, block, nextText),
+    const committed: Record<string, Box> = { [drag.anchor]: box };
+    for (const o of drag.others ?? []) {
+      const ob = dragBox(
+        drag.rect,
+        o.start,
+        e.clientX - drag.startClientX,
+        e.clientY - drag.startClientY,
       );
+      committed[o.anchor] = ob;
+      if (o.el) applyLiveStyle(o.el, ob);
     }
+    for (const [anchor, b] of Object.entries(committed)) setBox(anchor, b);
+
+    // Write members back last-block-first: each edit only changes lines at or
+    // after its own block's start, so earlier blocks' line ranges stay valid
+    // and the whole group lands in one `editSlide` call (one undo step).
+    let source = activeSlide.source;
+    const members = activeSlide.blocks
+      .filter((b) => committed[b.anchor])
+      .sort((a, b) => b.startLine - a.startLine);
+    for (const block of members) {
+      const text = blockText(source, block);
+      const nextText = setPositionAttrs(text, committed[block.anchor]!);
+      if (nextText !== text) source = replaceBlockText(source, block, nextText);
+    }
+    if (source !== activeSlide.source) editSlide(activeIndex, source);
   }
 
   if (!slideRect) return null;
 
   return (
     <>
+      {marquee && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            left: marquee.left,
+            top: marquee.top,
+            width: marquee.width,
+            height: marquee.height,
+            border: '1px solid #3b82f6',
+            background: 'rgba(59, 130, 246, 0.1)',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
       {activeSlide.blocks.map((block) => {
-        const box =
-          live?.anchor === block.anchor ? live.box : boxes[block.anchor];
+        const box = live?.[block.anchor] ?? boxes[block.anchor];
         if (!box) return null;
         const px = boxToRect(slideRect, box);
-        const isSelected = !selectionControlled || selected === block.anchor;
+        const isInGroup = extra.includes(block.anchor);
+        const isSelected =
+          !selectionControlled || selected === block.anchor || isInGroup;
+        const showHandles = isSelected && extra.length === 0;
         const isEditing = editingAnchor === block.anchor;
         // A table's rendered size follows its cell content, not a requested
         // box, so resizing it doesn't make sense (see `beginDrag`'s matching
@@ -498,6 +664,19 @@ export function DragResizeOverlay({
             aria-label={`Position ${block.anchor}`}
             onPointerDown={(e) => {
               if (isEditing) return;
+              // Shift-click toggles this block in/out of the group (issue #138).
+              if (e.shiftKey && selectionControlled && onSelectionChange) {
+                e.preventDefault();
+                const members = [selected, ...extra].filter(
+                  (a): a is string => a != null,
+                );
+                onSelectionChange(
+                  members.includes(block.anchor)
+                    ? members.filter((a) => a !== block.anchor)
+                    : [...members, block.anchor],
+                );
+                return;
+              }
               // Pressing an unselected block selects it and arms the drag in
               // the same gesture (so a press-and-drag moves it, and
               // `beginDrag`'s preventDefault stops native text selection).
@@ -540,7 +719,7 @@ export function DragResizeOverlay({
               pointerEvents: isEditing ? 'none' : undefined,
             }}
           >
-            {isSelected && !isEditing && !isTable && (
+            {showHandles && !isEditing && !isTable && (
               <div
                 role="button"
                 aria-label={`Rotate ${block.anchor}`}
@@ -565,7 +744,7 @@ export function DragResizeOverlay({
                 }}
               />
             )}
-            {isSelected &&
+            {showHandles &&
               !isEditing &&
               !isTable &&
               HANDLES.map((handle) => (
