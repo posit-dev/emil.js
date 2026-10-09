@@ -544,3 +544,101 @@ describe('DragResizeOverlay', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 });
+
+describe('DragResizeOverlay multi-select (#138)', () => {
+  test('shift-click toggles a block into the selection', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay
+          index={0}
+          selected="b0"
+          onSelect={vi.fn()}
+          onSelectionChange={onSelectionChange}
+        />
+      </Deck>,
+    );
+    fireEvent.pointerDown(screen.getByLabelText('Position b1'), {
+      shiftKey: true,
+      pointerId: 1,
+    });
+    expect(onSelectionChange).toHaveBeenCalledWith(['b0', 'b1']);
+  });
+
+  test('shift-click on a group member removes it', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay
+          index={0}
+          selected="b0"
+          extraSelected={['b1']}
+          onSelect={vi.fn()}
+          onSelectionChange={onSelectionChange}
+        />
+      </Deck>,
+    );
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      shiftKey: true,
+      pointerId: 1,
+    });
+    expect(onSelectionChange).toHaveBeenCalledWith(['b1']);
+  });
+
+  test('dragging one member moves the whole group by the same delta in one edit', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay
+          index={0}
+          selected="b0"
+          extraSelected={['b1']}
+          onSelect={vi.fn()}
+          onSelectionChange={vi.fn()}
+        />
+      </Deck>,
+    );
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(source.match(/left=10/g)).toHaveLength(2);
+    expect(source.match(/top=10/g)).toHaveLength(2);
+  });
+
+  test('dragging a marquee over the slide selects the blocks it touches', () => {
+    const onSelectionChange = vi.fn();
+    const { container } = render(
+      <Deck source={SRC}>
+        <DragResizeOverlay
+          index={0}
+          selected={null}
+          onSelect={vi.fn()}
+          onSelectionChange={onSelectionChange}
+        />
+      </Deck>,
+    );
+    const slideEl = container.querySelector('[id="s1"]')!;
+    fireEvent.pointerDown(slideEl, { clientX: 10, clientY: 10, button: 0 });
+    fireEvent.pointerMove(window, { clientX: 100, clientY: 60 });
+    fireEvent.pointerUp(window, { clientX: 100, clientY: 60 });
+    expect(onSelectionChange).toHaveBeenCalledWith(['b0', 'b1']);
+  });
+
+  test('a multi-selection shows no resize handles', () => {
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay
+          index={0}
+          selected="b0"
+          extraSelected={['b1']}
+          onSelect={vi.fn()}
+        />
+      </Deck>,
+    );
+    expect(screen.queryByLabelText(/^Resize /)).toBeNull();
+  });
+});
