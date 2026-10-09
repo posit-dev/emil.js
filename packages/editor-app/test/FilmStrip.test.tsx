@@ -117,6 +117,21 @@ describe('FilmStrip', () => {
     expect(screen.getByTestId('current-index').textContent).toBe('2');
   });
 
+  test('Delete is disabled for a locked slide (issue #172)', () => {
+    render(
+      <Harness source={`# One\n\n***\n\n---\nlocked: true\n---\n\n# Two\n`} />,
+    );
+
+    fireEvent.click(screen.getByLabelText('Slide 2'));
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'Delete slide',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
   test('Delete removes the current slide, and is disabled for the last remaining one (issue #126)', () => {
     const onChange = vi.fn<(d: DeckModel) => void>();
     render(<Harness source={SRC} onChange={onChange} />);

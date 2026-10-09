@@ -71,7 +71,8 @@ import {
   nextPlaceholder,
   placeholderEditTarget,
   placeholdersInSlide,
-  readLockedAttr,
+  isBlockLocked,
+  isSlideLocked,
   resetPositionAttrs,
   structuralChildEls,
 } from '@emiljs/editor';
@@ -190,7 +191,7 @@ export function EditorCanvas({
     const resolved = target && placeholderEditTarget(target);
     if (!resolved) return;
     const block = slide.blocks.find((b) => b.anchor === resolved.anchor);
-    if (block && readLockedAttr(slide.source, block)) return;
+    if (block && isBlockLocked(slide, block)) return;
     onSelectChange(resolved.anchor);
     onEditingChange(true);
     setEditPoint(resolved.point);
@@ -285,7 +286,7 @@ export function EditorCanvas({
   async function insertImages(files: File[]): Promise<void> {
     if (files.length === 0) return;
     const slide = deck.slides[index];
-    if (!slide) return;
+    if (!slide || isSlideLocked(slide)) return;
     const paths: string[] = [];
     for (const file of files) {
       paths.push(
@@ -566,7 +567,7 @@ export function EditorCanvas({
                 );
                 if (!block) return;
                 const slide = deck.slides[index]!;
-                if (readLockedAttr(slide.source, block)) return;
+                if (isBlockLocked(slide, block)) return;
                 const next = resetPositionAttrs(slide.source, block);
                 if (next !== slide.source) editSlide(index, next);
               }}

@@ -119,6 +119,7 @@ import {
   renderMarkdown,
   slideVariant,
 } from '@emiljs/core';
+import { isSlideLocked } from '@emiljs/editor';
 import { Slide, useEmilDeck } from '@emiljs/react';
 import { applyFragmentStep, fragmentCount, getSlides } from '@emiljs/runtime';
 import './filmstrip.css';
@@ -641,7 +642,7 @@ export function FilmStrip({
     if (key === 'c' || key === 'x') {
       const slide = deck.slides[i];
       if (!slide) return;
-      if (key === 'x' && count <= 1) return;
+      if (key === 'x' && !canDelete(i)) return;
       e.preventDefault();
       slideClipboardRef.current = {
         frontmatter: slide.frontmatter ? { ...slide.frontmatter } : null,
@@ -662,8 +663,14 @@ export function FilmStrip({
     }
   }
 
+  /** A locked slide (issue #172, SPEC A32) can't be deleted. */
+  function canDelete(i: number): boolean {
+    const slide = deck.slides[i];
+    return deck.slides.length > 1 && !(slide && isSlideLocked(slide));
+  }
+
   function deleteSlide(i: number): void {
-    if (deck.slides.length <= 1) return;
+    if (!canDelete(i)) return;
     pendingFocusRef.current = Math.min(i, deck.slides.length - 2);
     removeSlide(i);
   }
@@ -740,7 +747,7 @@ export function FilmStrip({
           type="button"
           onClick={() => removeSlide(index)}
           aria-label="Delete slide"
-          disabled={deck.slides.length <= 1}
+          disabled={!canDelete(index)}
           style={{ flex: 1 }}
         >
           Delete
@@ -893,7 +900,7 @@ export function FilmStrip({
           <button
             type="button"
             role="menuitem"
-            disabled={deck.slides.length <= 1}
+            disabled={!canDelete(contextMenu.slide)}
             onClick={() => {
               removeSlide(contextMenu.slide);
               setContextMenu(null);
