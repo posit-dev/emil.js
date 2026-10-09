@@ -142,6 +142,25 @@ describe('DragResizeOverlay', () => {
     expect(onEditRequest).not.toHaveBeenCalled();
   });
 
+  test('every block on a locked slide behaves as locked (#172, SPEC A32)', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck
+        source={`# Zero\n\n***\n\n---\nlocked: true\n---\n\n# One\n`}
+        onChange={onChange}
+      >
+        <DragResizeOverlay index={1} selected="b0" onSelect={() => {}} />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    expect(screen.queryByLabelText(/^Resize b0/)).toBeNull();
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   test('a stationary pointerdown+pointerup (zero movement) does not wrap the block in a position container (#129)', () => {
     // Regression: a plain click on an already-selected block -- e.g. the
     // first half of a double-click that enters text-edit mode -- must not

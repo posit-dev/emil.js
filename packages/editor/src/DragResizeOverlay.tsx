@@ -49,7 +49,7 @@
  * commits every member in one `editSlide` call; resize/rotate handles only
  * show for a single selection.
  *
- * A locked block (issue #172, `locked=true` on its fence) can be selected but
+ * A locked block (issue #172: `locked=true` on the block, or a locked slide, SPEC A32) can be selected but
  * not moved: no drag, no resize/rotate handles, no edit request, and it
  * stays put while a group it belongs to is dragged.
  *
@@ -69,8 +69,8 @@ import type { BlockAnchor } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
 import {
   blockText,
+  isBlockLocked,
   isFencedWrapper,
-  readLockedAttr,
   replaceBlockText,
   setPositionAttrs,
 } from './blocks.js';
@@ -451,7 +451,7 @@ export function DragResizeOverlay({
               const box = boxes[a];
               const member = activeSlide.blocks.find((b) => b.anchor === a);
               // A locked member (issue #172) stays put while the group moves.
-              if (member && readLockedAttr(activeSlide.source, member)) {
+              if (member && isBlockLocked(activeSlide, member)) {
                 return [];
               }
               return box
@@ -657,7 +657,7 @@ export function DragResizeOverlay({
         const isInGroup = extra.includes(block.anchor);
         const isSelected =
           !selectionControlled || selected === block.anchor || isInGroup;
-        const locked = readLockedAttr(activeSlide.source, block);
+        const locked = isBlockLocked(activeSlide, block);
         const showHandles = isSelected && extra.length === 0 && !locked;
         const isEditing = editingAnchor === block.anchor;
         // A table's rendered size follows its cell content, not a requested

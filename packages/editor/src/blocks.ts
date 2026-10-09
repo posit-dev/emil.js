@@ -295,6 +295,27 @@ export function setLockedAttr(
   return [...before, '::: {locked=true}', ...inner, ':::', ...after].join('\n');
 }
 
+/** The part of a slide the lock helpers read. */
+interface LockableSlide {
+  source: string;
+  frontmatter: Record<string, unknown> | null;
+}
+
+/** Whether a slide is locked (issue #172, SPEC A32): `locked: true` in its own frontmatter. */
+export function isSlideLocked(
+  slide: Pick<LockableSlide, 'frontmatter'>,
+): boolean {
+  return slide.frontmatter?.locked === true;
+}
+
+/** Whether a block can't be changed: locked itself, or on a locked slide (issue #172). */
+export function isBlockLocked(
+  slide: LockableSlide,
+  block: BlockAnchor,
+): boolean {
+  return isSlideLocked(slide) || readLockedAttr(slide.source, block);
+}
+
 /** The flip values SPEC A13's `flip` attribute accepts, plus `'none'` for unset. */
 export type FlipValue = 'none' | 'horizontal' | 'vertical' | 'both';
 

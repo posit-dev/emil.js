@@ -2,7 +2,9 @@ import { blockAnchors } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import {
   blockText,
+  isBlockLocked,
   isFencedWrapper,
+  isSlideLocked,
   readCropAttr,
   readFlipAttr,
   readLockedAttr,
@@ -447,6 +449,25 @@ describe('readLockedAttr / setLockedAttr', () => {
     expect(setPositionAttrs(text, { x: 1, y: 2, w: 3, h: 4, r: 0 })).toContain(
       'locked=true',
     );
+  });
+});
+
+describe('isSlideLocked / isBlockLocked', () => {
+  test('a slide is locked only by locked: true in its own frontmatter', () => {
+    expect(isSlideLocked({ frontmatter: { locked: true } })).toBe(true);
+    expect(isSlideLocked({ frontmatter: { locked: false } })).toBe(false);
+    expect(isSlideLocked({ frontmatter: null })).toBe(false);
+  });
+
+  test('a block is locked by its own lock or by its slide', () => {
+    const source = '# Title {locked=true}\n\nbody\n';
+    const [heading, body] = blockAnchors(source);
+    const slide = { source, frontmatter: null };
+    expect(isBlockLocked(slide, heading!)).toBe(true);
+    expect(isBlockLocked(slide, body!)).toBe(false);
+    expect(
+      isBlockLocked({ source, frontmatter: { locked: true } }, body!),
+    ).toBe(true);
   });
 });
 
