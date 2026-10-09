@@ -637,6 +637,25 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  // issue #173: `hidden` is a rendered hint -- a block's `hidden=true` becomes
+  // `data-emiljs-hidden="true"` (A13), a slide's `hidden: true` the same
+  // attribute on its section (A33); the CSS, not the DOM shape, hides it.
+  '42-hidden': {
+    input: `# Intro {hidden=true}\n\nBody text\n\n***\n\n---\nhidden: true\n---\n\n::: {left=5 top=5 width=30 height=20 hidden=true}\nDraft box\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+<h1 data-emiljs-hidden="true" data-emiljs-anchor="b0">Intro</h1>
+<p data-emiljs-anchor="b1">Body text</p>
+</section>
+<section class="slide" id="s2" data-emiljs-hidden="true" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<div data-emiljs-hidden="true" data-emiljs-positioned="true" style="--emiljs-pos-x: 5%; --emiljs-pos-y: 5%; --emiljs-pos-w: 30%; --emiljs-pos-h: 20%" data-emiljs-anchor="b0">
+<p>Draft box</p>
+</div>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**

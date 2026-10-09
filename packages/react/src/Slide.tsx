@@ -58,6 +58,7 @@ export const Slide = memo(function Slide({
       id={slide.id}
       data-emiljs-current={isDefaultCurrentSlide(index) ? '' : undefined}
       data-variant={variant ?? undefined}
+      data-emiljs-hidden={slide.config.hidden ? 'true' : undefined}
       lang={slide.config.lang ?? undefined}
       dir={slide.config.dir ?? undefined}
       style={styleObject(slideStyleEntries(slide))}

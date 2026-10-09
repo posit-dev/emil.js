@@ -62,6 +62,31 @@ describe('editor-only locked attribute on a block line (#172)', () => {
   );
 });
 
+describe('hidden blocks (#173)', () => {
+  test.each([false, true])(
+    'hidden=true on a fence or a block line becomes data-emiljs-hidden (raw=%s)',
+    (raw) => {
+      const fenced = renderMarkdown(
+        '::: {left=10 top=5 width=40 height=20 hidden=true}\n# Logo\n:::\n',
+        raw,
+      );
+      expect(fenced).toContain('data-emiljs-hidden="true"');
+      expect(fenced).toContain('data-emiljs-positioned="true"');
+      expect(fenced).not.toContain(' hidden=');
+
+      const inline = renderMarkdown('# Title {hidden=true}\n\nbody\n', raw);
+      expect(inline).toMatch(/<h1[^>]*data-emiljs-hidden="true"/);
+      expect(inline).not.toContain('{');
+      expect(inline).not.toMatch(/<p[^>]*data-emiljs-hidden/);
+    },
+  );
+
+  test('hidden=false leaves no trace', () => {
+    const html = renderMarkdown('# Title {hidden=false}\n', false);
+    expect(html).not.toContain('hidden');
+  });
+});
+
 describe('renderMarkdown anchor attributes', () => {
   test('matches the ids blockAnchors reports for the same source', () => {
     const src = '# Title\n\ntext\n';

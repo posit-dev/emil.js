@@ -46,6 +46,7 @@ describe('fixtures are consumable by an external runner', () => {
       '39-element-flip',
       '40-element-crop',
       '41-locked',
+      '42-hidden',
     ]);
   });
 

@@ -253,6 +253,7 @@ const SANITIZE_OPTIONS: IOptions = {
       'data-fragment-index',
       'data-emiljs-anchor',
       'data-emiljs-positioned',
+      'data-emiljs-hidden',
       'data-emiljs-placeholder',
       'data-emiljs-placeholder-text',
       'data-role',
@@ -605,6 +606,19 @@ function processAttributeTokens(tokens: Token[]): void {
         attrs.findIndex(([name]) => name === 'locked'),
         1,
       );
+    }
+
+    // `hidden` (issue #173) marks a block as not shown: it becomes
+    // `data-emiljs-hidden="true"`, which base.css turns into
+    // `visibility: hidden` so the block keeps its box and nothing reflows.
+    const hiddenAttr = token.attrGet('hidden');
+    if (hiddenAttr != null) {
+      const attrs = token.attrs!;
+      attrs.splice(
+        attrs.findIndex(([name]) => name === 'hidden'),
+        1,
+      );
+      if (hiddenAttr === 'true') token.attrSet('data-emiljs-hidden', 'true');
     }
 
     if (hasPosition) {

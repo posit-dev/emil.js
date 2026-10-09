@@ -248,6 +248,19 @@
   display: none !important;
 }
 
+/* Hidden content (SPEC A13/A33, issue #173). A hidden slide is removed from
+ * every mode (it stays in the source); `!important` so a theme's own
+ * `display` can't bring it back. A hidden block instead keeps its box
+ * (`visibility`, not `display`) so nothing around it shifts, and being
+ * `visibility: hidden` it is also skipped by assistive tech. */
+.emiljs .slide[data-emiljs-hidden='true'] {
+  display: none !important;
+}
+
+.emiljs .slide [data-emiljs-hidden='true'] {
+  visibility: hidden;
+}
+
 /* ---- print mode: one slide per page ---- */
 @media print {
   .emiljs,
