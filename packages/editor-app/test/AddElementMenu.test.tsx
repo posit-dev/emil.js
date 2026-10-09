@@ -59,8 +59,56 @@ describe('AddElementMenu', () => {
     const menu = screen.getByRole('menu', { name: 'Add element' });
     expect(menu).not.toBeNull();
     expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(
-      ['HHeading', '¶Paragraph', '☰List', '▦Table', '▣Image'],
+      [
+        'HHeading',
+        '¶Paragraph',
+        '☰List',
+        '▦Table',
+        '◫Columns',
+        '⬒Rows',
+        '⊞Grid',
+        '▣Image',
+      ],
     );
+  });
+
+  test.each([
+    ['Columns', '3 columns', '{.columns}', '{.column}', 3],
+    ['Columns', '4 columns', '{.columns}', '{.column}', 4],
+    ['Rows', '2 rows', '{.rows}', '{.row}', 2],
+    ['Rows', '3 rows', '{.rows}', '{.row}', 3],
+  ])(
+    '%s > %s inserts one split block with the chosen number of children',
+    (split, option, outer, inner, count) => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(<Harness source={SRC} onChange={onChange} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: split }));
+      fireEvent.click(screen.getByRole('menuitem', { name: option }));
+
+      const next = onChange.mock.calls[0]![0];
+      expect(next.slides[0]!.blocks).toHaveLength(3);
+      const source = next.slides[0]!.source;
+      expect(source).toContain(outer);
+      expect(source.split(inner)).toHaveLength(count + 1);
+    },
+  );
+
+  test('Grid inserts rows of columns as a single block', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Grid' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '2×3 grid' }));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0]!.blocks).toHaveLength(3);
+    const source = next.slides[0]!.source;
+    expect(source.split('{.row}')).toHaveLength(3);
+    expect(source.split('{.columns}')).toHaveLength(3);
+    expect(source.split('{.column}')).toHaveLength(7);
   });
 
   test('picking a type appends its default Markdown as a new last block', () => {

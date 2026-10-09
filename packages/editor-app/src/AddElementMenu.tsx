@@ -75,6 +75,87 @@ const TEMPLATES: ElementTemplate[] = [
   },
 ];
 
+// Split primitives (#79/#246, contract A14): fenced divs styled as flexbox by
+// `@emiljs/themes`. Unlike `TEMPLATES` they take a size, so picking one
+// expands a row of size options instead of inserting immediately.
+// `fence(n)` is the colon count for nesting depth `n` (outermost longest,
+// since a fence only nests inside a longer one).
+function fence(depth: number): string {
+  return ':'.repeat(3 + depth);
+}
+
+function splitChildren(
+  kind: 'column' | 'row',
+  count: number,
+  depth: number,
+  text: (i: number) => string,
+): string {
+  const f = fence(depth);
+  return Array.from(
+    { length: count },
+    (_, i) => `${f} {.${kind}}\n${text(i)}\n${f}`,
+  ).join('\n\n');
+}
+
+export function columnsMarkdown(count: number): string {
+  return `${fence(1)} {.columns}\n${splitChildren('column', count, 0, (i) => `Column ${i + 1}`)}\n${fence(1)}`;
+}
+
+export function rowsMarkdown(count: number): string {
+  return `${fence(1)} {.rows}\n${splitChildren('row', count, 0, (i) => `Row ${i + 1}`)}\n${fence(1)}`;
+}
+
+/** Rows of columns: `.rows` > `.row` > `.columns` > `.column`. */
+export function gridMarkdown(rowCount: number, colCount: number): string {
+  const rows = Array.from({ length: rowCount }, (_, r) => {
+    const cols = splitChildren(
+      'column',
+      colCount,
+      0,
+      (c) => `Cell ${r + 1}.${c + 1}`,
+    );
+    return `${fence(2)} {.row}\n${fence(1)} {.columns}\n${cols}\n${fence(1)}\n${fence(2)}`;
+  }).join('\n\n');
+  return `${fence(3)} {.rows}\n${rows}\n${fence(3)}`;
+}
+
+interface SplitTemplate {
+  label: string;
+  icon: string;
+  options: { label: string; markdown: string }[];
+}
+
+const SPLITS: SplitTemplate[] = [
+  {
+    label: 'Columns',
+    icon: '◫',
+    options: [2, 3, 4].map((n) => ({
+      label: `${n} columns`,
+      markdown: columnsMarkdown(n),
+    })),
+  },
+  {
+    label: 'Rows',
+    icon: '⬒',
+    options: [2, 3, 4].map((n) => ({
+      label: `${n} rows`,
+      markdown: rowsMarkdown(n),
+    })),
+  },
+  {
+    label: 'Grid',
+    icon: '⊞',
+    options: [
+      [2, 2],
+      [2, 3],
+      [3, 3],
+    ].map(([r, c]) => ({
+      label: `${r}×${c} grid`,
+      markdown: gridMarkdown(r!, c!),
+    })),
+  },
+];
+
 const ITEM_STYLE: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
@@ -101,6 +182,7 @@ export function AddElementMenu({
 }): React.JSX.Element | null {
   const { deck, index, rootEl, insertBlock } = useEmilDeck();
   const [open, setOpen] = useState(false);
+  const [expandedSplit, setExpandedSplit] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const pendingScrollAnchorRef = useRef<string | null>(null);
   const imageFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -161,6 +243,7 @@ export function AddElementMenu({
     onSelectChange(anchor);
     pendingScrollAnchorRef.current = anchor;
     setOpen(false);
+    setExpandedSplit(null);
   }
 
   async function handleImagePick(file: File): Promise<void> {
@@ -225,6 +308,51 @@ export function AddElementMenu({
               </span>
               <span style={{ fontSize: '0.75rem' }}>{template.label}</span>
             </button>
+          ))}
+          {SPLITS.map((split) => (
+            <button
+              key={split.label}
+              type="button"
+              role="menuitem"
+              aria-haspopup="true"
+              aria-expanded={expandedSplit === split.label}
+              onClick={() =>
+                setExpandedSplit((v) =>
+                  v === split.label ? null : split.label,
+                )
+              }
+              style={ITEM_STYLE}
+            >
+              <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
+                {split.icon}
+              </span>
+              <span style={{ fontSize: '0.75rem' }}>{split.label}</span>
+            </button>
+          ))}
+          {SPLITS.filter((s) => s.label === expandedSplit).map((split) => (
+            <div
+              key={split.label}
+              role="group"
+              aria-label={`${split.label} size`}
+              style={{
+                gridColumn: '1 / -1',
+                display: 'flex',
+                gap: '0.25rem',
+                justifyContent: 'center',
+              }}
+            >
+              {split.options.map((option) => (
+                <button
+                  key={option.label}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleInsert(option.markdown)}
+                  style={{ ...ITEM_STYLE, fontSize: '0.75rem' }}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           ))}
           <button
             type="button"
