@@ -213,21 +213,21 @@ export function setOpacityAttr(
   );
 }
 
-/** Whether `line`'s trailing `{...}` attribute block carries `locked=true`. */
-function lineHasLocked(line: string): boolean {
+/** Whether `line`'s trailing `{...}` attribute block carries `name=true`. */
+function lineHasFlag(line: string, name: string): boolean {
   const match = line.match(ATTR_BLOCK);
-  return !!match?.[1]!.split(/\s+/).includes('locked=true');
+  return !!match?.[1]!.split(/\s+/).includes(`${name}=true`);
 }
 
 /**
- * Whether a trailing `{locked=true}` on the block's own last line is a safe
- * home for the lock: a heading or a plain paragraph, where `markdown-it-attrs`
- * attaches the attribute to the block itself. Everything else (images, lists,
- * quotes, tables, code, raw HTML, containers) falls back to a fenced-div
- * wrapper, since a trailing attribute there lands on an inner element or
- * isn't attribute syntax at all.
+ * Whether a trailing `{name=true}` on the block's own last line is a safe
+ * home for a boolean flag: a heading or a plain paragraph, where
+ * `markdown-it-attrs` attaches the attribute to the block itself. Everything
+ * else (images, lists, quotes, tables, code, raw HTML, containers) falls back
+ * to a fenced-div wrapper, since a trailing attribute there lands on an inner
+ * element or isn't attribute syntax at all.
  */
-function canLockInline(lines: string[]): boolean {
+function canFlagInline(lines: string[]): boolean {
   if (CONTAINER_FENCE_OPEN.test(lines[0]!)) return false;
   if (lines.length === 1 && /^#{1,6}\s/.test(lines[0]!)) return true;
   return lines.every(
@@ -238,40 +238,45 @@ function canLockInline(lines: string[]): boolean {
 }
 
 /**
- * Whether a block is locked (issue #172): `locked=true` on its fenced-div
- * wrapper's opening line, or, for a plain heading/paragraph, in the trailing
- * `{...}` of its own last line (see `canLockInline`). An editor-only
- * authoring hint: `@emiljs/core` strips it, so it never reaches the output
- * HTML. It lives in the source, like the position attributes, so it survives
- * reorders and round-trips.
+ * Whether a block carries the boolean flag `name` (`locked`, `hidden`):
+ * `name=true` on its fenced-div wrapper's opening line, or, for a plain
+ * heading/paragraph, in the trailing `{...}` of its own last line (see
+ * `canFlagInline`). It lives in the source, like the position attributes, so
+ * it survives reorders and round-trips.
  */
-export function readLockedAttr(source: string, block: BlockAnchor): boolean {
+function readFlagAttr(
+  source: string,
+  block: BlockAnchor,
+  name: string,
+): boolean {
   const lines = source.split('\n');
   if (CONTAINER_FENCE_OPEN.test(lines[block.startLine]!)) {
-    return lineHasLocked(lines[block.startLine]!);
+    return lineHasFlag(lines[block.startLine]!, name);
   }
-  return lineHasLocked(lines[block.endLine - 1] ?? '');
+  return lineHasFlag(lines[block.endLine - 1] ?? '', name);
 }
 
 /**
- * Lock or unlock a block (issue #172). A plain heading/paragraph carries the
- * token on its own last line, so locking never changes how it renders (a
- * fenced-div wrapper would: it changes the block's layout context); any other
- * block is wrapped in a fenced div (issue #117) the same way `setOpacityAttr`
- * does. Unlocking (the default) removes the token rather than writing
- * `locked=false`, and removes a wrapper left with no attributes at all.
+ * Set or clear the boolean flag `name` on a block. A plain heading/paragraph
+ * carries the token on its own last line, so flagging never changes how it
+ * renders (a fenced-div wrapper would: it changes the block's layout
+ * context); any other block is wrapped in a fenced div (issue #117) the same
+ * way `setOpacityAttr` does. Clearing (the default) removes the token rather
+ * than writing `name=false`, and removes a wrapper left with no attributes at
+ * all.
  */
-export function setLockedAttr(
+function setFlagAttr(
   source: string,
   block: BlockAnchor,
-  locked: boolean,
+  name: string,
+  on: boolean,
 ): string {
-  const value = locked ? 'true' : null;
+  const value = on ? 'true' : null;
   const lines = source.split('\n');
   const openLine = lines[block.startLine]!;
 
   if (CONTAINER_FENCE_OPEN.test(openLine)) {
-    const nextOpenLine = setAttrToken(openLine, 'locked', value);
+    const nextOpenLine = setAttrToken(openLine, name, value);
     if (BARE_FENCE.test(nextOpenLine)) {
       const before = lines.slice(0, block.startLine);
       const inner = lines.slice(block.startLine + 1, block.endLine);
@@ -283,16 +288,55 @@ export function setLockedAttr(
   }
 
   const inner = lines.slice(block.startLine, block.endLine);
-  if (canLockInline(inner)) {
+  if (canFlagInline(inner)) {
     const last = block.endLine - 1;
-    lines[last] = setAttrToken(lines[last]!, 'locked', value);
+    lines[last] = setAttrToken(lines[last]!, name, value);
     return lines.join('\n');
   }
 
   if (value == null) return source;
   const before = lines.slice(0, block.startLine);
   const after = lines.slice(block.endLine);
-  return [...before, '::: {locked=true}', ...inner, ':::', ...after].join('\n');
+  return [...before, `::: {${name}=true}`, ...inner, ':::', ...after].join(
+    '\n',
+  );
+}
+
+/**
+ * Whether a block is locked (issue #172): `locked=true` on its wrapper or
+ * trailing `{...}`. An editor-only authoring hint: `@emiljs/core` strips it,
+ * so it never reaches the output HTML.
+ */
+export function readLockedAttr(source: string, block: BlockAnchor): boolean {
+  return readFlagAttr(source, block, 'locked');
+}
+
+/** Lock or unlock a block (issue #172); see `setFlagAttr` for where the token goes. */
+export function setLockedAttr(
+  source: string,
+  block: BlockAnchor,
+  locked: boolean,
+): string {
+  return setFlagAttr(source, block, 'locked', locked);
+}
+
+/**
+ * Whether a block is hidden (issue #173): `hidden=true` on its wrapper or
+ * trailing `{...}`. Unlike `locked` it has a rendered meaning: `@emiljs/core`
+ * turns it into `data-emiljs-hidden`, which the base CSS renders as
+ * `visibility: hidden`, so a hidden block keeps its box and nothing shifts.
+ */
+export function readHiddenAttr(source: string, block: BlockAnchor): boolean {
+  return readFlagAttr(source, block, 'hidden');
+}
+
+/** Hide or show a block (issue #173); see `setFlagAttr` for where the token goes. */
+export function setHiddenAttr(
+  source: string,
+  block: BlockAnchor,
+  hidden: boolean,
+): string {
+  return setFlagAttr(source, block, 'hidden', hidden);
 }
 
 /** The part of a slide the lock helpers read. */
@@ -306,6 +350,13 @@ export function isSlideLocked(
   slide: Pick<LockableSlide, 'frontmatter'>,
 ): boolean {
   return slide.frontmatter?.locked === true;
+}
+
+/** Whether a slide is hidden (issue #173, SPEC A33): `hidden: true` in its own frontmatter. */
+export function isSlideHidden(
+  slide: Pick<LockableSlide, 'frontmatter'>,
+): boolean {
+  return slide.frontmatter?.hidden === true;
 }
 
 /** Whether a block can't be changed: locked itself, or on a locked slide (issue #172). */

@@ -50,7 +50,8 @@
  * of a locked slide's tile, so locked slides stand out while scanning the
  * filmstrip. Bottom corner so it never collides with the section badge above.
  */
-.filmstrip-thumb[data-emiljs-locked]::before {
+.filmstrip-thumb[data-emiljs-locked]::before,
+.filmstrip-thumb[data-emiljs-slide-hidden]::before {
   content: '\1F512';
   position: absolute;
   right: 2px;
@@ -60,6 +61,27 @@
   border-radius: 0.2em;
   background: rgb(31 41 55 / 80%);
   font: 0.7rem/1.4 sans-serif;
+}
+
+/*
+ * Hidden slides (issue #173, SPEC A33): core renders them `display: none`,
+ * so the tile re-shows the slide (dimmed) with a hidden badge sharing the
+ * lock badge's corner; a slide that is both shows both glyphs.
+ */
+.filmstrip-thumb[data-emiljs-slide-hidden]::before {
+  content: '\1F648';
+}
+
+.filmstrip-thumb[data-emiljs-slide-hidden][data-emiljs-locked]::before {
+  content: '\1F648 \1F512';
+}
+
+.filmstrip-thumb[data-emiljs-slide-hidden] .filmstrip-thumb-scaler {
+  opacity: 0.4;
+}
+
+.filmstrip-thumb-ref .emiljs .slide[data-emiljs-hidden='true'] {
+  display: block !important;
 }
 
 .filmstrip-thumb-scaler {

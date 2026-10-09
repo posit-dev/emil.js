@@ -23,6 +23,8 @@ export interface NavConfig {
   readonly loop: boolean;
   /** Fragment (step) count for the slide at `index`. */
   readonly stepsAt: (index: number) => number;
+  /** Slides that sequential navigation passes over (hidden slides, SPEC A33). Explicit jumps (`go`) still land on them. */
+  readonly skip?: (index: number) => boolean;
 }
 
 export const INITIAL_NAV: NavState = { index: 0, step: 0 };
@@ -51,16 +53,38 @@ export function goToStep(
   return { index: next, step: clampedStep };
 }
 
+/**
+ * The nearest slide in `direction` that sequential navigation lands on:
+ * passes over `config.skip` slides, stops at the ends unless looping, and is
+ * the current index when there is nowhere to go.
+ */
+function neighbour(
+  state: NavState,
+  config: NavConfig,
+  direction: 1 | -1,
+): number {
+  let index = state.index;
+  for (let n = 0; n < config.total; n++) {
+    const candidate = normalizeIndex(
+      index + direction,
+      config.total,
+      config.loop,
+    );
+    if (candidate === index || candidate === state.index) return state.index;
+    index = candidate;
+    if (!config.skip?.(index)) return index;
+  }
+  return state.index;
+}
+
 /** Advance one slide (no-op at the last slide unless looping). */
 export function next(state: NavState, config: NavConfig): NavState {
-  if (!config.loop && state.index === config.total - 1) return state;
-  return go(state, config, state.index + 1);
+  return go(state, config, neighbour(state, config, 1));
 }
 
 /** Retreat one slide (no-op at the first slide unless looping). */
 export function prev(state: NavState, config: NavConfig): NavState {
-  if (!config.loop && state.index === 0) return state;
-  return go(state, config, state.index - 1);
+  return go(state, config, neighbour(state, config, -1));
 }
 
 /** Reveal the next fragment, or advance to the next slide when fully revealed. */
@@ -77,9 +101,7 @@ export function nextStep(state: NavState, config: NavConfig): NavState {
  */
 export function prevStep(state: NavState, config: NavConfig): NavState {
   if (state.step > 0) return { index: state.index, step: state.step - 1 };
-  if (config.loop || state.index > 0) {
-    const moved = go(state, config, state.index - 1);
-    return { index: moved.index, step: config.stepsAt(moved.index) };
-  }
-  return state;
+  const moved = prev(state, config);
+  if (moved === state) return state;
+  return { index: moved.index, step: config.stepsAt(moved.index) };
 }

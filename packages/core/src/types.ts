@@ -43,6 +43,8 @@ export interface ResolvedSlideConfig {
   slideNumber?: boolean;
   logo?: string | false;
   logoAlt?: string;
+  /** Whether the slide is hidden (issue #173, SPEC A33); per-slide only, never cascaded. */
+  hidden?: boolean;
 }
 
 export interface Slide {

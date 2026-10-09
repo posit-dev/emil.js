@@ -4,15 +4,18 @@ import {
   blockText,
   isBlockLocked,
   isFencedWrapper,
+  isSlideHidden,
   isSlideLocked,
   readCropAttr,
   readFlipAttr,
+  readHiddenAttr,
   readLockedAttr,
   readOpacityAttr,
   replaceBlockText,
   resetPositionAttrs,
   setCropAttr,
   setFlipAttr,
+  setHiddenAttr,
   setLockedAttr,
   setOpacityAttr,
   setPositionAttrs,
@@ -449,6 +452,52 @@ describe('readLockedAttr / setLockedAttr', () => {
     expect(setPositionAttrs(text, { x: 1, y: 2, w: 3, h: 4, r: 0 })).toContain(
       'locked=true',
     );
+  });
+});
+
+describe('readHiddenAttr / setHiddenAttr', () => {
+  test('hiding a heading tags its own line, without wrapping it', () => {
+    const source = '# Title\n';
+    const [block] = blockAnchors(source);
+    expect(readHiddenAttr(source, block!)).toBe(false);
+    const hidden = setHiddenAttr(source, block!, true);
+    expect(hidden).toBe('# Title {hidden=true}\n');
+    const [again] = blockAnchors(hidden);
+    expect(readHiddenAttr(hidden, again!)).toBe(true);
+    expect(setHiddenAttr(hidden, again!, false)).toBe(source);
+  });
+
+  test('hiding an image wraps it in a fenced div, and showing it unwraps', () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    const hidden = setHiddenAttr(source, block!, true);
+    expect(hidden).toBe('::: {hidden=true}\n![alt](cat.jpg)\n:::\n');
+    const [wrapper] = blockAnchors(hidden);
+    expect(setHiddenAttr(hidden, wrapper!, false)).toBe(source);
+  });
+
+  test('hidden and locked are independent on the same block', () => {
+    const source = '::: {locked=true}\n![alt](cat.jpg)\n:::\n';
+    const [block] = blockAnchors(source);
+    const both = setHiddenAttr(source, block!, true);
+    expect(both).toBe('::: {locked=true hidden=true}\n![alt](cat.jpg)\n:::\n');
+    const [again] = blockAnchors(both);
+    expect(readLockedAttr(both, again!)).toBe(true);
+    expect(setHiddenAttr(both, again!, false)).toBe(source);
+  });
+
+  test('hiding keeps the position tokens on an existing wrapper', () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setHiddenAttr(source, block!, true)).toBe(
+      '::: {left=10 top=5 width=40 height=20 hidden=true}\ntext\n:::\n',
+    );
+  });
+
+  test('isSlideHidden reads hidden: true from the slide frontmatter only', () => {
+    expect(isSlideHidden({ frontmatter: { hidden: true } })).toBe(true);
+    expect(isSlideHidden({ frontmatter: { hidden: false } })).toBe(false);
+    expect(isSlideHidden({ frontmatter: null })).toBe(false);
   });
 });
 

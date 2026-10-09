@@ -39,12 +39,15 @@
 .element-list-row-wrap:hover .element-list-row-delete,
 .element-list-row-wrap:focus-within .element-list-row-delete,
 .element-list-row-wrap:hover .element-list-row-lock,
-.element-list-row-wrap:focus-within .element-list-row-lock {
+.element-list-row-wrap:focus-within .element-list-row-lock,
+.element-list-row-wrap:hover .element-list-row-hide,
+.element-list-row-wrap:focus-within .element-list-row-hide {
   opacity: 1;
 }
 
-/* Lock toggle (issue #172): hidden until hover/focus like delete, except a locked row always shows its closed lock. */
-.element-list-row-lock {
+/* Lock (issue #172) and hide (issue #173) toggles: hidden until hover/focus like delete, except an engaged one always shows. */
+.element-list-row-lock,
+.element-list-row-hide {
   flex: none;
   width: 1.5rem;
   padding: 0;
@@ -57,15 +60,22 @@
   opacity: 0;
 }
 
-.element-list-row-lock[aria-pressed='true'] {
+.element-list-row-lock[aria-pressed='true'],
+.element-list-row-hide[aria-pressed='true'] {
   color: #1d4ed8;
   opacity: 1;
 }
 
-.element-list-row-lock:focus-visible {
+.element-list-row-lock:focus-visible,
+.element-list-row-hide:focus-visible {
   opacity: 1;
   outline: 2px solid #3b82f6;
   outline-offset: -2px;
+}
+
+/* A hidden block's row reads as dimmed, like its dimmed ghost on the canvas. */
+.element-list-row[data-hidden='true'] .element-list-row-text {
+  opacity: 0.5;
 }
 
 .element-list-row-delete:disabled {

@@ -88,6 +88,8 @@ export interface SlideConfig {
   'layout-name'?: string;
   /** Marks the whole slide as locked against accidental editing (issue #172, SPEC A32). Editor-only and inert: never emitted onto the DOM. */
   locked?: boolean;
+  /** Hides the whole slide from deck mode, print and scroll output while keeping it in the source (issue #173, SPEC A33). Emitted as `data-emiljs-hidden="true"`; per-slide only, never cascaded from `defaults`. */
+  hidden?: boolean;
   /** Logo image path/URL for this slide, or `false` to hide it (issue #189, SPEC A30). Usually set once via document `defaults`; resolved the same way as any other image `src` (deck-relative path, or the `theme:` scheme, SPEC A28). */
   logo?: string | false;
   /** Accessible-name text for this slide's logo image (issue #189, SPEC A30). Optional: unset emits `alt=""` (decorative) rather than requiring authored alt text. */

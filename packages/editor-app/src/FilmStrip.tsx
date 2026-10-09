@@ -119,7 +119,7 @@ import {
   renderMarkdown,
   slideVariant,
 } from '@emiljs/core';
-import { isSlideLocked } from '@emiljs/editor';
+import { isSlideHidden, isSlideLocked } from '@emiljs/editor';
 import { Slide, useEmilDeck } from '@emiljs/react';
 import { applyFragmentStep, fragmentCount, getSlides } from '@emiljs/runtime';
 import './filmstrip.css';
@@ -241,6 +241,8 @@ interface StepThumbProps {
   sectionBadge?: boolean;
   /** Whether the slide is locked (issue #172, SPEC A32): shows a lock badge. Main tile only. */
   locked?: boolean;
+  /** Whether the slide is hidden (issue #173, SPEC A33): dims the tile and shows a hidden badge. Main tile only. */
+  slideHidden?: boolean;
   style?: React.CSSProperties;
   onClick: () => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
@@ -272,6 +274,7 @@ function StepThumb({
   stepLabel,
   sectionBadge,
   locked,
+  slideHidden,
   style,
   onClick,
   onKeyDown,
@@ -300,6 +303,7 @@ function StepThumb({
       data-emiljs-step-label={stepLabel}
       data-emiljs-section={sectionBadge ? 'true' : undefined}
       data-emiljs-locked={locked ? 'true' : undefined}
+      data-emiljs-slide-hidden={slideHidden ? 'true' : undefined}
       data-emiljs-slide-index={slideIndex}
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
@@ -808,11 +812,13 @@ export function FilmStrip({
                         ? `Slide ${i + 1}, section`
                         : `Slide ${i + 1}`
                       : `Slide ${i + 1}, base state`) +
-                    (isSlideLocked(slide) ? ', locked' : '')
+                    (isSlideLocked(slide) ? ', locked' : '') +
+                    (isSlideHidden(slide) ? ', hidden' : '')
                   }
                   className="filmstrip-thumb"
                   sectionBadge={sectionFlags[i]}
                   locked={isSlideLocked(slide)}
+                  slideHidden={isSlideHidden(slide)}
                   style={{
                     transform,
                     // The dragged thumbnail tracks the pointer instantly; every
@@ -921,6 +927,28 @@ export function FilmStrip({
             isSlideLocked(deck.slides[contextMenu.slide]!)
               ? 'Unlock slide'
               : 'Lock slide'}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={
+              !!deck.slides[contextMenu.slide] &&
+              isSlideLocked(deck.slides[contextMenu.slide]!)
+            }
+            onClick={() => {
+              const target = deck.slides[contextMenu.slide];
+              if (target) {
+                editSlideConfig(contextMenu.slide, {
+                  hidden: isSlideHidden(target) ? undefined : true,
+                });
+              }
+              setContextMenu(null);
+            }}
+          >
+            {deck.slides[contextMenu.slide] &&
+            isSlideHidden(deck.slides[contextMenu.slide]!)
+              ? 'Show slide'
+              : 'Hide slide'}
           </button>
           <button
             type="button"

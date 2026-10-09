@@ -52,6 +52,8 @@ function resolveConfig(
     slideNumber: s['slide-number'] ?? d['slide-number'],
     logo: s.logo ?? d.logo,
     logoAlt: s['logo-alt'] ?? d['logo-alt'],
+    // Per-slide only (issue #173, SPEC A33): never cascades from `defaults`.
+    hidden: s.hidden,
   };
 }
 

@@ -93,6 +93,7 @@ function emitSlide(
   if (variant) {
     attrs.push(`data-variant="${escapeAttr(variant)}"`);
   }
+  if (slide.config.hidden) attrs.push('data-emiljs-hidden="true"');
   // Per-slide `lang`/`dir` (issue #88) override the deck-level container
   // values; omitted when unset so the attribute inherits from the container
   // rather than forcing a default.
