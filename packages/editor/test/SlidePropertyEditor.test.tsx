@@ -29,33 +29,27 @@ function openStyleDropdown(): void {
 }
 
 describe('SlidePropertyEditor slide lock (#172)', () => {
-  test('the Lock slide checkbox writes locked: true to the slide frontmatter, and unchecking removes it', () => {
-    const onChange = vi.fn();
-    render(
-      <Deck source={SRC} onChange={onChange}>
-        <SlidePropertyEditor index={1} />
-      </Deck>,
-    );
-
-    fireEvent.click(screen.getByLabelText('Lock slide'));
-    const locked = serialize(onChange.mock.calls[0]![0]);
-    expect(locked).toContain('locked: true');
-    expect(parse(locked).slides[1]!.frontmatter?.locked).toBe(true);
-  });
-
-  test('a locked slide disables its other property fields but keeps the lock checkbox usable', () => {
+  test('a locked slide makes its property fields read-only', () => {
     render(
       <Deck source={`# Zero\n\n***\n\n---\nlocked: true\n---\n\n# One\n`}>
         <SlidePropertyEditor index={1} />
       </Deck>,
     );
 
-    expect(
-      (screen.getByLabelText('Lock slide') as HTMLInputElement).checked,
-    ).toBe(true);
-    expect(screen.getByLabelText('Lock slide').closest('fieldset')).toBeNull();
     expect(screen.getByLabelText('Variant').closest('fieldset')?.disabled).toBe(
       true,
+    );
+  });
+
+  test('an unlocked slide keeps its property fields editable', () => {
+    render(
+      <Deck source={SRC}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    expect(screen.getByLabelText('Variant').closest('fieldset')?.disabled).toBe(
+      false,
     );
   });
 });

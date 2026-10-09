@@ -601,20 +601,7 @@ export function SlidePropertyEditor({
         </select>
       </label>
 
-      <label style={fieldStyle}>
-        Lock slide
-        <input
-          type="checkbox"
-          checked={locked}
-          onChange={(e) =>
-            editSlideConfig(activeIndex, {
-              locked: e.target.checked ? true : undefined,
-            })
-          }
-        />
-      </label>
-
-      {/* A locked slide's other properties are read-only (issue #172, SPEC A32). */}
+      {/* A locked slide's other properties are read-only (issue #172, SPEC A32); the lock itself is toggled from the filmstrip's context menu. */}
       <fieldset
         disabled={locked}
         style={{
