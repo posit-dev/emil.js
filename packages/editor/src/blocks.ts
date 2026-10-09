@@ -213,6 +213,88 @@ export function setOpacityAttr(
   );
 }
 
+/** Whether `line`'s trailing `{...}` attribute block carries `locked=true`. */
+function lineHasLocked(line: string): boolean {
+  const match = line.match(ATTR_BLOCK);
+  return !!match?.[1]!.split(/\s+/).includes('locked=true');
+}
+
+/**
+ * Whether a trailing `{locked=true}` on the block's own last line is a safe
+ * home for the lock: a heading or a plain paragraph, where `markdown-it-attrs`
+ * attaches the attribute to the block itself. Everything else (images, lists,
+ * quotes, tables, code, raw HTML, containers) falls back to a fenced-div
+ * wrapper, since a trailing attribute there lands on an inner element or
+ * isn't attribute syntax at all.
+ */
+function canLockInline(lines: string[]): boolean {
+  if (CONTAINER_FENCE_OPEN.test(lines[0]!)) return false;
+  if (lines.length === 1 && /^#{1,6}\s/.test(lines[0]!)) return true;
+  return lines.every(
+    (line) =>
+      !/^\s*([-*+>|`~:<!\[#]|\d+[.)]|={2,}|-{3,})/.test(line) &&
+      !line.includes('|'),
+  );
+}
+
+/**
+ * Whether a block is locked (issue #172): `locked=true` on its fenced-div
+ * wrapper's opening line, or, for a plain heading/paragraph, in the trailing
+ * `{...}` of its own last line (see `canLockInline`). An editor-only
+ * authoring hint: `@emiljs/core` strips it, so it never reaches the output
+ * HTML. It lives in the source, like the position attributes, so it survives
+ * reorders and round-trips.
+ */
+export function readLockedAttr(source: string, block: BlockAnchor): boolean {
+  const lines = source.split('\n');
+  if (CONTAINER_FENCE_OPEN.test(lines[block.startLine]!)) {
+    return lineHasLocked(lines[block.startLine]!);
+  }
+  return lineHasLocked(lines[block.endLine - 1] ?? '');
+}
+
+/**
+ * Lock or unlock a block (issue #172). A plain heading/paragraph carries the
+ * token on its own last line, so locking never changes how it renders (a
+ * fenced-div wrapper would: it changes the block's layout context); any other
+ * block is wrapped in a fenced div (issue #117) the same way `setOpacityAttr`
+ * does. Unlocking (the default) removes the token rather than writing
+ * `locked=false`, and removes a wrapper left with no attributes at all.
+ */
+export function setLockedAttr(
+  source: string,
+  block: BlockAnchor,
+  locked: boolean,
+): string {
+  const value = locked ? 'true' : null;
+  const lines = source.split('\n');
+  const openLine = lines[block.startLine]!;
+
+  if (CONTAINER_FENCE_OPEN.test(openLine)) {
+    const nextOpenLine = setAttrToken(openLine, 'locked', value);
+    if (BARE_FENCE.test(nextOpenLine)) {
+      const before = lines.slice(0, block.startLine);
+      const inner = lines.slice(block.startLine + 1, block.endLine);
+      const after = lines.slice(block.endLine);
+      return [...before, ...inner, ...after.slice(1)].join('\n');
+    }
+    lines[block.startLine] = nextOpenLine;
+    return lines.join('\n');
+  }
+
+  const inner = lines.slice(block.startLine, block.endLine);
+  if (canLockInline(inner)) {
+    const last = block.endLine - 1;
+    lines[last] = setAttrToken(lines[last]!, 'locked', value);
+    return lines.join('\n');
+  }
+
+  if (value == null) return source;
+  const before = lines.slice(0, block.startLine);
+  const after = lines.slice(block.endLine);
+  return [...before, '::: {locked=true}', ...inner, ':::', ...after].join('\n');
+}
+
 /** The flip values SPEC A13's `flip` attribute accepts, plus `'none'` for unset. */
 export type FlipValue = 'none' | 'horizontal' | 'vertical' | 'both';
 

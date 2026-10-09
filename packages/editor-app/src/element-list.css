@@ -37,8 +37,40 @@
 }
 
 .element-list-row-wrap:hover .element-list-row-delete,
-.element-list-row-wrap:focus-within .element-list-row-delete {
+.element-list-row-wrap:focus-within .element-list-row-delete,
+.element-list-row-wrap:hover .element-list-row-lock,
+.element-list-row-wrap:focus-within .element-list-row-lock {
   opacity: 1;
+}
+
+/* Lock toggle (issue #172): hidden until hover/focus like delete, except a locked row always shows its closed lock. */
+.element-list-row-lock {
+  flex: none;
+  width: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #888;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.element-list-row-lock[aria-pressed='true'] {
+  color: #1d4ed8;
+  opacity: 1;
+}
+
+.element-list-row-lock:focus-visible {
+  opacity: 1;
+  outline: 2px solid #3b82f6;
+  outline-offset: -2px;
+}
+
+.element-list-row-delete:disabled {
+  cursor: not-allowed;
+  opacity: 0.3;
 }
 
 /* Layer ordering (issue #139): bring to front / forward / backward / send to back for the selected block. */
@@ -78,6 +110,7 @@
   gap: 0.5rem;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
   padding: 0.4rem 0.5rem;
   border: none;
   border-left: 3px solid transparent;

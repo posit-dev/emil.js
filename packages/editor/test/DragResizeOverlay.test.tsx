@@ -117,6 +117,31 @@ describe('DragResizeOverlay', () => {
     expect(positionAttr(source, 'top')).toBeCloseTo(10);
   });
 
+  test('a locked block cannot be dragged, resized or edited (#172)', () => {
+    const onChange = vi.fn();
+    const onEditRequest = vi.fn();
+    render(
+      <Deck source={`::: {locked=true}\n# One\n:::\n`} onChange={onChange}>
+        <DragResizeOverlay
+          index={0}
+          selected="b0"
+          onSelect={() => {}}
+          onEditRequest={onEditRequest}
+        />
+      </Deck>,
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    expect(screen.queryByLabelText(/^Resize b0/)).toBeNull();
+    expect(screen.queryByLabelText('Rotate b0')).toBeNull();
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 128, clientY: 72, pointerId: 1 });
+    fireEvent.doubleClick(handle);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onEditRequest).not.toHaveBeenCalled();
+  });
+
   test('a stationary pointerdown+pointerup (zero movement) does not wrap the block in a position container (#129)', () => {
     // Regression: a plain click on an already-selected block -- e.g. the
     // first half of a double-click that enters text-edit mode -- must not

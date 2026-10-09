@@ -596,6 +596,17 @@ function processAttributeTokens(tokens: Token[]): void {
       );
     }
 
+    // `locked` (issue #172) is an editor-only hint (the editor refuses to
+    // move/edit/delete a locked block); it has no rendered meaning, so it is
+    // stripped here rather than leaking into the output as a stray attribute.
+    if (token.attrGet('locked') != null) {
+      const attrs = token.attrs!;
+      attrs.splice(
+        attrs.findIndex(([name]) => name === 'locked'),
+        1,
+      );
+    }
+
     if (hasPosition) {
       token.attrSet('data-emiljs-positioned', 'true');
       const posStyle = positionStyle(position);

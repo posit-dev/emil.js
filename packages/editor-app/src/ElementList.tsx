@@ -58,6 +58,8 @@ import type { BlockAnchor } from '@emiljs/core';
 import {
   findSlideEl,
   isImageElement,
+  readLockedAttr,
+  setLockedAttr,
   structuralChildClass,
   structuralChildEls,
 } from '@emiljs/editor';
@@ -220,7 +222,8 @@ export function ElementList({
   selectedChild?: number | null;
   onSelectedChildChange?: (child: number | null) => void;
 }): React.JSX.Element | null {
-  const { deck, index, rootEl, moveBlock, removeBlock } = useEmilDeck();
+  const { deck, index, rootEl, moveBlock, removeBlock, editSlide } =
+    useEmilDeck();
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
@@ -287,6 +290,7 @@ export function ElementList({
    */
   function commitDelete(i: number): void {
     const block = slide!.blocks[i]!;
+    if (readLockedAttr(slide!.source, block)) return;
     const remaining = total - 1;
     setAnnouncement(
       `Deleted ${labelForBlock(block)}. ${remaining} element${remaining === 1 ? '' : 's'} remaining.`,
@@ -299,6 +303,17 @@ export function ElementList({
       pendingFocusIndexRef.current = Math.min(i, remaining - 1);
     }
     removeBlock(index, i);
+  }
+
+  /** Lock/unlock the block at `i` (issue #172): a locked block can't be moved, resized, edited or deleted. */
+  function toggleLock(i: number): void {
+    const block = slide!.blocks[i]!;
+    const nextLocked = !readLockedAttr(slide!.source, block);
+    const next = setLockedAttr(slide!.source, block, nextLocked);
+    if (next !== slide!.source) editSlide(index, next);
+    setAnnouncement(
+      `${nextLocked ? 'Locked' : 'Unlocked'} ${labelForBlock(block)}.`,
+    );
   }
 
   function beginDrag(
@@ -433,6 +448,7 @@ export function ElementList({
               ? `translateY(${shift * drag!.step}px)`
               : undefined;
           const label = labelFor(el);
+          const locked = readLockedAttr(slide.source, block);
           const placeholder = isPlaceholder(el);
           // Issue #248: a `.columns`/`.rows` wrapper lists its `.column`/
           // `.row` children as nested, individually selectable rows. They
@@ -491,8 +507,19 @@ export function ElementList({
                 </button>
                 <button
                   type="button"
+                  className="element-list-row-lock"
+                  aria-label={`Lock ${label.toLowerCase()} block`}
+                  aria-pressed={locked}
+                  title={locked ? 'Unlock' : 'Lock'}
+                  onClick={() => toggleLock(i)}
+                >
+                  <span aria-hidden="true">{locked ? '🔒' : '🔓'}</span>
+                </button>
+                <button
+                  type="button"
                   className="element-list-row-delete"
                   aria-label={`Delete ${label.toLowerCase()} block`}
+                  disabled={locked}
                   onClick={() => commitDelete(i)}
                 >
                   <span aria-hidden="true">×</span>

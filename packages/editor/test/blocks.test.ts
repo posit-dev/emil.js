@@ -5,11 +5,13 @@ import {
   isFencedWrapper,
   readCropAttr,
   readFlipAttr,
+  readLockedAttr,
   readOpacityAttr,
   replaceBlockText,
   resetPositionAttrs,
   setCropAttr,
   setFlipAttr,
+  setLockedAttr,
   setOpacityAttr,
   setPositionAttrs,
   wrapBlockText,
@@ -359,6 +361,91 @@ describe('setFlipAttr', () => {
     const [, block] = blockAnchors(source);
     expect(setFlipAttr(source, block!, 'horizontal')).toBe(
       '# Title\n\n::: {flip=horizontal}\n![alt](cat.jpg)\n:::\n\nfooter\n',
+    );
+  });
+});
+
+describe('readLockedAttr / setLockedAttr', () => {
+  test('a plain block is unlocked', () => {
+    const source = '# Title\n';
+    const [block] = blockAnchors(source);
+    expect(readLockedAttr(source, block!)).toBe(false);
+  });
+
+  test('locking a heading tags its own line, without wrapping it', () => {
+    const source = '# Title\n';
+    const [block] = blockAnchors(source);
+    const locked = setLockedAttr(source, block!, true);
+    expect(locked).toBe('# Title {locked=true}\n');
+    const [again] = blockAnchors(locked);
+    expect(readLockedAttr(locked, again!)).toBe(true);
+    expect(setLockedAttr(locked, again!, false)).toBe(source);
+  });
+
+  test('locking a multi-line paragraph tags its last line and keeps other attrs', () => {
+    const source = 'line one\nline two {.big}\n\nafter\n';
+    const [block] = blockAnchors(source);
+    const locked = setLockedAttr(source, block!, true);
+    expect(locked).toBe('line one\nline two {.big locked=true}\n\nafter\n');
+    const [again] = blockAnchors(locked);
+    expect(readLockedAttr(locked, again!)).toBe(true);
+    expect(setLockedAttr(locked, again!, false)).toBe(source);
+  });
+
+  test('locking an image wraps it in a fenced div instead', () => {
+    const source = '![alt](cat.jpg)\n';
+    const [block] = blockAnchors(source);
+    const locked = setLockedAttr(source, block!, true);
+    expect(locked).toBe('::: {locked=true}\n![alt](cat.jpg)\n:::\n');
+    const [wrapper] = blockAnchors(locked);
+    expect(readLockedAttr(locked, wrapper!)).toBe(true);
+    expect(setLockedAttr(locked, wrapper!, false)).toBe(source);
+  });
+
+  test('locking a list or table wraps it in a fenced div', () => {
+    for (const source of ['- a\n- b\n', '| a | b |\n| - | - |\n| 1 | 2 |\n']) {
+      const [block] = blockAnchors(source);
+      expect(setLockedAttr(source, block!, true)).toBe(
+        `::: {locked=true}\n${source}:::\n`,
+      );
+    }
+  });
+
+  test('locking keeps the position tokens on an existing wrapper', () => {
+    const source = '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setLockedAttr(source, block!, true)).toBe(
+      '::: {left=10 top=5 width=40 height=20 locked=true}\ntext\n:::\n',
+    );
+  });
+
+  test('unlocking a lock-only wrapper unwraps it entirely', () => {
+    const source = '::: {locked=true}\ntext one\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setLockedAttr(source, block!, false)).toBe('text one\n');
+  });
+
+  test('unlocking keeps the rest of the wrapper', () => {
+    const source =
+      '::: {left=10 top=5 width=40 height=20 locked=true}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setLockedAttr(source, block!, false)).toBe(
+      '::: {left=10 top=5 width=40 height=20}\ntext\n:::\n',
+    );
+  });
+
+  test('unlocking a plain block is a no-op', () => {
+    const source = '# Title\n';
+    const [block] = blockAnchors(source);
+    expect(setLockedAttr(source, block!, false)).toBe(source);
+  });
+
+  test('a later drag keeps the lock token', () => {
+    const source = '::: {locked=true}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    const text = blockText(source, block!);
+    expect(setPositionAttrs(text, { x: 1, y: 2, w: 3, h: 4, r: 0 })).toContain(
+      'locked=true',
     );
   });
 });
