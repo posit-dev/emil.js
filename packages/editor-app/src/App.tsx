@@ -34,6 +34,7 @@ import { Deck, useEmilDeck } from '@emiljs/react';
 import './deck-embed.css';
 import './sidebar-tabs.css';
 import { AddElementMenu } from './AddElementMenu.js';
+import { CanvasViewport, ViewportControls } from './CanvasViewport.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
 import { useDevIntrospection } from './devIntrospection.js';
 import { EditorCanvas } from './EditorCanvas.js';
@@ -78,6 +79,7 @@ import {
 } from './storage/zipProject.js';
 import { UndoRedoControls } from './UndoRedoControls.js';
 import { isCloseGuardEnabled, useCloseGuard } from './closeGuard.js';
+import { DEFAULT_VIEWPORT, type Viewport } from './viewport.js';
 import { useDiscardGuard } from './useDiscardGuard.js';
 import type { DiscardContext } from './useDiscardGuard.js';
 import { ConflictDialog } from './ConflictDialog.js';
@@ -93,6 +95,8 @@ import { formatWindowTitle, setWindowTitle } from './windowTitle.js';
 // drifting apart, the same way examples/reference-deck's decks stay in sync
 // with their own e2e fixtures.
 import INITIAL_SOURCE from '../../../examples/showcase-deck/deck.md?raw';
+
+function noopViewportChange(): void {}
 
 /**
  * Keeps "which slide the user is on" alive across a present-mode toggle, in
@@ -183,6 +187,8 @@ export function App(): React.JSX.Element {
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
   const [presentMode, setPresentMode] = useState(false);
+  // Issue #131: canvas zoom/pan, reset to 100% centered by the Reset view button.
+  const [viewport, setViewport] = useState<Viewport>(DEFAULT_VIEWPORT);
   const [sidebarView, setSidebarView] = useState<'slides' | 'elements'>(
     'slides',
   );
@@ -1209,7 +1215,9 @@ export function App(): React.JSX.Element {
           </div>
         )}
 
-        <div
+        <CanvasViewport
+          view={presentMode ? DEFAULT_VIEWPORT : viewport}
+          onChange={presentMode ? noopViewportChange : setViewport}
           style={
             presentMode
               ? {
@@ -1221,7 +1229,7 @@ export function App(): React.JSX.Element {
               : {
                   flex: 1,
                   padding: '1.5rem',
-                  overflow: 'auto',
+                  background: '#000',
                 }
           }
         >
@@ -1282,6 +1290,11 @@ export function App(): React.JSX.Element {
                     adapter={adapter}
                   />
                   <UndoRedoControls historyEl={historyEl} />
+                  <ViewportControls
+                    navBarEl={navBarEl}
+                    view={viewport}
+                    onChange={setViewport}
+                  />
                   <ContextualToolbar
                     contextEl={contextEl}
                     selected={selected}
@@ -1312,7 +1325,7 @@ export function App(): React.JSX.Element {
               )}
             </Deck>
           </div>
-        </div>
+        </CanvasViewport>
       </div>
 
       {showSource && (
