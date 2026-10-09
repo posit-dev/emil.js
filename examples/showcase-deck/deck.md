@@ -450,6 +450,17 @@ This single slide overrides the document's `lang: en` with `lang: ar` /
 
 ***
 
+## Hiding a block
+
+The line below is hidden with `{hidden=true}` (issue #173). It keeps its
+space, so nothing else moves, but it is not drawn and assistive tech skips it.
+
+This sentence is hidden and you cannot see it. {hidden=true}
+
+This paragraph sits right after it, in the same place it would have been.
+
+***
+
 ---
 lang: ja
 writing-mode: vertical-rl
@@ -522,6 +533,9 @@ variant: section
   visible to demonstrate; it only changes what the editor lets you do
 - `locked: true` slide frontmatter (SPEC A32, issue #172) -- the same
   editor-only hint for a whole slide, likewise never rendered
+- `hidden: true` slide frontmatter (SPEC A33, issue #173) -- it has a rendered
+  effect, but that effect is the slide disappearing from presenting, print and
+  scroll, so a demo slide would just vanish from this deck
 
 ***
 
