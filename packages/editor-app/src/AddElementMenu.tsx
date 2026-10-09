@@ -33,7 +33,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { findSlideEl } from '@emiljs/editor';
+import { findSlideEl, isSlideLocked } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import { readAsDataUrl } from './imageBlock.js';
 import { useImagePicker } from './ImagePicker.js';
@@ -271,7 +271,10 @@ export function AddElementMenu({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        disabled={!slide}
+        disabled={!slide || isSlideLocked(slide)}
+        title={
+          slide && isSlideLocked(slide) ? 'This slide is locked' : undefined
+        }
       >
         Add element
       </button>

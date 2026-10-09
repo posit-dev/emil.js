@@ -11,6 +11,7 @@
  */
 import { useRef, useState } from 'react';
 import { useEmilDeck } from '@emiljs/react';
+import { isSlideLocked } from './blocks.js';
 import {
   formatGradient,
   formatImageUrl,
@@ -513,6 +514,7 @@ export function SlidePropertyEditor({
     throw new Error(`SlidePropertyEditor: no slide at index ${activeIndex}`);
   }
 
+  const locked = isSlideLocked(slide);
   const { known: knownClasses, extra: extraClasses } = splitKnownAndExtra(
     slide.config.class,
   );
@@ -599,99 +601,113 @@ export function SlidePropertyEditor({
         </select>
       </label>
 
-      <ClassField
-        key={`class-${slide.id}`}
-        known={knownClasses}
-        extra={extraClasses}
-        onCommit={(classes) => editSlideConfig(activeIndex, { class: classes })}
-      />
-
-      <label style={fieldStyle}>
-        Variant
-        <input
-          type="text"
-          defaultValue={formatTokenField(slide.config.variant)}
-          key={`variant-${slide.id}`}
-          onBlur={(e) =>
-            editSlideConfig(activeIndex, {
-              variant: parseTokenField(e.target.value),
-            })
+      {/* A locked slide's other properties are read-only (issue #172, SPEC A32); the lock itself is toggled from the filmstrip's context menu. */}
+      <fieldset
+        disabled={locked}
+        style={{
+          display: 'contents',
+          border: 0,
+          padding: 0,
+          margin: 0,
+          minWidth: 0,
+        }}
+      >
+        <ClassField
+          key={`class-${slide.id}`}
+          known={knownClasses}
+          extra={extraClasses}
+          onCommit={(classes) =>
+            editSlideConfig(activeIndex, { class: classes })
           }
         />
-      </label>
 
-      <BackgroundField
-        key={`background-${slide.id}`}
-        slideId={slide.id}
-        value={slide.config.background}
-        bgToken={bgToken}
-        onPickBackgroundImage={onPickBackgroundImage}
-        adjusting={adjustingBackground}
-        onAdjustingChange={onAdjustingBackgroundChange}
-        onCommit={commitBackground}
-      />
-
-      <details style={{ position: 'relative' }}>
-        <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-          Logo
-        </summary>
-        <div
-          style={{
-            position: 'absolute',
-            top: '100%',
-            left: 0,
-            zIndex: 100,
-            background: '#fff',
-            border: '1px solid #ccc',
-            borderRadius: '4px',
-            padding: '0.5rem',
-            marginTop: '0.25rem',
-            minWidth: '14rem',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-          }}
-        >
-          <LogoField
-            key={`logo-${slide.id}`}
-            scope="slide"
-            logo={authoredLogo}
-            logoAlt={authoredLogoAlt}
-            inheritedLogo={docDefaults?.logo}
-            onPickLogo={onPickLogo}
-            onCommit={commitLogo}
+        <label style={fieldStyle}>
+          Variant
+          <input
+            type="text"
+            defaultValue={formatTokenField(slide.config.variant)}
+            key={`variant-${slide.id}`}
+            onBlur={(e) =>
+              editSlideConfig(activeIndex, {
+                variant: parseTokenField(e.target.value),
+              })
+            }
           />
-        </div>
-      </details>
+        </label>
 
-      <details style={{ position: 'relative' }}>
-        <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-          Slide style
-        </summary>
-        <div
-          style={{
-            position: 'absolute',
-            top: '100%',
-            left: 0,
-            zIndex: 100,
-            background: '#fff',
-            border: '1px solid #ccc',
-            borderRadius: '4px',
-            padding: '0.5rem',
-            marginTop: '0.25rem',
-            minWidth: '14rem',
-            maxHeight: '20rem',
-            overflowY: 'auto',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-          }}
-        >
-          <TokenFieldGrid
-            style={authoredStyle}
-            onFieldChange={commitStyleToken}
-            swatches={styleSwatches}
-            exclude={['bg']}
-            scopeKey={slide.id}
-          />
-        </div>
-      </details>
+        <BackgroundField
+          key={`background-${slide.id}`}
+          slideId={slide.id}
+          value={slide.config.background}
+          bgToken={bgToken}
+          onPickBackgroundImage={onPickBackgroundImage}
+          adjusting={adjustingBackground}
+          onAdjustingChange={onAdjustingBackgroundChange}
+          onCommit={commitBackground}
+        />
+
+        <details style={{ position: 'relative' }}>
+          <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
+            Logo
+          </summary>
+          <div
+            style={{
+              position: 'absolute',
+              top: '100%',
+              left: 0,
+              zIndex: 100,
+              background: '#fff',
+              border: '1px solid #ccc',
+              borderRadius: '4px',
+              padding: '0.5rem',
+              marginTop: '0.25rem',
+              minWidth: '14rem',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+            }}
+          >
+            <LogoField
+              key={`logo-${slide.id}`}
+              scope="slide"
+              logo={authoredLogo}
+              logoAlt={authoredLogoAlt}
+              inheritedLogo={docDefaults?.logo}
+              onPickLogo={onPickLogo}
+              onCommit={commitLogo}
+            />
+          </div>
+        </details>
+
+        <details style={{ position: 'relative' }}>
+          <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
+            Slide style
+          </summary>
+          <div
+            style={{
+              position: 'absolute',
+              top: '100%',
+              left: 0,
+              zIndex: 100,
+              background: '#fff',
+              border: '1px solid #ccc',
+              borderRadius: '4px',
+              padding: '0.5rem',
+              marginTop: '0.25rem',
+              minWidth: '14rem',
+              maxHeight: '20rem',
+              overflowY: 'auto',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+            }}
+          >
+            <TokenFieldGrid
+              style={authoredStyle}
+              onFieldChange={commitStyleToken}
+              swatches={styleSwatches}
+              exclude={['bg']}
+              scopeKey={slide.id}
+            />
+          </div>
+        </details>
+      </fieldset>
     </form>
   );
 }

@@ -45,6 +45,23 @@
   letter-spacing: 0.02em;
 }
 
+/*
+ * Locked-slide badge (issue #172, SPEC A32): a lock in the bottom-right corner
+ * of a locked slide's tile, so locked slides stand out while scanning the
+ * filmstrip. Bottom corner so it never collides with the section badge above.
+ */
+.filmstrip-thumb[data-emiljs-locked]::before {
+  content: '\1F512';
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 1;
+  padding: 0 0.25em;
+  border-radius: 0.2em;
+  background: rgb(31 41 55 / 80%);
+  font: 0.7rem/1.4 sans-serif;
+}
+
 .filmstrip-thumb-scaler {
   transform-origin: top left;
 }

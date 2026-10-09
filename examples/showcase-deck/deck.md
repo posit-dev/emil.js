@@ -520,6 +520,8 @@ variant: section
 - `locked=true` on a block (SPEC A13, issue #172) -- an editor-only hint with
   no rendered effect (it is stripped from the output), so there is nothing
   visible to demonstrate; it only changes what the editor lets you do
+- `locked: true` slide frontmatter (SPEC A32, issue #172) -- the same
+  editor-only hint for a whole slide, likewise never rendered
 
 ***
 

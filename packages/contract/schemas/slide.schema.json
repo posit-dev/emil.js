@@ -67,6 +67,10 @@
       "type": "string",
       "description": "Names this slide as a layout skeleton when the deck is resolved as a theme's `*.template.md` (SPEC A27, issue #271). Inert at the contract level: parsed and round-tripped like any other frontmatter key, never emitted onto the DOM. Read only by picker tooling that lists a theme's named skeletons."
     },
+    "locked": {
+      "type": "boolean",
+      "description": "Marks the whole slide as locked against accidental editing (issue #172, SPEC A32): an editor should refuse to move, edit or delete its blocks, add elements, change its properties or delete the slide. Inert at the contract level: parsed and round-tripped like any other frontmatter key, never emitted onto the DOM."
+    },
     "logo": {
       "anyOf": [{ "type": "string" }, { "const": false }],
       "description": "Logo image path/URL for this slide (issue #189, SPEC A30). Usually set once via document `defaults` and cascaded to every slide; a slide sets its own `logo: false` to hide the logo, or a different string to override the cascaded one. Resolved the same way as any other image `src` (deck-relative path, or the `theme:` scheme, SPEC A28)."

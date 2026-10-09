@@ -58,7 +58,8 @@ import type { BlockAnchor } from '@emiljs/core';
 import {
   findSlideEl,
   isImageElement,
-  readLockedAttr,
+  isBlockLocked,
+  isSlideLocked,
   setLockedAttr,
   structuralChildClass,
   structuralChildEls,
@@ -290,7 +291,7 @@ export function ElementList({
    */
   function commitDelete(i: number): void {
     const block = slide!.blocks[i]!;
-    if (readLockedAttr(slide!.source, block)) return;
+    if (isBlockLocked(slide!, block)) return;
     const remaining = total - 1;
     setAnnouncement(
       `Deleted ${labelForBlock(block)}. ${remaining} element${remaining === 1 ? '' : 's'} remaining.`,
@@ -307,8 +308,9 @@ export function ElementList({
 
   /** Lock/unlock the block at `i` (issue #172): a locked block can't be moved, resized, edited or deleted. */
   function toggleLock(i: number): void {
+    if (isSlideLocked(slide!)) return;
     const block = slide!.blocks[i]!;
-    const nextLocked = !readLockedAttr(slide!.source, block);
+    const nextLocked = !isBlockLocked(slide!, block);
     const next = setLockedAttr(slide!.source, block, nextLocked);
     if (next !== slide!.source) editSlide(index, next);
     setAnnouncement(
@@ -448,7 +450,8 @@ export function ElementList({
               ? `translateY(${shift * drag!.step}px)`
               : undefined;
           const label = labelFor(el);
-          const locked = readLockedAttr(slide.source, block);
+          const locked = isBlockLocked(slide, block);
+          const slideLocked = isSlideLocked(slide);
           const placeholder = isPlaceholder(el);
           // Issue #248: a `.columns`/`.rows` wrapper lists its `.column`/
           // `.row` children as nested, individually selectable rows. They
@@ -510,7 +513,14 @@ export function ElementList({
                   className="element-list-row-lock"
                   aria-label={`Lock ${label.toLowerCase()} block`}
                   aria-pressed={locked}
-                  title={locked ? 'Unlock' : 'Lock'}
+                  disabled={slideLocked}
+                  title={
+                    slideLocked
+                      ? 'Locked with the slide'
+                      : locked
+                        ? 'Unlock'
+                        : 'Lock'
+                  }
                   onClick={() => toggleLock(i)}
                 >
                   <span aria-hidden="true">{locked ? '🔒' : '🔓'}</span>

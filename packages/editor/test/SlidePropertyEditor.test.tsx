@@ -28,6 +28,32 @@ function openStyleDropdown(): void {
   document.querySelectorAll('details')[2]!.open = true;
 }
 
+describe('SlidePropertyEditor slide lock (#172)', () => {
+  test('a locked slide makes its property fields read-only', () => {
+    render(
+      <Deck source={`# Zero\n\n***\n\n---\nlocked: true\n---\n\n# One\n`}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    expect(screen.getByLabelText('Variant').closest('fieldset')?.disabled).toBe(
+      true,
+    );
+  });
+
+  test('an unlocked slide keeps its property fields editable', () => {
+    render(
+      <Deck source={SRC}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    expect(screen.getByLabelText('Variant').closest('fieldset')?.disabled).toBe(
+      false,
+    );
+  });
+});
+
 describe('SlidePropertyEditor', () => {
   test('checking a bundled class writes back via editSlideConfig and re-renders', () => {
     const onChange = vi.fn();

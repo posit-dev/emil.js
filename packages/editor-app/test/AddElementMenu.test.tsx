@@ -50,6 +50,20 @@ function Harness({
   );
 }
 
+describe('AddElementMenu on a locked slide (#172)', () => {
+  test('the button is disabled', () => {
+    render(
+      <Harness
+        source={`---\ntitle: T\n---\n\n---\nlocked: true\n---\n\n# One\n`}
+      />,
+    );
+    expect(
+      (screen.getByRole('button', { name: 'Add element' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+});
+
 describe('AddElementMenu', () => {
   test('opens a popover with an entry per curated element type', () => {
     render(<Harness source={SRC} />);

@@ -117,6 +117,21 @@ describe('FilmStrip', () => {
     expect(screen.getByTestId('current-index').textContent).toBe('2');
   });
 
+  test('Delete is disabled for a locked slide (issue #172)', () => {
+    render(
+      <Harness source={`# One\n\n***\n\n---\nlocked: true\n---\n\n# Two\n`} />,
+    );
+
+    fireEvent.click(screen.getByLabelText('Slide 2, locked'));
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'Delete slide',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
   test('Delete removes the current slide, and is disabled for the last remaining one (issue #126)', () => {
     const onChange = vi.fn<(d: DeckModel) => void>();
     render(<Harness source={SRC} onChange={onChange} />);
@@ -151,6 +166,27 @@ describe('FilmStrip', () => {
     expect(
       onChange.mock.calls[1]![0].slides.map((s) => s.source.trim()),
     ).toEqual(['# Two', '# Two', '# Three']);
+  });
+
+  test('right-click menu locks and unlocks a slide, and a locked tile is labelled (issue #172)', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC_3} onChange={onChange} />);
+
+    fireEvent.contextMenu(screen.getByLabelText('Slide 2'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Lock slide' }));
+    expect(onChange.mock.calls[0]![0].slides[1]!.frontmatter?.locked).toBe(
+      true,
+    );
+
+    expect(screen.getByLabelText('Slide 2, locked')).toBeTruthy();
+    expect(
+      screen
+        .getByLabelText('Slide 2, locked')
+        .getAttribute('data-emiljs-locked'),
+    ).toBe('true');
+    fireEvent.contextMenu(screen.getByLabelText('Slide 2, locked'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Unlock slide' }));
+    expect(onChange.mock.calls[1]![0].slides[1]!.frontmatter).toBeNull();
   });
 
   test('a right-button press does not start a drag or capture the pointer (issue #126)', () => {

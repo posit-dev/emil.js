@@ -28,8 +28,8 @@ import { createPortal } from 'react-dom';
 import {
   findSlideEl,
   getElementKind,
+  isBlockLocked,
   isFencedWrapper,
-  readLockedAttr,
 } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import { ChildPropertyEditor } from './ChildSelection.js';
@@ -71,7 +71,7 @@ export function ContextualToolbar({
     sectionEl?.querySelector(`[data-emiljs-anchor="${selected}"]`) ?? null;
   const block = slide?.blocks.find((b) => b.anchor === selected);
   // A locked block (issue #172) can't be edited, so it gets no formatting toolbar.
-  if (slide && block && readLockedAttr(slide.source, block)) return null;
+  if (slide && block && isBlockLocked(slide, block)) return null;
   const wrapped = !!slide && !!block && isFencedWrapper(slide.source, block);
   const el =
     wrapped && wrapperEl?.children.length === 1

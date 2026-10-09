@@ -39,7 +39,9 @@ export { BlockTextEditor } from './BlockTextEditor.js';
 export type { BlockTextEditorProps } from './BlockTextEditor.js';
 export {
   blockText,
+  isBlockLocked,
   isFencedWrapper,
+  isSlideLocked,
   readCropAttr,
   readFlipAttr,
   readLockedAttr,
