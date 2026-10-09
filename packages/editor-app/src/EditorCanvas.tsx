@@ -71,6 +71,7 @@ import {
   nextPlaceholder,
   placeholderEditTarget,
   placeholdersInSlide,
+  readLockedAttr,
   resetPositionAttrs,
   structuralChildEls,
 } from '@emiljs/editor';
@@ -188,6 +189,8 @@ export function EditorCanvas({
     );
     const resolved = target && placeholderEditTarget(target);
     if (!resolved) return;
+    const block = slide.blocks.find((b) => b.anchor === resolved.anchor);
+    if (block && readLockedAttr(slide.source, block)) return;
     onSelectChange(resolved.anchor);
     onEditingChange(true);
     setEditPoint(resolved.point);
@@ -563,6 +566,7 @@ export function EditorCanvas({
                 );
                 if (!block) return;
                 const slide = deck.slides[index]!;
+                if (readLockedAttr(slide.source, block)) return;
                 const next = resetPositionAttrs(slide.source, block);
                 if (next !== slide.source) editSlide(index, next);
               }}
