@@ -37,6 +37,20 @@ describe('nav state machine (DOM-free)', () => {
     expect(next(INITIAL_NAV, c)).toEqual({ index: 1, step: 0 });
   });
 
+  test('next/prev pass over skipped (hidden) slides but go still lands on them', () => {
+    const c: NavConfig = { ...cfg(5), skip: (i) => i === 1 || i === 2 };
+    expect(next(INITIAL_NAV, c)).toEqual({ index: 3, step: 0 });
+    expect(prev({ index: 3, step: 0 }, c)).toEqual({ index: 0, step: 0 });
+    expect(go(INITIAL_NAV, c, 1)).toEqual({ index: 1, step: 0 });
+  });
+
+  test('next/prev stay put when every slide in that direction is skipped', () => {
+    const c: NavConfig = { ...cfg(3), skip: (i) => i > 0 };
+    expect(next(INITIAL_NAV, c)).toBe(INITIAL_NAV);
+    const looping: NavConfig = { ...cfg(3, 0, true), skip: (i) => i > 0 };
+    expect(next(INITIAL_NAV, looping)).toBe(INITIAL_NAV);
+  });
+
   test('loop wraps at both edges', () => {
     const c = cfg(3, 0, true);
     expect(prev(INITIAL_NAV, c)).toEqual({ index: 2, step: 0 });

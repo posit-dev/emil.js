@@ -88,6 +88,7 @@ export function useDeckController(
         const s = slides[i];
         return s ? fragmentCount(s) : 0;
       },
+      skip: (i) => slides[i]?.hasAttribute('data-emiljs-hidden') ?? false,
     };
   }, [rootRef, total, loop]);
 

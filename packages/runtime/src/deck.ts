@@ -73,6 +73,12 @@ export class Deck implements EmilDeck {
     const transition = opts.transition ?? 'fade';
     if (transition) root.setAttribute(TRANSITION_ATTR, transition);
 
+    // A hidden first slide (SPEC A33) is never shown: start on the first
+    // slide that is.
+    if (this.slides[0]?.hasAttribute('data-emiljs-hidden')) {
+      this.state = navNext(INITIAL_NAV, this.navConfig());
+    }
+
     this.attachKeyboard();
     this.render('ready');
 
@@ -97,6 +103,7 @@ export class Deck implements EmilDeck {
         const slide = this.slides[i];
         return slide ? fragmentCount(slide) : 0;
       },
+      skip: (i) => this.slides[i]?.hasAttribute('data-emiljs-hidden') ?? false,
     };
   }
 
