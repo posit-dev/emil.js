@@ -32,6 +32,36 @@ describe('blockAnchors', () => {
   });
 });
 
+describe('editor-only locked attribute (#172)', () => {
+  test.each([false, true])(
+    'a locked=true token never reaches the output HTML (raw=%s)',
+    (raw) => {
+      const html = renderMarkdown(
+        '::: {left=10 top=5 width=40 height=20 locked=true}\n# Logo\n:::\n',
+        raw,
+      );
+      expect(html).not.toContain('locked');
+      expect(html).toContain('data-emiljs-positioned="true"');
+    },
+  );
+});
+
+describe('editor-only locked attribute on a block line (#172)', () => {
+  test.each([false, true])(
+    'a trailing {locked=true} on a heading or paragraph leaves no trace (raw=%s)',
+    (raw) => {
+      const html = renderMarkdown(
+        '# Title {locked=true}\n\nbody {locked=true}\n',
+        raw,
+      );
+      expect(html).not.toContain('locked');
+      expect(html).not.toContain('{');
+      expect(html).toContain('<h1');
+      expect(html).toContain('>body</p>');
+    },
+  );
+});
+
 describe('renderMarkdown anchor attributes', () => {
   test('matches the ids blockAnchors reports for the same source', () => {
     const src = '# Title\n\ntext\n';
