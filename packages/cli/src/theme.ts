@@ -31,6 +31,7 @@ import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mergeLayoutSkeletons, parse, serialize } from '@emiljs/core';
 import { BUNDLED_THEMES } from '@emiljs/themes';
+import { getAssets } from './assets.js';
 import { ThemeNotFoundError } from './errors.js';
 
 const BUNDLED = new Set<string>(BUNDLED_THEMES);
@@ -46,19 +47,13 @@ const BUNDLED = new Set<string>(BUNDLED_THEMES);
  * requested sources after this whole bundle, so cascade order keeps that.
  */
 function alwaysLoadedCss(includeVocabulary: boolean): string {
-  const rules = fileURLToPath(
-    import.meta.resolve('@emiljs/themes/base/rules.css'),
-  );
-  const defaults = fileURLToPath(
-    import.meta.resolve('@emiljs/themes/themes/default.css'),
-  );
-  const paths = [rules, defaults];
-  if (includeVocabulary) {
-    paths.push(
-      fileURLToPath(import.meta.resolve('@emiljs/themes/vocabulary.css')),
-    );
-  }
-  return paths.map((path) => readFileSync(path, 'utf8')).join('\n');
+  const assets = getAssets();
+  const parts = [
+    assets.themeText('base/rules.css'),
+    assets.themeText('themes/default.css'),
+  ];
+  if (includeVocabulary) parts.push(assets.themeText('vocabulary.css'));
+  return parts.join('\n');
 }
 
 /** Normalize `theme` frontmatter to an ordered source list (default when unset). */
@@ -78,8 +73,7 @@ function isPathForm(source: string): boolean {
 /** Resolve one `theme` source (any of the three forms) to CSS text. */
 function resolveSource(source: string, deckDir: string): string {
   if (BUNDLED.has(source)) {
-    const url = import.meta.resolve(`@emiljs/themes/themes/${source}.css`);
-    return readFileSync(fileURLToPath(url), 'utf8');
+    return getAssets().themeText(`themes/${source}.css`);
   }
   if (isPathForm(source)) {
     const abs = isAbsolute(source) ? source : resolve(deckDir, source);
@@ -230,14 +224,8 @@ function resolveAssetPath(
   ref: string,
 ): string | undefined {
   if (BUNDLED.has(source)) {
-    try {
-      const abs = fileURLToPath(
-        import.meta.resolve(`@emiljs/themes/themes/${source}.assets/${ref}`),
-      );
-      return existsSync(abs) ? abs : undefined;
-    } catch {
-      return undefined;
-    }
+    const abs = getAssets().themeFilePath(`themes/${source}.assets/${ref}`);
+    return abs && existsSync(abs) ? abs : undefined;
   }
   if (isPathForm(source)) {
     const cssAbs = isAbsolute(source) ? source : resolve(deckDir, source);

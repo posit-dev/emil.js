@@ -105,6 +105,7 @@ Package: `quarto-emiljs` (`extensions/`).
 Deliverable: `format: emiljs` mapping Pandoc's heading/`---` structure onto the contract via template + Lua, bundling the prebuilt runtime.
 Gate: a `.qmd` renders to a conformant deck; the a11y gaps the Quarto `revealjs` format inherits are demonstrably absent here; the bundled runtime matches the `@emiljs/runtime` version recorded in the extension manifest.
 Status: started (the Quarto → emil.js shim, #73); paused mid-stream to pull Stage 7 forward (see note below). No dependency forces this order — resume when convenient.
+Update: the design changed from an extension (Lua plus a Pandoc template) to a built-in `format: emiljs` in quarto-cli that writes emil.js's Markdown dialect with Pandoc and then runs a vendored build of emil.js in-process, so emil.js stays the only code that produces the HTML contract. Phase 1, the embeddable build in `@emiljs/cli` (`buildDeck`, `dist/emiljs-build.mjs`), is done; the quarto-cli work is tracked in the plan `2026-10-09-emiljs-quarto-format.md` and the `extensions/quarto-emiljs-shim` is retired once the format lands.
 
 ### Stage 6 — Converters
 Package: `@emiljs/convert`.

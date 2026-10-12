@@ -61,6 +61,23 @@ Two honesty knobs keep the claim real:
 
 Any asset left external is listed on the console so a not-fully-portable file is never silently produced.
 
+### Embedding (`buildDeck`)
+
+A host that runs emil.js in-process, such as a Quarto format running on Deno, uses `buildDeck` instead of the `emiljs` binary:
+
+```js
+import { buildDeck } from '@emiljs/cli';
+
+buildDeck({
+  input: 'deck-emiljs.md',
+  outFile: 'deck.html', // exactly this file is written
+  assets: 'external', // or 'inline': the deck's own images as data URIs
+  onWarning: (w) => console.warn(w.code, w.message),
+});
+```
+
+CSS and the runtime are always inlined, warnings arrive as `{ code, message }` instead of going to the console, and no social card, network request or sanitizing is involved. `pnpm --filter @emiljs/cli build` also produces `dist/emiljs-build.mjs`, the same function bundled with everything it needs (including the CSS, runtime and bundled themes) into one ESM file that runs on Node or Deno with no `node_modules`; `pnpm --filter @emiljs/cli embed:release` collects it with a SHA-256, `VERSION` and license files for a GitHub release.
+
 ## export — bring your own browser
 
 The exporters drive a real browser over CDP to snapshot the built artifact. **No browser is bundled and none is ever downloaded.** The shipped CLI uses `puppeteer-core` to connect to a browser you already have; resolution order:

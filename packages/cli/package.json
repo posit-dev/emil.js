@@ -18,6 +18,7 @@
   },
   "scripts": {
     "build": "tsup",
+    "embed:release": "node scripts/embed-release.mjs",
     "test": "vitest run",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"

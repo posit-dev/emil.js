@@ -59,9 +59,16 @@ jobs:
       # rather than skipping; the e2e suites below need it too.
       - run: pnpm exec playwright install --with-deps chromium
 
+      # The embeddable build (dist/emiljs-build.mjs, vendored by quarto-cli) is
+      # gated under Deno, at the version quarto-cli pins (its `configuration`).
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.7.14
+
       # Post-build unit tests: bundle isolation (runtime dist has no core code),
-      # the CLI build integration test, and the export PNG smoke all require
-      # dist (and, for export, the installed browser) to exist.
+      # the CLI build integration test, the embedded-bundle Deno parity gate,
+      # and the export PNG smoke all require dist (and, for export, the
+      # installed browser) to exist.
       - run: pnpm --filter @emiljs/runtime --filter @emiljs/cli test
 
       - run: pnpm --filter @emiljs/themes test:e2e

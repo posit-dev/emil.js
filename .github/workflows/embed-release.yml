@@ -1,0 +1,44 @@
+name: Embeddable build release
+
+# Attaches the embeddable build (emiljs-build.mjs, its SHA-256, VERSION, LICENSE
+# and LICENSE-3RD-PARTY.txt) to a GitHub release when a version tag is pushed.
+# quarto-cli vendors these files; see packages/cli/scripts/embed-release.mjs.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  embed-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.3.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm -r build
+
+      - run: pnpm --filter @emiljs/cli embed:release
+
+      # The tag, the package version and the bundle's VERSION must agree, so a
+      # vendored copy can be traced to the release it came from.
+      - name: Check the tag matches the bundle version
+        run: test "v$(cat packages/cli/dist/embed-release/VERSION)" = "${GITHUB_REF_NAME}"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes
+          gh release upload "${GITHUB_REF_NAME}" packages/cli/dist/embed-release/* --clobber

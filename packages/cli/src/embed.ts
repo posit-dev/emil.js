@@ -1,0 +1,45 @@
+/**
+ * `buildDeck`: the embeddable build. One call turns a deck Markdown file into
+ * one HTML file, for a host that runs emil.js in-process (quarto-cli's
+ * `format: emiljs` imports the bundled form, `emiljs-build.mjs`, on its own
+ * Deno). Compared with the CLI's `build()`: it writes exactly `outFile`, always
+ * inlines CSS and the runtime, reports warnings through a callback instead of
+ * the console, never links a social card (that needs a browser), and never
+ * touches the network. Errors are the same typed `EmiljsError`s the CLI raises.
+ */
+import { getAssets } from './assets.js';
+import { build } from './commands/build.js';
+import type { WarningSink } from './warnings.js';
+
+export interface BuildDeckOptions {
+  /** Path to the deck Markdown file. */
+  input: string;
+  /** Where to write the HTML file; its folder is where local assets resolve. */
+  outFile: string;
+  /**
+   * The deck's local images and files: `inline` them as data URIs (a portable
+   * file) or leave them `external`, as references that resolve from the output
+   * folder. CSS and the runtime are inlined either way. Default `external`.
+   */
+  assets?: 'inline' | 'external';
+  /** Override the document `theme:` (bundled name or local `.css` path). */
+  theme?: string | string[];
+  /** Receives each non-blocking warning (unfilled placeholders, missing files). */
+  onWarning?: WarningSink;
+}
+
+export function buildDeck(options: BuildDeckOptions): { outFile: string } {
+  try {
+    const outFile = build(options.input, {
+      outFile: options.outFile,
+      selfContained: true,
+      localAssets: options.assets === 'inline' ? 'inline' : 'external',
+      theme: options.theme,
+      onWarning: options.onWarning,
+      ogImage: false,
+    });
+    return { outFile };
+  } finally {
+    getAssets().dispose?.();
+  }
+}

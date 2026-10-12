@@ -9,6 +9,7 @@ import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fontSources, fontWarnings } from '@emiljs/core';
 import type { Deck } from '@emiljs/core';
+import { consoleSink, type WarningSink } from '../warnings.js';
 
 /** A reference that is not a path into the deck folder (scheme incl. `theme:`, `//`, root-relative, fragment). */
 function isExternal(ref: string): boolean {
@@ -72,6 +73,8 @@ export function copyFontFiles(
     }
     if (only && !only.has(abs)) continue;
     const dest = join(outDir, rel);
+    // Output next to the deck: the file is already where the rules expect it.
+    if (dest === abs) continue;
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(abs, dest);
   }
@@ -79,14 +82,24 @@ export function copyFontFiles(
 }
 
 /** Print the non-blocking font warnings: invalid declarations, then unshippable files. */
-export function warnFonts(deck: Deck, copied?: CopyFontsResult): void {
-  for (const w of fontWarnings(deck.frontmatter.fonts)) console.warn(w);
+export function warnFonts(
+  deck: Deck,
+  copied?: CopyFontsResult,
+  warn: WarningSink = consoleSink,
+): void {
+  for (const message of fontWarnings(deck.frontmatter.fonts)) {
+    warn({ code: 'FONT_DECLARATION_INVALID', message });
+  }
   for (const ref of copied?.missing ?? []) {
-    console.warn(`fonts: ${ref} not found in the deck folder (not shipped)`);
+    warn({
+      code: 'FONT_FILE_MISSING',
+      message: `fonts: ${ref} not found in the deck folder (not shipped)`,
+    });
   }
   for (const ref of copied?.outside ?? []) {
-    console.warn(
-      `fonts: ${ref} is outside the deck folder (not shipped); move it inside`,
-    );
+    warn({
+      code: 'FONT_FILE_OUTSIDE_DECK',
+      message: `fonts: ${ref} is outside the deck folder (not shipped); move it inside`,
+    });
   }
 }

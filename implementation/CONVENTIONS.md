@@ -44,7 +44,17 @@ Some tests exercise built artifacts (the CLI copies `dist/base.css` + the runtim
 ## CI (`.github/workflows/ci.yml`)
 
 - **`workspace` job:** `install --frozen-lockfile` → `typecheck` → `test` → `lint` → `build`. (skipIf-on-dist tests skip here.)
-- **`gates` job:** `install` → `pnpm -r build` → post-build unit tests (isolation + CLI integration) → `playwright install --with-deps chromium` → the reference-deck Playwright suite (Stage 0 static gates + Stage 1 deck gates).
+- **`gates` job:** `install` → `pnpm -r build` → `playwright install --with-deps chromium` → Deno 2.7.14 (`denoland/setup-deno`, the version quarto-cli pins) → post-build unit tests (isolation + CLI integration + the embedded-bundle Deno parity gate) → the reference-deck Playwright suite (Stage 0 static gates + Stage 1 deck gates).
+
+## Embedded build (`@emiljs/cli`, Stage 5)
+
+`dist/emiljs-build.mjs` is the single-file build quarto-cli vendors and imports on its own Deno (entry `src/embedded/entry.ts`, third tsup config). Rules that keep it working:
+
+- **No `import.meta.resolve` of `@emiljs/*` on the build path.** Deno 2.7 rejects a package that no `package.json` declares ("not a dependency"), and a vendored file has no `node_modules` anyway. Everything the build reads from another package (core's `base.css`, the runtime bundle, `@emiljs/themes` CSS and theme assets) goes through the assets seam, `src/assets.ts` (`getAssets()`). The default provider resolves from the installed packages; `src/embedded/assets.ts` installs one that carries the bytes. Adding a new file read from a sibling package means adding it to both.
+- **Keep `node:` prefixes** on Node builtins (`removeNodeProtocol: false`, `target: node22`), because Deno only resolves the prefixed form. The bundle's banner defines `require` with `createRequire`, which the bundled CommonJS dependencies (`yaml`, `markdown-it` and friends) need.
+- **The `emiljs-text:` / `emiljs-binary:` specifiers** exist only for `src/embedded/assets.ts` and are resolved by the esbuild plugin in `tsup.config.ts`. The plugin hands esbuild a virtual path that does not end in `.css`; a real `.css` path is taken over by esbuild's CSS handling and the module comes out as `{}`.
+- **Stay off the browser, the network and the sanitizer:** `buildDeck` never links a social card, fetches fonts or sanitizes; npm-package themes do not resolve. Those need dependencies the bundle deliberately leaves out.
+- **Gate:** `test/embedBundle.test.ts` runs the bundle under Deno from an empty folder and compares the showcase deck with the Node build byte for byte. It skips without a built bundle or a Deno binary (`DENO=/path/to/deno` locally). Run `pnpm --filter @emiljs/cli embed:release` to assemble the release files (bundle, SHA-256, `VERSION`, `LICENSE`, and a `LICENSE-3RD-PARTY.txt` generated from the modules actually inlined).
 
 ## Theming (`@emiljs/themes`, Stage 2)
 
