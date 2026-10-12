@@ -47,6 +47,16 @@ Keep `pnpm -r {typecheck,test,lint,build}` + `pnpm format:check` green before pu
 
 Built with **Quarto** (a separate install, not a pnpm dependency). Build the workspace first, since the pre-render step runs the CLI over the reference decks. `quarto preview docs/` to develop; see `docs/README.md`. Output (`_site/`, `.quarto/`) and generated decks (`examples/decks/`) are git-ignored. Publishes to GitHub Pages via `.github/workflows/docs.yml`.
 
+## Quarto format work (a local quarto-cli branch)
+
+`format: emiljs` is being built into quarto-cli as a built-in format, on the **local-only** branch `feature/emiljs-format` in `~/Github/quarto-cli` (your fork is `origin`, `quarto-dev/quarto-cli` is `upstream`). It has never been pushed and has no PR, and it stays that way until the maintainer says otherwise: **do not push that branch, open a PR, post a quarto-web PR, or comment on a quarto-cli issue or discussion without asking first.** Commit there locally, with no AI trailers. The plan is `~/Desktop/plans/2026-10-09-emiljs-quarto-format.md` (status per phase, deviations, and the Phase 5 split of work between the two repos).
+
+- **How it fits together:** Quarto runs the engines and its Pandoc and Lua pipeline, Lua filters reshape the document into emil.js's Markdown dialect, Pandoc's `commonmark_x` writes `<stem>-emiljs.md`, and a vendored single-file build of emil.js (`src/resources/formats/emiljs/emiljs-build.mjs` in quarto-cli) turns it into `<stem>.html` in-process on Quarto's Deno. emil.js stays the only code that produces the HTML contract.
+- **When emil.js changes what the Quarto side needs** (a new construct, a contract assertion), land it here first (PR, merge), then rebuild and re-vendor: `pnpm -r build && pnpm --filter @emiljs/cli embed:release`, copy `emiljs-build.mjs`, `LICENSE` and `LICENSE-3RD-PARTY.txt` from `packages/cli/dist/embed-release/` into that folder, and update the commit and SHA-256 in its `README.md` (and `EMILJS` in quarto-cli's `configuration` if the version changes). Vendor from a build of this repo's `main`, never from an unmerged branch.
+- **Do not push a `v*` tag** to this repo for now: `embed-release.yml` publishes a public GitHub release on any `v*` tag.
+- **Testing on the quarto-cli side** uses its dev binary `package/dist/bin/quarto` (never an installed Quarto), and `tests/` is the working directory for its test runner: `QUARTO_TESTS_NO_CONFIG="true" ./run-tests.sh --agent docs/smoke-all/emiljs/<file>.qmd`. Use `QUARTO_EMILJS_BUILD=<path to emiljs-build.mjs>` to render with a local emil.js build without re-vendoring.
+- **Follow-ups** are tracked as issues labelled `quarto` and `follow-up` (epic: #48).
+
 ## Workflow & conventions
 
 - Branch off `main`, implement one phase, keep checks green, verify a clean `pnpm install --frozen-lockfile`, push, open a PR. The maintainer merges between phases.
