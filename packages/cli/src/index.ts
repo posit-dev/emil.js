@@ -1,6 +1,12 @@
 /** `@emiljs/cli` library entry (programmatic API). The `emiljs` bin is `bin.ts`. */
 export { createCli } from './cli.js';
 export { build, type BuildOptions } from './commands/build.js';
+export { buildDeck, type BuildDeckOptions } from './embed.js';
+export {
+  consoleSink,
+  type BuildWarning,
+  type WarningSink,
+} from './warnings.js';
 export {
   createDevServer,
   renderDevDocument,

@@ -1,0 +1,72 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, test } from 'vitest';
+import { build } from '../src/commands/build.js';
+
+// The embeddable bundle (`dist/emiljs-build.mjs`, what quarto-cli vendors) is a
+// post-build artifact, and the parity check needs Deno, so this runs in the CI
+// `gates` job (and locally with `DENO=/path/to/deno`) and skips otherwise.
+const here = dirname(fileURLToPath(import.meta.url));
+const bundle = resolve(here, '../dist/emiljs-build.mjs');
+const showcase = resolve(here, '../../../examples/showcase-deck/deck.md');
+const deno = process.env.DENO ?? 'deno';
+const hasDeno = spawnSync(deno, ['--version']).status === 0;
+
+describe.skipIf(!existsSync(bundle) || !hasDeno)('emiljs-build.mjs', () => {
+  test('has no bare-package imports (only node: builtins)', () => {
+    const source = readFileSync(bundle, 'utf8');
+    const bare = [
+      ...source.matchAll(/^import\b[^'"\n]*from\s*["']([^"']+)["']/gm),
+    ]
+      .map((m) => m[1]!)
+      .filter((spec) => !spec.startsWith('node:'));
+    expect(bare).toEqual([]);
+  });
+
+  test('builds the showcase deck under Deno, byte-identical to the Node build', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-embed-gate-'));
+    const script = join(dir, 'run.mjs');
+    writeFileSync(
+      script,
+      [
+        'const [bundle, input, outFile] = Deno.args;',
+        'const { buildDeck, VERSION } = await import(new URL(`file://${bundle}`).href);',
+        'const warnings = [];',
+        "buildDeck({ input, outFile, assets: 'inline', onWarning: (w) => warnings.push(w) });",
+        'console.log(JSON.stringify({ VERSION, codes: warnings.map((w) => w.code) }));',
+      ].join('\n'),
+    );
+
+    // Run from a folder with no node_modules and no package.json: the bundle
+    // must carry everything it needs (CSS, runtime, themes, the theme asset).
+    const denoOut = join(dir, 'deno.html');
+    const run = spawnSync(
+      deno,
+      ['run', '-A', script, bundle, showcase, denoOut],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+      },
+    );
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(0);
+    const reported = JSON.parse(run.stdout) as {
+      VERSION: string;
+      codes: string[];
+    };
+    expect(reported.VERSION).toMatch(/^\d+\.\d+\.\d+/);
+    expect(reported.codes).toContain('PLACEHOLDERS_UNFILLED');
+
+    const nodeOut = join(dir, 'node.html');
+    build(showcase, {
+      outFile: nodeOut,
+      selfContained: true,
+      ogImage: false,
+      onWarning: () => {},
+    });
+    expect(readFileSync(denoOut, 'utf8')).toBe(readFileSync(nodeOut, 'utf8'));
+  });
+});

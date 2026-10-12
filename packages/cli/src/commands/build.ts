@@ -42,7 +42,8 @@ import {
   themeAssetOutPath,
   type MissingThemeAsset,
 } from '../export/themeAssets.js';
-import { baseCssPath, runtimeBundlePath } from '../paths.js';
+import { getAssets } from '../assets.js';
+import { consoleSink, type WarningSink } from '../warnings.js';
 import {
   aspectPrintCss,
   normalizeTheme,
@@ -63,10 +64,24 @@ function runtimeOptions(deck: Deck): Record<string, unknown> {
 
 export interface BuildOptions {
   out?: string;
+  /**
+   * Write the document to this exact file instead of `<out>/index.html`; the
+   * output folder is then its directory. Used by the embeddable `buildDeck`.
+   */
+  outFile?: string;
+  /**
+   * With `selfContained`: whether the deck's local assets (images and other
+   * files beside the deck) are inlined as data URIs (`inline`, the default) or
+   * left as references that resolve from the deck folder (`external`). CSS and
+   * the runtime are inlined either way.
+   */
+  localAssets?: 'inline' | 'external';
+  /** Receives each non-blocking warning; defaults to `console.warn`. */
+  onWarning?: WarningSink;
   mode?: 'scroll' | 'deck' | 'print';
   sanitize?: boolean;
   /** Override the document `theme:` frontmatter (bundled name, path, or package). */
-  theme?: string;
+  theme?: string | string[];
   /** Emit one portable HTML file with CSS, runtime, and assets inlined. */
   selfContained?: boolean;
   /** Max bytes to inline per asset; larger assets stay external. */
@@ -83,36 +98,43 @@ export interface BuildOptions {
 }
 
 /** Warn when self-contained left assets external, so the claim stays honest. */
-function warnSkipped(skipped: SkippedAsset[]): void {
+function warnSkipped(skipped: SkippedAsset[], warn: WarningSink): void {
   if (skipped.length === 0) return;
   const seen = new Map<string, SkippedAsset>();
   for (const s of skipped) if (!seen.has(s.path)) seen.set(s.path, s);
-  console.warn(
+  const lines = [
     `Self-contained: ${seen.size} asset(s) left external ` +
       `(build is not fully portable):`,
-  );
+  ];
   for (const s of seen.values()) {
     const kb = (s.size / 1024).toFixed(1);
-    console.warn(`  - ${s.ref} (${kb} KB, ${s.reason})`);
+    lines.push(`  - ${s.ref} (${kb} KB, ${s.reason})`);
   }
+  warn({ code: 'ASSETS_LEFT_EXTERNAL', message: lines.join('\n') });
 }
 
 /** A provider font that failed to download keeps its remote `<link>`; say so. */
-function warnFetchFailures(fetched: FetchedFonts | undefined): void {
+function warnFetchFailures(
+  fetched: FetchedFonts | undefined,
+  warn: WarningSink,
+): void {
   for (const f of fetched?.failed ?? []) {
-    console.warn(
-      `fonts: could not download ${f.url} (${f.reason}); keeping the remote link`,
-    );
+    warn({
+      code: 'FONT_FETCH_FAILED',
+      message: `fonts: could not download ${f.url} (${f.reason}); keeping the remote link`,
+    });
   }
 }
 
 /** A self-contained build with provider fonts still loaded remotely is not portable. */
-function warnRemoteFonts(count: number): void {
+function warnRemoteFonts(count: number, warn: WarningSink): void {
   if (count === 0) return;
-  console.warn(
-    `Self-contained: ${count} provider font(s) still load from the provider ` +
+  warn({
+    code: 'FONTS_REMOTE',
+    message:
+      `Self-contained: ${count} provider font(s) still load from the provider ` +
       `(build is not fully portable); pass --fetch-fonts to download them.`,
-  );
+  });
 }
 
 /** An unfilled placeholder block (contract SPEC A25), found in the emitted fragment. */
@@ -150,32 +172,42 @@ function findPlaceholders(fragment: string): UnfilledPlaceholder[] {
 }
 
 /** Flags unfilled placeholders at build time (contract SPEC A25, issue #274): non-blocking — the build still ships normally — so an author notices before presenting/publishing rather than silently shipping literal scaffolding prompt text as real content. */
-function warnPlaceholders(placeholders: UnfilledPlaceholder[]): void {
+function warnPlaceholders(
+  placeholders: UnfilledPlaceholder[],
+  warn: WarningSink,
+): void {
   if (placeholders.length === 0) return;
-  console.warn(
+  const lines = [
     `${placeholders.length} unfilled placeholder(s) in this deck ` +
       `(not blocking, build shipped anyway):`,
-  );
-  for (const p of placeholders) {
-    console.warn(`  - ${p.slideId}: "${p.text}"`);
-  }
+  ];
+  for (const p of placeholders) lines.push(`  - ${p.slideId}: "${p.text}"`);
+  warn({ code: 'PLACEHOLDERS_UNFILLED', message: lines.join('\n') });
 }
 
 /** A `theme:<ref>` (issue #270) the active theme ships no matching asset for: non-blocking, same shape as `warnPlaceholders`/`warnSkipped`. */
-function warnMissingThemeAssets(missing: MissingThemeAsset[]): void {
+function warnMissingThemeAssets(
+  missing: MissingThemeAsset[],
+  warn: WarningSink,
+): void {
   if (missing.length === 0) return;
-  console.warn(
+  const lines = [
     `${missing.length} theme: asset reference(s) the active theme has no ` +
       `matching file for (left unresolved):`,
-  );
-  for (const m of missing) console.warn(`  - theme:${m.ref}`);
+  ];
+  for (const m of missing) lines.push(`  - theme:${m.ref}`);
+  warn({ code: 'THEME_ASSET_MISSING', message: lines.join('\n') });
 }
 
 export function build(input: string, options: BuildOptions = {}): string {
   const mode = options.mode ?? 'deck';
   const inputPath = resolve(input);
   const deckDir = dirname(inputPath);
-  const outDir = resolve(options.out ?? 'dist');
+  const outFile = options.outFile
+    ? resolve(options.outFile)
+    : join(resolve(options.out ?? 'dist'), 'index.html');
+  const outDir = dirname(outFile);
+  const warn = options.onWarning ?? consoleSink;
 
   const deck = parse(readFileSync(inputPath, 'utf8'));
 
@@ -202,7 +234,7 @@ export function build(input: string, options: BuildOptions = {}): string {
   const remoteFonts = providerFonts(deck.frontmatter.fonts).filter(
     (f) => !fetched?.ok.includes(googleFontCssUrl(f)),
   );
-  warnFetchFailures(fetched);
+  warnFetchFailures(fetched, warn);
   const headExtra =
     [
       ogSlide != null ? ogMetaTags(OG_DEFAULTS.file) : '',
@@ -220,7 +252,7 @@ export function build(input: string, options: BuildOptions = {}): string {
     mode: emittedMode,
     sanitize: options.sanitize ?? false,
   });
-  warnPlaceholders(findPlaceholders(fragment));
+  warnPlaceholders(findPlaceholders(fragment), warn);
 
   // Resolve the active theme (CLI override wins over frontmatter) and combine
   // with the aspect print size; theme CSS follows base.css so it wins.
@@ -247,7 +279,7 @@ export function build(input: string, options: BuildOptions = {}): string {
     ? renderSelfContained({
         deck,
         fragment,
-        baseCssText: readFileSync(baseCssPath(), 'utf8'),
+        baseCssText: getAssets().baseCss(),
         themeCssText,
         includeRuntime,
         deckDir,
@@ -255,9 +287,11 @@ export function build(input: string, options: BuildOptions = {}): string {
         outDir,
         limit,
         noInline,
+        inlineLocalAssets: options.localAssets !== 'external',
         headExtra,
         fetchedFonts: fetched,
         remoteFontCount: remoteFonts.length,
+        warn,
       })
     : renderLinked({
         deck,
@@ -270,11 +304,20 @@ export function build(input: string, options: BuildOptions = {}): string {
         headExtra,
         fetchedFonts: fetched,
         remoteFontCount: remoteFonts.length,
+        warn,
       });
 
-  const outFile = join(outDir, 'index.html');
   writeFileSync(outFile, doc);
   return outFile;
+}
+
+/** Copy the deck's sibling `assets/` into `outDir`, unless that is the deck folder itself. */
+function copyDeckAssets(deckDir: string, outDir: string): void {
+  if (resolve(deckDir) === resolve(outDir)) return;
+  const assetsDir = join(deckDir, 'assets');
+  if (existsSync(assetsDir)) {
+    cpSync(assetsDir, join(outDir, 'assets'), { recursive: true });
+  }
 }
 
 interface RenderContext {
@@ -291,19 +334,18 @@ interface RenderContext {
   fetchedFonts?: FetchedFonts;
   /** Provider fonts still loaded from the provider at view time. */
   remoteFontCount: number;
+  warn: WarningSink;
 }
 
 /** The default multi-file emit: linked CSS/JS + copied assets. */
 function renderLinked(ctx: RenderContext & { outDir: string }): string {
-  copyFileSync(baseCssPath(), join(ctx.outDir, 'emiljs.css'));
+  const assets = getAssets();
+  writeFileSync(join(ctx.outDir, 'emiljs.css'), assets.baseCss());
   if (ctx.includeRuntime) {
-    copyFileSync(runtimeBundlePath(), join(ctx.outDir, 'emiljs-runtime.js'));
+    writeFileSync(join(ctx.outDir, 'emiljs-runtime.js'), assets.runtimeJs());
   }
 
-  const assetsDir = join(ctx.deckDir, 'assets');
-  if (existsSync(assetsDir)) {
-    cpSync(assetsDir, join(ctx.outDir, 'assets'), { recursive: true });
-  }
+  copyDeckAssets(ctx.deckDir, ctx.outDir);
 
   const resolveRef = (ref: string) =>
     resolveThemeAssetPath(ctx.theme, ctx.deckDir, ref);
@@ -321,10 +363,14 @@ function renderLinked(ctx: RenderContext & { outDir: string }): string {
   // `theme:` refs also appear in the stylesheet (a `fonts:` `src`); theme.css
   // sits at the output root, so `theme-assets/<ref>` resolves from it too.
   const themeCss = copyThemeRefs(ctx.themeCssText, resolveRef, copyInto);
-  warnMissingThemeAssets([...missing, ...themeCss.missing]);
+  warnMissingThemeAssets([...missing, ...themeCss.missing], ctx.warn);
   writeFileSync(join(ctx.outDir, 'theme.css'), themeCss.html);
 
-  warnFonts(ctx.deck, copyFontFiles(ctx.deck, ctx.deckDir, ctx.outDir));
+  warnFonts(
+    ctx.deck,
+    copyFontFiles(ctx.deck, ctx.deckDir, ctx.outDir),
+    ctx.warn,
+  );
   if (ctx.fetchedFonts) writeFetchedFonts(ctx.fetchedFonts, ctx.outDir);
 
   const css: CssSource[] = [{ href: 'emiljs.css' }, { href: 'theme.css' }];
@@ -346,6 +392,7 @@ function renderSelfContained(
     outDir: string;
     limit: number;
     noInline: readonly string[];
+    inlineLocalAssets: boolean;
   },
 ): string {
   const inlineOpts = {
@@ -381,10 +428,10 @@ function renderSelfContained(
       size: e.size,
     });
   }
-  warnRemoteFonts(ctx.remoteFontCount);
+  warnRemoteFonts(ctx.remoteFontCount, ctx.warn);
 
   const { html: fragment, missing } = inlineThemeRefs(ctx.fragment, resolveRef);
-  warnMissingThemeAssets([...missing, ...themeResolved.missing]);
+  warnMissingThemeAssets([...missing, ...themeResolved.missing], ctx.warn);
 
   const css: CssSource[] = [{ inline: base.css }, { inline: theme.css }];
   const doc = renderDocument({
@@ -392,24 +439,21 @@ function renderSelfContained(
     lang: ctx.deck.frontmatter.lang ?? 'en',
     title: ctx.deck.frontmatter.title ?? 'emil.js',
     css,
-    runtimeInline: ctx.includeRuntime
-      ? readFileSync(runtimeBundlePath(), 'utf8')
-      : undefined,
+    runtimeInline: ctx.includeRuntime ? getAssets().runtimeJs() : undefined,
     runtimeOptions: ctx.includeRuntime ? runtimeOptions(ctx.deck) : undefined,
     headExtra: ctx.headExtra,
   });
 
-  const inlined = inlineAssets(doc, inlineOpts);
+  // `external`: leave the deck's own images and files as references that
+  // resolve from the deck folder (the embeddable build writes beside the deck).
+  const inlined = ctx.inlineLocalAssets
+    ? inlineAssets(doc, inlineOpts)
+    : { html: doc, skipped: [] };
   skipped.push(...inlined.skipped);
 
   // Assets left external (over-limit / opted-out) still need their files on
   // disk; copy the sibling assets/ so those references resolve.
-  if (skipped.length > 0) {
-    const assetsDir = join(ctx.deckDir, 'assets');
-    if (existsSync(assetsDir)) {
-      cpSync(assetsDir, join(ctx.outDir, 'assets'), { recursive: true });
-    }
-  }
+  if (skipped.length > 0) copyDeckAssets(ctx.deckDir, ctx.outDir);
 
   // Fonts left external also need their files (they usually live outside
   // `assets/`); copy just those, so inlined fonts add nothing to the output.
@@ -421,9 +465,10 @@ function renderSelfContained(
       ctx.outDir,
       new Set(skipped.map((s) => s.path)),
     ),
+    ctx.warn,
   );
 
-  warnSkipped(skipped);
+  warnSkipped(skipped, ctx.warn);
   return inlined.html;
 }
 
