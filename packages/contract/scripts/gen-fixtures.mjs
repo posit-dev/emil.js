@@ -656,6 +656,23 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
+  // SPEC A34: a fenced block whose info string is `{=html}` is raw HTML,
+  // passed through verbatim (blank lines included) and never anchored, like
+  // any raw HTML block. Trusted-path shape, as in 22-23.
+  '43-raw-html-fence': {
+    input:
+      '# Widget\n\n```{=html}\n<div class="w">\n\n<span>a</span>\n\n</div>\n```\n\nAfter\n',
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Widget</h1>
+<div class="w">
+
+<span>a</span>
+
+</div>
+<p data-emiljs-anchor="b1">After</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**

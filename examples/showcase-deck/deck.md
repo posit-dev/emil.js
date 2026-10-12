@@ -260,6 +260,34 @@ Raw `<video src="..." controls><source .../></video>` works the same way
 
 ***
 
+## Raw HTML with blank lines
+
+A bare HTML block ends at the first blank line. Pandoc's raw fence, an info
+string of exactly `{=html}` (SPEC A34), ends at its closing fence instead, so
+generated HTML keeps its blank lines:
+
+````md
+```{=html}
+<div class="raw-demo">
+
+<strong>Raw HTML</strong>, blank lines and all.
+
+</div>
+```
+````
+
+```{=html}
+<div class="raw-demo">
+
+<strong>Raw HTML</strong>, blank lines and all.
+
+</div>
+```
+
+It is trusted-mode only, like any raw HTML.
+
+***
+
 ## Rows nesting columns
 
 :::::: {.rows}

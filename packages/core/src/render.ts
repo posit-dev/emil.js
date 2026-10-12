@@ -80,6 +80,27 @@ md.use(markdownItContainer, 'div', {
   render: renderContainerDiv,
 });
 
+// Pandoc's raw-block syntax (SPEC A34): a fenced block whose info string is
+// exactly `{=html}` is raw HTML, passed through verbatim like an `html_block`.
+// Unlike a bare `<div>…</div>` (CommonMark's html_block), a fence has no
+// "ends at the first blank line" rule, so the HTML may contain blank lines,
+// which is what generated HTML (highlighted code, MathML, widgets) needs.
+// Converting the token, rather than adding a renderer rule, means every
+// consumer of the token stream (block anchors, asset extraction, the sanitizer,
+// the editor's block ranges) already treats it as the raw HTML it is. This runs
+// right after `block`, before `markdown-it-attrs`, so the `{=html}` info string
+// is never read as an attribute list.
+md.core.ruler.after('block', 'emiljs_raw_html_fence', (state) => {
+  for (const token of state.tokens) {
+    if (token.type === 'fence' && token.info.trim() === '{=html}') {
+      token.type = 'html_block';
+      token.tag = '';
+      token.info = '';
+      token.markup = '';
+    }
+  }
+});
+
 // markdown-it's own `renderInlineAsText` (which the default `image` rule
 // uses to compute an `<img alt="...">` value, stripping markup per the
 // CommonMark spec) has no `code_inline` case: inline code's content is

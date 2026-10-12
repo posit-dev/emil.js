@@ -26,6 +26,7 @@ Status legend:
 - **Hard/soft line breaks** — Core. _Quarto MD basics._ markdown-it default `breaks: false` matches CommonMark hard-break-via-backslash; confirm current option value in a test rather than assume.
 - **Smart en/em dashes, typographer quotes** — Done. _Quarto MD basics._ `typographer: true` plus `md.enable(['replacements', 'smartquotes'])` (`packages/core/src/render.ts`, both rules are otherwise absent from the `commonmark` preset's core-rule list, not just gated by the option). Unit test: `packages/core/test/markdown-constructs.test.ts`. Note: this changes straight `'`/`"` to curly quotes everywhere, including inside existing deck content (see `packages/cli/test/export.test.ts`'s `deck-custom` fixture, updated for this).
 - **Raw HTML passthrough** — Core, needs sanitizer follow-through. _Quarto MD basics (raw blocks)._ `html: true` is set; passthrough is gated per-element by `allowedTags`/`allowedAttributes`, tracked per-tag below.
+- **Raw HTML fence (`{=html}`)** — Done (SPEC A34). _Quarto MD basics (raw blocks), Pandoc raw attribute._ A fenced block whose info string is exactly `{=html}` is raw HTML that may contain blank lines (a bare HTML block ends at the first one); same sanitizer policy as any HTML block. Block form only: the inline `` `…`{=html} `` form is not recognized.
 
 ## Links, images, media
 
