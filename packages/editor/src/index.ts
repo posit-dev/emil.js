@@ -49,6 +49,7 @@ export {
   readLockedAttr,
   readOpacityAttr,
   replaceBlockText,
+  offsetPositionAttrs,
   resetPositionAttrs,
   setCropAttr,
   setFlipAttr,

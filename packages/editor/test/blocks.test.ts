@@ -6,6 +6,7 @@ import {
   isFencedWrapper,
   isSlideHidden,
   isSlideLocked,
+  offsetPositionAttrs,
   readCropAttr,
   readFlipAttr,
   readHiddenAttr,
@@ -168,6 +169,22 @@ describe('setPositionAttrs', () => {
   test('an un-rotated box (r: 0) gets no rotate token at all', () => {
     expect(setPositionAttrs('# Title', box)).toBe(
       '::: {left=10 top=5 width=40 height=20}\n# Title\n:::',
+    );
+  });
+});
+
+describe('offsetPositionAttrs', () => {
+  test('shifts left/top of a positioned wrapper, keeping the rest', () => {
+    const text = '::: {.card left=10 top=20 width=30 height=15}\nHi\n:::';
+    expect(offsetPositionAttrs(text, 3, 4)).toBe(
+      '::: {.card width=30 height=15 left=13 top=24}\nHi\n:::',
+    );
+  });
+
+  test('leaves an in-flow block unchanged', () => {
+    expect(offsetPositionAttrs('Just text', 3, 4)).toBe('Just text');
+    expect(offsetPositionAttrs('::: {.card}\nHi\n:::', 3, 4)).toBe(
+      '::: {.card}\nHi\n:::',
     );
   });
 });
