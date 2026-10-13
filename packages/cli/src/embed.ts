@@ -8,6 +8,7 @@
  * touches the network. Errors are the same typed `EmiljsError`s the CLI raises.
  */
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { parse } from '@emiljs/core';
 import type { DocumentConfig } from '@emiljs/core';
 import { getAssets } from './assets.js';
@@ -23,6 +24,7 @@ import type { WarningSink } from './warnings.js';
 export type SyncHighlighterLoader = (
   frontmatter: DocumentConfig,
   source: string,
+  deckDir: string,
 ) => Highlighter | undefined;
 
 export interface BuildDeckOptions {
@@ -50,7 +52,11 @@ export function buildDeck(
     let highlighter: Highlighter | undefined;
     if (loadHighlighter) {
       const source = readFileSync(options.input, 'utf8');
-      highlighter = loadHighlighter(parse(source).frontmatter, source);
+      highlighter = loadHighlighter(
+        parse(source).frontmatter,
+        source,
+        dirname(resolve(options.input)),
+      );
     }
     const outFile = build(options.input, {
       outFile: options.outFile,

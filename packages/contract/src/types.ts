@@ -163,6 +163,12 @@ export interface DocumentConfig {
   shiki?: boolean;
   /** The Shiki color theme (default `github-light`). */
   'shiki-style'?: string;
+  /** Extra Shiki languages as TextMate grammar JSON files, by path relative to the deck; an object sets the `name` and `aliases` fences use. */
+  'shiki-langs'?: Array<
+    string | { path: string; name?: string; aliases?: string[] }
+  >;
+  /** Fence names that highlight as another language, such as `rmd: markdown`. */
+  'shiki-aliases'?: Record<string, string>;
   /** Document-scope token overrides; emitted as `--emiljs-*` custom properties on the container. */
   style?: Record<string, unknown>;
   /** Self-hosted font families, compiled to `@font-face` rules (issue #227, SPEC A31). Document-only: `@font-face` is document-global. */

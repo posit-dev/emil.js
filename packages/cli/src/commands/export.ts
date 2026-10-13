@@ -96,7 +96,11 @@ export async function exportDeck(
       mode,
       theme: options.theme,
       fetchedFonts,
-      highlighter: await loadHighlighter(deck.frontmatter, source),
+      highlighter: await loadHighlighter(
+        deck.frontmatter,
+        source,
+        dirname(resolve(input)),
+      ),
     });
     const url = pathToFileURL(artifact).href;
 

@@ -58,6 +58,23 @@ describe('document schema', () => {
     expect(validate({ 'highlight-style': 'github-dark' })).toBe(false);
   });
 
+  test('accepts shiki-langs paths and objects, and shiki-aliases', () => {
+    expect(
+      validate({
+        shiki: true,
+        'shiki-langs': [
+          'grammars/a.tmLanguage.json',
+          { path: 'grammars/b.json', name: 'b', aliases: ['bee'] },
+        ],
+        'shiki-aliases': { rmd: 'markdown' },
+      }),
+    ).toBe(true);
+    expect(validate({ 'shiki-langs': [{ name: 'no path' }] })).toBe(false);
+    expect(validate({ 'shiki-langs': [{ path: 'a', extra: 1 }] })).toBe(false);
+    expect(validate({ 'shiki-langs': 'grammars/a.json' })).toBe(false);
+    expect(validate({ 'shiki-aliases': { rmd: 1 } })).toBe(false);
+  });
+
   test('rejects a bad dir enum', () => {
     expect(validate({ dir: 'sideways' })).toBe(false);
   });

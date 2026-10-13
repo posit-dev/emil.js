@@ -268,6 +268,7 @@ export function build(input: string, options: BuildOptions = {}): string {
   const emittedMode: Mode = mode === 'print' ? 'print' : 'scroll';
   const includeRuntime = mode === 'deck';
 
+  for (const w of options.highlighter?.warnings ?? []) warn(w);
   warnUnavailableLanguages(options.highlighter?.unavailable ?? [], warn);
   // The hook is core's module-level singleton, so it is set for this emit only.
   setMarkdownHooks({ highlightCode: options.highlighter?.highlightCode });

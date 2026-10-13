@@ -1,29 +1,145 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { build } from '../src/commands/build.js';
-import { loadHighlighter } from '../src/highlight.js';
+import {
+  loadHighlighter,
+  readHighlightSetup,
+  type HighlightKeys,
+} from '../src/highlight.js';
+import { loadEmbeddedHighlighter } from '../src/embedded/highlight.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 
 const FENCE = '```js\nconst x = 1;\n```\n\n```python\nx = 1\n```\n';
 
 describe('loadHighlighter', () => {
   test('none unless the deck asks for one', async () => {
-    expect(await loadHighlighter({}, FENCE)).toBeUndefined();
-    expect(await loadHighlighter({ shiki: false }, FENCE)).toBeUndefined();
+    expect(await loadHighlighter({}, FENCE, '.')).toBeUndefined();
+    expect(await loadHighlighter({ shiki: false }, FENCE, '.')).toBeUndefined();
   });
 
   test('shiki loads the languages the deck uses and honors shiki-style', async () => {
     const h = await loadHighlighter(
       { shiki: true, 'shiki-style': 'github-dark' },
       FENCE,
+      '.',
     );
     expect(h?.highlightCode('const x = 1;', 'js')).toContain('github-dark');
     expect(h?.highlightCode('x = 1', 'python')).toContain('shiki');
     // Not used by the deck, so not loaded: falls back to plain rendering.
     expect(h?.highlightCode('fn main() {}', 'rust')).toBeUndefined();
     expect(h?.css).toContain('pre.shiki');
+  });
+});
+
+const FROB = JSON.stringify({
+  name: 'frob',
+  scopeName: 'source.frob',
+  patterns: [{ name: 'keyword.control.frob', match: '\\b(frobnicate|the)\\b' }],
+});
+
+function folder(files: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'emiljs-grammars-'));
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+  return dir;
+}
+
+describe('readHighlightSetup', () => {
+  test('reads grammars relative to the deck, as a path or an object', () => {
+    const dir = folder({
+      'grammars/frob.json': FROB,
+      'other.json': FROB,
+    });
+    const { grammars, warnings } = readHighlightSetup(
+      {
+        'shiki-langs': [
+          'grammars/frob.json',
+          { path: 'other.json', name: 'frob2', aliases: ['fb'] },
+        ],
+      },
+      dir,
+    );
+    expect(warnings).toEqual([]);
+    expect(grammars.map((g) => g.name)).toEqual(['frob', 'frob2']);
+    expect(grammars[1]!.aliases).toEqual(['fb']);
+  });
+
+  test('a missing, invalid or incomplete grammar is a warning, not a failure', () => {
+    const dir = folder({
+      'bad.json': '{ not json',
+      'nameless.json': JSON.stringify({ patterns: [] }),
+      'ok.json': FROB,
+    });
+    const { grammars, warnings } = readHighlightSetup(
+      {
+        'shiki-langs': ['nope.json', 'bad.json', 'nameless.json', 'ok.json'],
+      },
+      dir,
+    );
+    expect(grammars.map((g) => g.name)).toEqual(['frob']);
+    expect(warnings.map((w) => w.code)).toEqual([
+      'HIGHLIGHT_GRAMMAR_INVALID',
+      'HIGHLIGHT_GRAMMAR_INVALID',
+      'HIGHLIGHT_GRAMMAR_INVALID',
+    ]);
+    expect(warnings[0]!.message).toContain('no such file');
+    expect(warnings[1]!.message).toContain('not valid JSON');
+    expect(warnings[2]!.message).toContain('`name` and `scopeName`');
+  });
+});
+
+describe.each([
+  [
+    'loadHighlighter',
+    (fm: HighlightKeys, src: string, dir: string) =>
+      loadHighlighter(fm, src, dir),
+  ],
+  [
+    'loadEmbeddedHighlighter',
+    async (fm: HighlightKeys, src: string, dir: string) =>
+      loadEmbeddedHighlighter(fm, src, dir),
+  ],
+])("%s with the deck's own languages", (_name, load) => {
+  const fm: HighlightKeys = {
+    shiki: true,
+    'shiki-langs': ['frob.json'],
+    'shiki-aliases': { rscript: 'r', broken: 'nosuchlang' },
+  };
+  const src =
+    '```frob\nfrobnicate the widget\n```\n\n```rscript\nx <- 1\n```\n';
+
+  test('highlights the grammar and the alias, and reports a broken alias', async () => {
+    const h = await load(fm, src, folder({ 'frob.json': FROB }));
+    expect(h?.highlightCode('frobnicate', 'frob')).toContain(
+      '<pre class="shiki',
+    );
+    expect(h?.highlightCode('x <- 1', 'rscript')).toContain(
+      '<pre class="shiki',
+    );
+    expect(h?.unavailable).toEqual([]);
+    expect(h?.warnings?.map((w) => w.code)).toEqual([
+      'HIGHLIGHT_ALIAS_UNAVAILABLE',
+    ]);
+    expect(h?.warnings?.[0]?.message).toContain('broken -> nosuchlang');
+  });
+
+  test('a grammar that cannot be read leaves its fences plain, with warnings', async () => {
+    const h = await load(fm, src, folder({}));
+    expect(h?.highlightCode('frobnicate', 'frob')).toBeUndefined();
+    expect(h?.unavailable).toEqual(['frob']);
+    expect(h?.warnings?.map((w) => w.code)).toContain(
+      'HIGHLIGHT_GRAMMAR_INVALID',
+    );
   });
 });
 
@@ -45,6 +161,7 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     const highlighter = await loadHighlighter(
       { shiki: true },
       readFileSync(input, 'utf8'),
+      dirname(input),
     );
     const outFile = build(input, { out, highlighter });
     const html = readFileSync(outFile, 'utf8');
@@ -59,6 +176,7 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     const highlighter = await loadHighlighter(
       { shiki: true },
       readFileSync(input, 'utf8'),
+      dirname(input),
     );
     build(input, { out, highlighter });
     const html = readFileSync(build(input, { out }), 'utf8');
@@ -71,11 +189,37 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     const highlighter = await loadHighlighter(
       { shiki: true },
       readFileSync(input, 'utf8'),
+      dirname(input),
     );
     const html = readFileSync(
       build(input, { out, highlighter, sanitize: true }),
       'utf8',
     );
     expect(html).not.toContain('color:#');
+  });
+
+  test('a grammar from the deck folder highlights its fences, and warnings reach the sink', async () => {
+    const dir = folder({ 'frob.json': FROB });
+    writeFileSync(
+      join(dir, 'deck.md'),
+      '---\nshiki: true\nshiki-langs: [frob.json, missing.json]\n---\n\n# G\n\n```frob\nfrobnicate\n```\n',
+    );
+    const source = readFileSync(join(dir, 'deck.md'), 'utf8');
+    const highlighter = await loadHighlighter(
+      {
+        shiki: true,
+        'shiki-langs': ['frob.json', 'missing.json'],
+      },
+      source,
+      dir,
+    );
+    const warnings: string[] = [];
+    const outFile = build(join(dir, 'deck.md'), {
+      out: join(dir, 'dist'),
+      highlighter,
+      onWarning: (w) => warnings.push(w.code),
+    });
+    expect(readFileSync(outFile, 'utf8')).toContain('<pre class="shiki');
+    expect(warnings).toEqual(['HIGHLIGHT_GRAMMAR_INVALID']);
   });
 });

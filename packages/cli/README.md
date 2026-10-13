@@ -20,6 +20,19 @@ Deck-level options also come from the document frontmatter (`self-contained: tru
 
 `shiki: true` (with an optional `shiki-style: <shiki theme>`, default `github-light`) highlights fenced code blocks at build time through `@emiljs/highlight-shiki` (issue #23). Only the languages the deck's fences use are loaded, and a language Shiki does not know stays a plain block, with a `HIGHLIGHT_LANG_UNAVAILABLE` warning. Applies to `build` and `export`; `dev` does not highlight yet. The output uses inline colors, so it is dropped under `--sanitize`. The bundled `emiljs-build.mjs` highlights too, with a fixed set of languages and themes (see Embedding below).
 
+A deck can add languages without any of that being bundled. `shiki-langs` lists TextMate grammar JSON files (the shape VS Code extensions and the [`tm-grammars`](https://www.npmjs.com/package/tm-grammars) package ship), by path relative to the deck: a path, or `{ path, name, aliases }` to set the fence names. `shiki-aliases` makes a fence name highlight as another language:
+
+```yaml
+shiki: true
+shiki-langs:
+  - grammars/zig.json
+  - { path: grammars/frob.json, name: frob, aliases: [fb] }
+shiki-aliases:
+  rscript: r
+```
+
+The grammars are read from the deck folder at build time, so this works the same in `emiljs build` and in the embedded build, and adds nothing to the bundle. A grammar that is missing, not valid JSON or without `name` and `scopeName` is a `HIGHLIGHT_GRAMMAR_INVALID` warning and its fences stay plain; an alias whose target is not loaded is a `HIGHLIGHT_ALIAS_UNAVAILABLE` warning. A grammar that embeds other languages needs those loaded too (list them in `shiki-langs`).
+
 ## build
 
 `build` emits `index.html` plus linked `emiljs.css` (core base), `theme.css`, the deck runtime (for `--mode deck`), and a copied sibling `assets/`.

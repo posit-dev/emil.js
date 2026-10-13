@@ -75,7 +75,11 @@ describe.skipIf(!existsSync(bundle) || !hasDeno)('emiljs-build.mjs', () => {
       selfContained: true,
       ogImage: false,
       onWarning: () => {},
-      highlighter: loadEmbeddedHighlighter(parse(source).frontmatter, source),
+      highlighter: loadEmbeddedHighlighter(
+        parse(source).frontmatter,
+        source,
+        dirname(showcase),
+      ),
     });
     const denoHtml = readFileSync(denoOut, 'utf8');
     expect(denoHtml).toContain('<pre class="shiki github-light"');
