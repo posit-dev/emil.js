@@ -2,7 +2,6 @@
 title: emil.js showcase
 lang: en
 theme: default
-shiki: true
 shiki-style: github-light
 shiki-langs:
   - grammars/frob.tmLanguage.json
@@ -579,7 +578,7 @@ style:
 
 ## Syntax highlighting
 
-Turned on by `shiki: true` in this deck's frontmatter (SPEC A20).
+On by default, with no setting in this deck's frontmatter; `shiki: false` opts out (SPEC A20).
 
 ```js
 import { parse, emit } from '@emiljs/core';
