@@ -177,6 +177,13 @@
   border-radius: var(--emiljs-radius);
 }
 
+/* A code block (a `pre`) is a box, not inline text: inset the code from the
+ * box edge, and scroll rather than overflow a long line (issue #401). */
+.emiljs .slide pre {
+  padding: 0.6em 0.9em;
+  overflow: auto;
+}
+
 /* Image captions (SPEC A29, issue #85): a caption is secondary to the image
  * it describes, so it gets the muted-text/smaller-step treatment already
  * established for `subtitle`/`attribution` above, not a token of its own. */
