@@ -75,5 +75,8 @@ describe('createShikiHighlighter', () => {
   test('ships its stylesheet', async () => {
     const { css } = await createShikiHighlighter();
     expect(css).toBe(SHIKI_CSS);
+    // a visible box on any slide, with no second background over Shiki's own
+    expect(css).toMatch(/pre\.shiki \{\s*border: 1px solid/);
+    expect(css).toMatch(/pre\.shiki code \{\s*background: none/);
   });
 });

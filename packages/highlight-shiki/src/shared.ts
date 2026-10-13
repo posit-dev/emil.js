@@ -26,13 +26,18 @@ export interface ShikiHighlighter {
 }
 
 /**
- * Shiki paints its own `<pre>` background and token colors inline. emil.js's
- * base rules also give every `code` a background (`--emiljs-code-bg`), which
- * would paint a second, differently colored box over Shiki's inside the
- * `<pre>`, so the inner `code` is made transparent here.
+ * Shiki paints its own `<pre>` background and token colors inline, because
+ * its token colors are chosen for that background (a dark theme's tokens are
+ * unreadable on the theme's light code color), so the theme's
+ * `--emiljs-code-bg` cannot be used here. emil.js's base rules also give every
+ * `code` a background, which would paint a second, differently colored box over
+ * Shiki's inside the `<pre>`, so the inner `code` is made transparent. A
+ * light Shiki theme's white background would disappear on a white slide, so
+ * the box gets a faint border in the block's own text color, which is visible
+ * on any slide. Padding, radius and scrolling come from the theme's `pre` rule.
  */
 export const SHIKI_CSS = `.emiljs .slide pre.shiki {
-  overflow: auto;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
 }
 .emiljs .slide pre.shiki code {
   background: none;
