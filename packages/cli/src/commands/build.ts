@@ -21,9 +21,11 @@ import {
   googleFontCssUrl,
   parse,
   providerFonts,
+  setMarkdownHooks,
 } from '@emiljs/core';
 import type { Deck, Mode } from '@emiljs/core';
 import { renderDocument, type CssSource } from '../document.js';
+import type { Highlighter } from '../highlight.js';
 import {
   inlineAssets,
   inlineCss,
@@ -95,6 +97,13 @@ export interface BuildOptions {
    * remote `<link>`.
    */
   fetchedFonts?: FetchedFonts;
+  /**
+   * A ready syntax highlighter (see `loadHighlighter`, which resolves the
+   * deck's `highlight:` key). Setup is async, so like `fetchedFonts` the
+   * caller runs it first. Its hook is registered for this build only, and its
+   * stylesheet rides in the theme CSS.
+   */
+  highlighter?: Highlighter;
 }
 
 /** Warn when self-contained left assets external, so the claim stays honest. */
@@ -248,10 +257,17 @@ export function build(input: string, options: BuildOptions = {}): string {
   const emittedMode: Mode = mode === 'print' ? 'print' : 'scroll';
   const includeRuntime = mode === 'deck';
 
-  const { html: fragment } = emit(deck, {
-    mode: emittedMode,
-    sanitize: options.sanitize ?? false,
-  });
+  // The hook is core's module-level singleton, so it is set for this emit only.
+  setMarkdownHooks({ highlightCode: options.highlighter?.highlightCode });
+  let fragment: string;
+  try {
+    ({ html: fragment } = emit(deck, {
+      mode: emittedMode,
+      sanitize: options.sanitize ?? false,
+    }));
+  } finally {
+    setMarkdownHooks({});
+  }
   warnPlaceholders(findPlaceholders(fragment), warn);
 
   // Resolve the active theme (CLI override wins over frontmatter) and combine
@@ -267,6 +283,7 @@ export function build(input: string, options: BuildOptions = {}): string {
     themeCss,
     fontFaceCss(deck.frontmatter.fonts),
     fetched?.css,
+    options.highlighter?.css,
     aspectCss,
   ]
     .filter(Boolean)

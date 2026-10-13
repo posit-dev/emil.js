@@ -2,6 +2,8 @@
 title: emil.js showcase
 lang: en
 theme: default
+highlight: shiki
+highlight-style: github-light
 aspect: 1.7778
 defaults:
   footer: "emil.js showcase"
@@ -546,8 +548,6 @@ variant: section
 
 - Math (inline/display, TeX macros) -- issues #191, #190
 - Speaker notes -- issues #77, #142
-- Syntax-highlighted code blocks -- hook exists (SPEC A20), no bundled
-  highlighter chosen yet -- issue #23
 - Markdown sugar for fragments/incremental lists (`.incremental`) -- issue #185
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
@@ -567,13 +567,36 @@ variant: section
 
 ***
 
-## A plain code block
+---
+style:
+  font-size: "calc(var(--emiljs-basis) * 0.018)"
+  gap: 0.4em
+---
 
-No bundled syntax highlighter yet (see above), but a plain, unhighlighted
-code block still renders fine:
+## Syntax highlighting
+
+Turned on by `highlight: shiki` in this deck's frontmatter (SPEC A20).
 
 ```js
-const deck = parse(source);
+import { parse, emit } from '@emiljs/core';
+
+export function render(source, mode = 'scroll') {
+  const deck = parse(source);
+  const { html } = emit(deck, { mode });
+  return deck.slides.length > 0 ? html : '';
+}
+```
+
+```r
+cars <- mtcars |>
+  subset(cyl == 4) |>
+  transform(kpl = mpg * 0.425)
+
+summary(cars$kpl)
+```
+
+```nosuchlang
+an unknown language stays plain
 ```
 
 ***

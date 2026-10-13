@@ -30,12 +30,14 @@ export {
   type ExportPage,
 } from './export/browser.js';
 export { parseRange } from './export/range.js';
+export { loadHighlighter, type Highlighter } from './highlight.js';
 export {
   EmiljsError,
   ThemeNotFoundError,
   InvalidRangeError,
   InvalidOgImageError,
   MissingFormatError,
+  InvalidHighlightError,
   toErrorPayload,
   type ErrorLocation,
   type ErrorPayload,

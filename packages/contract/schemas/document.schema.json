@@ -57,6 +57,14 @@
         { "type": "string", "pattern": "^(auto|slide-?\\d+|\\d+)$" }
       ]
     },
+    "highlight": {
+      "description": "Syntax highlighter for fenced code blocks (issue #23). `shiki` turns on Shiki highlighting at build time; `false` or absent leaves code blocks plain. A build-tool option: core itself bundles no highlighter (SPEC A20).",
+      "anyOf": [{ "const": "shiki" }, { "const": false }]
+    },
+    "highlight-style": {
+      "type": "string",
+      "description": "The highlighter's color theme, named in the highlighter's own vocabulary (for `shiki`, a Shiki theme such as `github-dark`). Ignored without `highlight`."
+    },
     "style": {
       "type": "object",
       "description": "Document-scope token overrides drawn from the theme vocabulary (authored under the `style:` key). Emitted as `--emiljs-*` inline declarations on the container. The theme-aware schema constrains the key set to the active theme's exposed tokens (DESIGN 5.6); open here in the base schema.",
