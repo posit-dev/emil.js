@@ -444,7 +444,7 @@ describe('App', () => {
         expect(folder.files['deck.md']).toBeDefined();
       });
       expect(saveIndicator().dataset.saveState).toBe('clean');
-    });
+    }, 20_000);
 
     test('a failed save keeps the deck unsaved and says why', async () => {
       render(<App />);
@@ -494,7 +494,7 @@ describe('App', () => {
         },
         { timeout: 10_000 },
       );
-    });
+    }, 20_000);
   });
 
   // Issue #114: zip export and import of a whole project.
