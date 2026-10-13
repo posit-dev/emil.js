@@ -13,6 +13,8 @@ import type { DocumentConfig } from '@emiljs/core';
 export interface Highlighter {
   highlightCode: (code: string, lang: string) => string | undefined;
   css?: string;
+  /** Fence languages in the deck that stay plain blocks (see `ShikiHighlighter`). */
+  unavailable?: string[];
 }
 
 /**

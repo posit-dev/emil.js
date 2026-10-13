@@ -208,6 +208,17 @@ function warnMissingThemeAssets(
   warn({ code: 'THEME_ASSET_MISSING', message: lines.join('\n') });
 }
 
+/** Fence languages the highlighter cannot handle stay plain blocks: non-blocking, same shape as the other warnings. */
+function warnUnavailableLanguages(langs: string[], warn: WarningSink): void {
+  if (langs.length === 0) return;
+  warn({
+    code: 'HIGHLIGHT_LANG_UNAVAILABLE',
+    message:
+      `${langs.length} code block language(s) not available for highlighting ` +
+      `(rendered as plain blocks): ${langs.join(', ')}`,
+  });
+}
+
 export function build(input: string, options: BuildOptions = {}): string {
   const mode = options.mode ?? 'deck';
   const inputPath = resolve(input);
@@ -257,6 +268,7 @@ export function build(input: string, options: BuildOptions = {}): string {
   const emittedMode: Mode = mode === 'print' ? 'print' : 'scroll';
   const includeRuntime = mode === 'deck';
 
+  warnUnavailableLanguages(options.highlighter?.unavailable ?? [], warn);
   // The hook is core's module-level singleton, so it is set for this emit only.
   setMarkdownHooks({ highlightCode: options.highlighter?.highlightCode });
   let fragment: string;

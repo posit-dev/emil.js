@@ -13,6 +13,10 @@ export default defineConfig({
       { find: '@emiljs/contract', replacement: pkgSrc('contract') },
       { find: '@emiljs/core', replacement: pkgSrc('core') },
       {
+        find: '@emiljs/highlight-shiki/embedded',
+        replacement: pkgSrc('highlight-shiki', 'embedded.ts'),
+      },
+      {
         find: '@emiljs/highlight-shiki',
         replacement: pkgSrc('highlight-shiki'),
       },

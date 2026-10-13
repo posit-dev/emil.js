@@ -7,9 +7,23 @@
  * the console, never links a social card (that needs a browser), and never
  * touches the network. Errors are the same typed `EmiljsError`s the CLI raises.
  */
+import { readFileSync } from 'node:fs';
+import { parse } from '@emiljs/core';
+import type { DocumentConfig } from '@emiljs/core';
 import { getAssets } from './assets.js';
 import { build } from './commands/build.js';
+import type { Highlighter } from './highlight.js';
 import type { WarningSink } from './warnings.js';
+
+/**
+ * Resolves a deck's highlighter synchronously (the embedded build has no async
+ * step). The library's `buildDeck` takes none; the bundle's entry passes the
+ * curated Shiki loader.
+ */
+export type SyncHighlighterLoader = (
+  frontmatter: DocumentConfig,
+  source: string,
+) => Highlighter | undefined;
 
 export interface BuildDeckOptions {
   /** Path to the deck Markdown file. */
@@ -28,8 +42,16 @@ export interface BuildDeckOptions {
   onWarning?: WarningSink;
 }
 
-export function buildDeck(options: BuildDeckOptions): { outFile: string } {
+export function buildDeck(
+  options: BuildDeckOptions,
+  loadHighlighter?: SyncHighlighterLoader,
+): { outFile: string } {
   try {
+    let highlighter: Highlighter | undefined;
+    if (loadHighlighter) {
+      const source = readFileSync(options.input, 'utf8');
+      highlighter = loadHighlighter(parse(source).frontmatter, source);
+    }
     const outFile = build(options.input, {
       outFile: options.outFile,
       selfContained: true,
@@ -37,6 +59,7 @@ export function buildDeck(options: BuildDeckOptions): { outFile: string } {
       theme: options.theme,
       onWarning: options.onWarning,
       ogImage: false,
+      highlighter,
     });
     return { outFile };
   } finally {
