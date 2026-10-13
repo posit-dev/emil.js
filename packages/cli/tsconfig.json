@@ -7,6 +7,9 @@
     "paths": {
       "@emiljs/contract": ["../contract/src/index.ts"],
       "@emiljs/core": ["../core/src/index.ts"],
+      "@emiljs/highlight-shiki/embedded": [
+        "../highlight-shiki/src/embedded.ts"
+      ],
       "@emiljs/highlight-shiki": ["../highlight-shiki/src/index.ts"],
       "@emiljs/runtime": ["../runtime/src/index.ts"],
       "@emiljs/themes": ["../themes/src/index.ts"]

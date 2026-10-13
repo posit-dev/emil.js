@@ -65,6 +65,13 @@ describe('createShikiHighlighter', () => {
     );
   });
 
+  test('reports deck languages it cannot highlight', async () => {
+    const h = await createShikiHighlighter({
+      langs: ['js', 'nosuchlang', 'text'],
+    });
+    expect(h.unavailable).toEqual(['nosuchlang']);
+  });
+
   test('ships its stylesheet', async () => {
     const { css } = await createShikiHighlighter();
     expect(css).toBe(SHIKI_CSS);

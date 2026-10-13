@@ -18,7 +18,7 @@ emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
 
 Deck-level options also come from the document frontmatter (`self-contained: true`, `ogImage: auto`, `aspect`); **CLI flags override frontmatter**.
 
-`shiki: true` (with an optional `shiki-style: <shiki theme>`, default `github-light`) highlights fenced code blocks at build time through `@emiljs/highlight-shiki` (issue #23). Only the languages the deck's fences use are loaded, and an unknown or unloaded language stays a plain block. Applies to `build` and `export`; `dev` does not highlight yet. The output uses inline colors, so it is dropped under `--sanitize`, and the embeddable `buildDeck` does not highlight (Quarto passes Pandoc-highlighted HTML through the `{=html}` fence instead).
+`shiki: true` (with an optional `shiki-style: <shiki theme>`, default `github-light`) highlights fenced code blocks at build time through `@emiljs/highlight-shiki` (issue #23). Only the languages the deck's fences use are loaded, and a language Shiki does not know stays a plain block, with a `HIGHLIGHT_LANG_UNAVAILABLE` warning. Applies to `build` and `export`; `dev` does not highlight yet. The output uses inline colors, so it is dropped under `--sanitize`. The bundled `emiljs-build.mjs` highlights too, with a fixed set of languages and themes (see Embedding below).
 
 ## build
 
@@ -79,6 +79,8 @@ buildDeck({
 ```
 
 CSS and the runtime are always inlined, warnings arrive as `{ code, message }` instead of going to the console, and no social card, network request or sanitizing is involved. `pnpm --filter @emiljs/cli build` also produces `dist/emiljs-build.mjs`, the same function bundled with everything it needs (including the CSS, runtime and bundled themes) into one ESM file that runs on Node or Deno with no `node_modules`; `pnpm --filter @emiljs/cli embed:release` collects it with a SHA-256, `VERSION` and license files for a GitHub release.
+
+The bundle highlights code too: a deck with `shiki: true` gets the same Shiki markup as `emiljs build`, byte for byte for the languages and themes both have. A single file cannot load grammars on demand, so the bundle carries a fixed set (about +1 MB): bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml and yaml (with their aliases, such as `js` and `yml`), and the `github-light` and `github-dark` themes. Another fence language renders as a plain block and is reported in a `HIGHLIGHT_LANG_UNAVAILABLE` warning; another `shiki-style` is an error naming the available ones. The library's own `buildDeck` does not highlight; only the bundle's does.
 
 ## export — bring your own browser
 

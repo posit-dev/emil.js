@@ -7,7 +7,18 @@
  */
 import './assets.js';
 
-export { buildDeck, type BuildDeckOptions } from '../embed.js';
+import { buildDeck as buildDeckWith, type BuildDeckOptions } from '../embed.js';
+import { loadEmbeddedHighlighter } from './highlight.js';
+
+export type { BuildDeckOptions };
+
+/**
+ * `buildDeck` with the curated Shiki highlighter wired in: a deck that sets
+ * `shiki: true` gets highlighted code, the same markup `emiljs build` writes.
+ */
+export function buildDeck(options: BuildDeckOptions): { outFile: string } {
+  return buildDeckWith(options, loadEmbeddedHighlighter);
+}
 export {
   EmiljsError,
   ThemeNotFoundError,
