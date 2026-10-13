@@ -69,9 +69,11 @@ describe.skipIf(!existsSync(bundle) || !hasDeno)('emiljs-build.mjs', () => {
     };
     expect(reported.VERSION).toMatch(/^\d+\.\d+\.\d+/);
     expect(reported.codes).toContain('PLACEHOLDERS_UNFILLED');
-    // The showcase deck sets `shiki: true` and has one fence language the
-    // curated set lacks, which is reported rather than failing the build.
-    expect(reported.codes).toContain('HIGHLIGHT_LANG_UNAVAILABLE');
+    // The showcase deck relies on the default highlighting and has one fence
+    // language the curated set lacks: it stays a plain block without a
+    // warning, since the deck never asked for highlighting (explicit
+    // `shiki: true` is what raises HIGHLIGHT_LANG_UNAVAILABLE).
+    expect(reported.codes).not.toContain('HIGHLIGHT_LANG_UNAVAILABLE');
 
     const nodeOut = join(dir, 'node.html');
     // The Node side uses the same curated highlighter the bundle carries, so
