@@ -4,6 +4,10 @@ lang: en
 theme: default
 shiki: true
 shiki-style: github-light
+shiki-langs:
+  - grammars/frob.tmLanguage.json
+shiki-aliases:
+  rscript: r
 aspect: 1.7778
 defaults:
   footer: "emil.js showcase"
@@ -597,6 +601,28 @@ summary(cars$kpl)
 
 ```nosuchlang
 an unknown language stays plain
+```
+
+***
+
+---
+style:
+  font-size: "calc(var(--emiljs-basis) * 0.02)"
+---
+
+## Your own languages
+
+`shiki-langs` loads a TextMate grammar JSON file from the deck folder, and
+`shiki-aliases` points another fence name at a language:
+
+```frob
+# a made-up language, from grammars/frob.tmLanguage.json
+frobnicate the widget 3 times and then
+repeat: "polish" until 0.5
+```
+
+```rscript
+mtcars |> subset(cyl == 4)
 ```
 
 ***
