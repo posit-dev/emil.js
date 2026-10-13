@@ -569,7 +569,7 @@ variant: section
 
 ---
 style:
-  font-size: "calc(var(--emiljs-basis) * 0.018)"
+  font-size: "calc(var(--emiljs-basis) * 0.0155)"
   gap: 0.4em
 ---
 
