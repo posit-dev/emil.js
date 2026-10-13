@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -6,7 +7,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import { build } from '../src/commands/build.js';
@@ -426,3 +428,62 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     expect(broken.warnings).toEqual(['HIGHLIGHT_THEME_INVALID']);
   });
 });
+
+// These run the built artifacts (not the source the other tests alias to), so
+// they catch a built dependency that lacks `customTheme`. They skip before a
+// build and run in the CI `gates` job.
+const here = dirname(fileURLToPath(import.meta.url));
+const bin = resolve(here, '../dist/bin.js');
+const bundle = resolve(here, '../dist/emiljs-build.mjs');
+const THEME_DECK =
+  '---\nshiki-style: themes/house.json\n---\n\n# T\n\n```js\nconst x = 1;\n```\n';
+
+describe.skipIf(!existsSync(bin))(
+  'the built emiljs binary with a shiki-style theme file',
+  () => {
+    test('highlights with the deck theme', () => {
+      const dir = folder({
+        'themes/house.json': HOUSE,
+        'deck.md': THEME_DECK,
+      });
+      const run = spawnSync(
+        process.execPath,
+        [bin, 'build', join(dir, 'deck.md'), '--out', join(dir, 'dist')],
+        { encoding: 'utf8' },
+      );
+      expect(run.stderr).toBe('');
+      expect(run.status).toBe(0);
+      const html = readFileSync(join(dir, 'dist', 'index.html'), 'utf8');
+      expect(html).toMatch(/<pre [^>]*class="shiki house"/);
+      expect(html).toContain('background-color:#102030');
+      expect(html).toContain('color:#FF00AA');
+    });
+  },
+);
+
+describe.skipIf(!existsSync(bundle))(
+  'emiljs-build.mjs with a shiki-style theme file',
+  () => {
+    test('highlights with the deck theme, with no dependencies beside it', async () => {
+      const dir = folder({
+        'themes/house.json': HOUSE,
+        'deck.md': THEME_DECK,
+      });
+      const { buildDeck } = (await import(pathToFileURL(bundle).href)) as {
+        buildDeck: (o: Record<string, unknown>) => void;
+      };
+      const outFile = join(dir, 'out.html');
+      const warnings: string[] = [];
+      buildDeck({
+        input: join(dir, 'deck.md'),
+        outFile,
+        assets: 'inline',
+        onWarning: (w: { code: string }) => warnings.push(w.code),
+      });
+      const html = readFileSync(outFile, 'utf8');
+      expect(html).toMatch(/<pre [^>]*class="shiki house"/);
+      expect(html).toContain('color:#FF00AA');
+      expect(warnings).not.toContain('HIGHLIGHT_THEME_INVALID');
+    });
+  },
+);
