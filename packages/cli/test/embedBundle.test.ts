@@ -89,7 +89,7 @@ describe.skipIf(!existsSync(bundle) || !hasDeno)('emiljs-build.mjs', () => {
       ),
     });
     const denoHtml = readFileSync(denoOut, 'utf8');
-    expect(denoHtml).toContain('<pre class="shiki github-light"');
+    expect(denoHtml).toMatch(/<pre [^>]*class="shiki github-light"/);
     expect(denoHtml).toBe(readFileSync(nodeOut, 'utf8'));
   });
 });
