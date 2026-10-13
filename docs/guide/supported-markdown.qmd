@@ -37,7 +37,7 @@ Multi-column layouts (Quarto's `.columns`/`.column`) are tracked separately as [
 
 ## Code
 
-Fenced code blocks render as plain, unhighlighted, HTML-escaped `<pre><code>` by default. emil.js's core deliberately ships no syntax highlighter: `setMarkdownHooks({ highlightCode })` is the extension point a highlighter plugs into. The CLI wires up Shiki for you (`@emiljs/highlight-shiki`, [issue #23](https://github.com/EmilHvitfeldt/emil.js/issues/23)): add `highlight: shiki` to the deck's frontmatter, and optionally `highlight-style: github-dark` (any [Shiki theme](https://shiki.style/themes)). Languages Shiki doesn't know stay plain blocks. The colors are inline styles, so they are not kept under `--sanitize`.
+Fenced code blocks render as plain, unhighlighted, HTML-escaped `<pre><code>` by default. emil.js's core deliberately ships no syntax highlighter: `setMarkdownHooks({ highlightCode })` is the extension point a highlighter plugs into. The CLI wires up Shiki for you (`@emiljs/highlight-shiki`, [issue #23](https://github.com/EmilHvitfeldt/emil.js/issues/23)): add `shiki: true` to the deck's frontmatter, and optionally `shiki-style: github-dark` (any [Shiki theme](https://shiki.style/themes)). Languages Shiki doesn't know stay plain blocks. The colors are inline styles, so they are not kept under `--sanitize`.
 
 ## Math
 

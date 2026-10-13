@@ -57,13 +57,13 @@
         { "type": "string", "pattern": "^(auto|slide-?\\d+|\\d+)$" }
       ]
     },
-    "highlight": {
-      "description": "Syntax highlighter for fenced code blocks (issue #23). `shiki` turns on Shiki highlighting at build time; `false` or absent leaves code blocks plain. A build-tool option: core itself bundles no highlighter (SPEC A20).",
-      "anyOf": [{ "const": "shiki" }, { "const": false }]
+    "shiki": {
+      "type": "boolean",
+      "description": "Syntax-highlight fenced code blocks with Shiki at build time (issue #23). `false` or absent leaves code blocks plain. A build-tool option: core itself bundles no highlighter (SPEC A20)."
     },
-    "highlight-style": {
+    "shiki-style": {
       "type": "string",
-      "description": "The highlighter's color theme, named in the highlighter's own vocabulary (for `shiki`, a Shiki theme such as `github-dark`). Ignored without `highlight`."
+      "description": "The Shiki color theme, such as `github-dark` (default `github-light`). Ignored without `shiki: true`."
     },
     "style": {
       "type": "object",

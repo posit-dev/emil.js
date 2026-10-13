@@ -76,14 +76,6 @@ export class MissingFormatError extends EmiljsError {
   }
 }
 
-/** `highlight:` named a highlighter the CLI doesn't know. */
-export class InvalidHighlightError extends EmiljsError {
-  constructor(message: string, options: EmiljsErrorOptions = {}) {
-    super('INVALID_HIGHLIGHT', message, options);
-    this.name = 'InvalidHighlightError';
-  }
-}
-
 /** The shape of the JSON object printed to stderr on failure under `--json`. */
 export interface ErrorPayload {
   ok: false;
