@@ -7,10 +7,17 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { emit, fontFaceCss, fontHeadHtml, parse } from '@emiljs/core';
+import {
+  emit,
+  fontFaceCss,
+  fontHeadHtml,
+  parse,
+  setMarkdownHooks,
+} from '@emiljs/core';
 import type { Deck } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
+import { loadHighlighter, type Highlighter } from '../highlight.js';
 import { MIME } from '../export/inline.js';
 import { rewriteThemeRefs } from '../export/themeAssets.js';
 import { baseCssPath } from '../paths.js';
@@ -55,7 +62,11 @@ if (import.meta.hot) {
 }`;
 
 /** Compiled theme CSS for a parsed deck (theme frontmatter + aspect print size). */
-export function themeCssFor(deck: Deck, deckDir: string): string {
+export function themeCssFor(
+  deck: Deck,
+  deckDir: string,
+  highlighter?: Highlighter,
+): string {
   const themeCss = resolveThemeCss(
     deck.frontmatter.theme,
     deckDir,
@@ -67,13 +78,27 @@ export function themeCssFor(deck: Deck, deckDir: string): string {
   // `@font-face` (issue #269), routes through the theme-asset middleware.
   const fontCss = fontFaceCss(deck.frontmatter.fonts);
   return rewriteThemeRefsForDev(
-    [themeCss, fontCss, aspectCss].filter(Boolean).join('\n'),
+    [themeCss, fontCss, highlighter?.css, aspectCss].filter(Boolean).join('\n'),
   );
 }
 
+/** Emit the deck's scroll-mode fragment, highlighting code when the deck asked for it (`shiki: true`). The hook is core's module-level singleton, so it is set for this emit only. */
+function emitFragment(deck: Deck, highlighter?: Highlighter): string {
+  setMarkdownHooks({ highlightCode: highlighter?.highlightCode });
+  try {
+    return emit(deck, { mode: 'scroll' }).html;
+  } finally {
+    setMarkdownHooks({});
+  }
+}
+
 /** Render the dev HTML for a parsed deck (base.css inlined, runtime as a module). */
-export function renderDevDocument(deck: Deck, deckDir: string): string {
-  const { html: fragment } = emit(deck, { mode: 'scroll' });
+export function renderDevDocument(
+  deck: Deck,
+  deckDir: string,
+  highlighter?: Highlighter,
+): string {
+  const fragment = emitFragment(deck, highlighter);
   return renderDocument({
     fragment: rewriteThemeRefsForDev(fragment),
     lang: deck.frontmatter.lang ?? 'en',
@@ -84,7 +109,7 @@ export function renderDevDocument(deck: Deck, deckDir: string): string {
     headExtra:
       // Provider fonts load from the provider in dev (no build-time download).
       fontHeadHtml(deck.frontmatter.fonts) +
-      `<style id="emiljs-theme">\n${themeCssFor(deck, deckDir)}\n</style>` +
+      `<style id="emiljs-theme">\n${themeCssFor(deck, deckDir, highlighter)}\n</style>` +
       `<script type="module">${CLIENT}</script>`,
   });
 }
@@ -96,6 +121,20 @@ export async function createDevServer(
   const inputPath = resolve(input);
   const root = dirname(inputPath);
   const readDeck = () => parse(readFileSync(inputPath, 'utf8'));
+  // The deck's highlighter (`shiki: true`), loaded afresh per render so a
+  // frontmatter or fence change is picked up; a setup failure is logged and
+  // leaves the code plain rather than breaking the page.
+  const readDeckHighlighted = async () => {
+    const source = readFileSync(inputPath, 'utf8');
+    const deck = parse(source);
+    let highlighter: Highlighter | undefined;
+    try {
+      highlighter = await loadHighlighter(deck.frontmatter, source, root);
+    } catch (err) {
+      console.warn(`shiki: ${(err as Error).message}`);
+    }
+    return { deck, highlighter };
+  };
 
   const server = await createServer({
     root,
@@ -148,9 +187,10 @@ export async function createDevServer(
             }
             if (path !== '/') return next();
             try {
+              const { deck, highlighter } = await readDeckHighlighted();
               const html = await s.transformIndexHtml(
                 '/',
-                renderDevDocument(readDeck(), root),
+                renderDevDocument(deck, root, highlighter),
               );
               res.setHeader('Content-Type', 'text/html');
               res.end(html);
@@ -159,16 +199,16 @@ export async function createDevServer(
             }
           });
         },
-        handleHotUpdate(ctx) {
+        async handleHotUpdate(ctx) {
           if (resolve(ctx.file) === inputPath) {
-            const deck = readDeck();
-            const { html: fragment } = emit(deck, { mode: 'scroll' });
+            const { deck, highlighter } = await readDeckHighlighted();
+            const fragment = emitFragment(deck, highlighter);
             ctx.server.ws.send({
               type: 'custom',
               event: 'emiljs:update',
               data: {
                 fragment: rewriteThemeRefsForDev(fragment),
-                themeCss: themeCssFor(deck, root),
+                themeCss: themeCssFor(deck, root, highlighter),
               },
             });
             return []; // we handled it; no default full reload

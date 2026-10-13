@@ -51,6 +51,10 @@ const {
   },
 }));
 
+// The default deck sets `shiki: true`, and the highlighter loading mid-test
+// would remount `<Deck>` (closing open menus); deckHighlight.test.tsx covers it.
+vi.mock('../src/deckHighlight.js', () => ({ useDeckHighlighter: () => 0 }));
+
 vi.mock('../src/storage/tauriAdapter.js', () => ({
   isTauriRuntime: () => true,
   pickFolder: pickFolderMock,

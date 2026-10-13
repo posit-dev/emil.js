@@ -36,6 +36,7 @@ import './sidebar-tabs.css';
 import { AddElementMenu } from './AddElementMenu.js';
 import { CanvasViewport, ViewportControls } from './CanvasViewport.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
+import { useDeckHighlighter } from './deckHighlight.js';
 import { useDevIntrospection } from './devIntrospection.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
@@ -306,6 +307,17 @@ export function App(): React.JSX.Element {
    * trade for correct layout.
    */
   const [deckSeed, setDeckSeed] = useState<DeckModel>(deck);
+
+  // `shiki: true` (issue #407): the highlight hook is global and the slides are
+  // memoized, so when the registration changes the `<Deck>` is remounted from
+  // the live deck (like the present-mode toggle above) to re-render them.
+  const highlightEpoch = useDeckHighlighter(deck.frontmatter, showStatus);
+  useEffect(() => {
+    if (highlightEpoch === 0) return;
+    setDeckSeed(deck);
+    setDeckEpoch((epoch) => epoch + 1);
+    // Only a change of the registration remounts; `deck` is read as it is then.
+  }, [highlightEpoch]);
 
   /** Enter present mode (issue #134): hides the editing chrome and asks the OS/browser for real fullscreen, best-effort. */
   const enterPresentMode = useCallback((): void => {

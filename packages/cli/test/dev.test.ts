@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { parse } from '@emiljs/core';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createDevServer, renderDevDocument } from '../src/commands/dev.js';
+import { loadHighlighter } from '../src/highlight.js';
 import { baseCssPath } from '../src/paths.js';
 
 // renderDevDocument/createDevServer resolve the bundled theme from
@@ -51,6 +52,23 @@ describe.skipIf(!ready)(
       const html = renderDevDocument(deck, process.cwd());
       expect(html).toContain('url("fonts/a.woff2") format("woff2")');
       expect(html).toContain('url("/theme-assets/b.woff2") format("woff2")');
+    });
+
+    test('shiki: a highlighter colors fenced code and ships its stylesheet', async () => {
+      const source =
+        '---\ntitle: T\nshiki: true\n---\n\n```js\nconst x = 1;\n```\n';
+      const deck = parse(source);
+      const highlighter = await loadHighlighter(
+        deck.frontmatter,
+        source,
+        process.cwd(),
+      );
+      const html = renderDevDocument(deck, process.cwd(), highlighter);
+      expect(html).toContain('class="shiki');
+      expect(html).toContain('pre.shiki');
+      expect(renderDevDocument(deck, process.cwd())).not.toContain(
+        'class="shiki',
+      );
     });
   },
 );

@@ -130,6 +130,25 @@ md.renderer.renderInlineAsText = function (tokens, options, env) {
   return result;
 };
 
+// markdown-it puts a fence's attributes (its `data-emiljs-anchor`, an authored
+// `{.class}`) on the `<code>` of a plain block, but a highlighter's own
+// `<pre ...>` output is returned as-is with them dropped. Put them on that
+// `<pre>` instead, so a highlighted block is still anchored for the editor.
+const defaultFence = md.renderer.rules.fence!;
+md.renderer.rules.fence = (tokens, idx, options, env, slf) => {
+  const html = defaultFence(tokens, idx, options, env, slf);
+  const token = tokens[idx]!;
+  // A plain block is `<pre><code ...attrs>`; only a highlighter's own `<pre` differs.
+  if (
+    !token.attrs?.length ||
+    !html.startsWith('<pre') ||
+    html.startsWith('<pre><code')
+  ) {
+    return html;
+  }
+  return `<pre${slf.renderAttrs(token)}${html.slice('<pre'.length)}`;
+};
+
 /**
  * The pluggable transform slot for content core deliberately doesn't bundle
  * a renderer for (DESIGN §5.9, implementation/packages/core.md §5/§8): "core

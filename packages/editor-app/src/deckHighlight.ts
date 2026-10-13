@@ -1,0 +1,98 @@
+/**
+ * Syntax highlighting for the canvas (`shiki: true`, issue #407). The highlight
+ * hook is core's module-level singleton (`setMarkdownHooks`, SPEC A20), so the
+ * editor registers it here and re-renders the slides when it changes. It uses
+ * the embedded highlighter (synchronous, a fixed set of languages and themes),
+ * loaded on demand so a deck without `shiki: true` never fetches the grammars.
+ *
+ * One editor window shows one deck, so the singleton is enough; a deck's own
+ * `shiki-langs` grammar files are not read here (they live in the deck folder).
+ */
+import { useEffect, useRef, useState } from 'react';
+import { setMarkdownHooks } from '@emiljs/core';
+import type { DocumentConfig } from '@emiljs/core';
+
+const STYLE_ID = 'emiljs-shiki';
+
+type HighlightKeys = Pick<
+  DocumentConfig,
+  'shiki' | 'shiki-style' | 'shiki-aliases'
+>;
+
+/** The setup a deck asks for, as a stable string (the parsed frontmatter changes identity on every edit), or `null` for no highlighting. */
+export function highlightKey(frontmatter: HighlightKeys): string | null {
+  if (frontmatter.shiki !== true) return null;
+  return JSON.stringify([
+    frontmatter['shiki-style'] ?? null,
+    frontmatter['shiki-aliases'] ?? null,
+  ]);
+}
+
+function setStylesheet(css: string | null): void {
+  let el = document.getElementById(STYLE_ID);
+  if (css === null) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement('style');
+    el.id = STYLE_ID;
+    document.head.append(el);
+  }
+  el.textContent = css;
+}
+
+/**
+ * Registers the open deck's highlighter and returns a counter that changes each
+ * time the registration does, for the caller to fold into the `<Deck>` key: the
+ * slides are memoized, so only a remount re-renders them with the new hook.
+ * A theme the embedded set lacks is reported by `onError` and the code stays
+ * plain.
+ */
+export function useDeckHighlighter(
+  frontmatter: HighlightKeys,
+  onError?: (message: string) => void,
+): number {
+  const key = highlightKey(frontmatter);
+  const [epoch, setEpoch] = useState(0);
+  const active = useRef(false);
+  useEffect(() => {
+    let cancelled = false;
+    const clear = () => {
+      if (!active.current) return;
+      active.current = false;
+      setMarkdownHooks({});
+      setStylesheet(null);
+      setEpoch((n) => n + 1);
+    };
+    if (key === null) {
+      clear();
+      return;
+    }
+    const [theme, aliases] = JSON.parse(key) as [
+      string | null,
+      Record<string, string> | null,
+    ];
+    void import('@emiljs/highlight-shiki/embedded')
+      .then(({ createEmbeddedHighlighter }) => {
+        if (cancelled) return;
+        const shiki = createEmbeddedHighlighter({
+          theme: theme ?? undefined,
+          aliases: aliases ?? undefined,
+        });
+        setMarkdownHooks({ highlightCode: shiki.highlightCode });
+        setStylesheet(shiki.css);
+        active.current = true;
+        setEpoch((n) => n + 1);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        clear();
+        onError?.(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+  return epoch;
+}

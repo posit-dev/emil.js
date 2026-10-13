@@ -44,6 +44,17 @@ describe('highlightCode hook', () => {
     expect(html).not.toContain('data-lang');
   });
 
+  test('a highlighter <pre> keeps the block anchor (SPEC A12)', () => {
+    setMarkdownHooks({
+      highlightCode: (code) =>
+        `<pre class="shiki" tabindex="0"><code>${code.trim()}</code></pre>`,
+    });
+    const html = renderMarkdown(`para\n\n${src}`, false);
+    expect(html).toContain(
+      '<pre data-emiljs-anchor="b1" class="shiki" tabindex="0"><code>',
+    );
+  });
+
   test('a falsy return falls back to default (unhighlighted) rendering', () => {
     setMarkdownHooks({ highlightCode: () => undefined });
     const html = renderMarkdown(src, false);
