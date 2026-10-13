@@ -34,6 +34,18 @@ shiki-style: github-dark
 
 Shiki keeps its own background for a highlighted block, because a theme's token colors are chosen for that background. The block gets the same padding and rounded corners as a plain code block, plus a faint border so a white background is still visible on a white slide.
 
+### Your own theme
+
+`shiki-style` can also be a path, relative to the deck, to a VS Code color theme JSON file (the shape theme extensions ship, with `tokenColors` and `colors`). A value with a path separator or a `.json` suffix is read as a file; anything else is a Shiki theme name.
+
+```yaml
+shiki-style: themes/house.json
+```
+
+The file is read from the deck folder at build time, so it works in `emiljs build` and in the single-file embeddable build alike, and adds nothing to the bundle. The theme is registered under the file's `name`, or under its file name when it has none. The block keeps the theme's own background and token colors, as with any Shiki theme.
+
+A file that is missing, not valid JSON, or without `tokenColors` or `colors` is a `HIGHLIGHT_THEME_INVALID` warning, never a failed build, and the deck falls back to the default theme (`github-dark` under the `dark` theme, else `github-light`).
+
 ## Add a language
 
 Shiki knows several hundred languages, and you do not list them: the build loads the ones your fences use. For a language Shiki does not have, point `shiki-langs` at a TextMate grammar, a JSON file in the shape VS Code extensions ship. Paths are relative to the deck.
@@ -89,15 +101,16 @@ Problems never fail the build. The fence stays a plain block and the build print
 | Code | Meaning |
 |---|---|
 | `HIGHLIGHT_LANG_UNAVAILABLE` | A fence uses a language that is not available, so it renders as a plain block. Names that mean "no highlighting" (`text`, `plain`) are not reported. |
+| `HIGHLIGHT_THEME_INVALID` | The `shiki-style` theme file is missing, is not valid JSON, or has neither `tokenColors` nor `colors`. |
 | `HIGHLIGHT_GRAMMAR_INVALID` | A `shiki-langs` file is missing, is not valid JSON, or has no `name` and `scopeName`. |
 | `HIGHLIGHT_ALIAS_UNAVAILABLE` | A `shiki-aliases` target is not a loaded language, so the alias is ignored. |
 
 ## Where it works
 
 - `emiljs build` and `emiljs export`: yes, with every Shiki language and theme.
-- The single-file embeddable build (`emiljs-build.mjs`, which other tools embed): yes, but a single file cannot load grammars on demand, so it carries a fixed set of languages (bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml, yaml) and two themes (`github-light`, `github-dark`). `shiki-langs` and `shiki-aliases` work the same there, and add nothing to the file.
+- The single-file embeddable build (`emiljs-build.mjs`, which other tools embed): yes, but a single file cannot load grammars on demand, so it carries a fixed set of languages (bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml, yaml) and two named themes (`github-light`, `github-dark`; a `shiki-style` theme file works too). `shiki-langs` and `shiki-aliases` work the same there, and add nothing to the file.
 - `emiljs dev`: yes, the same as `emiljs build`, including `shiki-langs`, and it follows your edits to the fences and the `shiki` keys.
-- The editor app: yes, with the single-file build's fixed set of languages and two themes (it loads them the first time a deck has a fenced block). `shiki-aliases` work, but `shiki-langs` files are not read yet, so a deck's own languages stay plain blocks there. An unavailable `shiki-style` shows a message and leaves the code plain.
+- The editor app: yes, with the single-file build's fixed set of languages and two themes (it loads them the first time a deck has a fenced block). `shiki-aliases` work, but `shiki-langs` files are not read yet, so a deck's own languages stay plain blocks there. A `shiki-style` theme file is not read there yet. An unavailable `shiki-style` shows a message and leaves the code plain.
 - Quarto: `format: emiljs` is not available yet.
 
 ## Limits

@@ -63,7 +63,7 @@
     },
     "shiki-style": {
       "type": "string",
-      "description": "The Shiki color theme, such as `github-dark` (default `github-light`). Ignored without `shiki: true`."
+      "description": "The Shiki color theme: a theme name such as `github-dark` (default `github-light`), or a path (a value with a path separator or a `.json` suffix) to a VS Code theme JSON file, relative to the deck. Ignored without `shiki: true`."
     },
     "shiki-langs": {
       "type": "array",
