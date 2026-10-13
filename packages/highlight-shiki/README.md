@@ -29,6 +29,10 @@ setMarkdownHooks({ highlightCode });
 
 The hook is synchronous, so the async work (loading grammars) happens once in `createShikiHighlighter`. A language that was not loaded or that Shiki does not know returns `undefined`, and core renders a plain block.
 
+## Your own languages
+
+`createShikiHighlighter` and `createEmbeddedHighlighter` take `grammars` (TextMate grammar objects, with `name` and `scopeName`) and `aliases` (`{ rscript: 'r' }`), so a language outside the bundled set can be added without bundling it. The CLI reads them from `shiki-langs` and `shiki-aliases` in the deck's frontmatter (see the CLI README). The result reports `brokenAliases`, aliases whose target is not loaded.
+
 ## Embedded build
 
 `@emiljs/highlight-shiki/embedded` exports `createEmbeddedHighlighter`, a synchronous version with a fixed set of languages (bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml, yaml) and themes (`github-light`, `github-dark`), statically imported so it fits in the single-file `emiljs-build.mjs`. Its output is byte-identical to the full entry's for the languages and themes they share. Both entries report the deck's fence languages they cannot highlight in `unavailable`.

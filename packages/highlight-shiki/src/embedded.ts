@@ -28,6 +28,7 @@ import xml from 'shiki/langs/xml.mjs';
 import yaml from 'shiki/langs/yaml.mjs';
 import githubDark from 'shiki/themes/github-dark.mjs';
 import githubLight from 'shiki/themes/github-light.mjs';
+import type { LanguageRegistration } from 'shiki/core';
 import {
   DEFAULT_THEME,
   makeHighlighter,
@@ -39,6 +40,7 @@ export {
   DEFAULT_THEME,
   SHIKI_CSS,
   fenceLanguages,
+  type ShikiGrammar,
   type ShikiHighlighter,
   type ShikiHighlighterOptions,
 } from './shared.js';
@@ -93,8 +95,14 @@ export function createEmbeddedHighlighter(
       typescript,
       xml,
       yaml,
+      ...((options.grammars ?? []) as unknown as LanguageRegistration[]),
     ],
     engine: createJavaScriptRegexEngine(),
   });
-  return makeHighlighter(highlighter, theme, options.langs ?? []);
+  return makeHighlighter(
+    highlighter,
+    theme,
+    options.langs ?? [],
+    options.aliases,
+  );
 }

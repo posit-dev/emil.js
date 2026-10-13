@@ -5,11 +5,27 @@
 
 export const DEFAULT_THEME = 'github-light';
 
+/**
+ * A TextMate grammar as JSON (the shape VS Code extensions and the
+ * `tm-grammars` package ship), with the name (and optional aliases) its fences
+ * use. Shiki needs `name` and `scopeName`.
+ */
+export interface ShikiGrammar {
+  name: string;
+  scopeName: string;
+  aliases?: string[];
+  [key: string]: unknown;
+}
+
 export interface ShikiHighlighterOptions {
   /** A Shiki theme name (default `github-light`). */
   theme?: string;
   /** Languages to load, by Shiki id or alias; see `fenceLanguages` to collect a deck's. */
   langs?: readonly string[];
+  /** Grammars the deck brings, registered next to the bundled languages. */
+  grammars?: readonly ShikiGrammar[];
+  /** Fence name to language: `{ rmd: 'markdown' }` highlights `rmd` fences as markdown. */
+  aliases?: Readonly<Record<string, string>>;
 }
 
 export interface ShikiHighlighter {
@@ -23,6 +39,8 @@ export interface ShikiHighlighter {
    * that mean "no highlighting" (`text`, `plain`, ...) are not listed.
    */
   unavailable: string[];
+  /** Aliases whose target language is not loaded, as `alias -> target`; they are ignored. */
+  brokenAliases: string[];
 }
 
 /**
@@ -71,15 +89,30 @@ export function makeHighlighter(
   highlighter: HighlighterLike,
   theme: string,
   deckLangs: readonly string[],
+  aliases: Readonly<Record<string, string>> = {},
 ): ShikiHighlighter {
   const loaded = new Set(highlighter.getLoadedLanguages());
+  const alias = new Map<string, string>();
+  const brokenAliases: string[] = [];
+  for (const [from, to] of Object.entries(aliases)) {
+    const target = to.toLowerCase();
+    if (loaded.has(target)) alias.set(from.toLowerCase(), target);
+    else brokenAliases.push(`${from} -> ${to}`);
+  }
+  // A fence name resolves through the aliases first, then must be loaded.
+  const resolve = (name: string): string | undefined => {
+    const id = alias.get(name) ?? name;
+    return loaded.has(id) ? id : undefined;
+  };
   return {
     highlightCode: (code, lang) => {
-      const id = lang.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
-      if (!id || !loaded.has(id)) return undefined;
+      const name = lang.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+      const id = name ? resolve(name) : undefined;
+      if (!id) return undefined;
       return highlighter.codeToHtml(code, { lang: id, theme });
     },
     css: SHIKI_CSS,
-    unavailable: deckLangs.filter((l) => !loaded.has(l) && !PLAIN_LANGS.has(l)),
+    unavailable: deckLangs.filter((l) => !resolve(l) && !PLAIN_LANGS.has(l)),
+    brokenAliases,
   };
 }

@@ -17,11 +17,17 @@
  * inline colors, so it is trusted-mode only: the untrusted (`sanitize`) path
  * strips the inline styles and leaves plain text in `<span>`s.
  */
-import { createHighlighter, bundledLanguages, bundledThemes } from 'shiki';
+import {
+  createHighlighter,
+  bundledLanguages,
+  bundledThemes,
+  type LanguageRegistration,
+} from 'shiki';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import {
   DEFAULT_THEME,
   makeHighlighter,
+  type ShikiGrammar,
   type ShikiHighlighter,
   type ShikiHighlighterOptions,
 } from './shared.js';
@@ -30,6 +36,7 @@ export {
   DEFAULT_THEME,
   SHIKI_CSS,
   fenceLanguages,
+  type ShikiGrammar,
   type ShikiHighlighter,
   type ShikiHighlighterOptions,
 } from './shared.js';
@@ -44,12 +51,20 @@ export async function createShikiHighlighter(
     );
   }
   const deckLangs = options.langs ?? [];
-  const langs = deckLangs.filter((l) => l in bundledLanguages);
+  // A fence name the deck's own grammars or aliases cover is not loaded from
+  // Shiki's set (and may not be a Shiki name at all).
+  const grammars = (options.grammars ?? []) as readonly ShikiGrammar[];
+  const aliasTargets = Object.values(options.aliases ?? {}).map((t) =>
+    t.toLowerCase(),
+  );
+  const langs = [...new Set([...deckLangs, ...aliasTargets])].filter(
+    (l) => l in bundledLanguages,
+  );
 
   const highlighter = await createHighlighter({
     themes: [theme],
-    langs,
+    langs: [...langs, ...(grammars as unknown as LanguageRegistration[])],
     engine: createJavaScriptRegexEngine(),
   });
-  return makeHighlighter(highlighter, theme, deckLangs);
+  return makeHighlighter(highlighter, theme, deckLangs, options.aliases);
 }
