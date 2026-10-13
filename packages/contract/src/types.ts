@@ -159,6 +159,10 @@ export interface DocumentConfig {
   aspect?: number;
   /** Generate + link a social card from one slide: `auto`/`true` (slide 1), `slide-N`, or a number. */
   ogImage?: boolean | number | string;
+  /** Syntax highlighter for fenced code: `shiki`, or `false` for none (issue #23, SPEC A20). A build-tool option; core ships no highlighter. */
+  highlight?: 'shiki' | false;
+  /** The highlighter's color theme in its own vocabulary (e.g. a Shiki theme name). */
+  'highlight-style'?: string;
   /** Document-scope token overrides; emitted as `--emiljs-*` custom properties on the container. */
   style?: Record<string, unknown>;
   /** Self-hosted font families, compiled to `@font-face` rules (issue #227, SPEC A31). Document-only: `@font-face` is document-global. */
