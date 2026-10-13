@@ -19,14 +19,21 @@ const deno = process.env.DENO ?? 'deno';
 const hasDeno = spawnSync(deno, ['--version']).status === 0;
 
 describe.skipIf(!existsSync(bundle) || !hasDeno)('emiljs-build.mjs', () => {
-  test('has no bare-package imports (only node: builtins)', () => {
+  test('is one self-contained file: only node: imports, no relative or dynamic ones', () => {
     const source = readFileSync(bundle, 'utf8');
-    const bare = [
-      ...source.matchAll(/^import\b[^'"\n]*from\s*["']([^"']+)["']/gm),
-    ]
-      .map((m) => m[1]!)
-      .filter((spec) => !spec.startsWith('node:'));
-    expect(bare).toEqual([]);
+    // Every module specifier: a top-level `import`/`export ... from` statement
+    // (single or multi-line, esbuild keeps them at the start of a line), and
+    // any `import()`. Text inside strings and comments is not a statement.
+    const specifiers = [
+      ...source.matchAll(
+        /^(?:import|export)\b[^;'"]*?\bfrom\s*["']([^"']+)["']/gm,
+      ),
+      ...source.matchAll(/^import\s*["']([^"']+)["']/gm),
+      ...source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']/g),
+    ].map((m) => m[1]!);
+    // A split chunk (`./chunk-*.mjs`) or a bare package would break the file
+    // once it is copied alone into quarto-cli.
+    expect(specifiers.filter((spec) => !spec.startsWith('node:'))).toEqual([]);
   });
 
   test('builds the showcase deck under Deno, byte-identical to the Node build', () => {
