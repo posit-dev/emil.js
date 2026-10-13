@@ -199,6 +199,8 @@ One dead end along the way, kept here since it explains a design choice above: a
 
   **Highlighted code blocks keep their anchor and class (done, closes #412):** the anchor itself landed with #407 (core's fence rule puts `data-emiljs-anchor` on a highlighter's `<pre>`, in core so every highlighter gets it); this closes the rest. Found while pinning it: an authored `{.class}` on a highlighted fence produced a second `class` attribute on the `<pre>` (Shiki's own is `class="shiki <theme>"`), which browsers ignore, so the `shiki` class (and the `pre.shiki` border rule) was lost. The fence rule now folds the authored classes into the highlighter's `class`. SPEC A12 states where a fenced block's anchor lives (the `<code>` when plain, the `<pre>` when highlighted) and the class merge. Design call: no contract fixture, since the conformance oracle feeds `input.md` alone through the core and React renderers with no hook set, so a highlighted shape cannot be expressed there; core unit tests pin it instead. Tests in `packages/core/test/markdown-hooks.test.ts`.
 
+  **`emiljs grammar`: download Shiki grammars (done, closes #410):** `emiljs grammar add <lang...>`, `fetch <deck>` and `list [query]` download TextMate grammars from `tm-grammars` into the deck folder (`--dir`, default `grammars`) and print the `shiki-langs:` lines to add (`--quarto` prints them under `format: emiljs:` and treats only the 14 embedded languages as built in). Design calls: (1) the package's `index.js` catalog is a JS literal with no JSON twin, so it is converted and `JSON.parse`d (`parseCatalogSource`), never evaluated; it carries `embedded`, `aliases`, `license` and `licenseUrl`, which is where the embedded-language closure (julia pulls in cpp) and the per-grammar `.LICENSE` file come from; (2) reproducibility is a `grammars.lock.json` beside the files with the release and a SHA-256 per file (the catalog's own `hash` is of the upstream source, not the JSON, so it is not used as a checksum), and a rerun reuses the recorded release; (3) the deck is never edited, only printed for; (4) `build()`'s `HIGHLIGHT_LANG_UNAVAILABLE` message now names `emiljs grammar add <langs>`; (5) `highlight-shiki` gained `SHIKI_LANGUAGES` so `fetch` knows what the full highlighter already has, and `grammar.ts` is loaded lazily so the other commands do not pay for Shiki. Not done: warning at build time when a grammar's embedded languages are not loaded (the metadata is now available through the catalog, but the build still reads none of it), and `grammar fetch` for a `.qmd`. Tests in `packages/cli/test/grammar.test.ts` stub `fetch`.
+
 ## Loose ends (none blocking)
 
 - **`data-src` not emitted by core** — the runtime media-horizon logic is implemented + tested, but `@emiljs/core` doesn't emit deferred-media markers yet (contract addition + emitter + fixture).
@@ -206,6 +208,7 @@ One dead end along the way, kept here since it explains a design choice above: a
 - **Fragment Markdown sugar** — Stage 0 fragments arrive via raw HTML; a Markdown shorthand is still to be designed.
 - **Core-surface line (DESIGN §5.9)** — end-of-Stage-1 bundle review to decide whether presenter/timed become separate packages (modules already isolated; not yet measured).
 - **`@emiljs/contract` publishing** — unpublished; publish when v0 stabilizes.
+
 
 ## References
 

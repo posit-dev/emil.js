@@ -76,9 +76,12 @@ shiki-langs:
 The [`tm-grammars`](https://www.npmjs.com/package/tm-grammars) package publishes the raw JSON for the grammars Shiki uses, and many language repositories and VS Code extensions ship a `.tmLanguage.json` of their own. For example:
 
 ```sh
-mkdir -p grammars
-curl -o grammars/zig.json https://unpkg.com/tm-grammars/grammars/zig.json
+emiljs grammar add zig
 ```
+
+This writes `grammars/zig.json` and `grammars/zig.LICENSE` (grammars carry different licenses, so each one's is kept beside it) and prints the `shiki-langs:` lines to paste into your frontmatter. It never edits the deck. A grammar that embeds other languages (julia needs C++) brings those along. To grab every language your fences use that has no grammar yet, run `emiljs grammar fetch deck.md`, and to search the names, `emiljs grammar list zig`. For the single-file build that Quarto uses, add `--quarto`: it only has 14 languages built in, so it fetches the rest and prints the lines under `format: emiljs:`.
+
+These are the only commands that use the network, and only when you run them; builds never do. The release of `tm-grammars` is pinned and recorded with a checksum per file in `grammars/grammars.lock.json`, so running it again gives the same files.
 
 A grammar must have `name` and `scopeName`. If it embeds another language (HTML with JavaScript, say), list that language's grammar too, or the embedded parts will not be highlighted.
 
