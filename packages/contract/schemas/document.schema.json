@@ -65,6 +65,30 @@
       "type": "string",
       "description": "The Shiki color theme, such as `github-dark` (default `github-light`). Ignored without `shiki: true`."
     },
+    "shiki-langs": {
+      "type": "array",
+      "description": "Extra Shiki languages for fenced code, as TextMate grammar JSON files (the shape VS Code extensions and the `tm-grammars` package ship), by path relative to the deck. A string is the path; an object adds the language `name` and `aliases` the fences use when the grammar's own are not wanted. Ignored without `shiki: true`.",
+      "items": {
+        "anyOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "required": ["path"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string" },
+              "name": { "type": "string" },
+              "aliases": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        ]
+      }
+    },
+    "shiki-aliases": {
+      "type": "object",
+      "description": "Fence names that highlight as another language, for example `rmd: markdown`. The target must be a bundled or `shiki-langs` language. Ignored without `shiki: true`.",
+      "additionalProperties": { "type": "string" }
+    },
     "style": {
       "type": "object",
       "description": "Document-scope token overrides drawn from the theme vocabulary (authored under the `style:` key). Emitted as `--emiljs-*` inline declarations on the container. The theme-aware schema constrains the key set to the active theme's exposed tokens (DESIGN 5.6); open here in the base schema.",
