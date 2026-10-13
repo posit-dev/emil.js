@@ -395,4 +395,34 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     expect(readFileSync(outFile, 'utf8')).toMatch(/<pre [^>]*class="shiki/);
     expect(warnings).toEqual(['HIGHLIGHT_GRAMMAR_INVALID']);
   });
+
+  test('a theme file from the deck folder colors the built page, and a bad one warns and falls back', async () => {
+    const dir = folder({ 'themes/house.json': HOUSE });
+    const run = async (style: string) => {
+      const deck = `---\nshiki-style: ${style}\n---\n\n# T\n\n\`\`\`js\nconst x = 1;\n\`\`\`\n`;
+      writeFileSync(join(dir, 'deck.md'), deck);
+      const highlighter = await loadHighlighter(
+        { 'shiki-style': style },
+        deck,
+        dir,
+      );
+      const warnings: string[] = [];
+      const outFile = build(join(dir, 'deck.md'), {
+        out: join(dir, 'dist'),
+        highlighter,
+        onWarning: (w) => warnings.push(w.code),
+      });
+      return { html: readFileSync(outFile, 'utf8'), warnings };
+    };
+
+    const own = await run('themes/house.json');
+    expect(own.html).toMatch(/<pre [^>]*class="shiki house"/);
+    expect(own.html).toContain('background-color:#102030');
+    expect(own.html).toContain('color:#FF00AA');
+    expect(own.warnings).toEqual([]);
+
+    const broken = await run('themes/missing.json');
+    expect(broken.html).toMatch(/<pre [^>]*class="shiki github-light"/);
+    expect(broken.warnings).toEqual(['HIGHLIGHT_THEME_INVALID']);
+  });
 });
