@@ -16,6 +16,7 @@ import {
 } from './commands/export.js';
 import { fetchProviderFonts } from './export/fontFetch.js';
 import { resolveOgSlide } from './export/og.js';
+import { loadHighlighter } from './highlight.js';
 import { MissingFormatError, toErrorPayload } from './errors.js';
 
 /** Options shared by every command: the opt-in structured error output. */
@@ -105,13 +106,20 @@ export function createCli() {
           JsonOption & { browser?: string; fetchFonts?: boolean },
       ) =>
         run('build', options, async () => {
-          const deck = parse(readFileSync(input, 'utf8'));
+          const source = readFileSync(input, 'utf8');
+          const deck = parse(source);
           // The network step is async and opt-in, so it runs here, ahead of the
-          // synchronous build, and its result is handed in.
+          // synchronous build, and its result is handed in. So does the
+          // highlighter's setup (the deck's `highlight:` key).
           const fetchedFonts = options.fetchFonts
             ? await fetchProviderFonts(deck)
             : undefined;
-          const outFile = build(input, { ...options, fetchedFonts });
+          const highlighter = await loadHighlighter(deck.frontmatter, source);
+          const outFile = build(input, {
+            ...options,
+            fetchedFonts,
+            highlighter,
+          });
           const written = [outFile];
           const lines = [`Built ${input} -> ${outFile}`];
 

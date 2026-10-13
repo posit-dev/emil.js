@@ -6,7 +6,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from '@emiljs/cli';
+import { build, loadHighlighter } from '@emiljs/cli';
 import { emit, parse } from '@emiljs/core';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -17,7 +17,8 @@ const baseCss = readFileSync(
   fileURLToPath(import.meta.resolve('@emiljs/core/base.css')),
   'utf8',
 );
-const deck = parse(readFileSync(join(root, 'deck.md'), 'utf8'));
+const source = readFileSync(join(root, 'deck.md'), 'utf8');
+const deck = parse(source);
 
 mkdirSync(dist, { recursive: true });
 cpSync(join(root, 'assets'), join(dist, 'assets'), { recursive: true });
@@ -47,6 +48,9 @@ ${html}</body>
 
 // The deck-enabled artifact (CLI's build() API, so we don't depend on the
 // `emiljs` bin being on PATH under `pnpm -r build`).
-build(join(root, 'deck.md'), { out: dist });
+build(join(root, 'deck.md'), {
+  out: dist,
+  highlighter: await loadHighlighter(deck.frontmatter, source),
+});
 
 console.log(`built showcase deck (${deck.slides.length} slides) to ${dist}`);

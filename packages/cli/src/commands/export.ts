@@ -20,6 +20,7 @@ import { build } from './build.js';
 import { type BrowserDriver } from '../export/browser.js';
 import { puppeteerDriver } from '../export/driver-puppeteer.js';
 import { fetchProviderFonts } from '../export/fontFetch.js';
+import { loadHighlighter } from '../highlight.js';
 import { exportPdf } from '../export/pdf.js';
 import { exportPng } from '../export/png.js';
 import { exportPptx } from '../export/pptx.js';
@@ -74,7 +75,8 @@ export async function exportDeck(
   input: string,
   options: ExportOptions,
 ): Promise<string[]> {
-  const deck = parse(readFileSync(input, 'utf8'));
+  const source = readFileSync(input, 'utf8');
+  const deck = parse(source);
   const total = deck.slides.length;
   const aspect =
     typeof deck.frontmatter.aspect === 'number' && deck.frontmatter.aspect > 0
@@ -94,6 +96,7 @@ export async function exportDeck(
       mode,
       theme: options.theme,
       fetchedFonts,
+      highlighter: await loadHighlighter(deck.frontmatter, source),
     });
     const url = pathToFileURL(artifact).href;
 

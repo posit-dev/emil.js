@@ -18,6 +18,8 @@ emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
 
 Deck-level options also come from the document frontmatter (`self-contained: true`, `ogImage: auto`, `aspect`); **CLI flags override frontmatter**.
 
+`highlight: shiki` (with an optional `highlight-style: <shiki theme>`, default `github-light`) highlights fenced code blocks at build time through `@emiljs/highlight-shiki` (issue #23). Only the languages the deck's fences use are loaded, and an unknown or unloaded language stays a plain block. Applies to `build` and `export`; `dev` does not highlight yet. The output uses inline colors, so it is dropped under `--sanitize`, and the embeddable `buildDeck` does not highlight (Quarto passes Pandoc-highlighted HTML through the `{=html}` fence instead).
+
 ## build
 
 `build` emits `index.html` plus linked `emiljs.css` (core base), `theme.css`, the deck runtime (for `--mode deck`), and a copied sibling `assets/`.
