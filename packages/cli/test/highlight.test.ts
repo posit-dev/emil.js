@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { build } from '../src/commands/build.js';
-import { InvalidHighlightError } from '../src/errors.js';
 import { loadHighlighter } from '../src/highlight.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 
@@ -12,18 +11,12 @@ const FENCE = '```js\nconst x = 1;\n```\n\n```python\nx = 1\n```\n';
 describe('loadHighlighter', () => {
   test('none unless the deck asks for one', async () => {
     expect(await loadHighlighter({}, FENCE)).toBeUndefined();
-    expect(await loadHighlighter({ highlight: false }, FENCE)).toBeUndefined();
+    expect(await loadHighlighter({ shiki: false }, FENCE)).toBeUndefined();
   });
 
-  test('an unknown highlighter is a typed error', async () => {
-    await expect(
-      loadHighlighter({ highlight: 'prism' as 'shiki' }, FENCE),
-    ).rejects.toBeInstanceOf(InvalidHighlightError);
-  });
-
-  test('shiki loads the languages the deck uses and honors highlight-style', async () => {
+  test('shiki loads the languages the deck uses and honors shiki-style', async () => {
     const h = await loadHighlighter(
-      { highlight: 'shiki', 'highlight-style': 'github-dark' },
+      { shiki: true, 'shiki-style': 'github-dark' },
       FENCE,
     );
     expect(h?.highlightCode('const x = 1;', 'js')).toContain('github-dark');
@@ -48,9 +41,9 @@ describe.skipIf(!ready)('build with a highlighter', () => {
   }
 
   test('highlights fences and ships the stylesheet', async () => {
-    const { input, out } = deck('title: T\nhighlight: shiki');
+    const { input, out } = deck('title: T\nshiki: true');
     const highlighter = await loadHighlighter(
-      { highlight: 'shiki' },
+      { shiki: true },
       readFileSync(input, 'utf8'),
     );
     const outFile = build(input, { out, highlighter });
@@ -64,7 +57,7 @@ describe.skipIf(!ready)('build with a highlighter', () => {
   test('without a highlighter fences stay plain, and the hook does not leak', async () => {
     const { input, out } = deck('title: T');
     const highlighter = await loadHighlighter(
-      { highlight: 'shiki' },
+      { shiki: true },
       readFileSync(input, 'utf8'),
     );
     build(input, { out, highlighter });
@@ -76,7 +69,7 @@ describe.skipIf(!ready)('build with a highlighter', () => {
   test('--sanitize strips the inline colors (trusted-mode only)', async () => {
     const { input, out } = deck('title: T');
     const highlighter = await loadHighlighter(
-      { highlight: 'shiki' },
+      { shiki: true },
       readFileSync(input, 'utf8'),
     );
     const html = readFileSync(

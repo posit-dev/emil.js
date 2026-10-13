@@ -51,6 +51,13 @@ describe('document schema', () => {
     expect(validate({ titel: 'typo' })).toBe(false);
   });
 
+  test('accepts the shiki highlighting keys and rejects the old names', () => {
+    expect(validate({ shiki: true, 'shiki-style': 'github-dark' })).toBe(true);
+    expect(validate({ shiki: 'yes' })).toBe(false);
+    expect(validate({ highlight: 'shiki' })).toBe(false);
+    expect(validate({ 'highlight-style': 'github-dark' })).toBe(false);
+  });
+
   test('rejects a bad dir enum', () => {
     expect(validate({ dir: 'sideways' })).toBe(false);
   });

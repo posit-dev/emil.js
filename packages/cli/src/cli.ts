@@ -110,7 +110,7 @@ export function createCli() {
           const deck = parse(source);
           // The network step is async and opt-in, so it runs here, ahead of the
           // synchronous build, and its result is handed in. So does the
-          // highlighter's setup (the deck's `highlight:` key).
+          // highlighter's setup (the deck's `shiki:` key).
           const fetchedFonts = options.fetchFonts
             ? await fetchProviderFonts(deck)
             : undefined;

@@ -62,7 +62,7 @@ export async function createShikiHighlighter(
   const theme = options.theme ?? DEFAULT_THEME;
   if (!(theme in bundledThemes)) {
     throw new Error(
-      `highlight-style: "${theme}" is not a Shiki theme (see https://shiki.style/themes)`,
+      `shiki-style: "${theme}" is not a Shiki theme (see https://shiki.style/themes)`,
     );
   }
   const langs = (options.langs ?? []).filter((l) => l in bundledLanguages);
