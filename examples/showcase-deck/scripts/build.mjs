@@ -50,7 +50,7 @@ ${html}</body>
 // `emiljs` bin being on PATH under `pnpm -r build`).
 build(join(root, 'deck.md'), {
   out: dist,
-  highlighter: await loadHighlighter(deck.frontmatter, source),
+  highlighter: await loadHighlighter(deck.frontmatter, source, root),
 });
 
 console.log(`built showcase deck (${deck.slides.length} slides) to ${dist}`);

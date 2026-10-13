@@ -4,6 +4,7 @@
  * HMR). Self-contained output and exports (PDF/PNG/PPTX) are Stage 3.
  */
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { cac } from 'cac';
 import { parse } from '@emiljs/core';
 import { build, type BuildOptions } from './commands/build.js';
@@ -114,7 +115,11 @@ export function createCli() {
           const fetchedFonts = options.fetchFonts
             ? await fetchProviderFonts(deck)
             : undefined;
-          const highlighter = await loadHighlighter(deck.frontmatter, source);
+          const highlighter = await loadHighlighter(
+            deck.frontmatter,
+            source,
+            dirname(resolve(input)),
+          );
           const outFile = build(input, {
             ...options,
             fetchedFonts,
