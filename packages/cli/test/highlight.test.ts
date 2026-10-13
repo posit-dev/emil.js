@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -6,7 +7,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import { build } from '../src/commands/build.js';
@@ -123,6 +125,89 @@ describe('readHighlightSetup', () => {
     expect(warnings[0]!.message).toContain('no such file');
     expect(warnings[1]!.message).toContain('not valid JSON');
     expect(warnings[2]!.message).toContain('`name` and `scopeName`');
+  });
+});
+
+const HOUSE = JSON.stringify({
+  name: 'house',
+  type: 'dark',
+  colors: { 'editor.background': '#102030', 'editor.foreground': '#eeeeee' },
+  tokenColors: [
+    { scope: ['keyword', 'storage'], settings: { foreground: '#ff00aa' } },
+  ],
+});
+
+describe('shiki-style as a theme file', () => {
+  test('a path or .json suffix is a file; a bare name is not', () => {
+    const dir = folder({ 'themes/house.json': HOUSE, 'house.json': HOUSE });
+    expect(
+      readHighlightSetup({ 'shiki-style': 'themes/house.json' }, dir).theme
+        ?.name,
+    ).toBe('house');
+    expect(
+      readHighlightSetup({ 'shiki-style': 'house.json' }, dir).theme?.name,
+    ).toBe('house');
+    expect(
+      readHighlightSetup({ 'shiki-style': 'github-dark' }, dir).theme,
+    ).toBeUndefined();
+  });
+
+  test('a file without a name takes its file name', () => {
+    const dir = folder({
+      'mine.json': JSON.stringify({ tokenColors: [] }),
+    });
+    expect(
+      readHighlightSetup({ 'shiki-style': 'mine.json' }, dir).theme?.name,
+    ).toBe('mine');
+  });
+
+  test('a missing or invalid file is a warning, not a failure', () => {
+    const dir = folder({
+      'bad.json': '{ not json',
+      'odd.json': JSON.stringify({ name: 'odd' }),
+    });
+    for (const [path, reason] of [
+      ['nope.json', 'no such file'],
+      ['bad.json', 'not valid JSON'],
+      ['odd.json', '`tokenColors` or `colors`'],
+    ] as const) {
+      const { theme, warnings } = readHighlightSetup(
+        { 'shiki-style': path },
+        dir,
+      );
+      expect(theme).toBeUndefined();
+      expect(warnings.map((w) => w.code)).toEqual(['HIGHLIGHT_THEME_INVALID']);
+      expect(warnings[0]!.message).toContain(reason);
+    }
+  });
+
+  test.each([
+    [
+      'loadHighlighter',
+      (fm: HighlightKeys, src: string, dir: string) =>
+        loadHighlighter(fm, src, dir),
+    ],
+    [
+      'loadEmbeddedHighlighter',
+      async (fm: HighlightKeys, src: string, dir: string) =>
+        loadEmbeddedHighlighter(fm, src, dir),
+    ],
+  ])('%s highlights with the deck theme, or falls back', async (_n, load) => {
+    const dir = folder({ 'house.json': HOUSE });
+    const own = await load({ 'shiki-style': 'house.json' }, FENCE, dir);
+    const html = own?.highlightCode('const x = 1;', 'js') ?? '';
+    expect(html).toContain('house');
+    expect(html).toContain('#102030');
+    expect(html).toContain('#FF00AA');
+    expect(own?.warnings).toEqual([]);
+
+    const broken = await load({ 'shiki-style': 'nope.json' }, FENCE, dir);
+    expect(broken?.highlightCode('const x = 1;', 'js')).toContain(
+      'github-light',
+    );
+    expect(broken?.warnings?.map((w) => w.code)).toEqual([
+      'HIGHLIGHT_THEME_INVALID',
+    ]);
   });
 });
 
@@ -312,4 +397,93 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     expect(readFileSync(outFile, 'utf8')).toMatch(/<pre [^>]*class="shiki/);
     expect(warnings).toEqual(['HIGHLIGHT_GRAMMAR_INVALID']);
   });
+
+  test('a theme file from the deck folder colors the built page, and a bad one warns and falls back', async () => {
+    const dir = folder({ 'themes/house.json': HOUSE });
+    const run = async (style: string) => {
+      const deck = `---\nshiki-style: ${style}\n---\n\n# T\n\n\`\`\`js\nconst x = 1;\n\`\`\`\n`;
+      writeFileSync(join(dir, 'deck.md'), deck);
+      const highlighter = await loadHighlighter(
+        { 'shiki-style': style },
+        deck,
+        dir,
+      );
+      const warnings: string[] = [];
+      const outFile = build(join(dir, 'deck.md'), {
+        out: join(dir, 'dist'),
+        highlighter,
+        onWarning: (w) => warnings.push(w.code),
+      });
+      return { html: readFileSync(outFile, 'utf8'), warnings };
+    };
+
+    const own = await run('themes/house.json');
+    expect(own.html).toMatch(/<pre [^>]*class="shiki house"/);
+    expect(own.html).toContain('background-color:#102030');
+    expect(own.html).toContain('color:#FF00AA');
+    expect(own.warnings).toEqual([]);
+
+    const broken = await run('themes/missing.json');
+    expect(broken.html).toMatch(/<pre [^>]*class="shiki github-light"/);
+    expect(broken.warnings).toEqual(['HIGHLIGHT_THEME_INVALID']);
+  });
 });
+
+// These run the built artifacts (not the source the other tests alias to), so
+// they catch a built dependency that lacks `customTheme`. They skip before a
+// build and run in the CI `gates` job.
+const here = dirname(fileURLToPath(import.meta.url));
+const bin = resolve(here, '../dist/bin.js');
+const bundle = resolve(here, '../dist/emiljs-build.mjs');
+const THEME_DECK =
+  '---\nshiki-style: themes/house.json\n---\n\n# T\n\n```js\nconst x = 1;\n```\n';
+
+describe.skipIf(!existsSync(bin))(
+  'the built emiljs binary with a shiki-style theme file',
+  () => {
+    test('highlights with the deck theme', () => {
+      const dir = folder({
+        'themes/house.json': HOUSE,
+        'deck.md': THEME_DECK,
+      });
+      const run = spawnSync(
+        process.execPath,
+        [bin, 'build', join(dir, 'deck.md'), '--out', join(dir, 'dist')],
+        { encoding: 'utf8' },
+      );
+      expect(run.stderr).toBe('');
+      expect(run.status).toBe(0);
+      const html = readFileSync(join(dir, 'dist', 'index.html'), 'utf8');
+      expect(html).toMatch(/<pre [^>]*class="shiki house"/);
+      expect(html).toContain('background-color:#102030');
+      expect(html).toContain('color:#FF00AA');
+    });
+  },
+);
+
+describe.skipIf(!existsSync(bundle))(
+  'emiljs-build.mjs with a shiki-style theme file',
+  () => {
+    test('highlights with the deck theme, with no dependencies beside it', async () => {
+      const dir = folder({
+        'themes/house.json': HOUSE,
+        'deck.md': THEME_DECK,
+      });
+      const { buildDeck } = (await import(pathToFileURL(bundle).href)) as {
+        buildDeck: (o: Record<string, unknown>) => void;
+      };
+      const outFile = join(dir, 'out.html');
+      const warnings: string[] = [];
+      buildDeck({
+        input: join(dir, 'deck.md'),
+        outFile,
+        assets: 'inline',
+        onWarning: (w: { code: string }) => warnings.push(w.code),
+      });
+      const html = readFileSync(outFile, 'utf8');
+      expect(html).toMatch(/<pre [^>]*class="shiki house"/);
+      expect(html).toContain('color:#FF00AA');
+      expect(warnings).not.toContain('HIGHLIGHT_THEME_INVALID');
+    });
+  },
+);

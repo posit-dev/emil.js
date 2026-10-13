@@ -22,6 +22,7 @@ import {
   bundledLanguages,
   bundledThemes,
   type LanguageRegistration,
+  type ThemeRegistrationAny,
 } from 'shiki';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import {
@@ -37,6 +38,7 @@ export {
   SHIKI_CSS,
   fenceLanguages,
   type ShikiGrammar,
+  type ShikiTheme,
   type ShikiHighlighter,
   type ShikiHighlighterOptions,
 } from './shared.js';
@@ -44,8 +46,9 @@ export {
 export async function createShikiHighlighter(
   options: ShikiHighlighterOptions = {},
 ): Promise<ShikiHighlighter> {
-  const theme = options.theme ?? DEFAULT_THEME;
-  if (!(theme in bundledThemes)) {
+  const custom = options.customTheme;
+  const theme = custom?.name ?? options.theme ?? DEFAULT_THEME;
+  if (!custom && !(theme in bundledThemes)) {
     throw new Error(
       `shiki-style: "${theme}" is not a Shiki theme (see https://shiki.style/themes)`,
     );
@@ -62,7 +65,7 @@ export async function createShikiHighlighter(
   );
 
   const highlighter = await createHighlighter({
-    themes: [theme],
+    themes: [custom ? (custom as unknown as ThemeRegistrationAny) : theme],
     langs: [...langs, ...(grammars as unknown as LanguageRegistration[])],
     engine: createJavaScriptRegexEngine(),
   });

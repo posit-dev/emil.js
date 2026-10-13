@@ -39,6 +39,7 @@ export async function loadHighlighter(
   const setup = readHighlightSetup(frontmatter, deckDir);
   const shiki = await createShikiHighlighter({
     theme: shikiStyleFor(frontmatter),
+    customTheme: setup.theme,
     langs: fenceLanguages(source),
     grammars: setup.grammars,
     aliases: setup.aliases,

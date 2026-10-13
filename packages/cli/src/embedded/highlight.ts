@@ -30,6 +30,7 @@ export function loadEmbeddedHighlighter(
   const setup = readHighlightSetup(frontmatter, deckDir);
   const shiki = createEmbeddedHighlighter({
     theme: shikiStyleFor(frontmatter),
+    customTheme: setup.theme,
     langs: fenceLanguages(source),
     grammars: setup.grammars,
     aliases: setup.aliases,

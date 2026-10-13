@@ -17,9 +17,21 @@ export interface ShikiGrammar {
   [key: string]: unknown;
 }
 
+/**
+ * A VS Code color theme as JSON (the shape `shiki-style: theme.json` reads).
+ * Shiki needs a `name`, which a loader fills in from the file name when the
+ * file has none.
+ */
+export interface ShikiTheme {
+  name: string;
+  [key: string]: unknown;
+}
+
 export interface ShikiHighlighterOptions {
-  /** A Shiki theme name (default `github-light`). */
+  /** A Shiki theme name (default `github-light`). Ignored when `customTheme` is set. */
   theme?: string;
+  /** A theme the deck brings, registered under its own `name`. */
+  customTheme?: ShikiTheme;
   /** Languages to load, by Shiki id or alias; see `fenceLanguages` to collect a deck's. */
   langs?: readonly string[];
   /** Grammars the deck brings, registered next to the bundled languages. */

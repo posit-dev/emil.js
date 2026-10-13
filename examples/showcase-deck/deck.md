@@ -551,6 +551,7 @@ variant: section
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been
   chosen yet
 - `shiki-aliases` (SPEC A20) -- covered by tests in `packages/cli/test/highlight.test.ts`
+- `shiki-style: theme.json`, a custom VS Code theme file (SPEC A20) -- it would restyle every code block in the deck, and the editor app cannot read it; covered by tests in `packages/cli/test/highlight.test.ts`
   rather than a demo slide, to keep this deck's frontmatter free of options
   that only exist for a demo
 - Layout-skeleton decks and `layout-name` (SPEC A27, issue #271) -- a
