@@ -71,6 +71,8 @@ export default defineConfig([
     target: 'node22',
     outExtension: () => ({ js: '.mjs' }),
     clean: false,
+    // One file: a dynamic import would otherwise split a chunk off.
+    splitting: false,
     noExternal: [/.*/],
     removeNodeProtocol: false,
     esbuildPlugins: [embedAssets],

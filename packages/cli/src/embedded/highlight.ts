@@ -15,7 +15,7 @@ import {
   toHighlighter,
   type HighlightKeys,
   type Highlighter,
-} from '../highlight.js';
+} from '../highlight-setup.js';
 
 export function loadEmbeddedHighlighter(
   frontmatter: HighlightKeys,
