@@ -1,0 +1,104 @@
+---
+title: "Highlighting code"
+---
+
+Fenced code blocks are plain, unhighlighted `<pre><code>` until you turn highlighting on. emil.js's core ships no highlighter, and the CLI wires up [Shiki](https://shiki.style) for you through `@emiljs/highlight-shiki`. Shiki highlights at build time, so the finished deck is static HTML with no highlighting script.
+
+## Turn it on
+
+Add `shiki: true` to the deck's frontmatter.
+
+````md
+---
+title: My talk
+shiki: true
+---
+
+## A slide with code
+
+```r
+cars <- mtcars |> subset(cyl == 4)
+```
+````
+
+That is all. `emiljs build` and `emiljs export` highlight every fenced block that names a language. A block with no language, or one Shiki doesn't know, stays a plain block.
+
+## Pick a theme
+
+`shiki-style` is any [Shiki theme](https://shiki.style/themes) name. The default is `github-light`.
+
+```yaml
+shiki: true
+shiki-style: github-dark
+```
+
+Shiki keeps its own background for a highlighted block, because a theme's token colors are chosen for that background. The block gets the same padding and rounded corners as a plain code block, plus a faint border so a white background is still visible on a white slide.
+
+## Add a language
+
+Shiki knows several hundred languages, and you do not list them: the build loads the ones your fences use. For a language Shiki does not have, point `shiki-langs` at a TextMate grammar, a JSON file in the shape VS Code extensions ship. Paths are relative to the deck.
+
+```yaml
+shiki: true
+shiki-langs:
+  - grammars/zig.json
+```
+
+Write the fence with the grammar's own `name`:
+
+````md
+```zig
+const x: u32 = 1;
+```
+````
+
+If the grammar's name is not the one you want in your fences, or you want more names for it, use the object form.
+
+```yaml
+shiki-langs:
+  - { path: grammars/frob.json, name: frob, aliases: [fb] }
+```
+
+### Where to get a grammar
+
+The [`tm-grammars`](https://www.npmjs.com/package/tm-grammars) package publishes the raw JSON for the grammars Shiki uses, and many language repositories and VS Code extensions ship a `.tmLanguage.json` of their own. For example:
+
+```sh
+mkdir -p grammars
+curl -o grammars/zig.json https://unpkg.com/tm-grammars/grammars/zig.json
+```
+
+A grammar must have `name` and `scopeName`. If it embeds another language (HTML with JavaScript, say), list that language's grammar too, or the embedded parts will not be highlighted.
+
+## Alias a fence name
+
+`shiki-aliases` makes a fence name highlight as another language, with no file needed.
+
+```yaml
+shiki-aliases:
+  rscript: r
+  jsonc: json
+```
+
+The target has to be a language that is loaded: one Shiki knows, or one from `shiki-langs`.
+
+## Warnings
+
+Problems never fail the build. The fence stays a plain block and the build prints a warning.
+
+| Code | Meaning |
+|---|---|
+| `HIGHLIGHT_LANG_UNAVAILABLE` | A fence uses a language that is not available, so it renders as a plain block. Names that mean "no highlighting" (`text`, `plain`) are not reported. |
+| `HIGHLIGHT_GRAMMAR_INVALID` | A `shiki-langs` file is missing, is not valid JSON, or has no `name` and `scopeName`. |
+| `HIGHLIGHT_ALIAS_UNAVAILABLE` | A `shiki-aliases` target is not a loaded language, so the alias is ignored. |
+
+## Where it works
+
+- `emiljs build` and `emiljs export`: yes, with every Shiki language and theme.
+- The single-file embeddable build (`emiljs-build.mjs`, which other tools embed): yes, but a single file cannot load grammars on demand, so it carries a fixed set of languages (bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml, yaml) and two themes (`github-light`, `github-dark`). `shiki-langs` and `shiki-aliases` work the same there, and add nothing to the file.
+- `emiljs dev` and the editor app: not yet. They show plain code blocks.
+- Quarto: `format: emiljs` is not available yet.
+
+## Limits
+
+The colors are inline `style` attributes, so they are dropped under `--sanitize`, which only allows a small set of styles. Highlighting is for decks you author, not for untrusted input.
