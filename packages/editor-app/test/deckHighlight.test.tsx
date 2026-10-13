@@ -64,6 +64,16 @@ describe('useDeckHighlighter', () => {
     expect(renderMarkdown(FENCE, false)).toContain('shiki github-dark');
   });
 
+  test('shiki-aliases highlight an alias fence as the target language', async () => {
+    const { result } = renderHook(() =>
+      useDeckHighlighter({ 'shiki-aliases': { rscript: 'r' } }),
+    );
+    await waitFor(() => expect(result.current).toBe(1));
+    expect(renderMarkdown('```rscript\nx <- 1\n```\n', false)).toContain(
+      'class="shiki',
+    );
+  });
+
   test('a highlighted block keeps its block anchor', async () => {
     const { result } = renderHook(() => useDeckHighlighter({ shiki: true }));
     await waitFor(() => expect(result.current).toBe(1));

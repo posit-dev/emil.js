@@ -242,6 +242,25 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     expect(html).not.toContain('github-light');
   });
 
+  test('shiki-aliases highlight an alias fence in the built HTML', async () => {
+    const dir = folder({});
+    writeFileSync(
+      join(dir, 'deck.md'),
+      '---\nshiki-aliases:\n  rscript: r\n---\n\n# A\n\n```rscript\nx <- 1\n```\n',
+    );
+    const source = readFileSync(join(dir, 'deck.md'), 'utf8');
+    const highlighter = await loadHighlighter(
+      parse(source).frontmatter,
+      source,
+      dir,
+    );
+    const html = readFileSync(
+      build(join(dir, 'deck.md'), { out: join(dir, 'dist'), highlighter }),
+      'utf8',
+    );
+    expect(html).toMatch(/<pre [^>]*class="shiki/);
+  });
+
   test('without a highlighter fences stay plain, and the hook does not leak', async () => {
     const { input, out } = deck('title: T');
     const highlighter = await loadHighlighter(
