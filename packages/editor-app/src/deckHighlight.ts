@@ -1,9 +1,9 @@
 /**
- * Syntax highlighting for the canvas (`shiki: true`, issue #407). The highlight
+ * Syntax highlighting for the canvas (on by default, `shiki: false` opts out; issues #407, #418). The highlight
  * hook is core's module-level singleton (`setMarkdownHooks`, SPEC A20), so the
  * editor registers it here and re-renders the slides when it changes. It uses
  * the embedded highlighter (synchronous, a fixed set of languages and themes),
- * loaded on demand so a deck without `shiki: true` never fetches the grammars.
+ * loaded on demand so a deck without fenced code never fetches the grammars.
  *
  * One editor window shows one deck, so the singleton is enough; a deck's own
  * `shiki-langs` grammar files are not read here (they live in the deck folder).
@@ -16,14 +16,24 @@ const STYLE_ID = 'emiljs-shiki';
 
 type HighlightKeys = Pick<
   DocumentConfig,
-  'shiki' | 'shiki-style' | 'shiki-aliases'
+  'shiki' | 'shiki-style' | 'shiki-aliases' | 'theme'
 >;
 
-/** The setup a deck asks for, as a stable string (the parsed frontmatter changes identity on every edit), or `null` for no highlighting. */
-export function highlightKey(frontmatter: HighlightKeys): string | null {
-  if (frontmatter.shiki !== true) return null;
+/**
+ * The setup a deck asks for, as a stable string (the parsed frontmatter changes
+ * identity on every edit), or `null` for no highlighting. Highlighting is on by
+ * default (`shiki: false` opts out), but a deck with no fenced code (`hasCode`
+ * false) never loads the highlighter. The style follows a dark theme.
+ */
+export function highlightKey(
+  frontmatter: HighlightKeys,
+  hasCode = true,
+): string | null {
+  if (frontmatter.shiki === false) return null;
+  if (frontmatter.shiki !== true && !hasCode) return null;
+  const theme = [frontmatter.theme ?? []].flat().at(-1);
   return JSON.stringify([
-    frontmatter['shiki-style'] ?? null,
+    frontmatter['shiki-style'] ?? (theme === 'dark' ? 'github-dark' : null),
     frontmatter['shiki-aliases'] ?? null,
   ]);
 }
@@ -52,8 +62,9 @@ function setStylesheet(css: string | null): void {
 export function useDeckHighlighter(
   frontmatter: HighlightKeys,
   onError?: (message: string) => void,
+  hasCode = true,
 ): number {
-  const key = highlightKey(frontmatter);
+  const key = highlightKey(frontmatter, hasCode);
   const [epoch, setEpoch] = useState(0);
   const active = useRef(false);
   useEffect(() => {

@@ -10,25 +10,29 @@ import {
   createEmbeddedHighlighter,
   fenceLanguages,
 } from '@emiljs/highlight-shiki/embedded';
+import type { DocumentConfig } from '@emiljs/core';
 import {
+  highlightMode,
   readHighlightSetup,
+  shikiStyleFor,
   toHighlighter,
   type HighlightKeys,
   type Highlighter,
 } from '../highlight-setup.js';
 
 export function loadEmbeddedHighlighter(
-  frontmatter: HighlightKeys,
+  frontmatter: HighlightKeys & Pick<DocumentConfig, 'theme'>,
   source: string,
   deckDir: string,
 ): Highlighter | undefined {
-  if (frontmatter.shiki !== true) return undefined;
+  const mode = highlightMode(frontmatter, source);
+  if (mode === 'off') return undefined;
   const setup = readHighlightSetup(frontmatter, deckDir);
   const shiki = createEmbeddedHighlighter({
-    theme: frontmatter['shiki-style'],
+    theme: shikiStyleFor(frontmatter),
     langs: fenceLanguages(source),
     grammars: setup.grammars,
     aliases: setup.aliases,
   });
-  return toHighlighter(shiki, setup);
+  return toHighlighter(shiki, setup, mode);
 }

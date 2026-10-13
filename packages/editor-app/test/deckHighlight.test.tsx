@@ -11,10 +11,21 @@ afterEach(() => {
 });
 
 describe('highlightKey', () => {
-  test('is null unless the deck sets `shiki: true`', () => {
-    expect(highlightKey({})).toBeNull();
+  test('is on by default, off for `shiki: false`', () => {
+    expect(highlightKey({})).not.toBeNull();
     expect(highlightKey({ shiki: false })).toBeNull();
     expect(highlightKey({ shiki: true })).not.toBeNull();
+  });
+
+  test('a deck with no fenced code does not load the highlighter, unless shiki is true', () => {
+    expect(highlightKey({}, false)).toBeNull();
+    expect(highlightKey({ shiki: true }, false)).not.toBeNull();
+  });
+
+  test('a dark theme defaults the style to github-dark', () => {
+    expect(highlightKey({ theme: 'dark' })).toBe(
+      highlightKey({ 'shiki-style': 'github-dark' }),
+    );
   });
 
   test('is stable across equal frontmatter and changes with the style', () => {
@@ -28,7 +39,7 @@ describe('useDeckHighlighter', () => {
   test('registers the hook and stylesheet, then clears them when shiki is turned off', async () => {
     const { result, rerender } = renderHook(
       ({ shiki }) => useDeckHighlighter({ shiki }),
-      { initialProps: { shiki: true } },
+      { initialProps: { shiki: true as boolean | undefined } },
     );
     await waitFor(() => expect(result.current).toBe(1));
     expect(renderMarkdown(FENCE, false)).toContain('class="shiki');

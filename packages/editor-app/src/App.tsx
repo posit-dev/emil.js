@@ -308,10 +308,19 @@ export function App(): React.JSX.Element {
    */
   const [deckSeed, setDeckSeed] = useState<DeckModel>(deck);
 
-  // `shiki: true` (issue #407): the highlight hook is global and the slides are
+  // Highlighting, on by default (issues #407, #418): the highlight hook is global and the slides are
   // memoized, so when the registration changes the `<Deck>` is remounted from
   // the live deck (like the present-mode toggle above) to re-render them.
-  const highlightEpoch = useDeckHighlighter(deck.frontmatter, showStatus);
+  const hasCode = useMemo(
+    () =>
+      deck.slides.some((slide) => /^[ \t]*(?:`{3,}|~{3,})/m.test(slide.source)),
+    [deck],
+  );
+  const highlightEpoch = useDeckHighlighter(
+    deck.frontmatter,
+    showStatus,
+    hasCode,
+  );
   useEffect(() => {
     if (highlightEpoch === 0) return;
     setDeckSeed(deck);

@@ -20,9 +20,36 @@ import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 const FENCE = '```js\nconst x = 1;\n```\n\n```python\nx = 1\n```\n';
 
 describe('loadHighlighter', () => {
-  test('none unless the deck asks for one', async () => {
-    expect(await loadHighlighter({}, FENCE, '.')).toBeUndefined();
+  test('on by default when the deck has a fence with a language', async () => {
+    const h = await loadHighlighter({}, FENCE, '.');
+    expect(h?.highlightCode('const x = 1;', 'js')).toContain('github-light');
+  });
+
+  test('none for `shiki: false`, or a deck with no fenced code', async () => {
     expect(await loadHighlighter({ shiki: false }, FENCE, '.')).toBeUndefined();
+    expect(await loadHighlighter({}, '# Hi\n\nText\n', '.')).toBeUndefined();
+    expect(
+      await loadHighlighter({}, '```\nno language\n```\n', '.'),
+    ).toBeUndefined();
+  });
+
+  test('the default style follows a dark theme; shiki-style still wins', async () => {
+    const dark = await loadHighlighter({ theme: 'dark' }, FENCE, '.');
+    expect(dark?.highlightCode('const x = 1;', 'js')).toContain('github-dark');
+    const own = await loadHighlighter(
+      { theme: 'dark', 'shiki-style': 'github-light' },
+      FENCE,
+      '.',
+    );
+    expect(own?.highlightCode('const x = 1;', 'js')).toContain('github-light');
+  });
+
+  test('unavailable languages are only reported when the deck set `shiki: true`', async () => {
+    const src = '```zzz\nx\n```\n';
+    expect((await loadHighlighter({}, src, '.'))?.unavailable).toEqual([]);
+    expect(
+      (await loadHighlighter({ shiki: true }, src, '.'))?.unavailable,
+    ).toEqual(['zzz']);
   });
 
   test('shiki loads the languages the deck uses and honors shiki-style', async () => {
