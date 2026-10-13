@@ -37,7 +37,7 @@ Multi-column layouts (Quarto's `.columns`/`.column`) are tracked separately as [
 
 ## Code
 
-Fenced code blocks render as plain, unhighlighted, HTML-escaped `<pre><code>` by default. emil.js's core deliberately ships no syntax highlighter: `setMarkdownHooks({ highlightCode })` is the extension point a highlighter plugs into. The CLI wires up Shiki for you: add `shiki: true` to the deck's frontmatter. See [Highlighting code](highlighting-code.qmd) for themes, adding your own languages and aliases, and where it works.
+Fenced code blocks render as HTML-escaped `<pre><code>` in core, which deliberately ships no syntax highlighter: `setMarkdownHooks({ highlightCode })` is the extension point a highlighter plugs into. The CLI wires up Shiki for you, on by default; set `shiki: false` in the frontmatter to opt out. See [Highlighting code](highlighting-code.qmd) for themes, adding your own languages and aliases, and where it works.
 
 ## Math
 

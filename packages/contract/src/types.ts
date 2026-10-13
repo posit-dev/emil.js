@@ -159,9 +159,9 @@ export interface DocumentConfig {
   aspect?: number;
   /** Generate + link a social card from one slide: `auto`/`true` (slide 1), `slide-N`, or a number. */
   ogImage?: boolean | number | string;
-  /** Highlight fenced code with Shiki at build time (issue #23, SPEC A20). A build-tool option; core ships no highlighter. */
+  /** Highlight fenced code with Shiki at build time (issue #23, SPEC A20). On by default for tools that resolve it: `false` opts out. A build-tool option; core ships no highlighter. */
   shiki?: boolean;
-  /** The Shiki color theme (default `github-light`). */
+  /** The Shiki color theme (default `github-light`, or `github-dark` under `theme: dark`). */
   'shiki-style'?: string;
   /** Extra Shiki languages as TextMate grammar JSON files, by path relative to the deck; an object sets the `name` and `aliases` fences use. */
   'shiki-langs'?: Array<

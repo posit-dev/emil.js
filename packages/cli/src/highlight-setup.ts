@@ -28,6 +28,35 @@ export type HighlightKeys = Pick<
   'shiki' | 'shiki-style' | 'shiki-langs' | 'shiki-aliases'
 >;
 
+/** Bundled themes that are dark, so a default-on highlighter picks a dark Shiki style for them. */
+const DARK_THEMES = new Set(['dark']);
+
+/**
+ * How a deck's highlighting is on: `explicit` (`shiki: true`), `implicit` (no
+ * `shiki` key, at least one fence names a language: the default), or `off`
+ * (`shiki: false`, or nothing to highlight, so no highlighter is ever created).
+ * Every tool that resolves `shiki` goes through this, so they cannot drift.
+ */
+export function highlightMode(
+  frontmatter: HighlightKeys & Pick<DocumentConfig, 'theme'>,
+  source: string,
+): 'explicit' | 'implicit' | 'off' {
+  if (frontmatter.shiki === true) return 'explicit';
+  if (frontmatter.shiki === false) return 'off';
+  return /^[ \t]*(?:`{3,}|~{3,})[ \t]*\{?\.?[\w#+.-]+/m.test(source)
+    ? 'implicit'
+    : 'off';
+}
+
+/** The Shiki style to use: the deck's `shiki-style`, else one matching its theme (the last `theme:` entry wins). */
+export function shikiStyleFor(
+  frontmatter: HighlightKeys & Pick<DocumentConfig, 'theme'>,
+): string | undefined {
+  if (frontmatter['shiki-style']) return frontmatter['shiki-style'];
+  const theme = [frontmatter.theme ?? []].flat().at(-1);
+  return theme && DARK_THEMES.has(theme) ? 'github-dark' : undefined;
+}
+
 /** What a deck's `shiki-langs` and `shiki-aliases` resolved to. */
 export interface HighlightSetup {
   grammars: ShikiGrammar[];
@@ -99,9 +128,10 @@ export function readHighlightSetup(
 export function toHighlighter(
   shiki: ShikiHighlighter,
   setup: HighlightSetup,
+  mode: 'explicit' | 'implicit' = 'explicit',
 ): Highlighter {
   const warnings = [...setup.warnings];
-  if (shiki.brokenAliases.length > 0) {
+  if (mode === 'explicit' && shiki.brokenAliases.length > 0) {
     warnings.push({
       code: 'HIGHLIGHT_ALIAS_UNAVAILABLE',
       message:
@@ -112,7 +142,8 @@ export function toHighlighter(
   return {
     highlightCode: shiki.highlightCode,
     css: shiki.css,
-    unavailable: shiki.unavailable,
+    // A deck that never asked for highlighting is not warned about its languages.
+    unavailable: mode === 'explicit' ? shiki.unavailable : [],
     warnings,
   };
 }

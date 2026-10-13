@@ -2,11 +2,11 @@
 title: "Highlighting code"
 ---
 
-Fenced code blocks are plain, unhighlighted `<pre><code>` until you turn highlighting on. emil.js's core ships no highlighter, and the CLI wires up [Shiki](https://shiki.style) for you through `@emiljs/highlight-shiki`. Shiki highlights at build time, so the finished deck is static HTML with no highlighting script.
+Fenced code blocks that name a language are highlighted by default. emil.js's core ships no highlighter, and the CLI wires up [Shiki](https://shiki.style) for you through `@emiljs/highlight-shiki`. Shiki highlights at build time, so the finished deck is static HTML with no highlighting script.
 
 ## Turn it on
 
-Add `shiki: true` to the deck's frontmatter.
+Nothing to do: highlighting is on. Set `shiki: false` in the deck's frontmatter to opt out and get plain, unhighlighted `<pre><code>` blocks. A deck with no fenced code never loads the highlighter.
 
 ````md
 ---
@@ -21,11 +21,11 @@ cars <- mtcars |> subset(cyl == 4)
 ```
 ````
 
-That is all. `emiljs build` and `emiljs export` highlight every fenced block that names a language. A block with no language, or one Shiki doesn't know, stays a plain block.
+That is all. `emiljs build` and `emiljs export` highlight every fenced block that names a language. A block with no language, or one Shiki doesn't know, stays a plain block. Because a deck that never asked for highlighting is not warned about languages it could not highlight, the `HIGHLIGHT_LANG_UNAVAILABLE` warning below only appears when the deck sets `shiki: true` explicitly.
 
 ## Pick a theme
 
-`shiki-style` is any [Shiki theme](https://shiki.style/themes) name. The default is `github-light`.
+`shiki-style` is any [Shiki theme](https://shiki.style/themes) name. The default is `github-light`, or `github-dark` when the deck uses the `dark` theme.
 
 ```yaml
 shiki: true
@@ -97,7 +97,7 @@ Problems never fail the build. The fence stays a plain block and the build print
 - `emiljs build` and `emiljs export`: yes, with every Shiki language and theme.
 - The single-file embeddable build (`emiljs-build.mjs`, which other tools embed): yes, but a single file cannot load grammars on demand, so it carries a fixed set of languages (bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml, yaml) and two themes (`github-light`, `github-dark`). `shiki-langs` and `shiki-aliases` work the same there, and add nothing to the file.
 - `emiljs dev`: yes, the same as `emiljs build`, including `shiki-langs`, and it follows your edits to the fences and the `shiki` keys.
-- The editor app: yes, with the single-file build's fixed set of languages and two themes (it loads them the first time a deck sets `shiki: true`). `shiki-aliases` work, but `shiki-langs` files are not read yet, so a deck's own languages stay plain blocks there. An unavailable `shiki-style` shows a message and leaves the code plain.
+- The editor app: yes, with the single-file build's fixed set of languages and two themes (it loads them the first time a deck has a fenced block). `shiki-aliases` work, but `shiki-langs` files are not read yet, so a deck's own languages stay plain blocks there. An unavailable `shiki-style` shows a message and leaves the code plain.
 - Quarto: `format: emiljs` is not available yet.
 
 ## Limits

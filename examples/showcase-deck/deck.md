@@ -1,14 +1,7 @@
 ---
 title: emil.js showcase
-lang: en
-theme: default
-shiki: true
-shiki-style: github-light
 shiki-langs:
   - grammars/frob.tmLanguage.json
-shiki-aliases:
-  rscript: r
-aspect: 1.7778
 defaults:
   footer: "emil.js showcase"
   slide-number: true
@@ -557,6 +550,9 @@ variant: section
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been
   chosen yet
+- `shiki-aliases` (SPEC A20) -- covered by tests in `packages/cli/test/highlight.test.ts`
+  rather than a demo slide, to keep this deck's frontmatter free of options
+  that only exist for a demo
 - Layout-skeleton decks and `layout-name` (SPEC A27, issue #271) -- a
   theme-authoring/tooling convention, not an author-facing Markdown
   construct, so it has no demo slide here by design
@@ -579,7 +575,7 @@ style:
 
 ## Syntax highlighting
 
-Turned on by `shiki: true` in this deck's frontmatter (SPEC A20).
+On by default, with no setting in this deck's frontmatter; `shiki: false` opts out (SPEC A20).
 
 ```js
 import { parse, emit } from '@emiljs/core';
@@ -612,17 +608,12 @@ style:
 
 ## Your own languages
 
-`shiki-langs` loads a TextMate grammar JSON file from the deck folder, and
-`shiki-aliases` points another fence name at a language:
+`shiki-langs` loads a TextMate grammar JSON file from the deck folder:
 
 ```frob
 # a made-up language, from grammars/frob.tmLanguage.json
 frobnicate the widget 3 times and then
 repeat: "polish" until 0.5
-```
-
-```rscript
-mtcars |> subset(cyl == 4)
 ```
 
 ***

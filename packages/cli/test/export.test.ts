@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -221,4 +221,36 @@ describe('exportDeck (pdf)', () => {
     expect(rangedPages[0]).toContain(SLIDE_HEADINGS[0]);
     expect(rangedPages[1]).toContain(SLIDE_HEADINGS[1]);
   }, 60_000);
+});
+
+describe.skipIf(!built)('exportDeck highlighting', () => {
+  // A stub driver that captures the HTML artifact the export would load.
+  async function artifactFor(frontmatter: string): Promise<string> {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-export-hl-'));
+    const input = join(dir, 'deck.md');
+    writeFileSync(
+      input,
+      `---\n${frontmatter}\n---\n\n# Code\n\n\`\`\`js\nconst x = 1;\n\`\`\`\n`,
+    );
+    let html = '';
+    const driver = {
+      async withPage<T>(url: string): Promise<T> {
+        html = readFileSync(fileURLToPath(url), 'utf8');
+        throw new Error('stop');
+      },
+    };
+    await exportDeck(input, { format: 'pdf', out: dir, driver }).catch(
+      () => undefined,
+    );
+    return html;
+  }
+
+  test('is highlighted by default, and shiki-style and a dark theme pick the theme', async () => {
+    expect(await artifactFor('title: T')).toContain('shiki github-light');
+    expect(await artifactFor('shiki-style: github-dark')).toContain(
+      'shiki github-dark',
+    );
+    expect(await artifactFor('theme: dark')).toContain('shiki github-dark');
+    expect(await artifactFor('shiki: false')).not.toContain('class="shiki');
+  });
 });
