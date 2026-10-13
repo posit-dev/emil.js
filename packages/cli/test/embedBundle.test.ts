@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
+import { readFileSync as read } from 'node:fs';
 import { build } from '../src/commands/build.js';
+import { loadEmbeddedHighlighter } from '../src/embedded/highlight.js';
+import { parse } from '@emiljs/core';
 
 // The embeddable bundle (`dist/emiljs-build.mjs`, what quarto-cli vendors) is a
 // post-build artifact, and the parity check needs Deno, so this runs in the CI
@@ -59,14 +62,23 @@ describe.skipIf(!existsSync(bundle) || !hasDeno)('emiljs-build.mjs', () => {
     };
     expect(reported.VERSION).toMatch(/^\d+\.\d+\.\d+/);
     expect(reported.codes).toContain('PLACEHOLDERS_UNFILLED');
+    // The showcase deck sets `shiki: true` and has one fence language the
+    // curated set lacks, which is reported rather than failing the build.
+    expect(reported.codes).toContain('HIGHLIGHT_LANG_UNAVAILABLE');
 
     const nodeOut = join(dir, 'node.html');
+    // The Node side uses the same curated highlighter the bundle carries, so
+    // the highlighted code must come out byte for byte the same under Deno.
+    const source = read(showcase, 'utf8');
     build(showcase, {
       outFile: nodeOut,
       selfContained: true,
       ogImage: false,
       onWarning: () => {},
+      highlighter: loadEmbeddedHighlighter(parse(source).frontmatter, source),
     });
-    expect(readFileSync(denoOut, 'utf8')).toBe(readFileSync(nodeOut, 'utf8'));
+    const denoHtml = readFileSync(denoOut, 'utf8');
+    expect(denoHtml).toContain('<pre class="shiki github-light"');
+    expect(denoHtml).toBe(readFileSync(nodeOut, 'utf8'));
   });
 });
