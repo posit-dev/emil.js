@@ -146,6 +146,23 @@ md.renderer.rules.fence = (tokens, idx, options, env, slf) => {
   ) {
     return html;
   }
+  // The highlighter's `<pre>` usually has its own `class` (Shiki's `shiki
+  // <theme>`); a second `class` attribute would be ignored by the browser, so
+  // fold the authored classes into it instead.
+  const authored = token.attrGet('class');
+  const open = /^<pre\b[^>]*>/.exec(html)?.[0] ?? '';
+  const existing = /\sclass="([^"]*)"/.exec(open);
+  if (authored && existing) {
+    // `renderAttrs` only reads `attrs`, so a bare object stands in for a Token.
+    const rest = {
+      attrs: token.attrs!.filter(([name]) => name !== 'class'),
+    } as Token;
+    const merged = open.replace(
+      existing[0],
+      ` class="${existing[1]} ${md.utils.escapeHtml(authored)}"`,
+    );
+    return `<pre${slf.renderAttrs(rest)}${merged.slice('<pre'.length)}${html.slice(open.length)}`;
+  }
   return `<pre${slf.renderAttrs(token)}${html.slice('<pre'.length)}`;
 };
 

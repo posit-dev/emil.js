@@ -55,6 +55,29 @@ describe('highlightCode hook', () => {
     );
   });
 
+  test('a highlighter <pre> also keeps an authored {.class}', () => {
+    setMarkdownHooks({
+      highlightCode: (code) =>
+        `<pre class="shiki"><code>${code.trim()}</code></pre>`,
+    });
+    const html = renderMarkdown('```js {.wide}\nconst x = 1;\n```\n', false);
+    // One `class` attribute (a second would be ignored), authored class folded in.
+    expect(html).toContain(
+      '<pre data-emiljs-anchor="b0" class="shiki wide"><code>const x = 1;</code></pre>',
+    );
+    expect(html.match(/class=/g)).toHaveLength(1);
+  });
+
+  test('a highlighter <pre> keeps the anchor exactly once, on the <pre> only', () => {
+    setMarkdownHooks({
+      highlightCode: (code) =>
+        `<pre class="shiki"><code>${code.trim()}</code></pre>`,
+    });
+    const html = renderMarkdown(src, false);
+    expect(html.match(/data-emiljs-anchor/g)).toHaveLength(1);
+    expect(html).toContain('<pre data-emiljs-anchor="b0"');
+  });
+
   test('a falsy return falls back to default (unhighlighted) rendering', () => {
     setMarkdownHooks({ highlightCode: () => undefined });
     const html = renderMarkdown(src, false);
