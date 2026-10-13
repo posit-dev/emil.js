@@ -43,6 +43,9 @@ export {
   type ShikiHighlighterOptions,
 } from './shared.js';
 
+/** Every language id (and alias) Shiki bundles, so tools can tell which fences need a grammar file. */
+export const SHIKI_LANGUAGES: readonly string[] = Object.keys(bundledLanguages);
+
 export async function createShikiHighlighter(
   options: ShikiHighlighterOptions = {},
 ): Promise<ShikiHighlighter> {

@@ -197,6 +197,57 @@ export function createCli() {
       }),
     );
 
+  interface GrammarCliOptions extends JsonOption {
+    dir?: string;
+    quarto?: boolean;
+    grammarsVersion?: string;
+  }
+  const grammarOpts = (o: GrammarCliOptions) => ({
+    dir: o.dir ?? 'grammars',
+    target: o.quarto ? ('quarto' as const) : ('emiljs' as const),
+    version: o.grammarsVersion,
+  });
+
+  cli
+    .command(
+      'grammar <action> [...args]',
+      'Download Shiki grammars into the deck folder: add <lang...> | fetch <deck> | list [query]',
+    )
+    .option('--dir <dir>', 'Where grammars are written', {
+      default: 'grammars',
+    })
+    .option(
+      '--quarto',
+      'Target the single-file build used by Quarto (only its 14 languages are built in)',
+    )
+    .option(
+      '--grammars-version <v>',
+      'tm-grammars release to download from (default: the lock file, else a pinned one)',
+    )
+    .action(
+      async (action: string, args: string[], options: GrammarCliOptions) =>
+        run('grammar', options, async () => {
+          const grammar = await import('./grammar.js');
+          if (action === 'list') {
+            return {
+              lines: await grammar.listGrammars(args[0], {
+                dir: options.dir,
+                version: options.grammarsVersion,
+              }),
+            };
+          }
+          if (action === 'add' && args.length > 0) {
+            return grammar.addGrammars(args, grammarOpts(options));
+          }
+          if (action === 'fetch' && args.length === 1) {
+            return grammar.fetchGrammars(args[0]!, grammarOpts(options));
+          }
+          throw new Error(
+            'usage: emiljs grammar add <lang...> | fetch <deck> | list [query]',
+          );
+        }),
+    );
+
   cli.help();
   cli.version('0.1.0');
   return cli;

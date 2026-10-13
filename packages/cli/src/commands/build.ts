@@ -215,7 +215,8 @@ function warnUnavailableLanguages(langs: string[], warn: WarningSink): void {
     code: 'HIGHLIGHT_LANG_UNAVAILABLE',
     message:
       `${langs.length} code block language(s) not available for highlighting ` +
-      `(rendered as plain blocks): ${langs.join(', ')}`,
+      `(rendered as plain blocks): ${langs.join(', ')}\n` +
+      `  to download grammars: emiljs grammar add ${langs.join(' ')}`,
   });
 }
 
