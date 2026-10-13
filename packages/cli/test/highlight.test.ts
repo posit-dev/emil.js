@@ -165,7 +165,7 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     );
     const outFile = build(input, { out, highlighter });
     const html = readFileSync(outFile, 'utf8');
-    expect(html).toContain('<pre class="shiki github-light"');
+    expect(html).toMatch(/<pre [^>]*class="shiki github-light"/);
     expect(readFileSync(join(out, 'theme.css'), 'utf8')).toContain(
       'pre.shiki code',
     );
@@ -219,7 +219,7 @@ describe.skipIf(!ready)('build with a highlighter', () => {
       highlighter,
       onWarning: (w) => warnings.push(w.code),
     });
-    expect(readFileSync(outFile, 'utf8')).toContain('<pre class="shiki');
+    expect(readFileSync(outFile, 'utf8')).toMatch(/<pre [^>]*class="shiki/);
     expect(warnings).toEqual(['HIGHLIGHT_GRAMMAR_INVALID']);
   });
 });

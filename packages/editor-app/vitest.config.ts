@@ -49,6 +49,12 @@ export default defineConfig({
       },
       { find: '@emiljs/contract', replacement: contractSrc('index.ts') },
       { find: '@emiljs/core', replacement: coreSrc('index.ts') },
+      {
+        find: '@emiljs/highlight-shiki/embedded',
+        replacement: fileURLToPath(
+          new URL('../highlight-shiki/src/embedded.ts', import.meta.url),
+        ),
+      },
       { find: '@emiljs/runtime', replacement: runtimeSrc('index.ts') },
       { find: '@emiljs/react', replacement: reactSrc('index.ts') },
       { find: '@emiljs/editor', replacement: editorSrc('index.ts') },

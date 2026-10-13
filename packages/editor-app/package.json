@@ -16,6 +16,7 @@
   "dependencies": {
     "@emiljs/core": "workspace:*",
     "@emiljs/editor": "workspace:*",
+    "@emiljs/highlight-shiki": "workspace:*",
     "@emiljs/react": "workspace:*",
     "@emiljs/runtime": "workspace:*",
     "@emiljs/themes": "workspace:*",

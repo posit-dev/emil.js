@@ -96,7 +96,8 @@ Problems never fail the build. The fence stays a plain block and the build print
 
 - `emiljs build` and `emiljs export`: yes, with every Shiki language and theme.
 - The single-file embeddable build (`emiljs-build.mjs`, which other tools embed): yes, but a single file cannot load grammars on demand, so it carries a fixed set of languages (bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml, yaml) and two themes (`github-light`, `github-dark`). `shiki-langs` and `shiki-aliases` work the same there, and add nothing to the file.
-- `emiljs dev` and the editor app: not yet. They show plain code blocks.
+- `emiljs dev`: yes, the same as `emiljs build`, including `shiki-langs`, and it follows your edits to the fences and the `shiki` keys.
+- The editor app: yes, with the single-file build's fixed set of languages and two themes (it loads them the first time a deck sets `shiki: true`). `shiki-aliases` work, but `shiki-langs` files are not read yet, so a deck's own languages stay plain blocks there. An unavailable `shiki-style` shows a message and leaves the code plain.
 - Quarto: `format: emiljs` is not available yet.
 
 ## Limits
