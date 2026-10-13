@@ -2,8 +2,8 @@
 title: emil.js showcase
 lang: en
 theme: default
-highlight: shiki
-highlight-style: github-light
+shiki: true
+shiki-style: github-light
 aspect: 1.7778
 defaults:
   footer: "emil.js showcase"
@@ -575,7 +575,7 @@ style:
 
 ## Syntax highlighting
 
-Turned on by `highlight: shiki` in this deck's frontmatter (SPEC A20).
+Turned on by `shiki: true` in this deck's frontmatter (SPEC A20).
 
 ```js
 import { parse, emit } from '@emiljs/core';

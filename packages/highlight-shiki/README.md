@@ -6,8 +6,8 @@
 
 ```yaml
 ---
-highlight: shiki
-highlight-style: github-dark # optional, any Shiki theme; default github-light
+shiki: true
+shiki-style: github-dark # optional, any Shiki theme; default github-light
 ---
 ```
 
