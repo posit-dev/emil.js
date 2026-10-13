@@ -7,6 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { parse } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import { build } from '../src/commands/build.js';
 import {
@@ -170,6 +171,36 @@ describe.each([
   });
 });
 
+describe.each([
+  [
+    'loadHighlighter',
+    (fm: HighlightKeys & { theme?: string }, src: string) =>
+      loadHighlighter(fm, src, '.'),
+  ],
+  [
+    'loadEmbeddedHighlighter',
+    async (fm: HighlightKeys & { theme?: string }, src: string) =>
+      loadEmbeddedHighlighter(fm, src, '.'),
+  ],
+])('%s and shiki-style', (_name, load) => {
+  const style = async (fm: HighlightKeys & { theme?: string }) =>
+    (await load(fm, FENCE))?.highlightCode('const x = 1;', 'js');
+
+  test('shiki-style picks the theme, github-light without one', async () => {
+    expect(await style({})).toContain('shiki github-light');
+    expect(await style({ 'shiki-style': 'github-dark' })).toContain(
+      'shiki github-dark',
+    );
+  });
+
+  test('the default follows a dark theme, and shiki-style overrides it', async () => {
+    expect(await style({ theme: 'dark' })).toContain('shiki github-dark');
+    expect(
+      await style({ theme: 'dark', 'shiki-style': 'github-light' }),
+    ).toContain('shiki github-light');
+  });
+});
+
 // build() copies core's base.css and the runtime from dist (post-build only).
 const ready = existsSync(baseCssPath()) && existsSync(runtimeBundlePath());
 
@@ -196,6 +227,19 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     expect(readFileSync(join(out, 'theme.css'), 'utf8')).toContain(
       'pre.shiki code',
     );
+  });
+
+  test('shiki-style reaches the built HTML', async () => {
+    const { input, out } = deck('title: T\nshiki-style: github-dark');
+    const source = readFileSync(input, 'utf8');
+    const highlighter = await loadHighlighter(
+      parse(source).frontmatter,
+      source,
+      dirname(input),
+    );
+    const html = readFileSync(build(input, { out, highlighter }), 'utf8');
+    expect(html).toMatch(/<pre [^>]*class="shiki github-dark"/);
+    expect(html).not.toContain('github-light');
   });
 
   test('without a highlighter fences stay plain, and the hook does not leak', async () => {

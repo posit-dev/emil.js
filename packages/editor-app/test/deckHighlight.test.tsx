@@ -51,6 +51,19 @@ describe('useDeckHighlighter', () => {
     expect(document.getElementById('emiljs-shiki')).toBeNull();
   });
 
+  test('changing shiki-style swaps the registered theme', async () => {
+    const { result, rerender } = renderHook(
+      ({ style }) => useDeckHighlighter({ 'shiki-style': style }),
+      { initialProps: { style: 'github-light' } },
+    );
+    await waitFor(() => expect(result.current).toBe(1));
+    expect(renderMarkdown(FENCE, false)).toContain('shiki github-light');
+
+    rerender({ style: 'github-dark' });
+    await waitFor(() => expect(result.current).toBe(2));
+    expect(renderMarkdown(FENCE, false)).toContain('shiki github-dark');
+  });
+
   test('a highlighted block keeps its block anchor', async () => {
     const { result } = renderHook(() => useDeckHighlighter({ shiki: true }));
     await waitFor(() => expect(result.current).toBe(1));

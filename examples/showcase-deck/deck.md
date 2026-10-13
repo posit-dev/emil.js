@@ -1,13 +1,9 @@
 ---
 title: emil.js showcase
-lang: en
-theme: default
-shiki-style: github-light
 shiki-langs:
   - grammars/frob.tmLanguage.json
 shiki-aliases:
   rscript: r
-aspect: 1.7778
 defaults:
   footer: "emil.js showcase"
   slide-number: true
