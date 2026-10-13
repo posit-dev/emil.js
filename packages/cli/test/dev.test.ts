@@ -70,6 +70,26 @@ describe.skipIf(!ready)(
         'class="shiki',
       );
     });
+
+    test('shiki-style picks the theme, and the default follows a dark theme', async () => {
+      const fence = '\n\n```js\nconst x = 1;\n```\n';
+      const render = async (frontmatter: string) => {
+        const source = `---\n${frontmatter}\n---${fence}`;
+        const deck = parse(source);
+        const highlighter = await loadHighlighter(
+          deck.frontmatter,
+          source,
+          process.cwd(),
+        );
+        return renderDevDocument(deck, process.cwd(), highlighter);
+      };
+      expect(await render('title: T')).toContain('shiki github-light');
+      expect(await render('shiki-style: github-dark')).toContain(
+        'shiki github-dark',
+      );
+      expect(await render('theme: dark')).toContain('shiki github-dark');
+      expect(await render('shiki: false')).not.toContain('class="shiki');
+    });
   },
 );
 
