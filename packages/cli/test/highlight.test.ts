@@ -126,6 +126,89 @@ describe('readHighlightSetup', () => {
   });
 });
 
+const HOUSE = JSON.stringify({
+  name: 'house',
+  type: 'dark',
+  colors: { 'editor.background': '#102030', 'editor.foreground': '#eeeeee' },
+  tokenColors: [
+    { scope: ['keyword', 'storage'], settings: { foreground: '#ff00aa' } },
+  ],
+});
+
+describe('shiki-style as a theme file', () => {
+  test('a path or .json suffix is a file; a bare name is not', () => {
+    const dir = folder({ 'themes/house.json': HOUSE, 'house.json': HOUSE });
+    expect(
+      readHighlightSetup({ 'shiki-style': 'themes/house.json' }, dir).theme
+        ?.name,
+    ).toBe('house');
+    expect(
+      readHighlightSetup({ 'shiki-style': 'house.json' }, dir).theme?.name,
+    ).toBe('house');
+    expect(
+      readHighlightSetup({ 'shiki-style': 'github-dark' }, dir).theme,
+    ).toBeUndefined();
+  });
+
+  test('a file without a name takes its file name', () => {
+    const dir = folder({
+      'mine.json': JSON.stringify({ tokenColors: [] }),
+    });
+    expect(
+      readHighlightSetup({ 'shiki-style': 'mine.json' }, dir).theme?.name,
+    ).toBe('mine');
+  });
+
+  test('a missing or invalid file is a warning, not a failure', () => {
+    const dir = folder({
+      'bad.json': '{ not json',
+      'odd.json': JSON.stringify({ name: 'odd' }),
+    });
+    for (const [path, reason] of [
+      ['nope.json', 'no such file'],
+      ['bad.json', 'not valid JSON'],
+      ['odd.json', '`tokenColors` or `colors`'],
+    ] as const) {
+      const { theme, warnings } = readHighlightSetup(
+        { 'shiki-style': path },
+        dir,
+      );
+      expect(theme).toBeUndefined();
+      expect(warnings.map((w) => w.code)).toEqual(['HIGHLIGHT_THEME_INVALID']);
+      expect(warnings[0]!.message).toContain(reason);
+    }
+  });
+
+  test.each([
+    [
+      'loadHighlighter',
+      (fm: HighlightKeys, src: string, dir: string) =>
+        loadHighlighter(fm, src, dir),
+    ],
+    [
+      'loadEmbeddedHighlighter',
+      async (fm: HighlightKeys, src: string, dir: string) =>
+        loadEmbeddedHighlighter(fm, src, dir),
+    ],
+  ])('%s highlights with the deck theme, or falls back', async (_n, load) => {
+    const dir = folder({ 'house.json': HOUSE });
+    const own = await load({ 'shiki-style': 'house.json' }, FENCE, dir);
+    const html = own?.highlightCode('const x = 1;', 'js') ?? '';
+    expect(html).toContain('house');
+    expect(html).toContain('#102030');
+    expect(html).toContain('#FF00AA');
+    expect(own?.warnings).toEqual([]);
+
+    const broken = await load({ 'shiki-style': 'nope.json' }, FENCE, dir);
+    expect(broken?.highlightCode('const x = 1;', 'js')).toContain(
+      'github-light',
+    );
+    expect(broken?.warnings?.map((w) => w.code)).toEqual([
+      'HIGHLIGHT_THEME_INVALID',
+    ]);
+  });
+});
+
 describe.each([
   [
     'loadHighlighter',

@@ -7,9 +7,13 @@
  * chunk files and pull in every Shiki language.
  */
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import type { DocumentConfig } from '@emiljs/core';
-import type { ShikiGrammar, ShikiHighlighter } from '@emiljs/highlight-shiki';
+import type {
+  ShikiGrammar,
+  ShikiHighlighter,
+  ShikiTheme,
+} from '@emiljs/highlight-shiki';
 import type { BuildWarning } from './warnings.js';
 
 /** A ready highlighter: the sync core hook plus the stylesheet it needs. */
@@ -48,20 +52,76 @@ export function highlightMode(
     : 'off';
 }
 
-/** The Shiki style to use: the deck's `shiki-style`, else one matching its theme (the last `theme:` entry wins). */
+/** A `shiki-style` that is a theme file (a path separator or a `.json` suffix) rather than a bundled theme name. */
+export function isThemePath(style: string): boolean {
+  return /[\\/]/.test(style) || style.toLowerCase().endsWith('.json');
+}
+
+/**
+ * The bundled Shiki style to use: the deck's `shiki-style` name, else one
+ * matching its theme (the last `theme:` entry wins). A `shiki-style` that is a
+ * file is `HighlightSetup.theme`'s business, so it is skipped here and a failed
+ * file falls back to the theme-matching style.
+ */
 export function shikiStyleFor(
   frontmatter: HighlightKeys & Pick<DocumentConfig, 'theme'>,
 ): string | undefined {
-  if (frontmatter['shiki-style']) return frontmatter['shiki-style'];
+  const style = frontmatter['shiki-style'];
+  if (style && !isThemePath(style)) return style;
   const theme = [frontmatter.theme ?? []].flat().at(-1);
   return theme && DARK_THEMES.has(theme) ? 'github-dark' : undefined;
 }
 
-/** What a deck's `shiki-langs` and `shiki-aliases` resolved to. */
+/** What a deck's `shiki-style` file, `shiki-langs` and `shiki-aliases` resolved to. */
 export interface HighlightSetup {
+  /** The deck's own theme, when `shiki-style` is a readable theme file. */
+  theme?: ShikiTheme;
   grammars: ShikiGrammar[];
   aliases: Record<string, string>;
   warnings: BuildWarning[];
+}
+
+function themeWarning(path: string, reason: string): BuildWarning {
+  return {
+    code: 'HIGHLIGHT_THEME_INVALID',
+    message: `shiki-style: could not load "${path}" (${reason}); using the default theme`,
+  };
+}
+
+/** Reads a VS Code theme JSON, or the warning saying why not. */
+function readTheme(
+  path: string,
+  deckDir: string,
+): { theme: ShikiTheme } | { warning: BuildWarning } {
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(resolve(deckDir, path), 'utf8'));
+  } catch (err) {
+    const reason =
+      (err as NodeJS.ErrnoException).code === 'ENOENT'
+        ? 'no such file'
+        : err instanceof SyntaxError
+          ? 'not valid JSON'
+          : String((err as Error).message);
+    return { warning: themeWarning(path, reason) };
+  }
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) {
+    return { warning: themeWarning(path, 'a VS Code theme is a JSON object') };
+  }
+  const raw = json as Record<string, unknown>;
+  if (!Array.isArray(raw.tokenColors) && typeof raw.colors !== 'object') {
+    return {
+      warning: themeWarning(
+        path,
+        'a VS Code theme needs `tokenColors` or `colors`',
+      ),
+    };
+  }
+  const name =
+    typeof raw.name === 'string' && raw.name
+      ? raw.name
+      : basename(path).replace(/\.json$/i, '');
+  return { theme: { ...raw, name } };
 }
 
 function grammarWarning(path: string, reason: string): BuildWarning {
@@ -82,6 +142,13 @@ export function readHighlightSetup(
 ): HighlightSetup {
   const grammars: ShikiGrammar[] = [];
   const warnings: BuildWarning[] = [];
+  let theme: ShikiTheme | undefined;
+  const style = frontmatter['shiki-style'];
+  if (style && isThemePath(style)) {
+    const read = readTheme(style, deckDir);
+    if ('theme' in read) theme = read.theme;
+    else warnings.push(read.warning);
+  }
   for (const entry of frontmatter['shiki-langs'] ?? []) {
     const spec = typeof entry === 'string' ? { path: entry } : entry;
     let json: unknown;
@@ -121,7 +188,12 @@ export function readHighlightSetup(
       aliases: [...own, ...(spec.aliases ?? [])],
     } as ShikiGrammar);
   }
-  return { grammars, aliases: frontmatter['shiki-aliases'] ?? {}, warnings };
+  return {
+    theme,
+    grammars,
+    aliases: frontmatter['shiki-aliases'] ?? {},
+    warnings,
+  };
 }
 
 /** Folds the adapter's findings and the setup's problems into one `Highlighter`. */

@@ -28,7 +28,7 @@ import xml from 'shiki/langs/xml.mjs';
 import yaml from 'shiki/langs/yaml.mjs';
 import githubDark from 'shiki/themes/github-dark.mjs';
 import githubLight from 'shiki/themes/github-light.mjs';
-import type { LanguageRegistration } from 'shiki/core';
+import type { LanguageRegistration, ThemeRegistrationAny } from 'shiki/core';
 import {
   DEFAULT_THEME,
   makeHighlighter,
@@ -41,6 +41,7 @@ export {
   SHIKI_CSS,
   fenceLanguages,
   type ShikiGrammar,
+  type ShikiTheme,
   type ShikiHighlighter,
   type ShikiHighlighterOptions,
 } from './shared.js';
@@ -71,15 +72,20 @@ export const EMBEDDED_THEMES = Object.keys(THEMES);
 export function createEmbeddedHighlighter(
   options: ShikiHighlighterOptions = {},
 ): ShikiHighlighter {
-  const theme = options.theme ?? DEFAULT_THEME;
-  if (!(theme in THEMES)) {
+  const custom = options.customTheme;
+  const theme = custom?.name ?? options.theme ?? DEFAULT_THEME;
+  if (!custom && !(theme in THEMES)) {
     throw new Error(
       `shiki-style: "${theme}" is not available in the embedded build ` +
-        `(available: ${EMBEDDED_THEMES.join(', ')})`,
+        `(available: ${EMBEDDED_THEMES.join(', ')}; or a path to a theme .json file)`,
     );
   }
   const highlighter = createHighlighterCoreSync({
-    themes: [THEMES[theme as keyof typeof THEMES]],
+    themes: [
+      custom
+        ? (custom as unknown as ThemeRegistrationAny)
+        : THEMES[theme as keyof typeof THEMES],
+    ],
     langs: [
       bash,
       css,
