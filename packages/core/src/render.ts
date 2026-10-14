@@ -246,8 +246,82 @@ const TEXT_BLOCK_STYLES = {
   'font-size': [/^\d(\.\d+)?em$/],
 };
 
+/**
+ * The MathML subset that survives sanitizing (issue #190): Pandoc's `mathml`
+ * output and hand-written presentation MathML. Deliberately absent: `maction`
+ * (interactive), `mglyph`/`malignmark`, `annotation-xml` (embeds arbitrary
+ * markup) and every link/handler attribute. `annotation` stays, as it is plain
+ * text (the TeX source, which screen readers can use).
+ */
+const MATHML_TAGS = [
+  'math',
+  'semantics',
+  'annotation',
+  'mrow',
+  'mi',
+  'mn',
+  'mo',
+  'mtext',
+  'mspace',
+  'ms',
+  'msup',
+  'msub',
+  'msubsup',
+  'mfrac',
+  'msqrt',
+  'mroot',
+  'mover',
+  'munder',
+  'munderover',
+  'mmultiscripts',
+  'mprescripts',
+  'none',
+  'mtable',
+  'mtr',
+  'mtd',
+  'mstyle',
+  'mpadded',
+  'menclose',
+  'merror',
+  'mphantom',
+];
+
+/** Presentation attributes MathML elements may carry (all inert, no URLs). */
+const MATHML_ATTRIBUTES = [
+  'display',
+  'displaystyle',
+  'mathvariant',
+  'encoding',
+  'stretchy',
+  'symmetric',
+  'form',
+  'fence',
+  'separator',
+  'accent',
+  'accentunder',
+  'largeop',
+  'movablelimits',
+  'lspace',
+  'rspace',
+  'width',
+  'height',
+  'depth',
+  'linethickness',
+  'columnalign',
+  'rowalign',
+  'columnspacing',
+  'rowspacing',
+  'columnlines',
+  'rowlines',
+  'frame',
+  'notation',
+  'scriptlevel',
+  'mathsize',
+];
+
 const SANITIZE_OPTIONS: IOptions = {
   allowedTags: [
+    ...MATHML_TAGS,
     'h1',
     'h2',
     'h3',
@@ -328,6 +402,7 @@ const SANITIZE_OPTIONS: IOptions = {
     input: ['type', 'checked', 'disabled'],
     video: ['src', 'controls', 'autoplay', 'loop', 'muted', 'poster'],
     source: ['src', 'type'],
+    ...Object.fromEntries(MATHML_TAGS.map((tag) => [tag, MATHML_ATTRIBUTES])),
     // `sandbox` is listed here so the value `transformTags` (below) forces
     // survives the attribute-name filter this list applies; the author's own
     // `sandbox=` value (if any) is discarded, not merged with it. `allow=` is
