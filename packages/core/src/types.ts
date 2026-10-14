@@ -13,7 +13,7 @@ import type {
   SlideConfig,
   WritingMode,
 } from '@emiljs/contract';
-import type { BlockAnchor } from './render.js';
+import type { BlockAnchor, MarkdownHooks } from './render.js';
 
 export type {
   Dir,
@@ -73,6 +73,8 @@ export interface EmitOptions {
   mode?: Mode;
   /** Trusted (false, default) passes raw HTML; sanitizing (true) applies an allowlist. */
   sanitize?: boolean;
+  /** Markdown hooks for this emit only; they win over `setMarkdownHooks` and leave no shared state behind. */
+  hooks?: MarkdownHooks;
 }
 
 export interface EmitResult {

@@ -105,3 +105,44 @@ describe('highlightCode hook', () => {
     expect(seen).toEqual(['python', '']);
   });
 });
+
+describe('per-call hooks', () => {
+  const src = '```js\nconst x = 1;\n```\n';
+
+  test('apply to that call only and leave no shared state behind', () => {
+    const html = renderMarkdown(src, false, null, {
+      highlightCode: (code) => `<span class="per-call">${code.trim()}</span>`,
+    });
+    expect(html).toContain('class="per-call"');
+    expect(renderMarkdown(src, false)).not.toContain('per-call');
+  });
+
+  test('win over the global hook, which still applies to calls without them', () => {
+    setMarkdownHooks({ highlightCode: () => '<span class="global"></span>' });
+    const perCall = renderMarkdown(src, false, null, {
+      highlightCode: () => '<span class="per-call"></span>',
+    });
+    expect(perCall).toContain('per-call');
+    expect(perCall).not.toContain('global');
+    expect(renderMarkdown(src, false)).toContain('global');
+  });
+
+  test('a per-call hook returning undefined falls back to plain rendering', () => {
+    const html = renderMarkdown(src, false, null, {
+      highlightCode: () => undefined,
+    });
+    expect(html).toContain('const x = 1;');
+    expect(html).not.toContain('<span');
+  });
+
+  test('emit threads them through to each slide', async () => {
+    const { parse } = await import('../src/parse.js');
+    const { emit } = await import('../src/emit.js');
+    const deck = parse(`---\ntitle: t\n---\n\n${src}`);
+    const { html } = emit(deck, {
+      hooks: { highlightCode: () => '<span class="per-emit"></span>' },
+    });
+    expect(html).toContain('per-emit');
+    expect(emit(deck).html).not.toContain('per-emit');
+  });
+});

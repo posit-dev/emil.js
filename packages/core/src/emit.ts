@@ -18,6 +18,7 @@ import {
   slideClasses,
   slideStyleEntries,
   slideVariant,
+  type MarkdownHooks,
   type StyleEntry,
 } from './render.js';
 import type { Deck, EmitOptions, EmitResult, Slide } from './types.js';
@@ -85,6 +86,7 @@ function emitSlide(
   total: number,
   sanitize: boolean,
   deckLang: string,
+  hooks?: MarkdownHooks,
 ): string {
   const classes = slideClasses(slide).join(' ');
   const attrs = [`class="${classes}"`, `id="${slide.id}"`];
@@ -110,7 +112,7 @@ function emitSlide(
   attrs.push('aria-roledescription="slide"');
   attrs.push(`aria-label="${slideAriaLabel(index, total)}"`);
 
-  const content = renderMarkdown(slide.source, sanitize, variant);
+  const content = renderMarkdown(slide.source, sanitize, variant, hooks);
   // `.emiljs-surface` is the one generated (non-authored) element inside a
   // slide, carrying the authored content at the fixed basis so it can be
   // geometrically `transform: scale`'d as a unit (base.css; SPEC A9 permits
@@ -136,7 +138,9 @@ export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
 
   const total = deck.slides.length;
   const slides = deck.slides
-    .map((slide, i) => emitSlide(slide, i, total, sanitize, lang))
+    .map((slide, i) =>
+      emitSlide(slide, i, total, sanitize, lang, options.hooks),
+    )
     .join('\n');
 
   // Document-scope canvas aspect + `style:` token overrides land on the

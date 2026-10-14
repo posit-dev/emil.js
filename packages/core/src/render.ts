@@ -27,6 +27,7 @@ import markdownItDeflist from 'markdown-it-deflist';
 import markdownItSub from 'markdown-it-sub';
 import markdownItSup from 'markdown-it-sup';
 import markdownItTaskLists from 'markdown-it-task-lists';
+import type { Options } from 'markdown-it';
 import type { RenderRule } from 'markdown-it/lib/renderer.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
@@ -203,16 +204,19 @@ export interface MarkdownHooks {
 /**
  * Registers the hooks content constructs without a bundled implementation
  * (see `MarkdownHooks`) delegate to. Call with `{}` to clear a previously
- * set hook and restore default (unhighlighted) rendering. A module-level
- * setter, not a `renderMarkdown` parameter, matching the existing singleton
- * `md` instance this module already uses for its other plugin registrations.
+ * set hook and restore default (unhighlighted) rendering. This sets the
+ * process-wide default on the singleton `md` instance; a host that renders
+ * several decks should pass `hooks` to `renderMarkdown`/`emit` instead, which
+ * win over this and share nothing between calls.
  */
 export function setMarkdownHooks(hooks: MarkdownHooks): void {
-  md.set({
-    highlight: hooks.highlightCode
-      ? (code: string, lang: string) => hooks.highlightCode!(code, lang) ?? ''
-      : null,
-  });
+  md.set({ highlight: toHighlight(hooks) });
+}
+
+function toHighlight(hooks: MarkdownHooks): Options['highlight'] {
+  return hooks.highlightCode
+    ? (code: string, lang: string) => hooks.highlightCode!(code, lang) ?? ''
+    : null;
 }
 
 // sanitize-html (a Node/CJS module) is loaded lazily, only when the sanitizing
@@ -969,11 +973,14 @@ function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
  * straight through by both renderers), consulted only for the `title`-role's
  * variant-scoped positional inference (`attachContentRoles`); it is not
  * otherwise rendered here (the `<section>` itself already carries it).
+ * `hooks` apply to this call only and win, member by member, over the ones
+ * `setMarkdownHooks` registered; nothing is written to shared state.
  */
 export function renderMarkdown(
   source: string,
   doSanitize: boolean,
   variant: string | null = null,
+  hooks?: MarkdownHooks,
 ): string {
   const tokens = md.parse(source, {});
   wrapImageCaptions(tokens);
@@ -981,7 +988,10 @@ export function renderMarkdown(
   retagStrikethrough(tokens);
   attachBlockAnchors(tokens);
   attachContentRoles(tokens, variant);
-  const html = md.renderer.render(tokens, md.options, {});
+  const options = hooks?.highlightCode
+    ? { ...md.options, highlight: toHighlight(hooks) }
+    : md.options;
+  const html = md.renderer.render(tokens, options, {});
   return doSanitize ? sanitize(html) : html;
 }
 
