@@ -266,7 +266,24 @@ natively. Quarto writes `$...$` as this markup, and it survives sanitizing
 (issue #190). Inline: <math display="inline"><msup><mi>x</mi><mn>2</mn></msup></math>.
 
 ```{=html}
-<math display="block"><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>=</mo><mn>0.5</mn></math>
+<math display="block">
+  <mi>x</mi><mo>=</mo>
+  <mfrac>
+    <mrow><mo>&minus;</mo><mi>b</mi><mo>&plusmn;</mo>
+      <msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>&minus;</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt>
+    </mrow>
+    <mrow><mn>2</mn><mi>a</mi></mrow>
+  </mfrac>
+</math>
+
+<math display="block">
+  <munderover><mo>&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+  <msup><mi>k</mi><mn>2</mn></msup><mo>=</mo>
+  <mfrac>
+    <mrow><mi>n</mi><mo>(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mn>2</mn><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
+    <mn>6</mn>
+  </mfrac>
+</math>
 ```
 
 ***
