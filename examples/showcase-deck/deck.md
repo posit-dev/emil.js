@@ -259,6 +259,35 @@ Raw `<video src="..." controls><source .../></video>` works the same way
 
 ***
 
+## MathML
+
+emil.js has no math library: formulas are MathML, which browsers render
+natively. Quarto writes `$...$` as this markup, and it survives sanitizing
+(issue #190). Inline: <math display="inline"><msup><mi>x</mi><mn>2</mn></msup></math>.
+
+```{=html}
+<math display="block">
+  <mi>x</mi><mo>=</mo>
+  <mfrac>
+    <mrow><mo>&minus;</mo><mi>b</mi><mo>&plusmn;</mo>
+      <msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>&minus;</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt>
+    </mrow>
+    <mrow><mn>2</mn><mi>a</mi></mrow>
+  </mfrac>
+</math>
+
+<math display="block">
+  <munderover><mo>&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+  <msup><mi>k</mi><mn>2</mn></msup><mo>=</mo>
+  <mfrac>
+    <mrow><mi>n</mi><mo>(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mn>2</mn><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
+    <mn>6</mn>
+  </mfrac>
+</math>
+```
+
+***
+
 ## Raw HTML with blank lines
 
 A bare HTML block ends at the first blank line. Pandoc's raw fence, an info
@@ -543,7 +572,7 @@ variant: section
 
 ## Deliberately not demonstrated here
 
-- Math (inline/display, TeX macros) -- issues #191, #190
+- `$...$` / `$$...$$` math delimiters and TeX macros (hand-written MathML works, see the MathML slide) -- issues #191, #190
 - Speaker notes -- issues #77, #142
 - Markdown sugar for fragments/incremental lists (`.incremental`) -- issue #185
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented

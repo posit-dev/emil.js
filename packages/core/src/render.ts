@@ -98,9 +98,22 @@ md.core.ruler.after('block', 'emiljs_raw_html_fence', (state) => {
       token.tag = '';
       token.info = '';
       token.markup = '';
+      token.meta = { rawFence: true };
     }
   }
 });
+
+// A top-level `{=html}` fence is anchored (SPEC A12, A34) so the editor can
+// select and move it: its raw content is wrapped in a `<div>` that carries the
+// anchor. A bare HTML block, or a fence nested in a div or list, has no element
+// to attach an attribute to and stays verbatim.
+const defaultHtmlBlock = md.renderer.rules.html_block!;
+md.renderer.rules.html_block = (tokens, idx, options, env, slf) => {
+  const token = tokens[idx]!;
+  const html = defaultHtmlBlock(tokens, idx, options, env, slf);
+  if (!token.meta?.rawFence || !token.attrs?.length) return html;
+  return `<div${slf.renderAttrs(token)}>\n${html}</div>\n`;
+};
 
 // markdown-it's own `renderInlineAsText` (which the default `image` rule
 // uses to compute an `<img alt="...">` value, stripping markup per the
@@ -246,8 +259,82 @@ const TEXT_BLOCK_STYLES = {
   'font-size': [/^\d(\.\d+)?em$/],
 };
 
+/**
+ * The MathML subset that survives sanitizing (issue #190): Pandoc's `mathml`
+ * output and hand-written presentation MathML. Deliberately absent: `maction`
+ * (interactive), `mglyph`/`malignmark`, `annotation-xml` (embeds arbitrary
+ * markup) and every link/handler attribute. `annotation` stays, as it is plain
+ * text (the TeX source, which screen readers can use).
+ */
+const MATHML_TAGS = [
+  'math',
+  'semantics',
+  'annotation',
+  'mrow',
+  'mi',
+  'mn',
+  'mo',
+  'mtext',
+  'mspace',
+  'ms',
+  'msup',
+  'msub',
+  'msubsup',
+  'mfrac',
+  'msqrt',
+  'mroot',
+  'mover',
+  'munder',
+  'munderover',
+  'mmultiscripts',
+  'mprescripts',
+  'none',
+  'mtable',
+  'mtr',
+  'mtd',
+  'mstyle',
+  'mpadded',
+  'menclose',
+  'merror',
+  'mphantom',
+];
+
+/** Presentation attributes MathML elements may carry (all inert, no URLs). */
+const MATHML_ATTRIBUTES = [
+  'display',
+  'displaystyle',
+  'mathvariant',
+  'encoding',
+  'stretchy',
+  'symmetric',
+  'form',
+  'fence',
+  'separator',
+  'accent',
+  'accentunder',
+  'largeop',
+  'movablelimits',
+  'lspace',
+  'rspace',
+  'width',
+  'height',
+  'depth',
+  'linethickness',
+  'columnalign',
+  'rowalign',
+  'columnspacing',
+  'rowspacing',
+  'columnlines',
+  'rowlines',
+  'frame',
+  'notation',
+  'scriptlevel',
+  'mathsize',
+];
+
 const SANITIZE_OPTIONS: IOptions = {
   allowedTags: [
+    ...MATHML_TAGS,
     'h1',
     'h2',
     'h3',
@@ -328,6 +415,7 @@ const SANITIZE_OPTIONS: IOptions = {
     input: ['type', 'checked', 'disabled'],
     video: ['src', 'controls', 'autoplay', 'loop', 'muted', 'poster'],
     source: ['src', 'type'],
+    ...Object.fromEntries(MATHML_TAGS.map((tag) => [tag, MATHML_ATTRIBUTES])),
     // `sandbox` is listed here so the value `transformTags` (below) forces
     // survives the attribute-name filter this list applies; the author's own
     // `sandbox=` value (if any) is discarded, not merged with it. `allow=` is
@@ -956,8 +1044,14 @@ function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
   const blocks: BlockAnchor[] = [];
   for (const token of tokens) {
     // Raw HTML blocks (the DESIGN §5.7 trust-boundary escape hatch) render
-    // their content verbatim, with no element to attach an attribute to.
-    if (token.type === 'html_block') continue;
+    // their content verbatim, with no element to attach an attribute to. A
+    // `{=html}` fence is the exception: it renders inside an anchored wrapper.
+    if (
+      token.type === 'html_block' &&
+      !(token.meta?.rawFence && token.content.trim())
+    ) {
+      continue;
+    }
     if (token.level === 0 && token.nesting !== -1 && token.map) {
       const anchor = `b${blocks.length}`;
       token.attrSet('data-emiljs-anchor', anchor);
