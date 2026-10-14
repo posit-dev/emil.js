@@ -31,6 +31,7 @@ import type { Options } from 'markdown-it';
 import type { RenderRule } from 'markdown-it/lib/renderer.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
+import { assertSafeToken, assertSafeValue } from './css-safety.js';
 import { markdownItMath, type MathEnv, type RenderMath } from './math.js';
 import type { Deck, ElementPosition, Slide } from './types.js';
 
@@ -1197,9 +1198,10 @@ function tokenEntries(
   style: Record<string, unknown> | undefined,
 ): StyleEntry[] {
   if (!style) return [];
-  return Object.entries(style).map(
-    ([key, value]) => [`--emiljs-${key}`, tokenValue(key, value)] as StyleEntry,
-  );
+  return Object.entries(style).map(([key, value]) => {
+    assertSafeToken(key, value);
+    return [`--emiljs-${key}`, tokenValue(key, value)] as StyleEntry;
+  });
 }
 
 /** Parse a `background-position` frontmatter value (`"X% Y%"`) to unitless slide-percent numbers; `null` when absent or malformed. */
@@ -1222,6 +1224,7 @@ export function slideStyleEntries(slide: Slide): StyleEntry[] {
     entries.push(['writing-mode', slide.config.writingMode]);
   }
   if (slide.config.background) {
+    assertSafeValue('background', slide.config.background);
     entries.push(['--slide-bg', slide.config.background]);
     const pos = parseBackgroundPosition(slide.config.backgroundPosition);
     if (pos) {
@@ -1229,6 +1232,7 @@ export function slideStyleEntries(slide: Slide): StyleEntry[] {
       entries.push(['--slide-bg-y', String(pos.y)]);
     }
     if (slide.config.backgroundSize) {
+      assertSafeValue('background-size', slide.config.backgroundSize);
       entries.push(['--slide-bg-size', slide.config.backgroundSize]);
     }
   }
