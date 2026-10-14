@@ -12,7 +12,7 @@ const FENCE = '```{=html}\n<div class="w">\n\n<span>a</span>\n\n</div>\n```\n';
 describe('{=html} raw fence', () => {
   test('passes the content through verbatim, blank lines included', () => {
     expect(renderMarkdown(FENCE, false)).toBe(
-      '<div class="w">\n\n<span>a</span>\n\n</div>\n',
+      '<div data-emiljs-anchor="b0">\n<div class="w">\n\n<span>a</span>\n\n</div>\n</div>\n',
     );
   });
 
@@ -27,7 +27,9 @@ describe('{=html} raw fence', () => {
       'Before\n\n~~~{=html}\n<b>raw</b>\n~~~\n\nAfter\n',
       false,
     );
-    expect(html).toMatch(/Before<\/p>\n<b>raw<\/b>\n<p [^>]*>After<\/p>/);
+    expect(html).toMatch(
+      /Before<\/p>\n<div data-emiljs-anchor="b1">\n<b>raw<\/b>\n<\/div>\n<p [^>]*>After<\/p>/,
+    );
   });
 
   test('only the exact `{=html}` info string is raw: a language or other attributes are not', () => {
@@ -64,9 +66,18 @@ describe('{=html} raw fence', () => {
     expect(list).toContain('<i>y</i>');
   });
 
-  test('is not given a block anchor, like any raw html block', () => {
-    const anchors = blockAnchors('# T\n\n```{=html}\n<b>x</b>\n```\n\nText\n');
-    // the heading and the paragraph are anchored, the raw block is not
+  test('a top-level fence is an anchored block, so the editor can select and move it', () => {
+    const src = '# T\n\n```{=html}\n<b>x</b>\n```\n\nText\n';
+    const anchors = blockAnchors(src);
+    expect(anchors).toHaveLength(3);
+    expect(anchors[1]).toEqual({ anchor: 'b1', startLine: 2, endLine: 5 });
+    expect(renderMarkdown(src, true)).toContain(
+      '<div data-emiljs-anchor="b1">',
+    );
+  });
+
+  test('a bare html block is still not anchored', () => {
+    const anchors = blockAnchors('# T\n\n<div>x</div>\n\nText\n');
     expect(anchors).toHaveLength(2);
   });
 
