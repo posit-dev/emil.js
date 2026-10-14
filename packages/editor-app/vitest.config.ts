@@ -55,6 +55,12 @@ export default defineConfig({
           new URL('../highlight-shiki/src/embedded.ts', import.meta.url),
         ),
       },
+      {
+        find: '@emiljs/math-katex',
+        replacement: fileURLToPath(
+          new URL('../math-katex/src/index.ts', import.meta.url),
+        ),
+      },
       { find: '@emiljs/runtime', replacement: runtimeSrc('index.ts') },
       { find: '@emiljs/react', replacement: reactSrc('index.ts') },
       { find: '@emiljs/editor', replacement: editorSrc('index.ts') },

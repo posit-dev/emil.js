@@ -676,6 +676,21 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  // SPEC A36: `$...$` / `$$...$$` are recognized with Pandoc's rules, but with
+  // no renderMath hook (this fixture runs without one) every formula is its own
+  // source text, a display block is an anchored paragraph, and currency such as
+  // `$5` is untouched. The same markup with a hook is covered in core's tests.
+  '44-math-unhooked': {
+    input: '# Math\n\nCosts $5 and $x^2$.\n\n$$\ny < 1\n$$\n',
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Math</h1>
+<p data-emiljs-anchor="b1">Costs $5 and $x^2$.</p>
+<p data-emiljs-anchor="b2">$$
+y &lt; 1
+$$</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**

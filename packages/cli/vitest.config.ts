@@ -12,6 +12,7 @@ export default defineConfig({
     alias: [
       { find: '@emiljs/contract', replacement: pkgSrc('contract') },
       { find: '@emiljs/core', replacement: pkgSrc('core') },
+      { find: '@emiljs/math-katex', replacement: pkgSrc('math-katex') },
       {
         find: '@emiljs/highlight-shiki/embedded',
         replacement: pkgSrc('highlight-shiki', 'embedded.ts'),

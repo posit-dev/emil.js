@@ -31,6 +31,7 @@ import type { Options } from 'markdown-it';
 import type { RenderRule } from 'markdown-it/lib/renderer.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
+import { markdownItMath, type MathEnv, type RenderMath } from './math.js';
 import type { Deck, ElementPosition, Slide } from './types.js';
 
 const md = new MarkdownIt('commonmark', { html: true, typographer: true });
@@ -49,6 +50,8 @@ md.use(markdownItTaskLists);
 md.use(markdownItDeflist);
 md.use(markdownItSup);
 md.use(markdownItSub);
+// `$...$` / `$$...$$` (SPEC A36): detection only, rendering is the `renderMath` hook.
+md.use(markdownItMath);
 // Unrestricted config, matching the only real-world precedent found (Quarto's
 // `apps/vscode-markdownit` registers it the same way): `markdown-it-attrs` is
 // not the attribute-key trust boundary, `sanitize()` below is. The one
@@ -127,7 +130,7 @@ md.renderer.rules.html_block = (tokens, idx, options, env, slf) => {
 md.renderer.renderInlineAsText = function (tokens, options, env) {
   let result = '';
   for (const token of tokens) {
-    if (token.type === 'code_inline') {
+    if (token.type === 'code_inline' || token.type === 'math_inline') {
       result += token.content;
     } else if (token.children) {
       result += this.renderInlineAsText(token.children, options, env);
@@ -212,7 +215,23 @@ export interface MarkdownHooks {
    * this sanitizer's allowlist is extended for it.
    */
   highlightCode?: (code: string, lang: string) => string | undefined;
+  /**
+   * Render a `$...$` (`displayMode` false) or `$$...$$` (true) formula, given
+   * its TeX source without the delimiters. Return the markup, or `undefined` to
+   * leave the source as literal text (a formula that does not parse). Without
+   * this hook the delimiters are still recognized but every formula is emitted
+   * as its source text, so a deck with no math renderer reads as it always did.
+   *
+   * Like `highlightCode`, the output is **not** exempt from sanitizing: it must
+   * be MathML (SPEC A35) to survive the untrusted path, which strips the inline
+   * styles of an HTML-span renderer.
+   */
+  renderMath?: RenderMath;
 }
+
+export type { RenderMath };
+
+let defaultRenderMath: RenderMath | undefined;
 
 /**
  * Registers the hooks content constructs without a bundled implementation
@@ -224,6 +243,7 @@ export interface MarkdownHooks {
  */
 export function setMarkdownHooks(hooks: MarkdownHooks): void {
   md.set({ highlight: toHighlight(hooks) });
+  defaultRenderMath = hooks.renderMath;
 }
 
 function toHighlight(hooks: MarkdownHooks): Options['highlight'] {
@@ -330,6 +350,8 @@ const MATHML_ATTRIBUTES = [
   'notation',
   'scriptlevel',
   'mathsize',
+  'mathcolor',
+  'mathbackground',
 ];
 
 const SANITIZE_OPTIONS: IOptions = {
@@ -1085,7 +1107,8 @@ export function renderMarkdown(
   const options = hooks?.highlightCode
     ? { ...md.options, highlight: toHighlight(hooks) }
     : md.options;
-  const html = md.renderer.render(tokens, options, {});
+  const env: MathEnv = { renderMath: hooks?.renderMath ?? defaultRenderMath };
+  const html = md.renderer.render(tokens, options, env);
   return doSanitize ? sanitize(html) : html;
 }
 

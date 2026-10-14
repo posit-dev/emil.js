@@ -33,6 +33,7 @@ Keep `pnpm -r {typecheck,test,lint,build}` + `pnpm format:check` green before pu
 | `@emiljs/themes`   | Token cascade, bundled themes, class vocabulary     |
 | `@emiljs/react`    | React renderer onto the same contract               |
 | `@emiljs/highlight-shiki` | Shiki `highlightCode` hook for `setMarkdownHooks` (CLI `shiki: true`) |
+| `@emiljs/math-katex` | KaTeX `renderMath` hook (MathML output), always on in the CLI, the editor and the embedded build |
 
 ## Gotchas (see `implementation/CONVENTIONS.md` for the full list)
 

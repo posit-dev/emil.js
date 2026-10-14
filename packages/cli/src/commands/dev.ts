@@ -12,6 +12,7 @@ import type { Deck } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
 import { loadHighlighter, type Highlighter } from '../highlight.js';
+import { mathHook } from '../math.js';
 import { MIME } from '../export/inline.js';
 import { rewriteThemeRefs } from '../export/themeAssets.js';
 import { baseCssPath } from '../paths.js';
@@ -80,7 +81,10 @@ export function themeCssFor(
 function emitFragment(deck: Deck, highlighter?: Highlighter): string {
   return emit(deck, {
     mode: 'scroll',
-    hooks: { highlightCode: highlighter?.highlightCode },
+    hooks: {
+      highlightCode: highlighter?.highlightCode,
+      renderMath: mathHook(),
+    },
   }).html;
 }
 
