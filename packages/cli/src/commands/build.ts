@@ -21,7 +21,6 @@ import {
   googleFontCssUrl,
   parse,
   providerFonts,
-  setMarkdownHooks,
 } from '@emiljs/core';
 import type { Deck, Mode } from '@emiljs/core';
 import { renderDocument, type CssSource } from '../document.js';
@@ -271,17 +270,11 @@ export function build(input: string, options: BuildOptions = {}): string {
 
   for (const w of options.highlighter?.warnings ?? []) warn(w);
   warnUnavailableLanguages(options.highlighter?.unavailable ?? [], warn);
-  // The hook is core's module-level singleton, so it is set for this emit only.
-  setMarkdownHooks({ highlightCode: options.highlighter?.highlightCode });
-  let fragment: string;
-  try {
-    ({ html: fragment } = emit(deck, {
-      mode: emittedMode,
-      sanitize: options.sanitize ?? false,
-    }));
-  } finally {
-    setMarkdownHooks({});
-  }
+  const { html: fragment } = emit(deck, {
+    mode: emittedMode,
+    sanitize: options.sanitize ?? false,
+    hooks: { highlightCode: options.highlighter?.highlightCode },
+  });
   warnPlaceholders(findPlaceholders(fragment), warn);
 
   // Resolve the active theme (CLI override wins over frontmatter) and combine

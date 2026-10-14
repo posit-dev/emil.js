@@ -7,13 +7,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  emit,
-  fontFaceCss,
-  fontHeadHtml,
-  parse,
-  setMarkdownHooks,
-} from '@emiljs/core';
+import { emit, fontFaceCss, fontHeadHtml, parse } from '@emiljs/core';
 import type { Deck } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
@@ -82,14 +76,12 @@ export function themeCssFor(
   );
 }
 
-/** Emit the deck's scroll-mode fragment, highlighting code when the deck asked for it (`shiki: true`). The hook is core's module-level singleton, so it is set for this emit only. */
+/** Emit the deck's scroll-mode fragment, highlighting code when the deck asked for it (`shiki: true`). The hook is passed per call, so concurrent decks never share it. */
 function emitFragment(deck: Deck, highlighter?: Highlighter): string {
-  setMarkdownHooks({ highlightCode: highlighter?.highlightCode });
-  try {
-    return emit(deck, { mode: 'scroll' }).html;
-  } finally {
-    setMarkdownHooks({});
-  }
+  return emit(deck, {
+    mode: 'scroll',
+    hooks: { highlightCode: highlighter?.highlightCode },
+  }).html;
 }
 
 /** Render the dev HTML for a parsed deck (base.css inlined, runtime as a module). */
