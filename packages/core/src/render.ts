@@ -1165,6 +1165,29 @@ export function nestedTextRegions(
 /** One inline custom-property declaration as an ordered [property, value] pair. */
 export type StyleEntry = readonly [property: string, value: string];
 
+/** The `style:` tokens that hold a length, and so accept the `%` shorthand (SPEC A11). */
+const LENGTH_TOKENS: ReadonlySet<string> = new Set([
+  'font-size',
+  'padding',
+  'gap',
+  'radius',
+  'logo-size',
+]);
+
+/**
+ * A bare percentage on a length token is a share of the slide's fixed basis
+ * (`1.55%` is `calc(var(--emiljs-basis) * 0.0155)`), so it is the same size at
+ * every viewport and in print. Every other value passes through verbatim.
+ */
+function tokenValue(key: string, value: unknown): string {
+  const text = String(value);
+  const m = /^\s*(-?\d+(?:\.\d+)?)%\s*$/.exec(text);
+  if (!m || !LENGTH_TOKENS.has(key)) return text;
+  // Shift the decimal point rather than dividing, so 1.55 gives 0.0155, not 0.015500000000000002.
+  const fraction = Number(`${m[1]}e-2`);
+  return `calc(var(--emiljs-basis) * ${fraction})`;
+}
+
 /**
  * Token overrides authored under the `style:` key become `--emiljs-<name>`
  * custom-property declarations (the cascade substrate, DESIGN 5.6). The theme,
@@ -1175,7 +1198,7 @@ function tokenEntries(
 ): StyleEntry[] {
   if (!style) return [];
   return Object.entries(style).map(
-    ([key, value]) => [`--emiljs-${key}`, String(value)] as StyleEntry,
+    ([key, value]) => [`--emiljs-${key}`, tokenValue(key, value)] as StyleEntry,
   );
 }
 
