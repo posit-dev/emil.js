@@ -10,6 +10,7 @@
       "@emiljs/highlight-shiki/embedded": [
         "../highlight-shiki/src/embedded.ts"
       ],
+      "@emiljs/math-katex": ["../math-katex/src/index.ts"],
       "@emiljs/runtime": ["../runtime/src/index.ts"],
       "@emiljs/react": ["../react/src/index.ts"],
       "@emiljs/editor": ["../editor/src/index.ts"],

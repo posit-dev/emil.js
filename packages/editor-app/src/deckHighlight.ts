@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { setMarkdownHooks } from '@emiljs/core';
 import type { DocumentConfig } from '@emiljs/core';
+import { renderMath } from './deckMath.js';
 
 const STYLE_ID = 'emiljs-shiki';
 
@@ -72,7 +73,7 @@ export function useDeckHighlighter(
     const clear = () => {
       if (!active.current) return;
       active.current = false;
-      setMarkdownHooks({});
+      setMarkdownHooks({ renderMath });
       setStylesheet(null);
       setEpoch((n) => n + 1);
     };
@@ -91,7 +92,7 @@ export function useDeckHighlighter(
           theme: theme ?? undefined,
           aliases: aliases ?? undefined,
         });
-        setMarkdownHooks({ highlightCode: shiki.highlightCode });
+        setMarkdownHooks({ highlightCode: shiki.highlightCode, renderMath });
         setStylesheet(shiki.css);
         active.current = true;
         setEpoch((n) => n + 1);

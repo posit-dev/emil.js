@@ -27,6 +27,7 @@
     "@emiljs/contract": "workspace:*",
     "@emiljs/core": "workspace:*",
     "@emiljs/highlight-shiki": "workspace:*",
+    "@emiljs/math-katex": "workspace:*",
     "@emiljs/runtime": "workspace:*",
     "@emiljs/themes": "workspace:*",
     "cac": "^7.0.0",

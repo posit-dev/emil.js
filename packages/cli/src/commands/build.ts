@@ -25,6 +25,7 @@ import {
 import type { Deck, Mode } from '@emiljs/core';
 import { renderDocument, type CssSource } from '../document.js';
 import type { Highlighter } from '../highlight.js';
+import { mathHook } from '../math.js';
 import {
   inlineAssets,
   inlineCss,
@@ -273,7 +274,10 @@ export function build(input: string, options: BuildOptions = {}): string {
   const { html: fragment } = emit(deck, {
     mode: emittedMode,
     sanitize: options.sanitize ?? false,
-    hooks: { highlightCode: options.highlighter?.highlightCode },
+    hooks: {
+      highlightCode: options.highlighter?.highlightCode,
+      renderMath: mathHook(warn),
+    },
   });
   warnPlaceholders(findPlaceholders(fragment), warn);
 

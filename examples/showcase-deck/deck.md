@@ -259,32 +259,20 @@ Raw `<video src="..." controls><source .../></video>` works the same way
 
 ***
 
-## MathML
+## Math
 
-emil.js has no math library: formulas are MathML, which browsers render
-natively. Quarto writes `$...$` as this markup, and it survives sanitizing
-(issue #190). Inline: <math display="inline"><msup><mi>x</mi><mn>2</mn></msup></math>.
+Write TeX between dollar signs (SPEC A36): inline like $x^2$, or as a block
+between `$$` lines. A price such as $5 stays text. KaTeX renders it to MathML,
+the same markup from `emiljs build`, the editor and Quarto, and it survives
+sanitizing (SPEC A35).
 
-```{=html}
-<math display="block">
-  <mi>x</mi><mo>=</mo>
-  <mfrac>
-    <mrow><mo>&minus;</mo><mi>b</mi><mo>&plusmn;</mo>
-      <msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>&minus;</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt>
-    </mrow>
-    <mrow><mn>2</mn><mi>a</mi></mrow>
-  </mfrac>
-</math>
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
 
-<math display="block">
-  <munderover><mo>&sum;</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
-  <msup><mi>k</mi><mn>2</mn></msup><mo>=</mo>
-  <mfrac>
-    <mrow><mi>n</mi><mo>(</mo><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mn>2</mn><mi>n</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
-    <mn>6</mn>
-  </mfrac>
-</math>
-```
+$$
+\sum_{k=1}^{n} k^2 = \frac{n(n+1)(2n+1)}{6}
+$$
 
 ***
 
@@ -572,7 +560,7 @@ variant: section
 
 ## Deliberately not demonstrated here
 
-- `$...$` / `$$...$$` math delimiters and TeX macros (hand-written MathML works, see the MathML slide) -- issues #191, #190
+- Custom TeX macros for math -- the `renderMath` hook has no macro setting in a deck yet
 - Speaker notes -- issues #77, #142
 - Markdown sugar for fragments/incremental lists (`.incremental`) -- issue #185
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented

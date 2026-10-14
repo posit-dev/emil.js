@@ -68,10 +68,9 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 
 ## Math and diagrams
 
-- **Inline math (`$...$`)** — Needs hook wiring. _Quarto MD basics, reveal.js, Slidev._ The `MarkdownHooks` shape (SPEC A20) reserves a `renderMath` slot conceptually, but no delimiter detection or hook is wired yet — tracked as [issue #191](https://github.com/EmilHvitfeldt/emil.js/issues/191). A math renderer's typical inline-style-heavy output also raises a sanitize-path trust-boundary question, tracked separately as [issue #190](https://github.com/EmilHvitfeldt/emil.js/issues/190) (build-time emitter hook was the confirmed architecture, not client-side progressive enhancement).
-- **Display math (`$$...$$`)** — Needs hook wiring. _Quarto MD basics._ Same as inline math, issue #191.
-- **MathML (`<math>`, inline or in a `{=html}` fence)** — Supported. A conservative MathML subset passes the sanitizer (issue #190), which is how `format: emiljs` delivers math: Pandoc writes `$...$` as MathML.
-- **Custom TeX macros** — Needs hook wiring. _Quarto MD basics._ Depends on the math renderer chosen once #191/#190 land.
+- **Inline math (`$...$`) and display math (`$$...$$`)** — Supported. _Quarto MD basics, reveal.js, Slidev._ Core detects the delimiters with Pandoc's rules and calls the `renderMath` hook (SPEC A36, issues #191, #388); `@emiljs/math-katex` (KaTeX, MathML-only output) is registered by every tool, so a deck renders identically through `emiljs build`, the editor and Quarto. The output passes the sanitizer (SPEC A35, issue #190).
+- **MathML (`<math>`, inline or in a `{=html}` fence)** — Supported, hand-written. A conservative MathML subset passes the sanitizer (SPEC A35).
+- **Custom TeX macros** — Needs a deck setting. _Quarto MD basics._ `createMathRenderer` takes `macros`, but no frontmatter key feeds it yet.
 - **Mermaid diagrams** — Needs hook. _Quarto MD basics, Slidev._ Fenced-code-with-language-tag pattern, same shape as highlighting hook; renders to inline `svg` — sanitizer needs an `svg`-safe allow-list, a bigger surface than the current tag list.
 - **Graphviz diagrams** — Needs hook. _Quarto MD basics._ Same shape as Mermaid.
 

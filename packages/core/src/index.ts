@@ -56,6 +56,7 @@ export type {
   FooterContent,
   LogoContent,
   MarkdownHooks,
+  RenderMath,
 } from './render.js';
 export type {
   Deck,
