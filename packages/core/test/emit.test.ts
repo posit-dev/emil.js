@@ -61,6 +61,28 @@ describe('emit background framing (SPEC A3, issue #331)', () => {
   });
 });
 
+describe('emit percent shorthand on length tokens (SPEC A11)', () => {
+  const deck = (style: string) =>
+    `---\n---\n\n---\nstyle:\n${style}---\n\n# Title\n`;
+
+  test('a bare percentage is a share of the slide basis', () => {
+    const html = render(deck('  font-size: 1.55%\n  gap: 0.4em\n'));
+    expect(html).toContain(
+      '--emiljs-font-size: calc(var(--emiljs-basis) * 0.0155); --emiljs-gap: 0.4em',
+    );
+  });
+
+  test('a percentage on a non-length token passes through verbatim', () => {
+    expect(render(deck('  accent: 50%\n'))).toContain('--emiljs-accent: 50%');
+  });
+
+  test('a non-percentage length value passes through verbatim', () => {
+    expect(render(deck('  font-size: 24px\n'))).toContain(
+      '--emiljs-font-size: 24px',
+    );
+  });
+});
+
 describe('emit modes', () => {
   test('the same DOM serves all three modes, differing only by data-mode', () => {
     const deck = parse('# One\n\n***\n\n# Two\n');

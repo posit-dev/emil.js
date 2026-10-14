@@ -587,7 +587,7 @@ variant: section
 
 ---
 style:
-  font-size: "calc(var(--emiljs-basis) * 0.0155)"
+  font-size: 1.55%
   gap: 0.4em
 ---
 
@@ -621,7 +621,7 @@ an unknown language stays plain
 
 ---
 style:
-  font-size: "calc(var(--emiljs-basis) * 0.02)"
+  font-size: 2%
 ---
 
 ## Your own languages
