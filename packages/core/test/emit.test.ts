@@ -94,3 +94,22 @@ describe('emit modes', () => {
     expect(strip(print)).toBe(strip(scroll));
   });
 });
+
+describe('emit variant hook (the mechanism, not a vocabulary)', () => {
+  const slide = (fm: string) => `# Plain\n\n***\n\n---\n${fm}\n---\n\n# Two\n`;
+
+  test('a slide variant is emitted as a data-variant word list', () => {
+    const html = render(slide('variant: [focus, wide]'));
+    expect(html).toContain('data-variant="focus wide"');
+  });
+
+  test('a slide without a variant carries no data-variant attribute', () => {
+    const html = render('# Plain\n');
+    expect(html).not.toContain('data-variant');
+  });
+
+  test('a per-slide style override is emitted inline beside the variant hook', () => {
+    const html = render(slide('variant: focus\nstyle:\n  bg: "#7c2d12"'));
+    expect(html).toMatch(/data-variant="focus"[^>]*--emiljs-bg: #7c2d12/);
+  });
+});

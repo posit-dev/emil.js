@@ -58,6 +58,8 @@ export type {
   LogoContent,
   MarkdownHooks,
   RenderMath,
+  SlideBlock,
+  SlideBlockKind,
   SlideBlockPosition,
   SlideHeading,
   SlideImage,

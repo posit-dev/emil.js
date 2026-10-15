@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Mode } from '@emiljs/core';
@@ -14,22 +15,16 @@ export function deckUrl(): string {
   return pathToFileURL(join(distDir, 'index.html')).href;
 }
 
-/** The CLI-built autoplay fixture (frontmatter autoplay -> runtime). */
-export function autoplayUrl(): string {
-  return pathToFileURL(join(distDir, '..', 'dist-autoplay', 'index.html')).href;
-}
-
 /**
- * A CLI-built themed deck fixture, keyed by scenario (not by theme name):
- * `dark`/`editorial` select bundled themes, `custom` a user-supplied SCSS file,
- * `layered` an additive `theme:` list. Each maps to a `dist-<fixture>/` build.
+ * Slide count of the shared deck, counted from the built artifact (not the
+ * parser) so a spec that compares it with the DOM stays independent of the
+ * parser and tolerates the deck gaining or losing a slide.
  */
-export function themeDeckUrl(
-  fixture: 'dark' | 'editorial' | 'custom' | 'layered',
-): string {
-  return pathToFileURL(join(distDir, '..', `dist-${fixture}`, 'index.html'))
-    .href;
-}
+export const slideCount = (
+  readFileSync(join(distDir, 'index.html'), 'utf8').match(
+    /<section\b[^>]*\bclass="[^"]*\bslide\b/g,
+  ) ?? []
+).length;
 
 /** The CLI-built content-type kitchen-sink deck (Step 4, implementation/CONTENT-TYPES.md). */
 export function contentTypesUrl(): string {

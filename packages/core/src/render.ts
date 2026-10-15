@@ -1182,7 +1182,39 @@ export interface SlideListItem {
   endLine: number;
 }
 
+/** What a top-level block is, as far as a tool choosing a layout needs to know. */
+export type SlideBlockKind =
+  | 'heading'
+  | 'paragraph'
+  /** A paragraph that holds nothing but images. */
+  | 'image'
+  /** An image with a caption (SPEC A29). */
+  | 'figure'
+  | 'blockquote'
+  | 'list'
+  | 'code'
+  | 'table'
+  /** A fenced-div wrapper (SPEC A14). */
+  | 'div'
+  | 'other';
+
+/** A top-level block of a slide body, with its kind. */
+export interface SlideBlock {
+  /** The block's anchor (`b0`, `b1`, ...), as in `BlockAnchor`. */
+  anchor: string;
+  kind: SlideBlockKind;
+  /** 0-based, inclusive-exclusive source line range. */
+  startLine: number;
+  endLine: number;
+  /** Headings: 1 to 6. */
+  level?: number;
+  /** The classes the block carries from its `{...}` attributes (a `div`'s `.columns`, say). */
+  classes: string[];
+}
+
 export interface SlideInspection {
+  /** The top-level blocks, in source order, as `blockAnchors` numbers them. */
+  blocks: SlideBlock[];
   images: SlideImage[];
   headings: SlideHeading[];
   /** Every run of inline text, in source order. */
@@ -1222,6 +1254,7 @@ export function inspectSlide(source: string): SlideInspection {
   const positions: SlideBlockPosition[] = [];
   const texts: SlideText[] = [];
   const listItems: SlideListItem[] = [];
+  const blocks: SlideBlock[] = [];
   let blockCount = 0;
   let lastMap: [number, number] | null = null;
   let listAnchor: string | null = null;
@@ -1230,6 +1263,15 @@ export function inspectSlide(source: string): SlideInspection {
     if (token.type !== 'inline' && token.map) lastMap = token.map;
     if (isAnchoredBlock(token)) {
       const anchor = `b${blockCount++}`;
+      const block: SlideBlock = {
+        anchor,
+        kind: blockKind(tokens, i),
+        startLine: token.map![0],
+        endLine: token.map![1],
+        classes: (token.attrGet('class') ?? '').split(/\s+/).filter(Boolean),
+      };
+      if (block.kind === 'heading') block.level = Number(token.tag.slice(1));
+      blocks.push(block);
       if (
         token.type === 'bullet_list_open' ||
         token.type === 'ordered_list_open'
@@ -1293,7 +1335,40 @@ export function inspectSlide(source: string): SlideInspection {
     }
   });
 
-  return { images, headings, texts, positions, listItems };
+  return { blocks, images, headings, texts, positions, listItems };
+}
+
+/** The kind of the top-level block that opens at `tokens[i]`. */
+function blockKind(tokens: Token[], i: number): SlideBlockKind {
+  const token = tokens[i]!;
+  switch (token.type) {
+    case 'heading_open':
+      return 'heading';
+    case 'paragraph_open': {
+      const inline = (tokens[i + 1]?.children ?? []).filter(
+        (c) =>
+          !(c.type === 'softbreak' || (c.type === 'text' && !c.content.trim())),
+      );
+      return inline.length > 0 && inline.every((c) => c.type === 'image')
+        ? 'image'
+        : 'paragraph';
+    }
+    case 'figure_open':
+      return 'figure';
+    case 'blockquote_open':
+      return 'blockquote';
+    case 'bullet_list_open':
+    case 'ordered_list_open':
+      return 'list';
+    case 'fence':
+      return 'code';
+    case 'table_open':
+      return 'table';
+    case 'container_div_open':
+      return 'div';
+    default:
+      return 'other';
+  }
 }
 
 /**

@@ -7,6 +7,7 @@ import { a11yRepair } from './skills/a11y-repair.js';
 import { draftFromOutline } from './skills/draft.js';
 import { reorderSlides } from './skills/reorder.js';
 import { restyle } from './skills/restyle.js';
+import { suggestLayout } from './skills/suggest-layout.js';
 import { tightenOverflow } from './skills/tighten-overflow.js';
 import { translate } from './skills/translate.js';
 import type { Skill } from './skill.js';
@@ -21,6 +22,7 @@ export const skills: readonly AnySkill[] = [
   draftFromOutline,
   restyle,
   tightenOverflow,
+  suggestLayout,
 ];
 
 export interface SkillInfo {
