@@ -15,7 +15,7 @@ import _Ajv2020 from 'ajv/dist/2020.js';
 const Ajv2020 = _Ajv2020 as unknown as typeof _Ajv2020.default;
 
 export interface VocabularyIssue {
-  /** 0-based slide index, or `null` for the document's `defaults`. */
+  /** 0-based slide index, or `null` for the document's `defaults` or `style:`. */
   slide: number | null;
   /** JSON pointer into the slide's `class`/`variant`/`style` keys. */
   path: string;
@@ -54,9 +54,9 @@ export function createVocabularyValidator(vocab: ThemeVocabulary = {}) {
 
   return {
     /**
-     * Issues in the listed slides (default: every slide), plus the document
-     * `defaults` when `includeDefaults` is set (default: only when checking
-     * every slide).
+     * Issues in the listed slides (default: every slide), plus the document's
+     * `defaults` and `style:` when `includeDefaults` is set (default: only
+     * when checking every slide).
      */
     validateDeck(
       deck: Deck,
@@ -65,9 +65,16 @@ export function createVocabularyValidator(vocab: ThemeVocabulary = {}) {
     ): VocabularyIssue[] {
       const defaults = deck.frontmatter.defaults as
         Record<string, unknown> | undefined;
+      const style = deck.frontmatter.style;
       const indexes = slides ?? deck.slides.map((_, i) => i);
       return [
-        ...(includeDefaults ? check(defaults, null) : []),
+        ...(includeDefaults
+          ? [
+              ...check(defaults, null),
+              // The document's own `style:` takes the same token names.
+              ...check(style ? { style } : undefined, null),
+            ]
+          : []),
         ...indexes.flatMap((i) => check(deck.slides[i]?.frontmatter, i)),
       ];
     },

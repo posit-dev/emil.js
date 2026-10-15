@@ -37,6 +37,8 @@ Errors are `SkillError`s with a `code` to switch on.
 | `reorder-slides` | Move one slide. The reference skill. | No |
 | `a11y-repair` | Find and repair accessibility problems (below). | For alt text only |
 | `translate` | Translate a deck, keeping its structure (below). | Yes |
+| `draft-from-outline` | Turn an outline into a first-draft deck (below). | Yes |
+| `restyle` | Change theme, tokens, variants and classes (below). | Only for an `instruction` |
 
 ### a11y-repair
 
@@ -59,6 +61,27 @@ await runSkillOnSource(translate, source, { to: 'ar', glossary: { 'emil.js': 'em
 A translated deck must be the same deck, so the model never sees a document. It gets runs of prose (a heading, a paragraph, a table cell, an image's alt text, a placeholder prompt, the deck title and footer) with everything that is not prose replaced by numbered markers: code, math, link targets, `{...}` attribute spans (so `{.fragment}` and `{left=5}` survive), raw HTML tags and bare URLs. Fenced code and raw HTML blocks are never sent. Each reply is checked against the text it replaces (every marker exactly once, the same number of lines) and spliced back into the exact source lines it came from. A run whose reply fails the check is asked for once more, then left in the source language and reported in `output.unresolved`. A slide whose rendered structure changes anyway (a tag added or lost) is put back untouched.
 
 `lang` is set to the target, and `dir: rtl` for a right-to-left language (`ar`, `he`, `fa`, `ur`, `yi` and the other RTL scripts); a deck that was right to left is returned to left to right for a left-to-right target. A slide's own `lang` or `dir` override is left alone. `glossary` maps terms to a fixed translation (or to themselves, to keep them). Math that spans lines is not translated (it is left as it is and reported). The accessibility gate (`pnpm --filter @emiljs/ai test:e2e`) renders a deck translated to Arabic and checks the slides, headings, images, links and list items are unchanged and the page is right to left.
+
+### draft-from-outline
+
+```ts
+await runSkillOnSource(draftFromOutline, '', { outline, slides: 12, audience: 'engineers' }, { model });
+```
+
+The model does not write Markdown. It fills in a small structure per slide (a layout, a title, subtitle, text, bullets, two columns, a quote, an image to come) and the skill composes the Markdown from it, so every slide has valid syntax and uses only a layout the theme names (`ctx.vocabulary.variants`, default the bundled `title`, `section`, `content`, `statement`, `two-col`, `media`; one that is not in the list becomes a content slide). Each field is flattened to a line, stripped of `{...}` attribute spans and HTML tags, and kept from starting a block of its own, so a reply cannot add styling, raw HTML or extra slides. Images are never invented: a slide that wants one gets an unfilled picture placeholder whose alt text says what belongs there. Slides are added after the ones already there, or replace an empty deck (`parse('')`). The deck `title` is set if it has none, and `lang` if given.
+
+### restyle
+
+```ts
+await runSkillOnSource(restyle, source, {
+  theme: ['dark', './brand.css'],
+  style: { accent: '#0f766e' },
+  slides: [{ slide: 0, variant: 'title' }],
+});
+await runSkillOnSource(restyle, source, { instruction: 'Make it dark with a teal accent' }, { model });
+```
+
+Changes the document `theme` and `style:` tokens (merged into the ones already there) and each listed slide's `variant`, `class` (both replace) and `style:` (merged), and nothing else: never raw CSS, never the Markdown. Explicit changes are checked by `runSkill` against the theme vocabulary (a name outside it fails with `VOCABULARY`). With an `instruction` the model chooses from the vocabulary, which is put in the prompt and in the reply schema; whatever it makes up (a token, class, variant or theme that does not exist, a value that is not a plain colour, length or font, a slide that is not there) is dropped and listed in `output.rejected`, and the rest is applied. Explicit input overrides the model's choice.
 
 ## Writing a skill
 
