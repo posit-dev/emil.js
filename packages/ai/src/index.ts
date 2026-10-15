@@ -1,0 +1,30 @@
+/**
+ * `@emiljs/ai`: AI authoring as discrete, composable skills over the parser
+ * and vocabulary (DESIGN 5.11), not a monolithic "AI mode". An AI is another
+ * front-end onto the same source contract, so skills sit above the core and the
+ * static-first artifact never depends on them. Every skill edits a parsed
+ * `Deck`; `runSkill` serializes it, checks the result and derives the diff.
+ */
+export { SkillError, requireModel } from './skill.js';
+export type {
+  Change,
+  ModelClient,
+  ModelRequest,
+  Skill,
+  SkillContext,
+  SkillErrorCode,
+  SkillOutcome,
+  SkillResult,
+} from './skill.js';
+export { runSkill, runSkillOnSource } from './run.js';
+export { diffDecks, diffStats, lineDiff } from './diff.js';
+export type { DiffLine } from './diff.js';
+export {
+  createVocabularyValidator,
+  validateDeckVocabulary,
+} from './validate.js';
+export type { VocabularyIssue } from './validate.js';
+export { getSkill, listSkills, skills } from './registry.js';
+export type { AnySkill, SkillInfo } from './registry.js';
+export { reorderSlides } from './skills/reorder.js';
+export type { ReorderInput, ReorderOutput } from './skills/reorder.js';

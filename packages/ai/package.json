@@ -1,0 +1,31 @@
+{
+  "name": "@emiljs/ai",
+  "version": "0.1.0",
+  "description": "AI authoring skills for emil.js: discrete, schema-checked operations over the parser that emit reviewable diffs.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@emiljs/core": "workspace:*",
+    "@emiljs/themes": "workspace:*",
+    "ajv": "^8.20.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

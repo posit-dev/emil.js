@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "@emiljs/contract": ["../contract/src/index.ts"],
+      "@emiljs/core": ["../core/src/index.ts"],
+      "@emiljs/themes": ["../themes/src/index.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}
