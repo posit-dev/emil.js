@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
+    "lib": ["ES2022", "DOM"],
     "paths": {
       "@emiljs/contract": ["../contract/src/index.ts"],
       "@emiljs/core": ["../core/src/index.ts"],
