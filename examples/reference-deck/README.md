@@ -5,13 +5,13 @@ The deck the Stage 0 gate runs against. It exercises the whole static-first path
 ## What each slide proves
 
 1. **Title** — a plain slide (document defaults, no per-slide config).
-2. **Centered + variant** — per-slide `class` and `variant` resolve to a class token and `data-variant`. Under the bundled `default` theme `data-variant="focus"` emits but nothing styles it; the custom-theme deck (`deck-custom.md`) shows the same variant styled.
+2. **Centered** — a per-slide `class: center` resolves to a class token, and the bundled vocabulary gives it a computed effect (`vocabulary.spec`).
 3. **Setext + fragments** — a setext `h2` (text underlined with `---`) stays ordinary content because slides break on `***`; the slide above uses ATX (`##`). Fragments are marked with `data-fragment`, fully visible in the static output, and a raw HTML block passes through the trusted path.
 4. **Full-bleed background** — a per-slide `background` paints on the slide canvas (`--slide-bg`) and is clipped to the slide box, not the window.
 
 ## `variant` is a mechanism, not a bundled vocabulary
 
-The library defines **no** variant names. Core emits `data-variant` from whatever the author writes; what a variant _means_ is supplied entirely by the active theme's CSS (`[data-variant~="…"]`). So under the bundled `default` theme the `focus` slide above is a visual no-op (the hook is present, unstyled), while `deck-custom.md`'s author theme (`themes/brand.css`) defines `focus` as a recolor + centered, larger text. Because a variant sets `--emiljs-*` on the `section`, a per-slide `style:` override of the same token still wins (an inline declaration beats the variant rule); `deck-custom.md` exercises that precedence too.
+The library defines **no** variant names. Core emits `data-variant` from whatever the author writes; what a variant _means_ is supplied entirely by the active theme's CSS (`[data-variant~="…"]`). So under a bundled theme a `focus` slide is a visual no-op (the hook is present, unstyled), while the author theme `themes/brand.css` defines `focus` as a recolor + centered, larger text. Because a variant sets `--emiljs-*` on the `section`, a per-slide `style:` override of the same token still wins (an inline declaration beats the variant rule). `e2e/variant.spec.ts` covers all three with its own inline deck.
 
 ## Build
 
@@ -27,7 +27,11 @@ Emits `dist/{scroll,deck,print}.html`, each self-contained (base.css inlined) so
 pnpm --filter @emiljs-examples/reference-deck test:e2e
 ```
 
-The build produces the Stage 0 mode files (`dist/{scroll,deck,print}.html` from `scripts/build.mjs`), plus the **CLI-built deck artifact** (`dist/index.html` via `emiljs build`, data-mode=scroll baseline + injected runtime), an **autoplay fixture** (`dist-autoplay/index.html` from `deck-autoplay.md`), two **themed artifacts** (`dist-dark/` and `dist-editorial/` from `deck-dark.md` / `deck-editorial.md`) that select a bundled non-default `theme:`, and a **local-theme artifact** (`dist-custom/` from `deck-custom.md`, selecting `theme: ./themes/brand.css`) so the full YAML → CLI → injected-CSS path is exercised for both bundled names and a user-supplied plain-CSS file.
+The build produces the Stage 0 mode files (`dist/{scroll,deck,print}.html` from `scripts/build.mjs`), the **CLI-built deck artifact** (`dist/index.html` via `emiljs build`, data-mode=scroll baseline + injected runtime), the single-file `dist-selfcontained/`, and one `dist-<name>/` per canonical reference deck (`deck-<name>.md`: `content-types`, `grammar`, `writing-mode`). Adding a reference deck is just adding the file.
+
+### Where a new test goes
+
+`deck.md` is shared by the cross-cutting gates (axe, print, scale, wedge, deck, self-contained), so do not add a slide to it for one feature. Slide counts there are derived from the parsed deck (`slideCount` in `e2e/support.ts`), not hardcoded. A scenario that proves one mechanism (a theme, a variant, autoplay) declares its own minimal deck inline with `buildFixture({ deck, files? })` from `e2e/fixture.ts`, which builds it with the CLI into a content-hash-keyed folder under `test-results/fixtures/` and returns a `file://` URL. `files` are written beside the deck, so `theme: ./themes/brand.css` resolves as in real use. See `implementation/CONVENTIONS.md` for the full unit vs. e2e vs. reference-deck rule. (`deck-dark.md`, `deck-editorial.md`, `deck-custom.md`, `deck-layered.md` and `deck-autoplay.md` remain only as the docs site's example decks and the CLI export test's fixture; no e2e builds them.)
 
 Runs the Playwright suite in `e2e/` (build first):
 
@@ -41,12 +45,13 @@ Stage 0:
 Stage 1 (deck runtime):
 
 - **deck.spec** — JS-off falls back to the scroll baseline (non-load-bearing); JS-on upgrades to deck mode; keyboard nav (`KeyboardEvent.key`); reduced-motion disables transitions; the enhanced deck is axe-clean.
-- **timed.spec** — autoplay auto-advances with an operable pause control (WCAG 2.2.2); JS-off ignores autoplay.
+- **timed.spec** — (inline fixture) autoplay auto-advances with an operable pause control (WCAG 2.2.2); JS-off ignores autoplay.
 - **hmr.spec** — `emiljs dev`: a single-slide edit updates the DOM with no full reload.
 
-Stage 2 (themes):
+Stage 2 (themes), each deck declared inline with `buildFixture`:
 
-- **theme.spec** — the CLI resolves `theme: dark` / `theme: editorial` (bundled), `theme: ./themes/brand.css` (a user-supplied plain-CSS file), and `theme: [dark, ./themes/brand.css]` (a layered/additive list) and injects the CSS after `base.css`. The rendered `--emiljs-bg` (dark, custom) and `--emiljs-font-family` (editorial) differ from the light default; the layered deck proves list order (brand's `bg` wins, the dark base's `font-family` shows through). It also covers `variant`: the custom theme's `focus` variant recolors + centers + enlarges its slide, a per-slide `style:` override beats the variant, and under the bundled `default` theme the same `focus` variant is a visual no-op.
+- **theme-resolution.spec** — the CLI resolves `theme: dark` / `theme: editorial` (bundled), `theme: ./themes/brand.css` (a user-supplied plain-CSS file), and `theme: [dark, ./themes/brand.css]` (a layered/additive list) and injects the CSS after `base.css`. The rendered `--emiljs-bg` (dark, custom) and `--emiljs-font-family` (editorial) differ from the light default; the layered deck proves list order (brand's `bg` wins, the dark base's `font-family` shows through). A `style:` override beats the theme token, and a theme's own CSS sets a content-role token (`--emiljs-quote-color`) with no `style:` involved.
+- **variant.spec** — the author theme's `focus` variant recolors + centers + enlarges its slide, a per-slide `style:` override beats the variant, and under a theme that does not style it the same `focus` variant is a visual no-op. The emission and the bundled-themes-style-nothing facts are also unit tests (`packages/core/test/emit.test.ts`, `packages/themes/test/variant-vocabulary.test.ts`).
 
 Grammar of Slides (phases 1-2, `deck-grammar.md` → `dist-grammar/`):
 

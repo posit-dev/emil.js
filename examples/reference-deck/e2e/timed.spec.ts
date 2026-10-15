@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { autoplayUrl, currentIndex } from './support.js';
+import { buildFixture } from './fixture.js';
+import { currentIndex } from './support.js';
+
+// frontmatter `autoplay: 0.3` (300ms) -> runtime timed mode.
+const autoplayUrl = () =>
+  buildFixture({
+    deck: `---\ntitle: autoplay fixture\nlang: en\nautoplay: 0.3\n---\n\n# Auto-advancing deck\n\n***\n\n# Second\n\n***\n\n# Third\n`,
+  });
 
 // Gate H6: timed auto-advance meets WCAG 2.2.2 — a pause control is present and
 // operable, manual nav overrides the timer, and the static path ignores autoplay.

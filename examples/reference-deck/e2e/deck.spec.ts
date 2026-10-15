@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { currentIndex, deckUrl } from './support.js';
+import { currentIndex, deckUrl, slideCount } from './support.js';
 
 // Gate H2: with JS disabled, the deck-enabled artifact is unchanged from the
 // Stage 0 static scroll baseline — the runtime is non-load-bearing.
@@ -13,7 +13,7 @@ test.describe('non-load-bearing (JS disabled)', () => {
     await page.goto(deckUrl());
     expect(await page.getAttribute('.emiljs', 'data-mode')).toBe('scroll');
     // Every slide is present and visible in the static output (no windowing).
-    expect(await page.locator('section.slide').count()).toBe(5);
+    expect(await page.locator('section.slide').count()).toBe(slideCount);
     await expect(page.locator('section.slide h1').first()).toBeVisible();
   });
 });
@@ -51,7 +51,7 @@ test.describe('deck mode (JS enabled)', () => {
     await page.keyboard.press('ArrowDown');
     expect(await page.evaluate(currentIndex)).toBe(1);
     await page.keyboard.press('End');
-    expect(await page.evaluate(currentIndex)).toBe(4);
+    expect(await page.evaluate(currentIndex)).toBe(slideCount - 1);
     await page.keyboard.press('Home');
     expect(await page.evaluate(currentIndex)).toBe(0);
     await page.keyboard.press('PageDown');
