@@ -117,6 +117,59 @@ describe('DragResizeOverlay', () => {
     expect(positionAttr(source, 'top')).toBeCloseTo(10);
   });
 
+  test.each([
+    ['right-click', { button: 2 }],
+    ['ctrl-click', { button: 0, ctrlKey: true }],
+  ])(
+    'a %s selects the block but arms no drag, capture or userSelect change (#370)',
+    (_name, init) => {
+      const onSelect = vi.fn();
+      const onChange = vi.fn();
+      render(
+        <Deck source={SRC} onChange={onChange}>
+          <DragResizeOverlay index={0} selected="b0" onSelect={onSelect} />
+        </Deck>,
+      );
+      const capture = vi.fn();
+      const block = screen.getByLabelText('Position b0');
+      block.setPointerCapture = capture;
+      const handles = [
+        screen.getByLabelText('Rotate b0'),
+        screen.getByLabelText('Resize b0 se'),
+      ];
+      for (const el of [block, ...handles]) {
+        el.setPointerCapture = capture;
+        fireEvent.pointerDown(el, {
+          clientX: 0,
+          clientY: 0,
+          pointerId: 1,
+          ...init,
+        });
+      }
+      fireEvent.pointerMove(block, { clientX: 128, clientY: 72, pointerId: 1 });
+      fireEvent.pointerUp(block, { clientX: 128, clientY: 72, pointerId: 1 });
+
+      expect(capture).not.toHaveBeenCalled();
+      expect(document.body.style.userSelect).toBe('');
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
+
+  test('a right-click on an unselected block still selects it', () => {
+    const onSelect = vi.fn();
+    render(
+      <Deck source={SRC}>
+        <DragResizeOverlay index={0} selected={null} onSelect={onSelect} />
+      </Deck>,
+    );
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      button: 2,
+      pointerId: 1,
+    });
+    expect(onSelect).toHaveBeenCalledWith('b0');
+    expect(document.body.style.userSelect).toBe('');
+  });
+
   test('a locked block cannot be dragged, resized or edited (#172)', () => {
     const onChange = vi.fn();
     const onEditRequest = vi.fn();

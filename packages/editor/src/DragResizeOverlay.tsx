@@ -343,6 +343,11 @@ export function DragResizeOverlay({
     mode: 'move' | 'resize' | 'rotate',
     handle?: ResizeHandle,
   ): void {
+    // A right-click, or a ctrl-click (macOS reports `button === 0` and also
+    // fires `contextmenu`), hands the gesture to the browser's context menu,
+    // so no `pointerup` would ever reach us to release the pointer capture and
+    // the `userSelect` suppression below. Same guard as `FilmStrip.beginDrag`.
+    if (e.button !== 0 || e.ctrlKey) return;
     const start = boxes[anchor];
     if (!sectionEl || !start) return;
     const r = sectionEl.getBoundingClientRect();
