@@ -122,6 +122,7 @@ Sequencing note: per the dependency graph (§3), `@emiljs/editor` depends only o
 Package: `@emiljs/ai`.
 Deliverable: discrete skills (draft-from-outline, restyle, a11y-repair, translate, convert, tighten-overflow) over the parser + vocabulary.
 Gate: each skill emits structured edits via the parser, producing clean diffs; a11y-repair and translate skills demonstrably exercise the wedge.
+Also: an agent skill pack, `skills/emiljs` (done, #435), which teaches coding agents the Markdown directly and needs no package.
 
 ## 5. Monorepo layout and conventions
 

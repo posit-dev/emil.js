@@ -1,0 +1,53 @@
+# CLI
+
+```
+emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--theme name]
+                      [--self-contained] [--asset-inline-limit <bytes>]
+                      [--og-image [auto|slide-N]] [--browser <path>]
+emiljs dev    <input> [--port n] [--open]
+emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2]
+                      [--out path] [--browser <path>] [--theme name]
+emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
+emiljs grammar add <lang...> | fetch <deck> | list [query] [--dir grammars] [--quarto]
+```
+
+CLI flags override frontmatter.
+
+## build
+
+Writes `index.html`, `emiljs.css`, `theme.css`, the deck runtime (for `--mode deck`) and a copy of the deck's assets. Warnings carry a code; treat a clean build as the success check.
+
+| Flag | Effect |
+|------|--------|
+| `--mode` | `scroll` (default static page), `deck` (one slide at a time), `print` |
+| `--sanitize` | Untrusted input: raw HTML goes through an allowlist, inline highlight colors are dropped |
+| `--self-contained` | One `.html` with CSS, runtime and assets inlined. Assets over `--asset-inline-limit` (default 100 KB) stay external and are listed |
+| `--fetch-fonts` | Download `provider: google` fonts at build time so output works offline |
+
+Per-asset opt-out of inlining: `data-inline="false"` on an `<img>` or `<video>`, or a frontmatter `noInline: [path, ...]`.
+
+## dev
+
+Live-reload server. `--open` opens the browser.
+
+## export
+
+Drives a browser you already have; none is bundled. Browser resolution: `--browser`, then `EMILJS_BROWSER` or `CHROME_PATH`, then well-known Chrome, Chromium and Edge locations.
+
+| Format | Result |
+|--------|--------|
+| `pdf` | One slide per page at the deck aspect |
+| `png` | One `slide-N.png` per slide, `--scale` sets pixel ratio |
+| `pptx` | Editable shapes by coordinate mapping, not screenshots |
+
+PPTX limits: no inline run formatting, CSS effects, tables, SVG, or highlighting structure yet, and text uses a standard Office typeface instead of web fonts.
+
+`--range 1-3,5` selects slides.
+
+## Highlighting grammars
+
+`emiljs grammar fetch deck.md` downloads TextMate grammars for fence languages the deck uses that have none yet, and prints `shiki-langs:` lines to paste. It is the only command besides `--fetch-fonts` that uses the network, and only when you run it. See [code-highlighting](code-highlighting.md).
+
+## Embedding
+
+`buildDeck` from `@emiljs/cli` builds in-process (used by the Quarto `emiljs` format), with warnings returned as `{ code, message }` instead of printed.
