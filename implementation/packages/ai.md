@@ -61,7 +61,9 @@ Deviation from the first sketch: a skill returns `{ deck, output }` and `runSkil
 - **Acceptance:** a11y-repair adds alt text / fixes reading order as structured edits that improve the axe-core result; translate produces a localized deck preserving structure and RTL where applicable.
 
 ### M8.c — Authoring skills (draft, restyle, tighten-overflow)
-- [ ] Content-generation and styling skills over the vocabulary.
+- [x] **draft-from-outline** (done): the model fills in a structure, the skill composes the Markdown; images become placeholders.
+- [x] **restyle** (done): theme, tokens, variants and classes through the vocabulary, directly or from an instruction.
+- [ ] **tighten-overflow**.
 - **Acceptance:** each emits vocabulary-valid, schema-checked output; tighten-overflow resolves a known overflow against the fixed canvas.
 
 ## 5. Testing
