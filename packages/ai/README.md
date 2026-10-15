@@ -30,6 +30,25 @@ result.lines; // { added: 6, removed: 6 }
 
 Errors are `SkillError`s with a `code` to switch on.
 
+## Skills
+
+| Skill | What it does | Needs a model |
+| --- | --- | --- |
+| `reorder-slides` | Move one slide. The reference skill. | No |
+| `a11y-repair` | Find and repair accessibility problems (below). | For alt text only |
+
+### a11y-repair
+
+`auditDeck(deck)` finds problems deterministically (no model): missing, filename-like (`chart.png`) and "image of ..." alt text, heading levels that skip (counted across the whole deck, since the slides are one page to a screen reader), slides with no heading, and positioned blocks (`{left= top=}`) whose source order differs from their visual order. `a11yRepair` repairs what has an automatic repair:
+
+- **Alt text** is written by the model, one request per image, with the slide's heading and text as context and the image attached (`ModelRequest.attachments`; the host resolves `src` against the deck's folder). The model may answer `DECORATIVE`, which leaves the alt text empty. The edit replaces one label in place and is verified by re-reading the slide.
+- **Heading levels** that jump are lowered to one below the previous heading, so h1, h4, h5 becomes h1, h2, h3. Underlined (setext) headings are reported, not changed.
+- **Reading order** reorders the positioned blocks top to bottom then along the row (right to left in an `rtl` deck), leaving every other block in its slot. It does nothing when positioned blocks overlap, because source order is also stacking order.
+
+Without a model the alt findings stay unresolved and the other repairs still run. `fix` limits which repairs run (`alt`, `heading-order`, `reading-order`) and `slides` limits the slides. Not covered: colour contrast, which needs the resolved theme colours, and a missing slide heading, which needs a person.
+
+axe-core cannot see a missing alt on a plain Markdown image, because emil.js always emits `alt=""` and axe reads that as decorative. The skill's alt repair matters for content images regardless, and axe does catch the clearest case, an image that is a link's only content (`link-name`), which is what the skill's accessibility gate (`pnpm --filter @emiljs/ai test:e2e`) checks, along with `heading-order`.
+
 ## Writing a skill
 
 ```ts

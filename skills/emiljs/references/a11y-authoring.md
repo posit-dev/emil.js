@@ -38,4 +38,5 @@ You do not add any of that.
 
 - `emiljs build` and read every warning
 - Run axe-core or a similar checker against the built HTML. In the repo, `axe-core` is available as a dev dependency
+- axe-core cannot tell you an image needs alt text: a Markdown image always renders with an `alt` attribute, and an empty one reads as "decorative" to axe. It does flag an image that is the only content of a link (`link-name`) and heading levels that skip (`heading-order`). Check every other image's alt text yourself
 - Tab through the page in `emiljs dev`
