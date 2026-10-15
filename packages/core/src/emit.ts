@@ -9,6 +9,8 @@
  * 5.5). This module owns only the string serialization of that structure.
  */
 import {
+  IFRAME_SANDBOX,
+  backgroundMedia,
   containerStyleEntries,
   footerContent,
   isDefaultCurrentSlide,
@@ -80,6 +82,22 @@ function logoMarkup(content: ReturnType<typeof logoContent>): string {
   return `\n<img class="emiljs-logo" src="${escapeAttr(content.src)}" alt="${escapeAttr(content.alt)}" fetchpriority="low">`;
 }
 
+/**
+ * Build the `div.emiljs-bg` background media layer (SPEC A37), or "" when the
+ * slide has no `background-video`/`background-iframe`. Always decorative
+ * (`aria-hidden`, out of the tab order); the iframe gets the same forced
+ * `sandbox` as an authored one (SPEC A21).
+ */
+function backgroundMarkup(media: ReturnType<typeof backgroundMedia>): string {
+  if (!media) return '';
+  const src = escapeAttr(media.src);
+  const inner =
+    media.kind === 'video'
+      ? `<video src="${src}" autoplay muted loop playsinline tabindex="-1"></video>`
+      : `<iframe src="${src}" title="" sandbox="${IFRAME_SANDBOX}" tabindex="-1"></iframe>`;
+  return `\n<div class="emiljs-bg" aria-hidden="true">\n${inner}\n</div>`;
+}
+
 function emitSlide(
   slide: Slide,
   index: number,
@@ -127,7 +145,8 @@ function emitSlide(
     footerContent(slide, index, total, slide.config.lang ?? deckLang),
   );
   const logo = logoMarkup(logoContent(slide));
-  return `<section ${attrs.join(' ')}>\n<div class="emiljs-surface">\n${content}</div>${footer}${logo}\n</section>`;
+  const bg = backgroundMarkup(backgroundMedia(slide));
+  return `<section ${attrs.join(' ')}>${bg}\n<div class="emiljs-surface">\n${content}</div>${footer}${logo}\n</section>`;
 }
 
 export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {

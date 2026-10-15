@@ -31,6 +31,11 @@ function assertSafeSlideStyle(fm: Record<string, unknown>): void {
   for (const key of ['background', 'background-size']) {
     if (typeof fm[key] === 'string') assertSafeValue(key, fm[key]);
   }
+  if (fm['background-video'] && fm['background-iframe']) {
+    throw new Error(
+      '`background-video` and `background-iframe` are mutually exclusive',
+    );
+  }
 }
 
 export function assertValidDocument(fm: Record<string, unknown>): void {

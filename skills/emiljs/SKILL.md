@@ -86,7 +86,7 @@ variant: section
 | Placement classes | `class: top-right`, `center`, `bleed-left`, ... | [layout-variants](references/layout-variants.md) |
 | Columns and rows | `::: {.columns}` with `::: {.column width=30}` | [layout-columns-rows](references/layout-columns-rows.md) |
 | Free positioning | `{left=5 top=15 width=40 height=30 rotate=-12}` | [layout-positioning](references/layout-positioning.md) |
-| Backgrounds | `background: url(...)`, `background-position`, `background-size` | [core-frontmatter](references/core-frontmatter.md) |
+| Backgrounds | `background: url(...)`, `background-position`, `background-size`, `background-video`, `background-iframe` | [core-frontmatter](references/core-frontmatter.md) |
 | Style tokens | `style: { header-color: "#7c3aed", font-size: 1.55% }` | [style-tokens](references/style-tokens.md) |
 | Themes | `theme: dark`, a local `.css`, an npm package, or a list | [style-tokens](references/style-tokens.md) |
 | Fonts | `fonts:` with `.woff2` files or `provider: google` | [style-tokens](references/style-tokens.md) |

@@ -150,6 +150,37 @@
   background-repeat: no-repeat;
 }
 
+/* Background video/iframe layer (SPEC A37): the generated first child of the
+ * slide, filling the slide box beneath the surface (it precedes the surface in
+ * the DOM, so the absolutely positioned surface paints over it). Decorative and
+ * non-interactive: it must never swallow clicks meant for slide content or deck
+ * navigation. The slide's own `overflow: clip` bounds it. */
+.emiljs-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.emiljs-bg > video,
+.emiljs-bg > iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.emiljs-bg > video {
+  object-fit: cover;
+}
+
+/* Playing media has no meaning on paper (an iframe prints blank, a video as an
+ * arbitrary frame): print falls back to the slide's own background. */
+@media print {
+  .emiljs-bg {
+    display: none;
+  }
+}
+
 /* Backgrounds must not bleed past the box when printing. */
 .emiljs .slide {
   -webkit-print-color-adjust: exact;

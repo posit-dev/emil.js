@@ -460,8 +460,7 @@ const SANITIZE_OPTIONS: IOptions = {
       tagName,
       attribs: {
         ...attribs,
-        sandbox:
-          'allow-scripts allow-same-origin allow-popups allow-presentation',
+        sandbox: IFRAME_SANDBOX,
       },
     }),
   },
@@ -1558,6 +1557,24 @@ export function footerContent(
   const number = slideNumber ? `${index + 1} / ${total}` : undefined;
   if (text == null && dateText == null && number == null) return null;
   return { text, date: dateText, number };
+}
+
+/** A slide's generated background media layer (SPEC A37): a muted looping `video` or a sandboxed `iframe`. */
+export interface BackgroundMedia {
+  kind: 'video' | 'iframe';
+  src: string;
+}
+
+/** The one forced `sandbox` value for every iframe, authored (SPEC A21) or background (SPEC A37). */
+export const IFRAME_SANDBOX =
+  'allow-scripts allow-same-origin allow-popups allow-presentation';
+
+/** Resolve a slide's `background-video`/`background-iframe` (SPEC A37), or `null` when neither is set. */
+export function backgroundMedia(slide: Slide): BackgroundMedia | null {
+  const { backgroundVideo, backgroundIframe } = slide.config;
+  if (backgroundVideo) return { kind: 'video', src: backgroundVideo };
+  if (backgroundIframe) return { kind: 'iframe', src: backgroundIframe };
+  return null;
 }
 
 /** A slide's resolved logo chrome (SPEC A30): the `src`/`alt` of its `img.emiljs-logo`, or `null` when no logo is active. */

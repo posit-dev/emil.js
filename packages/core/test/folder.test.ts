@@ -96,6 +96,13 @@ describe('extractAssetRefs', () => {
     expect(extractAssetRefs(deck)).toEqual(['fonts/a.woff2', 'fonts/d.woff2']);
   });
 
+  test('collects a local background-video, ignoring remote URLs (SPEC A37)', () => {
+    const deck = parse(
+      `---\ndefaults:\n  background-video: media/d.mp4\n---\n\n# One\n\n***\n\n---\nbackground-video: https://x.test/v.mp4\n---\n\n# Two\n`,
+    );
+    expect(extractAssetRefs(deck)).toEqual(['media/d.mp4']);
+  });
+
   test('returns an empty list for a deck with no assets', () => {
     const deck = parse(`# One\n\nplain text\n`);
     expect(extractAssetRefs(deck)).toEqual([]);

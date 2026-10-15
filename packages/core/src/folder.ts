@@ -120,6 +120,10 @@ export function extractAssetRefs(deck: Deck): string[] {
 
   for (const slide of deck.slides) {
     if (slide.config.background) collectRefs(slide.config.background, refs);
+    // A `background-video` (SPEC A37) is a bare path/URL; `addRef` skips URLs.
+    if (slide.config.backgroundVideo) {
+      addRef(slide.config.backgroundVideo, refs);
+    }
     scanStyle(slide.config.style);
     if (slide.source) collectRefs(slide.source, refs);
   }

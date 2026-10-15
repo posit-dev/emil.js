@@ -14,6 +14,8 @@
 import { memo } from 'react';
 import type { Slide as SlideModel } from '@emiljs/core';
 import {
+  IFRAME_SANDBOX,
+  backgroundMedia,
   footerContent,
   isDefaultCurrentSlide,
   logoContent,
@@ -52,6 +54,7 @@ export const Slide = memo(function Slide({
     slide.config.lang ?? deckLang,
   );
   const logo = logoContent(slide);
+  const bg = backgroundMedia(slide);
   return (
     <section
       className={slideClasses(slide).join(' ')}
@@ -65,6 +68,23 @@ export const Slide = memo(function Slide({
       aria-roledescription="slide"
       aria-label={slideAriaLabel(index, total)}
     >
+      {/* `div.emiljs-bg` (SPEC A37) is the background video/iframe layer, the
+          first child, before the surface -- must match @emiljs/core's
+          `emit.ts` exactly (DESIGN 5.5). */}
+      {bg && (
+        <div className="emiljs-bg" aria-hidden="true">
+          {bg.kind === 'video' ? (
+            <video src={bg.src} autoPlay muted loop playsInline tabIndex={-1} />
+          ) : (
+            <iframe
+              src={bg.src}
+              title=""
+              sandbox={IFRAME_SANDBOX}
+              tabIndex={-1}
+            />
+          )}
+        </div>
+      )}
       {/* The one generated (non-authored) element inside a slide, carrying
           the authored content at the fixed basis so it can be geometrically
           `transform: scale`'d as a unit (base.css; SPEC A9 permits this one
