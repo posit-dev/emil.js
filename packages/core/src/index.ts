@@ -39,6 +39,7 @@ export { emit } from './emit.js';
 export {
   renderMarkdown,
   blockAnchors,
+  inspectSlide,
   nestedTextRegions,
   slideStyleEntries,
   containerStyleEntries,
@@ -57,6 +58,10 @@ export type {
   LogoContent,
   MarkdownHooks,
   RenderMath,
+  SlideBlockPosition,
+  SlideHeading,
+  SlideImage,
+  SlideInspection,
 } from './render.js';
 export type {
   Deck,

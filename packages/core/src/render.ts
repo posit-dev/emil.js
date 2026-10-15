@@ -1066,22 +1066,26 @@ export interface BlockAnchor {
 function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
   const blocks: BlockAnchor[] = [];
   for (const token of tokens) {
-    // Raw HTML blocks (the DESIGN §5.7 trust-boundary escape hatch) render
-    // their content verbatim, with no element to attach an attribute to. A
-    // `{=html}` fence is the exception: it renders inside an anchored wrapper.
-    if (
-      token.type === 'html_block' &&
-      !(token.meta?.rawFence && token.content.trim())
-    ) {
-      continue;
-    }
-    if (token.level === 0 && token.nesting !== -1 && token.map) {
-      const anchor = `b${blocks.length}`;
-      token.attrSet('data-emiljs-anchor', anchor);
-      blocks.push({ anchor, startLine: token.map[0], endLine: token.map[1] });
-    }
+    if (!isAnchoredBlock(token)) continue;
+    const anchor = `b${blocks.length}`;
+    token.attrSet('data-emiljs-anchor', anchor);
+    blocks.push({ anchor, startLine: token.map![0], endLine: token.map![1] });
   }
   return blocks;
+}
+
+/** Whether `token` opens a top-level block that gets a `data-emiljs-anchor` (SPEC A12). */
+function isAnchoredBlock(token: Token): boolean {
+  // Raw HTML blocks (the DESIGN §5.7 trust-boundary escape hatch) render
+  // their content verbatim, with no element to attach an attribute to. A
+  // `{=html}` fence is the exception: it renders inside an anchored wrapper.
+  if (
+    token.type === 'html_block' &&
+    !(token.meta?.rawFence && token.content.trim())
+  ) {
+    return false;
+  }
+  return token.level === 0 && token.nesting !== -1 && !!token.map;
 }
 
 /**
@@ -1119,6 +1123,117 @@ export function blockAnchors(source: string): BlockAnchor[] {
   wrapImageCaptions(tokens);
   processAttributeTokens(tokens);
   return attachBlockAnchors(tokens);
+}
+
+/** An image in a slide body, with the source lines it sits on. */
+export interface SlideImage {
+  /** The alt text as authored (the label between `![` and `]`). */
+  alt: string;
+  /** The resolved `src`; empty for an unfilled picture placeholder (SPEC A26). */
+  src: string;
+  /** 0-based, inclusive-exclusive source line range of the paragraph holding the image. */
+  startLine: number;
+  endLine: number;
+  /** This image's position among the images in that same paragraph (0-based). */
+  index: number;
+}
+
+/** A heading in a slide body. */
+export interface SlideHeading {
+  /** 1 to 6. */
+  level: number;
+  /** The heading's text content. */
+  text: string;
+  /** 0-based, inclusive-exclusive source line range. */
+  startLine: number;
+  endLine: number;
+  /** An underlined (`===` / `---`) heading rather than an ATX `#` one. */
+  setext: boolean;
+}
+
+/** The authored position of a top-level block (SPEC A13), in percent of the canvas. */
+export interface SlideBlockPosition {
+  /** The block's anchor (`b0`, `b1`, ...), as in `BlockAnchor`. */
+  anchor: string;
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+}
+
+export interface SlideInspection {
+  images: SlideImage[];
+  headings: SlideHeading[];
+  /** Only blocks that carry a position attribute. */
+  positions: SlideBlockPosition[];
+}
+
+const POSITION_DECL = /--emiljs-pos-([xywh]):\s*(-?[\d.]+)%/g;
+
+/** The plain text of an inline token. Read from its children, not `content`, which still holds a trailing `{...}` attribute span. */
+function inlineText(token: Token | undefined): string {
+  return (token?.children ?? [])
+    .filter((c) => c.type === 'text' || c.type === 'code_inline')
+    .map((c) => c.content)
+    .join('')
+    .trim();
+}
+
+/**
+ * What a slide body contains that a tool needs to find by meaning rather than
+ * by text: its images, headings and block positions, with source line ranges.
+ * Reads the same token stream as `renderMarkdown`, so it agrees with the
+ * rendered DOM about what is an image or a heading (code fences, raw HTML and
+ * the `{...}` attribute syntax are all handled by the real parser) instead of
+ * a tool re-deriving that with its own pattern matching.
+ */
+export function inspectSlide(source: string): SlideInspection {
+  const tokens = md.parse(source, {});
+  wrapImageCaptions(tokens);
+  processAttributeTokens(tokens);
+
+  const images: SlideImage[] = [];
+  const headings: SlideHeading[] = [];
+  const positions: SlideBlockPosition[] = [];
+  let blockCount = 0;
+
+  tokens.forEach((token, i) => {
+    if (isAnchoredBlock(token)) {
+      const anchor = `b${blockCount++}`;
+      const style = token.attrGet('style');
+      if (style) {
+        const position: SlideBlockPosition = { anchor };
+        for (const m of style.matchAll(POSITION_DECL)) {
+          position[m[1] as 'x' | 'y' | 'w' | 'h'] = Number(m[2]);
+        }
+        if (Object.keys(position).length > 1) positions.push(position);
+      }
+    }
+    if (token.type === 'heading_open' && token.map) {
+      headings.push({
+        level: Number(token.tag.slice(1)),
+        text: inlineText(tokens[i + 1]),
+        startLine: token.map[0],
+        endLine: token.map[1],
+        setext: !token.markup.startsWith('#'),
+      });
+    }
+    if (token.type === 'inline' && token.map && token.children) {
+      let index = 0;
+      for (const child of token.children) {
+        if (child.type !== 'image') continue;
+        images.push({
+          alt: child.content,
+          src: child.attrGet('src') ?? '',
+          startLine: token.map[0],
+          endLine: token.map[1],
+          index: index++,
+        });
+      }
+    }
+  });
+
+  return { images, headings, positions };
 }
 
 /**
