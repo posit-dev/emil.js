@@ -49,6 +49,7 @@ describe('fixtures are consumable by an external runner', () => {
       '42-hidden',
       '43-raw-html-fence',
       '44-math-unhooked',
+      '45-background-video-iframe',
     ]);
   });
 

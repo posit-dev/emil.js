@@ -691,6 +691,38 @@ $$</p>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  // issue #187: video and iframe slide backgrounds (SPEC A37). The generated
+  // `div.emiljs-bg` is the first child of the slide, before the surface, so
+  // `preWrapped: true` (as for the logo, A30). Slide 3 has no background.
+  '45-background-video-iframe': {
+    input: `# Plain\n\n***\n\n---\nbackground-video: "loop.mp4"\n---\n\n# Video\n\n***\n\n---\nbackground-iframe: "https://example.com/embed"\n---\n\n# Iframe\n`,
+    preWrapped: true,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 3">
+<div class="emiljs-surface">
+<h1 data-emiljs-anchor="b0">Plain</h1>
+</div>
+</section>
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 3">
+<div class="emiljs-bg" aria-hidden="true">
+<video src="loop.mp4" autoplay muted loop playsinline tabindex="-1"></video>
+</div>
+<div class="emiljs-surface">
+<h1 data-emiljs-anchor="b0">Video</h1>
+</div>
+</section>
+<section class="slide" id="s3" aria-roledescription="slide" aria-label="Slide 3 of 3">
+<div class="emiljs-bg" aria-hidden="true">
+<iframe src="https://example.com/embed" title="" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" tabindex="-1"></iframe>
+</div>
+<div class="emiljs-surface">
+<h1 data-emiljs-anchor="b0">Iframe</h1>
+</div>
+</section>`,
+    schema: {
+      document: { valid: true },
+      slides: [{ valid: true }, { valid: true }, { valid: true }],
+    },
+  },
 };
 
 /**

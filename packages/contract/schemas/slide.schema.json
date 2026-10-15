@@ -32,6 +32,16 @@
       "type": "string",
       "description": "The `background` image's size as a verbatim CSS `background-size` value, typically `\"W% H%\"` of the slide box. Emitted as the `--slide-bg-size` custom property (SPEC A3)."
     },
+    "background-video": {
+      "type": "string",
+      "pattern": "^(?!\\s*(?:javascript|data|vbscript|file):)\\S+$",
+      "description": "URL (deck-relative path, or http(s)) of a muted, looping, autoplaying video painted behind the slide content (issue #187, SPEC A37). Emitted as a generated `div.emiljs-bg` holding a decorative `<video>`; mutually exclusive with `background-iframe`."
+    },
+    "background-iframe": {
+      "type": "string",
+      "pattern": "^https://\\S+$",
+      "description": "`https` URL of a page embedded behind the slide content (issue #187, SPEC A37). Emitted as a generated `div.emiljs-bg` holding a decorative, non-interactive `<iframe>` with the same forced `sandbox` and `https`-only policy as an authored iframe (SPEC A21). Mutually exclusive with `background-video`."
+    },
     "lang": {
       "type": "string",
       "description": "BCP-47 language tag for this slide, overriding the deck-level `lang` (issue #88). Emitted as `lang` on the slide's `<section>`; a screen reader switches pronunciation accordingly."

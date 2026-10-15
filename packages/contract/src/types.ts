@@ -64,6 +64,10 @@ export interface SlideConfig {
   'background-position'?: string;
   /** The `background` image's size, as a verbatim CSS `background-size` value (typically `"W% H%"` of the slide box); emitted as `--slide-bg-size` (SPEC A3). */
   'background-size'?: string;
+  /** URL of a muted, looping, autoplaying video behind the slide content; emitted as a generated `div.emiljs-bg` (SPEC A37). */
+  'background-video'?: string;
+  /** `https` URL of a page embedded behind the slide content; emitted as a generated `div.emiljs-bg` (SPEC A37). */
+  'background-iframe'?: string;
   /** Per-slide token overrides drawn from the theme vocabulary. Authored as the `style:` key; emitted as `--emiljs-*` custom properties (the underlying tokens). */
   style?: Record<string, unknown>;
   /** BCP-47 language tag for this slide, overriding the deck-level `lang`; emitted as `lang` on the `<section>` (issue #88). */
