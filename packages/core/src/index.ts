@@ -49,9 +49,12 @@ export {
   isDefaultCurrentSlide,
   footerContent,
   logoContent,
+  backgroundMedia,
+  IFRAME_SANDBOX,
   setMarkdownHooks,
 } from './render.js';
 export type {
+  BackgroundMedia,
   StyleEntry,
   BlockAnchor,
   FooterContent,

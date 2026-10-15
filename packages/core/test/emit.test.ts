@@ -61,6 +61,69 @@ describe('emit background framing (SPEC A3, issue #331)', () => {
   });
 });
 
+describe('emit video and iframe backgrounds (SPEC A37, issue #187)', () => {
+  const slide = (fm: string, defaults = '') =>
+    `---\n${defaults}---\n\n---\n${fm}---\n\n# Title\n`;
+
+  test('a video background is a decorative muted looping video before the surface', () => {
+    const html = render(slide('background-video: loop.mp4\n'));
+    expect(html).toContain(
+      '<div class="emiljs-bg" aria-hidden="true">\n<video src="loop.mp4" autoplay muted loop playsinline tabindex="-1"></video>\n</div>\n<div class="emiljs-surface">',
+    );
+    expect(html).not.toContain('controls');
+  });
+
+  test('an iframe background forces the sandbox and emits no allow attribute', () => {
+    const html = render(
+      slide('background-iframe: https://example.com/embed\n'),
+    );
+    expect(html).toContain(
+      '<iframe src="https://example.com/embed" title="" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" tabindex="-1"></iframe>',
+    );
+    expect(html).not.toContain('allow=');
+  });
+
+  test('a non-https iframe or a script-scheme video is rejected', () => {
+    expect(() =>
+      render(slide('background-iframe: http://example.com\n')),
+    ).toThrow();
+    expect(() =>
+      render(slide('background-iframe: javascript:alert(1)\n')),
+    ).toThrow();
+    expect(() =>
+      render(slide('background-video: "javascript:alert(1)"\n')),
+    ).toThrow();
+  });
+
+  test('video and iframe are mutually exclusive', () => {
+    expect(() =>
+      render(
+        slide(
+          'background-video: a.mp4\nbackground-iframe: https://example.com\n',
+        ),
+      ),
+    ).toThrow(/mutually exclusive/);
+  });
+
+  test('cascades from defaults and a slide own kind replaces it', () => {
+    const defaults = 'defaults:\n  background-video: loop.mp4\n';
+    expect(render(slide('', defaults))).toContain('<video src="loop.mp4"');
+    const html = render(
+      slide('background-iframe: https://example.com\n', defaults),
+    );
+    expect(html).toContain('<iframe');
+    expect(html).not.toContain('<video');
+  });
+
+  test('coexists with a CSS background', () => {
+    const html = render(
+      slide('background: url(a.png)\nbackground-video: loop.mp4\n'),
+    );
+    expect(html).toContain('--slide-bg: url(a.png)');
+    expect(html).toContain('<video');
+  });
+});
+
 describe('emit percent shorthand on length tokens (SPEC A11)', () => {
   const deck = (style: string) =>
     `---\n---\n\n---\nstyle:\n${style}---\n\n# Title\n`;

@@ -43,6 +43,17 @@ function resolveConfig(
     background: s.background ?? d.background,
     backgroundPosition: s['background-position'] ?? d['background-position'],
     backgroundSize: s['background-size'] ?? d['background-size'],
+    // A slide's own video/iframe replaces a cascaded one of either kind (the
+    // two are mutually exclusive, SPEC A37).
+    ...(s['background-video'] || s['background-iframe']
+      ? {
+          backgroundVideo: s['background-video'],
+          backgroundIframe: s['background-iframe'],
+        }
+      : {
+          backgroundVideo: d['background-video'],
+          backgroundIframe: d['background-iframe'],
+        }),
     style: d.style || s.style ? { ...d.style, ...s.style } : undefined,
     lang: s.lang ?? d.lang,
     dir: s.dir ?? d.dir,

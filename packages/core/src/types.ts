@@ -34,6 +34,8 @@ export interface ResolvedSlideConfig {
   background?: string;
   backgroundPosition?: string;
   backgroundSize?: string;
+  backgroundVideo?: string;
+  backgroundIframe?: string;
   style?: Record<string, unknown>;
   lang?: string;
   dir?: Dir;
