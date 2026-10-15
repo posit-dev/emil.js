@@ -17,6 +17,7 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
   },
