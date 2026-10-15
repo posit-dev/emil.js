@@ -218,9 +218,14 @@ export function moveBlock(
 export function removeBlock(
   source: string,
   blocks: BlockAnchor[],
-  index: number,
+  index: number | readonly number[],
 ): string {
-  if (index < 0 || index >= blocks.length) return source;
+  const drop = new Set(
+    (typeof index === 'number' ? [index] : index).filter(
+      (i) => i >= 0 && i < blocks.length,
+    ),
+  );
+  if (drop.size === 0) return source;
 
   const lines = source.split('\n');
   const preamble = lines.slice(0, blocks[0]!.startLine);
@@ -229,7 +234,7 @@ export function removeBlock(
     lines.slice(block.startLine, blockFooter(lines, block)),
   );
 
-  const remaining = blockLines.filter((_, i) => i !== index);
+  const remaining = blockLines.filter((_, i) => !drop.has(i));
   const body = remaining.flatMap((chunk, i) =>
     i === 0 ? chunk : ['', ...chunk],
   );
