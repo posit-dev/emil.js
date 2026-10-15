@@ -21,6 +21,11 @@ describe('generated theme-aware schema', () => {
     expect(validate({ style: { 'not-a-token': 'red' } })).toBe(false);
   });
 
+  test('a theme-private custom property is not a style key and not in the schema', () => {
+    expect(validate({ style: { 'seam-private': 'red' } })).toBe(false);
+    expect(JSON.stringify(generateThemeSchema())).not.toContain('seam-private');
+  });
+
   test('accepts an element-scoped token and rejects an unregistered one', () => {
     expect(
       validate({ style: { 'header-color': 'blue', 'h2-color': 'red' } }),
