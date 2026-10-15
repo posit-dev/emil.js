@@ -111,6 +111,18 @@ importers:
         specifier: workspace:*
         version: link:../../packages/cli
 
+  packages/ai:
+    dependencies:
+      '@emiljs/core':
+        specifier: workspace:*
+        version: link:../core
+      '@emiljs/themes':
+        specifier: workspace:*
+        version: link:../themes
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+
   packages/cli:
     dependencies:
       '@emiljs/contract':

@@ -30,10 +30,16 @@ Skills are narrow and inspectable, keeping the AI story honest with the rest of 
 ```ts
 export interface Skill<In, Out> {
   name: string;
-  run(deck: Deck, input: In, ctx: SkillContext): Promise<SkillResult<Out>>;
-  // SkillResult carries the mutated Deck + a diff summary; never raw string patches.
+  description: string; // what an agent reads to choose the skill
+  inputSchema: object; // JSON Schema for In, validated by runSkill
+  run(deck: Deck, input: In, ctx: SkillContext): Promise<SkillOutcome<Out>>;
+  // SkillOutcome is { deck, output }; never raw string patches.
 }
+// runSkill(skill, deck, input, ctx) returns SkillResult<Out>:
+// { deck, output, changes, source, lines } with the diff derived by the framework.
 ```
+
+Deviation from the first sketch: a skill returns `{ deck, output }` and `runSkill` derives the diff summary (`changes`, `lines`) from the before and after decks, rather than the skill reporting its own. A skill cannot misreport what it changed, and the round-trip and vocabulary checks apply to every skill without each one remembering them.
 
 - All skills operate on the `@emiljs/core` `Deck` structure and re-serialize through `@emiljs/core.serialize` (pillar 2). No skill regex-patches source.
 - The theme-aware JSON Schema (`@emiljs/themes`) constrains and validates a skill's vocabulary choices (pillar 1), so output is checkable.
@@ -45,8 +51,8 @@ export interface Skill<In, Out> {
 - [x] `skills/emiljs/`: `SKILL.md` + `references/`, written for any coding agent, modeled on Slidev's `skills/` folder. No runtime. The vocabulary reference is generated from `@emiljs/themes` and checked by a test; see `skills/GENERATION.md`.
 - This is the discovery surface for agents (the "Agent/skill API surface" open question below): the pack teaches the Markdown directly and points at the deterministic `@emiljs/ai` operations once they exist.
 
-### M8.a — Skill framework + schema validation
-- [ ] The `Skill` interface, parser-based read/write, schema-checked output.
+### M8.a — Skill framework + schema validation (done, #61)
+- [x] The `Skill` interface, parser-based read/write, schema-checked output, the `SkillContext` model seam, a registry (`listSkills`, `getSkill`), and the `reorder-slides` reference skill.
 - **Acceptance:** a trivial skill (e.g. reorder slides) produces a clean, minimal diff via the parser and validates against the schema.
 
 ### M8.b — Wedge skills (a11y-repair, translate)
