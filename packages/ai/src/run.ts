@@ -74,7 +74,7 @@ export async function runSkill<In, Out>(
       `"${skill.name}" used names outside the theme vocabulary: ${issues
         .map(
           (i) =>
-            `${i.slide === null ? 'defaults' : `slide ${i.slide + 1}`} ${i.path} ${i.message}`,
+            `${i.slide === null ? 'the document' : `slide ${i.slide + 1}`} ${i.path} ${i.message}`,
         )
         .join('; ')}`,
       issues,
