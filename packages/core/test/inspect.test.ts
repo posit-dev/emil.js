@@ -152,6 +152,51 @@ describe('inspectSlide', () => {
     ]);
   });
 
+  test('names the kind of every top-level block, with heading levels and classes', () => {
+    const src = [
+      '## Title',
+      '',
+      'Prose.',
+      '',
+      '![A](a.png) ![B](b.png)',
+      '',
+      '![Fig](c.png)',
+      '',
+      'A caption {.caption}',
+      '',
+      '> quote',
+      '',
+      '- item',
+      '',
+      '```js',
+      'x',
+      '```',
+      '',
+      '| A |',
+      '| - |',
+      '| b |',
+      '',
+      ':::: {.columns}',
+      '::: {.column}',
+      'Left',
+      ':::',
+      '::::',
+    ].join('\n');
+    expect(
+      inspectSlide(src).blocks.map((b) => [b.kind, b.level, b.classes]),
+    ).toEqual([
+      ['heading', 2, []],
+      ['paragraph', undefined, []],
+      ['image', undefined, []],
+      ['figure', undefined, []],
+      ['blockquote', undefined, []],
+      ['list', undefined, []],
+      ['code', undefined, []],
+      ['table', undefined, []],
+      ['div', undefined, ['columns']],
+    ]);
+  });
+
   test('block anchors agree with blockAnchors', async () => {
     const { blockAnchors } = await import('../src/render.js');
     const src = 'a\n\n```{=html}\n<b>x</b>\n```\n\n::: {left=1 top=2}\nb\n:::';

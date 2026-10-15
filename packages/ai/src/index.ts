@@ -61,6 +61,12 @@ export type {
   RestyleOutput,
   SlideStylePatch,
 } from './skills/restyle.js';
+export { suggestLayout, wrapInColumns } from './skills/suggest-layout.js';
+export type {
+  LayoutSuggestion,
+  SuggestLayoutInput,
+  SuggestLayoutOutput,
+} from './skills/suggest-layout.js';
 export { tightenOverflow } from './skills/tighten-overflow.js';
 export type {
   TightenFix,

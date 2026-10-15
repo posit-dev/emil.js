@@ -40,6 +40,7 @@ Errors are `SkillError`s with a `code` to switch on.
 | `draft-from-outline` | Turn an outline into a first-draft deck (below). | Yes |
 | `restyle` | Change theme, tokens, variants and classes (below). | Only for an `instruction` |
 | `tighten-overflow` | Fix slides that overflow the canvas (below). | No, but a measurer |
+| `suggest-layout` | Suggest a variant and columns split per slide (below). | For slides the structure does not decide |
 
 ### a11y-repair
 
@@ -103,6 +104,16 @@ The canvas is a fixed box and overflow is clipped, so content past its bottom is
 What is left over is reported in `output.unresolved` with why (typically one block or image taller than the slide) and the slide is not changed.
 
 It measures in a real browser through `ctx.measure`, so `@emiljs/ai` itself stays browser-free. `createPageMeasurer(page, { css })` works with any Playwright- or Puppeteer-like page (`setContent` and `evaluate`) and needs the deck's stylesheet. The canvas is a constant size, so one measurement is valid at every viewport. What is measured, once per round, is each top-level block's span and, for each run of text, the width of every word (canvas `measureText()`, the browser's own font engine). What a smaller font would do is then arithmetic: every size on a slide is in `em` of its font size and the padding is not, so shrinking by `k` is the same as laying out at the original size in a box `1/k` as wide and scaling by `k`, and only the line wraps change, which is a loop over the word widths. Fixed content (an image) does not shrink; code and tables shrink in proportion. Predictions match the browser to about a pixel in the tests, and the result is measured again anyway: a shrink that did not quite fit is tightened and tried once more, and anything still over is reported.
+
+### suggest-layout
+
+```ts
+const { output } = await runSkillOnSource(suggestLayout, source, {}, { model });
+// output.suggestions: [{ slide: 2, variant: 'statement', reason: '...', source: 'structure' }, ...]
+await runSkillOnSource(suggestLayout, source, { apply: true }, { model });
+```
+
+Suggests a `variant` for each slide from what it holds, with a short reason, and a `.columns` split where a slide falls into two parallel groups. It reports only: the deck is unchanged until `apply: true`, so a human reviews the diff, and what is written is slide frontmatter plus the `.columns` wrapper lines (no text changes). Obvious cases are decided from the parsed blocks and need no model: a slide that is one blockquote is `statement`, one image is `media`, a lone heading is `section` (`title` on the first slide), the first slide's heading and subtitle line is `title`, and a slide that already has a `.columns` block is `two-col`. Every other slide goes to the model, which chooses from `ctx.vocabulary.variants` (default the bundled set, also in the reply schema) and may give `columnsAt`, the block where the second column starts. Without a model those slides are listed in `output.undecided`. A slide that already has a fitting variant, or that is an ordinary content slide with none, is left alone. Hidden and empty slides are skipped. A variant outside the vocabulary, a split that leaves a column empty or that is on a slide with a wrapper already, and a slide the model was not asked about are dropped and listed in `output.rejected`. `slides` limits the run to some slides. The browser gate (`pnpm --filter @emiljs/ai test:e2e`) renders a deck before and after applying and checks every word and list item is kept and the two columns sit side by side inside the slide.
 
 ## Writing a skill
 
