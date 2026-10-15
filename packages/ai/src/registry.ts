@@ -3,13 +3,14 @@
  * reads each description and input schema, and invokes one by name. The
  * Markdown-level counterpart for agents is the `skills/emiljs` pack.
  */
+import { a11yRepair } from './skills/a11y-repair.js';
 import { reorderSlides } from './skills/reorder.js';
 import type { Skill } from './skill.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnySkill = Skill<any, unknown>;
 
-export const skills: readonly AnySkill[] = [reorderSlides];
+export const skills: readonly AnySkill[] = [reorderSlides, a11yRepair];
 
 export interface SkillInfo {
   name: string;

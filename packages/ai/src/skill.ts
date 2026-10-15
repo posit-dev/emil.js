@@ -7,12 +7,24 @@
 import type { Deck } from '@emiljs/core';
 import type { ThemeVocabulary } from '@emiljs/themes';
 
+/**
+ * A file the model should look at. `src` is the path or URL exactly as the deck
+ * writes it: a skill never sees the filesystem, so the host resolves it
+ * (against the deck's folder) and decides how to hand it to the model.
+ */
+export interface ModelAttachment {
+  kind: 'image';
+  src: string;
+}
+
 /** One request to the model a skill is run against. */
 export interface ModelRequest {
   /** Instructions that frame the task. */
   system?: string;
   /** The task input. */
   prompt: string;
+  /** Images the prompt refers to. A host whose model cannot see images may ignore these. */
+  attachments?: ModelAttachment[];
   /** A JSON Schema the reply must satisfy, when the reply is JSON. */
   schema?: object;
   signal?: AbortSignal;

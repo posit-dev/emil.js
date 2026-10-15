@@ -8,6 +8,7 @@
 export { SkillError, requireModel } from './skill.js';
 export type {
   Change,
+  ModelAttachment,
   ModelClient,
   ModelRequest,
   Skill,
@@ -26,5 +27,13 @@ export {
 export type { VocabularyIssue } from './validate.js';
 export { getSkill, listSkills, skills } from './registry.js';
 export type { AnySkill, SkillInfo } from './registry.js';
+export { a11yRepair, auditDeck } from './skills/a11y-repair.js';
+export type {
+  A11yFinding,
+  A11yFix,
+  A11yRepairInput,
+  A11yRepairOutput,
+  A11yRule,
+} from './skills/a11y-repair.js';
 export { reorderSlides } from './skills/reorder.js';
 export type { ReorderInput, ReorderOutput } from './skills/reorder.js';
