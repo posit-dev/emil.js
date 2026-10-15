@@ -124,7 +124,7 @@ export interface EmilDeckContext {
    * `editSlide` seam a body write-back already uses. A no-op for an
    * out-of-range `index` or `blockIndex`.
    */
-  removeBlock(index: number, blockIndex: number): void;
+  removeBlock(index: number, blockIndex: number | readonly number[]): void;
   /**
    * Revert to the `Deck` before the most recent committed edit (issue #130).
    * A no-op when `canUndo` is false. Every `editSlide`/`editSlideConfig`/

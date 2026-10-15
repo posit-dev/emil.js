@@ -298,7 +298,7 @@ export function Deck({
   );
 
   const removeBlock = useCallback(
-    (index: number, blockIndex: number) => {
+    (index: number, blockIndex: number | readonly number[]) => {
       const slide = deck.slides[index];
       if (!slide) return;
       // `removeBlockInSource` is a pure line-splice; `editSlide` recomputes

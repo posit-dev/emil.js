@@ -138,7 +138,8 @@ export function EditorCanvas({
   /** The open deck folder's storage adapter, if any: somewhere to copy dropped/pasted images into (issues #151/#163), and what rendered `<img>`s, backgrounds and embeds resolve their URLs through (`resolveFolderImages` and friends). */
   adapter?: StorageAdapter | null;
 }): React.JSX.Element {
-  const { deck, index, total, next, prev, editSlide, rootEl } = useEmilDeck();
+  const { deck, index, total, next, prev, editSlide, removeBlock, rootEl } =
+    useEmilDeck();
   // Issue #138: anchors selected alongside the primary `selected` one. Any
   // single-anchor selection change (the sidebar's, a plain click, Escape)
   // collapses the group back to just that anchor.
@@ -316,6 +317,48 @@ export function EditorCanvas({
     deck,
     index,
     rootEl,
+  ]);
+
+  // Issue #368: Delete/Backspace with a block selected removes the selected
+  // block(s), not the slide. Runs in the capture phase and stops propagation
+  // so a filmstrip thumbnail that still holds focus (a canvas click doesn't
+  // always move it) never sees the key and deletes the slide.
+  useEffect(() => {
+    function onDeleteKey(e: KeyboardEvent): void {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (selected == null || editing || cropping) return;
+      const target = e.target as Element | null;
+      if (isEditableTarget(target)) return;
+      const inThumb = !!target?.closest?.('.filmstrip-thumb');
+      const inCanvas = !!target && !!rootEl?.contains(target);
+      if (target !== document.body && !inThumb && !inCanvas) return;
+      const slide = deck.slides[index];
+      if (!slide || isSlideLocked(slide)) return;
+      const anchors = new Set([selected, ...extraSelected]);
+      const indexes = slide.blocks
+        .map((b, i) =>
+          anchors.has(b.anchor) && !isBlockLocked(slide, b) ? i : -1,
+        )
+        .filter((i) => i >= 0);
+      if (indexes.length === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onSelectChange(null);
+      removeBlock(index, indexes);
+    }
+    window.addEventListener('keydown', onDeleteKey, true);
+    return () => window.removeEventListener('keydown', onDeleteKey, true);
+  }, [
+    selected,
+    extraSelected,
+    editing,
+    cropping,
+    deck,
+    index,
+    rootEl,
+    removeBlock,
+    onSelectChange,
   ]);
 
   // Scrolls a just-inserted image block into view once its DOM node exists,
