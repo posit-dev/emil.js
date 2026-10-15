@@ -194,6 +194,31 @@
   text-align: center;
 }
 
+/* Task lists (SPEC A17, issue #262): the checkbox replaces the bullet instead
+ * of sitting beside the UA's default disc. Nested task lists keep one level of
+ * indent so the hierarchy stays readable. The checkbox is sized in `em`, so it
+ * tracks the slide's font-size. */
+.emiljs .slide ul.contains-task-list {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.emiljs .slide .contains-task-list .contains-task-list {
+  padding-inline-start: 1.5em;
+}
+
+.emiljs .slide li.task-list-item {
+  list-style: none;
+}
+
+.emiljs .slide .task-list-item-checkbox {
+  width: 1em;
+  height: 1em;
+  margin: 0 0.5em 0 0;
+  vertical-align: middle;
+  accent-color: var(--emiljs-accent);
+}
+
 /* Theme-contributed helper classes (enumerated per theme; not the bundled
  * theme-independent vocabulary). Kept minimal in v0. */
 .emiljs .slide .muted {
