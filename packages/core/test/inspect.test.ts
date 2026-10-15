@@ -128,6 +128,30 @@ describe('inspectSlide', () => {
     expect(inspectSlide(src).texts.map((t) => t.content)).toEqual([src]);
   });
 
+  test('lists the direct items of top-level lists, with nested content inside them', () => {
+    const src = [
+      '# T',
+      '',
+      '- one',
+      '  - nested a',
+      '  - nested b',
+      '- two',
+      '',
+      'Paragraph.',
+      '',
+      '3. three',
+      '4. four',
+      '',
+      '> - in a quote',
+    ].join('\n');
+    expect(inspectSlide(src).listItems).toEqual([
+      { anchor: 'b1', startLine: 2, endLine: 5 },
+      { anchor: 'b1', startLine: 5, endLine: 7 },
+      { anchor: 'b3', startLine: 9, endLine: 10 },
+      { anchor: 'b3', startLine: 10, endLine: 12 },
+    ]);
+  });
+
   test('block anchors agree with blockAnchors', async () => {
     const { blockAnchors } = await import('../src/render.js');
     const src = 'a\n\n```{=html}\n<b>x</b>\n```\n\n::: {left=1 top=2}\nb\n:::';

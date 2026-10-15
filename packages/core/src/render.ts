@@ -1173,6 +1173,15 @@ export interface SlideText {
   endLine: number;
 }
 
+/** One item of a top-level list: where a long list can be cut. */
+export interface SlideListItem {
+  /** The list block's anchor (`b0`, `b1`, ...), as in `BlockAnchor`. */
+  anchor: string;
+  /** 0-based, inclusive-exclusive source line range, including any nested content. */
+  startLine: number;
+  endLine: number;
+}
+
 export interface SlideInspection {
   images: SlideImage[];
   headings: SlideHeading[];
@@ -1180,6 +1189,8 @@ export interface SlideInspection {
   texts: SlideText[];
   /** Only blocks that carry a position attribute. */
   positions: SlideBlockPosition[];
+  /** The direct items of every top-level list, in source order. */
+  listItems: SlideListItem[];
 }
 
 const POSITION_DECL = /--emiljs-pos-([xywh]):\s*(-?[\d.]+)%/g;
@@ -1210,13 +1221,21 @@ export function inspectSlide(source: string): SlideInspection {
   const headings: SlideHeading[] = [];
   const positions: SlideBlockPosition[] = [];
   const texts: SlideText[] = [];
+  const listItems: SlideListItem[] = [];
   let blockCount = 0;
   let lastMap: [number, number] | null = null;
+  let listAnchor: string | null = null;
 
   tokens.forEach((token, i) => {
     if (token.type !== 'inline' && token.map) lastMap = token.map;
     if (isAnchoredBlock(token)) {
       const anchor = `b${blockCount++}`;
+      if (
+        token.type === 'bullet_list_open' ||
+        token.type === 'ordered_list_open'
+      ) {
+        listAnchor = anchor;
+      }
       const style = token.attrGet('style');
       if (style) {
         const position: SlideBlockPosition = { anchor };
@@ -1226,6 +1245,20 @@ export function inspectSlide(source: string): SlideInspection {
         if (Object.keys(position).length > 1) positions.push(position);
       }
     }
+    if (
+      token.type === 'list_item_open' &&
+      token.level === 1 &&
+      token.map &&
+      listAnchor
+    ) {
+      listItems.push({
+        anchor: listAnchor,
+        startLine: token.map[0],
+        endLine: token.map[1],
+      });
+    }
+    if (token.level === 0 && token.type.endsWith('_list_close'))
+      listAnchor = null;
     if (token.type === 'heading_open' && token.map) {
       headings.push({
         level: Number(token.tag.slice(1)),
@@ -1260,7 +1293,7 @@ export function inspectSlide(source: string): SlideInspection {
     }
   });
 
-  return { images, headings, texts, positions };
+  return { images, headings, texts, positions, listItems };
 }
 
 /**
