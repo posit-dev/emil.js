@@ -428,8 +428,8 @@ Faded block (issue #208): `opacity` on the same fenced div, consumed as `--emilj
 ## Fragments
 
 - Always visible in the static DOM
-- <li data-fragment data-fragment-index="1">Stepped only in deck mode, one at a time</li>
-- <li data-fragment data-fragment-index="2">No Markdown shorthand yet -- raw `data-fragment`/`data-fragment-index` attributes only</li>
+- Stepped only in deck mode, one at a time {.fragment}
+- Marked with the `.fragment` shorthand, or `data-fragment-index` for explicit order {.fragment data-fragment-index="2"}
 
 ***
 
