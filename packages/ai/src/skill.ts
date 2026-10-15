@@ -6,6 +6,7 @@
  */
 import type { Deck } from '@emiljs/core';
 import type { ThemeVocabulary } from '@emiljs/themes';
+import type { SlideMeasurer } from './measure.js';
 
 /**
  * A file the model should look at. `src` is the path or URL exactly as the deck
@@ -42,6 +43,11 @@ export interface ModelClient {
 export interface SkillContext {
   /** Required only by skills that generate text (alt text, translations, drafts). */
   model?: ModelClient;
+  /**
+   * Measures how a deck lays out in a real browser. Required only by skills
+   * that fix layout (`tighten-overflow`); see `createPageMeasurer`.
+   */
+  measure?: SlideMeasurer;
   /** The active theme's vocabulary. Defaults to the bundled one. */
   vocabulary?: ThemeVocabulary;
   signal?: AbortSignal;
@@ -92,6 +98,7 @@ export interface Skill<In, Out> {
 export type SkillErrorCode =
   | 'INVALID_INPUT'
   | 'NO_MODEL'
+  | 'NO_MEASURER'
   | 'REPARSE_FAILED'
   | 'NOT_IDEMPOTENT'
   | 'VOCABULARY';
@@ -118,4 +125,15 @@ export function requireModel(ctx: SkillContext): ModelClient {
     );
   }
   return ctx.model;
+}
+
+/** The measurer from a context, or a `NO_MEASURER` error for skills that need one. */
+export function requireMeasurer(ctx: SkillContext): SlideMeasurer {
+  if (!ctx.measure) {
+    throw new SkillError(
+      'NO_MEASURER',
+      'This skill measures the layout in a browser and needs a measurer: pass `ctx.measure` (see `createPageMeasurer`).',
+    );
+  }
+  return ctx.measure;
 }

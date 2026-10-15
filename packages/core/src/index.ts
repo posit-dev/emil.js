@@ -62,6 +62,7 @@ export type {
   SlideHeading,
   SlideImage,
   SlideInspection,
+  SlideListItem,
   SlideText,
 } from './render.js';
 export type {

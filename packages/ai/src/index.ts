@@ -5,7 +5,7 @@
  * static-first artifact never depends on them. Every skill edits a parsed
  * `Deck`; `runSkill` serializes it, checks the result and derives the diff.
  */
-export { SkillError, requireModel } from './skill.js';
+export { SkillError, requireMeasurer, requireModel } from './skill.js';
 export type {
   Change,
   ModelAttachment,
@@ -18,6 +18,23 @@ export type {
   SkillResult,
 } from './skill.js';
 export { runSkill, runSkillOnSource } from './run.js';
+export { createPageMeasurer, extractMetrics } from './measure.js';
+export type {
+  BlockMetrics,
+  PageLike,
+  PageMeasurerOptions,
+  SlideMeasurer,
+  SlideMetrics,
+  UnitMetrics,
+} from './measure.js';
+export {
+  fontSizeToken,
+  largestScale,
+  planCuts,
+  usedAt,
+  wrapLines,
+} from './fit.js';
+export type { Cut, Heading } from './fit.js';
 export { diffDecks, diffStats, lineDiff } from './diff.js';
 export type { DiffLine } from './diff.js';
 export {
@@ -44,6 +61,12 @@ export type {
   RestyleOutput,
   SlideStylePatch,
 } from './skills/restyle.js';
+export { tightenOverflow } from './skills/tighten-overflow.js';
+export type {
+  TightenFix,
+  TightenInput,
+  TightenOutput,
+} from './skills/tighten-overflow.js';
 export { translate } from './skills/translate.js';
 export type {
   TranslateInput,

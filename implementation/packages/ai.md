@@ -63,7 +63,7 @@ Deviation from the first sketch: a skill returns `{ deck, output }` and `runSkil
 ### M8.c — Authoring skills (draft, restyle, tighten-overflow)
 - [x] **draft-from-outline** (done): the model fills in a structure, the skill composes the Markdown; images become placeholders.
 - [x] **restyle** (done): theme, tokens, variants and classes through the vocabulary, directly or from an instruction.
-- [ ] **tighten-overflow**.
+- [x] **tighten-overflow** (done): shrinks the slide font size by the least that fits (floor `minScale`), else splits the slide, else reports. Layout measured in a browser through `ctx.measure` / `createPageMeasurer`; fit computed arithmetically from one measurement (canvas `measureText()` word widths), then verified. Gate: `packages/ai/e2e/tighten-overflow.spec.ts`.
 - **Acceptance:** each emits vocabulary-valid, schema-checked output; tighten-overflow resolves a known overflow against the fixed canvas.
 
 ## 5. Testing

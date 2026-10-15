@@ -39,6 +39,7 @@ Errors are `SkillError`s with a `code` to switch on.
 | `translate` | Translate a deck, keeping its structure (below). | Yes |
 | `draft-from-outline` | Turn an outline into a first-draft deck (below). | Yes |
 | `restyle` | Change theme, tokens, variants and classes (below). | Only for an `instruction` |
+| `tighten-overflow` | Fix slides that overflow the canvas (below). | No, but a measurer |
 
 ### a11y-repair
 
@@ -82,6 +83,26 @@ await runSkillOnSource(restyle, source, { instruction: 'Make it dark with a teal
 ```
 
 Changes the document `theme` and `style:` tokens (merged into the ones already there) and each listed slide's `variant`, `class` (both replace) and `style:` (merged), and nothing else: never raw CSS, never the Markdown. Explicit changes are checked by `runSkill` against the theme vocabulary (a name outside it fails with `VOCABULARY`). With an `instruction` the model chooses from the vocabulary, which is put in the prompt and in the reply schema; whatever it makes up (a token, class, variant or theme that does not exist, a value that is not a plain colour, length or font, a slide that is not there) is dropped and listed in `output.rejected`, and the rest is applied. Explicit input overrides the model's choice.
+
+### tighten-overflow
+
+```ts
+import { chromium } from 'playwright';
+import { createPageMeasurer, runSkillOnSource, tightenOverflow } from '@emiljs/ai';
+
+const page = await (await chromium.launch()).newPage();
+const css = [coreBaseCss, themeRulesCss, vocabularyCss, themeCss].join('\n'); // as the build links them
+await runSkillOnSource(tightenOverflow, source, { minScale: 0.75 }, { measure: createPageMeasurer(page, { css }) });
+```
+
+The canvas is a fixed box and overflow is clipped, so content past its bottom is lost in the slide, in print and in export. This skill finds those slides and applies the smallest fix, in order:
+
+1. **Shrink the slide's `font-size` token** by the least that fits, down to `minScale` (default 0.75; below that type stops being readable from the back of a room). Only the slide's own frontmatter changes.
+2. **Split the slide** into as few slides as fit, at a block boundary or between list items, repeating a leading heading on each piece. Turn this off with `split: false`.
+
+What is left over is reported in `output.unresolved` with why (typically one block or image taller than the slide) and the slide is not changed.
+
+It measures in a real browser through `ctx.measure`, so `@emiljs/ai` itself stays browser-free. `createPageMeasurer(page, { css })` works with any Playwright- or Puppeteer-like page (`setContent` and `evaluate`) and needs the deck's stylesheet. The canvas is a constant size, so one measurement is valid at every viewport. What is measured, once per round, is each top-level block's span and, for each run of text, the width of every word (canvas `measureText()`, the browser's own font engine). What a smaller font would do is then arithmetic: every size on a slide is in `em` of its font size and the padding is not, so shrinking by `k` is the same as laying out at the original size in a box `1/k` as wide and scaling by `k`, and only the line wraps change, which is a loop over the word widths. Fixed content (an image) does not shrink; code and tables shrink in proportion. Predictions match the browser to about a pixel in the tests, and the result is measured again anyway: a shrink that did not quite fit is tightened and tried once more, and anything still over is reported.
 
 ## Writing a skill
 
