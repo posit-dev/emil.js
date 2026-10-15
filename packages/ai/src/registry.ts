@@ -4,7 +4,9 @@
  * Markdown-level counterpart for agents is the `skills/emiljs` pack.
  */
 import { a11yRepair } from './skills/a11y-repair.js';
+import { draftFromOutline } from './skills/draft.js';
 import { reorderSlides } from './skills/reorder.js';
+import { restyle } from './skills/restyle.js';
 import { translate } from './skills/translate.js';
 import type { Skill } from './skill.js';
 
@@ -15,6 +17,8 @@ export const skills: readonly AnySkill[] = [
   reorderSlides,
   a11yRepair,
   translate,
+  draftFromOutline,
+  restyle,
 ];
 
 export interface SkillInfo {

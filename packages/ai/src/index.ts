@@ -35,7 +35,15 @@ export type {
   A11yRepairOutput,
   A11yRule,
 } from './skills/a11y-repair.js';
+export { draftFromOutline } from './skills/draft.js';
+export type { DraftInput, DraftOutput } from './skills/draft.js';
 export { reorderSlides } from './skills/reorder.js';
+export { restyle } from './skills/restyle.js';
+export type {
+  RestyleInput,
+  RestyleOutput,
+  SlideStylePatch,
+} from './skills/restyle.js';
 export { translate } from './skills/translate.js';
 export type {
   TranslateInput,
