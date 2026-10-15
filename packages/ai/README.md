@@ -36,6 +36,7 @@ Errors are `SkillError`s with a `code` to switch on.
 | --- | --- | --- |
 | `reorder-slides` | Move one slide. The reference skill. | No |
 | `a11y-repair` | Find and repair accessibility problems (below). | For alt text only |
+| `translate` | Translate a deck, keeping its structure (below). | Yes |
 
 ### a11y-repair
 
@@ -48,6 +49,16 @@ Errors are `SkillError`s with a `code` to switch on.
 Without a model the alt findings stay unresolved and the other repairs still run. `fix` limits which repairs run (`alt`, `heading-order`, `reading-order`) and `slides` limits the slides. Not covered: colour contrast, which needs the resolved theme colours, and a missing slide heading, which needs a person.
 
 axe-core cannot see a missing alt on a plain Markdown image, because emil.js always emits `alt=""` and axe reads that as decorative. The skill's alt repair matters for content images regardless, and axe does catch the clearest case, an image that is a link's only content (`link-name`), which is what the skill's accessibility gate (`pnpm --filter @emiljs/ai test:e2e`) checks, along with `heading-order`.
+
+### translate
+
+```ts
+await runSkillOnSource(translate, source, { to: 'ar', glossary: { 'emil.js': 'emil.js' } }, { model });
+```
+
+A translated deck must be the same deck, so the model never sees a document. It gets runs of prose (a heading, a paragraph, a table cell, an image's alt text, a placeholder prompt, the deck title and footer) with everything that is not prose replaced by numbered markers: code, math, link targets, `{...}` attribute spans (so `{.fragment}` and `{left=5}` survive), raw HTML tags and bare URLs. Fenced code and raw HTML blocks are never sent. Each reply is checked against the text it replaces (every marker exactly once, the same number of lines) and spliced back into the exact source lines it came from. A run whose reply fails the check is asked for once more, then left in the source language and reported in `output.unresolved`. A slide whose rendered structure changes anyway (a tag added or lost) is put back untouched.
+
+`lang` is set to the target, and `dir: rtl` for a right-to-left language (`ar`, `he`, `fa`, `ur`, `yi` and the other RTL scripts); a deck that was right to left is returned to left to right for a left-to-right target. A slide's own `lang` or `dir` override is left alone. `glossary` maps terms to a fixed translation (or to themselves, to keep them). Math that spans lines is not translated (it is left as it is and reported). The accessibility gate (`pnpm --filter @emiljs/ai test:e2e`) renders a deck translated to Arabic and checks the slides, headings, images, links and list items are unchanged and the page is right to left.
 
 ## Writing a skill
 
