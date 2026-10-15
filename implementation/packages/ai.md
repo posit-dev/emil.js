@@ -41,6 +41,10 @@ export interface Skill<In, Out> {
 
 ## 4. Milestones (Stage 8)
 
+### M8.0: Agent skill pack (done, #435)
+- [x] `skills/emiljs/`: `SKILL.md` + `references/`, written for any coding agent, modeled on Slidev's `skills/` folder. No runtime. The vocabulary reference is generated from `@emiljs/themes` and checked by a test; see `skills/GENERATION.md`.
+- This is the discovery surface for agents (the "Agent/skill API surface" open question below): the pack teaches the Markdown directly and points at the deterministic `@emiljs/ai` operations once they exist.
+
 ### M8.a — Skill framework + schema validation
 - [ ] The `Skill` interface, parser-based read/write, schema-checked output.
 - **Acceptance:** a trivial skill (e.g. reorder slides) produces a clean, minimal diff via the parser and validates against the schema.
