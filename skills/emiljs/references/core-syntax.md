@@ -1,0 +1,144 @@
+# Markdown syntax
+
+emil.js reads CommonMark plus a few extensions. Slides are split before Markdown parsing, so a `***` inside a code fence never splits a slide.
+
+## Slides and frontmatter
+
+```md
+---
+title: Deck title
+---
+
+# Slide one
+
+***
+
+---
+variant: section
+---
+
+# Slide two
+```
+
+- `***` on its own line starts a new slide
+- First fenced `---` YAML block in the file: document frontmatter
+- A fenced `---` YAML block at the start of a slide: that slide's frontmatter. On the first slide, put the document block first (with at least one key) and the slide block after it, otherwise the top block is the document's and slide-only keys fail the build
+- Keys: [core-frontmatter](core-frontmatter.md)
+
+## Attribute syntax `{...}`
+
+Attributes go at the end of a heading or paragraph line, on an image, or after the opening fence of a fenced div.
+
+```md
+## Heading {.fragment}
+![Alt text](a.png){.full-bleed .fit-cover}
+::: {.callout-note #intro width=40}
+```
+
+- `.name` adds a class, `#name` an id, `key=value` an attribute
+- Position attributes (`left`, `top`, `width`, `height`, `rotate`, `opacity`, `flip`, `crop`): [layout-positioning](layout-positioning.md)
+
+## Fenced divs
+
+Wrap a run of Markdown blocks in a `<div>`. Three or more colons; a longer opening fence needs a matching or longer closing fence, so fences nest.
+
+```md
+:::: {.columns}
+::: {.column}
+Left
+:::
+
+::: {.column width=30}
+Right
+:::
+::::
+```
+
+Prefer a fenced div over raw `<div>`: Markdown inside raw HTML blocks breaks at blank lines.
+
+## Content types
+
+| Construct | Syntax |
+|-----------|--------|
+| Table | `\| a \| b \|` with `\| :--- \| ---: \|` alignment row |
+| Strikethrough | `~~text~~` (emits `<del>`) |
+| Task list | `- [x] done` and `- [ ] todo` (read-only checkboxes) |
+| Definition list | `Term` then `: Definition` on the next line |
+| Superscript, subscript | `x^2^` and `H~2~O` |
+| Smart punctuation | `"quotes"`, `--`, `...` |
+
+## Fragments (stepped reveal)
+
+```md
+- Always shown in print and scroll
+- Revealed on a step in deck mode {.fragment}
+- Explicit order {.fragment data-fragment-index="2"}
+```
+
+Fragments are visible by default. They only step in deck mode. Nothing is lost in print or export.
+
+## Image captions
+
+An image alone in a paragraph, followed by a paragraph marked `{.caption}`, becomes a `<figure>` with a `<figcaption>`.
+
+```md
+![A line chart of monthly signups rising](assets/signups.png)
+
+Signups per month, 2025 {.caption}
+```
+
+`alt` and the caption are separate: alt is for assistive tech, the caption is visible text.
+
+## Math
+
+Pandoc rules for `$`: inline `$x^2$`, display `$$ ... $$` (own lines, or one-line `$$x$$`). `$5 and $10` stays currency. `\$` is a literal dollar. Rendered to MathML by KaTeX at build time. A formula KaTeX cannot parse stays as text and the build reports `MATH_INVALID`.
+
+```md
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+```
+
+## Raw HTML
+
+Allowed in trusted builds. A bare HTML block ends at the first blank line. For HTML with blank lines use a raw fence (the info string must be exactly `{=html}`):
+
+````md
+```{=html}
+<div class="x">
+
+<strong>blank lines kept</strong>
+
+</div>
+```
+````
+
+`<video>`, `<source>` and `<iframe>` are written as raw HTML. Under `--sanitize`, `iframe` needs an `https` `src` and always gets a forced sandbox.
+
+## Placeholders
+
+Unfilled scaffolding, mostly for layout templates. The prompt shows as editor chrome and is never real text.
+
+```md
+## {placeholder="Click to add a title"}
+
+![Click to add a picture](){placeholder="Click to add a picture"}
+```
+
+Content always wins: a placeholder block with real content renders the content.
+
+## Hiding
+
+```md
+This line keeps its space but is not drawn or read. {hidden=true}
+```
+
+A whole slide: `hidden: true` in its frontmatter. It stays in the source, is skipped in presenting, print and scroll, and still counts toward "Slide N of M".
+
+## Locked (editor-only hint)
+
+`{locked=true}` on a block and `locked: true` on a slide tell the editor to refuse edits. They have no rendered effect.
+
+## Not supported yet
+
+Speaker notes, Mermaid/Graphviz diagrams, tabsets, `.incremental` list sugar. Do not invent syntax for these.
