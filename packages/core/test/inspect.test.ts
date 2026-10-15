@@ -90,6 +90,44 @@ describe('inspectSlide', () => {
     ]);
   });
 
+  test('lists every run of inline text with the lines to find it in', () => {
+    const src = [
+      '## Title {.x}',
+      '',
+      'A paragraph',
+      'over two lines.',
+      '',
+      '- item one',
+      '- item two',
+      '',
+      '> quoted',
+      '',
+      '| A | B |',
+      '| - | - |',
+      '| c | d |',
+      '',
+      '```',
+      'not text',
+      '```',
+    ].join('\n');
+    expect(inspectSlide(src).texts).toEqual([
+      { content: 'Title {.x}', startLine: 0, endLine: 1 },
+      { content: 'A paragraph\nover two lines.', startLine: 2, endLine: 4 },
+      { content: 'item one', startLine: 5, endLine: 6 },
+      { content: 'item two', startLine: 6, endLine: 7 },
+      { content: 'quoted', startLine: 8, endLine: 9 },
+      { content: 'A', startLine: 10, endLine: 11 },
+      { content: 'B', startLine: 10, endLine: 11 },
+      { content: 'c', startLine: 12, endLine: 13 },
+      { content: 'd', startLine: 12, endLine: 13 },
+    ]);
+  });
+
+  test('keeps math and attribute spans in the run, for the caller to protect', () => {
+    const src = 'Energy is $E = mc^2$ here. {.fragment}';
+    expect(inspectSlide(src).texts.map((t) => t.content)).toEqual([src]);
+  });
+
   test('block anchors agree with blockAnchors', async () => {
     const { blockAnchors } = await import('../src/render.js');
     const src = 'a\n\n```{=html}\n<b>x</b>\n```\n\n::: {left=1 top=2}\nb\n:::';

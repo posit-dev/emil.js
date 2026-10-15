@@ -5,12 +5,17 @@
  */
 import { a11yRepair } from './skills/a11y-repair.js';
 import { reorderSlides } from './skills/reorder.js';
+import { translate } from './skills/translate.js';
 import type { Skill } from './skill.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnySkill = Skill<any, unknown>;
 
-export const skills: readonly AnySkill[] = [reorderSlides, a11yRepair];
+export const skills: readonly AnySkill[] = [
+  reorderSlides,
+  a11yRepair,
+  translate,
+];
 
 export interface SkillInfo {
   name: string;

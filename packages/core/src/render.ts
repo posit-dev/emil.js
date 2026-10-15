@@ -1161,9 +1161,23 @@ export interface SlideBlockPosition {
   h?: number;
 }
 
+/** One run of inline Markdown (a paragraph, heading, list item or table cell's text), as authored. */
+export interface SlideText {
+  /** The run's Markdown source with its block markers removed (`## `, `- `, `> `, `| `). */
+  content: string;
+  /**
+   * 0-based, inclusive-exclusive source line range to look for `content` in.
+   * A table cell has no range of its own, so it gets its row's.
+   */
+  startLine: number;
+  endLine: number;
+}
+
 export interface SlideInspection {
   images: SlideImage[];
   headings: SlideHeading[];
+  /** Every run of inline text, in source order. */
+  texts: SlideText[];
   /** Only blocks that carry a position attribute. */
   positions: SlideBlockPosition[];
 }
@@ -1195,9 +1209,12 @@ export function inspectSlide(source: string): SlideInspection {
   const images: SlideImage[] = [];
   const headings: SlideHeading[] = [];
   const positions: SlideBlockPosition[] = [];
+  const texts: SlideText[] = [];
   let blockCount = 0;
+  let lastMap: [number, number] | null = null;
 
   tokens.forEach((token, i) => {
+    if (token.type !== 'inline' && token.map) lastMap = token.map;
     if (isAnchoredBlock(token)) {
       const anchor = `b${blockCount++}`;
       const style = token.attrGet('style');
@@ -1218,6 +1235,16 @@ export function inspectSlide(source: string): SlideInspection {
         setext: !token.markup.startsWith('#'),
       });
     }
+    if (token.type === 'inline') {
+      const map = token.map ?? lastMap;
+      if (map && token.content.trim() !== '') {
+        texts.push({
+          content: token.content,
+          startLine: map[0],
+          endLine: map[1],
+        });
+      }
+    }
     if (token.type === 'inline' && token.map && token.children) {
       let index = 0;
       for (const child of token.children) {
@@ -1233,7 +1260,7 @@ export function inspectSlide(source: string): SlideInspection {
     }
   });
 
-  return { images, headings, positions };
+  return { images, headings, texts, positions };
 }
 
 /**

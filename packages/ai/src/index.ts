@@ -36,4 +36,10 @@ export type {
   A11yRule,
 } from './skills/a11y-repair.js';
 export { reorderSlides } from './skills/reorder.js';
+export { translate } from './skills/translate.js';
+export type {
+  TranslateInput,
+  TranslateOutput,
+  TranslateUnresolved,
+} from './skills/translate.js';
 export type { ReorderInput, ReorderOutput } from './skills/reorder.js';

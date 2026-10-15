@@ -57,7 +57,7 @@ Deviation from the first sketch: a skill returns `{ deck, output }` and `runSkil
 
 ### M8.b — Wedge skills (a11y-repair, translate)
 - [x] **a11y-repair** (done): `auditDeck` + `a11yRepair`, over core's `inspectSlide`. Alt text from the model, heading-order and reading-order repairs deterministic. Gate: `packages/ai/e2e` runs axe-core before and after (`link-name`, `heading-order`); axe cannot see a missing alt on a plain Markdown image (emil.js always emits `alt=""`). Contrast repair is not done.
-- [ ] **translate / localize**.
+- [x] **translate / localize** (done): protects code, math, link targets, attribute spans and raw HTML behind markers, checks every reply, splices it back into the exact source lines, and puts back a slide whose rendered structure changed. Sets `lang` and `dir: rtl`. Gate: `packages/ai/e2e/translate.spec.ts` (Arabic: structure preserved, computed `direction: rtl`, no new axe violations).
 - **Acceptance:** a11y-repair adds alt text / fixes reading order as structured edits that improve the axe-core result; translate produces a localized deck preserving structure and RTL where applicable.
 
 ### M8.c — Authoring skills (draft, restyle, tighten-overflow)
