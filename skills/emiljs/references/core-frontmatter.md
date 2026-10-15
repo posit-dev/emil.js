@@ -35,6 +35,8 @@ The `assetInlineLimit` and `noInline` build options also come from frontmatter; 
 | `background` | CSS `url(...)` or gradient | Image or gradient. A flat color is `style: { bg: ... }` instead |
 | `background-position` | `"X% Y%"` | Top-left of the image as a percent of the slide box. Only with `background` |
 | `background-size` | CSS size, typically `"W% H%"` | Only with `background` |
+| `background-video` | URL (deck-relative path or `http(s)`) | Muted, looping, autoplaying video behind the content. Hidden in print. Not with `background-iframe` |
+| `background-iframe` | `https` URL | A page embedded behind the content (non-interactive, sandboxed). `https` only. Hidden in print. Not with `background-video` |
 | `lang` | BCP-47 tag | Overrides the deck language for this slide |
 | `dir` | `ltr` or `rtl` | Overrides direction |
 | `writing-mode` | as above | Overrides writing mode |

@@ -388,6 +388,28 @@ and size" drags and resizes it on the canvas.
 
 ***
 
+## Video and iframe backgrounds
+
+A slide can put a muted, looping video or an `https` page behind its content
+(SPEC A37). Shown as source here, since this package ships no sample video and
+an iframe background must be `https`:
+
+```yaml
+---
+background-video: assets/loop.mp4
+---
+```
+
+```yaml
+---
+background-iframe: https://example.com/embed
+---
+```
+
+Both are decorative, non-interactive and hidden in print.
+
+***
+
 ---
 variant: section
 ---
