@@ -630,6 +630,33 @@ describe('EditorCanvas', () => {
     });
   });
 
+  // Issue #368: Delete with a block selected removes the block, never the slide.
+  describe('Delete with a block selected (#368)', () => {
+    const TWO_BLOCKS = '# One\n\ntext one\n\n***\n\n# Two\n\ntext two\n';
+
+    test('removes the selected block and leaves the slide', () => {
+      const onChange = vi.fn();
+      render(<Harness source={TWO_BLOCKS} onChange={onChange} />);
+      fireEvent.pointerDown(screen.getByLabelText('Position b1'), {
+        clientX: 0,
+        clientY: 0,
+        pointerId: 1,
+      });
+      fireEvent.keyDown(document.body, { key: 'Delete' });
+
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides).toHaveLength(2);
+      expect(next.slides[0]!.source).toBe('# One');
+    });
+
+    test('is not intercepted when nothing is selected', () => {
+      const onChange = vi.fn();
+      render(<Harness source={TWO_BLOCKS} onChange={onChange} />);
+      fireEvent.keyDown(document.body, { key: 'Delete' });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
   // Issue #162: the same placeholder-fill gesture offers the deck folder's
   // existing image assets first, when there are any, instead of always
   // re-opening the native file dialog.
