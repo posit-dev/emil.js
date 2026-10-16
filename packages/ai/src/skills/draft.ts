@@ -64,9 +64,16 @@ const LAYOUT_GUIDE: Record<string, string> = {
   section: 'a divider between parts: title only',
   content: 'ordinary content: title, optional text, optional bullets',
   statement: 'one big claim: quote.text, optional quote.attribution',
-  'two-col': 'two side-by-side columns: title and columns (exactly two)',
   media: 'an image-led slide: image.description',
 };
+
+/**
+ * A draft layout that is a `.columns` split rather than a theme variant, so it
+ * is always on offer and never written as a `variant`.
+ */
+const COLUMNS_LAYOUT = 'columns';
+const COLUMNS_GUIDE =
+  'two side-by-side columns: title and columns (exactly two)';
 
 // -- Keeping a field a field -------------------------------------------------
 
@@ -127,7 +134,8 @@ function compose(
   variants: readonly string[],
 ): Composed | null {
   const wanted = typeof slide.layout === 'string' ? slide.layout : 'content';
-  const layout = variants.includes(wanted) ? wanted : 'content';
+  const layout =
+    wanted === COLUMNS_LAYOUT || variants.includes(wanted) ? wanted : 'content';
   const title = cleanInline(slide.title);
   const subtitle = cleanInline(slide.subtitle);
   const text = cleanInline(slide.text);
@@ -153,7 +161,7 @@ function compose(
     if (!described) return null;
     blocks.push(imagePlaceholder(described));
   } else if (
-    layout === 'two-col' &&
+    layout === COLUMNS_LAYOUT &&
     Array.isArray(slide.columns) &&
     slide.columns.length >= 2
   ) {
@@ -169,8 +177,8 @@ function compose(
     blocks.push(`:::: {.columns}\n${columns.join('\n\n')}\n::::`);
   } else {
     // `content`, a variant the theme defines that has no shape of its own, and
-    // a two-col reply that did not bring two columns.
-    shape = layout === 'two-col' ? 'content' : layout;
+    // a columns reply that did not bring two columns.
+    shape = layout === COLUMNS_LAYOUT ? 'content' : layout;
     if (title) blocks.push(`## ${title}`);
     if (text) blocks.push(text);
     if (bullets) blocks.push(bullets);
@@ -182,7 +190,10 @@ function compose(
   const source = blocks.join('\n\n');
   if (source.trim() === '') return null;
   return {
-    frontmatter: shape === 'content' ? null : { variant: shape },
+    frontmatter:
+      shape === 'content' || shape === COLUMNS_LAYOUT
+        ? null
+        : { variant: shape },
     source,
   };
 }
@@ -195,7 +206,8 @@ const SYSTEM = (variants: readonly string[]) =>
     'Reply with JSON only: { "title": string, "slides": [...] }. Each slide has a "layout" and the fields that layout uses.',
     'Layouts you may use:',
     ...variants.map((v) => `- ${v}: ${LAYOUT_GUIDE[v] ?? 'like content'}`),
-    'Fields: title, subtitle, text (one short paragraph), bullets (short phrases, at most 5), columns ([{heading, text, bullets}], exactly two for two-col), quote {text, attribution}, image {description}.',
+    `- ${COLUMNS_LAYOUT}: ${COLUMNS_GUIDE}`,
+    'Fields: title, subtitle, text (one short paragraph), bullets (short phrases, at most 5), columns ([{heading, text, bullets}], exactly two for the columns layout), quote {text, attribution}, image {description}.',
     'Write short slide text, not paragraphs. Start with a title slide, use section slides for parts, and do not put more than one idea on a slide.',
     'Describe an image only where one would help, in image.description. Do not invent file names or links.',
     'Plain text only in every field, with no Markdown headings, no HTML and no braces.',
@@ -215,7 +227,7 @@ function replySchema(variants: readonly string[]): object {
           type: 'object',
           required: ['layout'],
           properties: {
-            layout: { enum: [...variants] },
+            layout: { enum: [...variants, COLUMNS_LAYOUT] },
             title: text,
             subtitle: text,
             text,

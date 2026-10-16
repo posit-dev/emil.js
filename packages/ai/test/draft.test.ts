@@ -39,7 +39,7 @@ const REPLY = {
       quote: { text: 'Ship it.', attribution: 'The team' },
     },
     {
-      layout: 'two-col',
+      layout: 'columns',
       title: 'Before and after',
       columns: [
         { heading: 'Before', bullets: ['Manual'] },
@@ -89,7 +89,7 @@ describe('draft-from-outline', () => {
       ['section'],
       [],
       ['statement'],
-      ['two-col'],
+      [],
       ['media'],
     ]);
     expect(result.deck.frontmatter.title).toBe('Launch plan');
@@ -164,11 +164,11 @@ describe('draft-from-outline', () => {
     expect(result.deck.slides[0]!.source).toBe('## Hi');
   });
 
-  test('a two-col slide without two columns falls back to content', async () => {
+  test('a columns slide without two columns falls back to content', async () => {
     const { model } = reply({
       slides: [
         {
-          layout: 'two-col',
+          layout: 'columns',
           title: 'T',
           columns: [{ text: 'only one' }],
           text: 'Body',

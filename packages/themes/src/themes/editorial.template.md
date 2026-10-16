@@ -53,7 +53,6 @@ variant: section
 
 ---
 layout-name: "Two Content"
-variant: two-col
 ---
 
 ## {placeholder="Click to add title"}
@@ -72,7 +71,6 @@ variant: two-col
 
 ---
 layout-name: "Comparison"
-variant: two-col
 ---
 
 :::: {.columns}

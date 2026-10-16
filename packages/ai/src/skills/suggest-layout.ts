@@ -1,10 +1,9 @@
 /**
  * Suggest a layout for each slide from what it holds: a `variant` from the
  * theme's vocabulary and, where it helps, a `.columns` split. A slide that is
- * one blockquote is `statement`, one image is `media`, a lone heading is a
- * `section` (or the `title` on the first slide), and a slide that already has a
- * `.columns` block is `two-col`: those are read off the parsed blocks and need
- * no model. Only the slides left over go to the model, which chooses from the
+ * one blockquote is `statement`, one image is `media`, and a lone heading is a
+ * `section` (or the `title` on the first slide): those are read off the parsed
+ * blocks and need no model. Only the slides left over go to the model, which chooses from the
  * theme's own variant names (the reply schema is built from them) and says
  * where a slide would split into two columns.
  *
@@ -111,14 +110,6 @@ function structuralLayout(
     };
   }
 
-  if (blocks.some((b) => b.kind === 'div' && b.classes.includes('columns'))) {
-    return {
-      variant: 'two-col',
-      reason:
-        'The slide already splits its content into columns, which the two-col variant gives its header and padding treatment.',
-      fits: ['two-col'],
-    };
-  }
   return null;
 }
 

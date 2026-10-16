@@ -55,6 +55,6 @@ Stage 2 (themes), each deck declared inline with `buildFixture`:
 
 Grammar of Slides (phases 1-2, `deck-grammar.md` → `dist-grammar/`):
 
-- **grammar.spec** — one slide per bundled layout variant (`title`/`section`/`content`/`statement`/`media`/`two-col`) and content role (`title`/`subtitle`/`quote`/`attribution`): the heading/paragraph `data-role` emission and the bundled `[data-variant~="…"]` CSS (the `statement` variant's centering, the `media` variant's zeroed padding) render for real in a CLI-built artifact, not just the jsdom-level unit tests in `packages/core` and `packages/themes`.
+- **grammar.spec** — one slide per bundled layout variant (`title`/`section`/`content`/`statement`/`media`) and content role (`title`/`subtitle`/`quote`/`attribution`): the heading/paragraph `data-role` emission and the bundled `[data-variant~="…"]` CSS (the `statement` variant's centering, the `media` variant's zeroed padding) render for real in a CLI-built artifact, not just the jsdom-level unit tests in `packages/core` and `packages/themes`.
 
 These run in CI as the `gates` job (which also runs the post-build bundle-isolation and CLI build-integration unit tests).

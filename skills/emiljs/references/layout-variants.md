@@ -10,7 +10,6 @@
 | `section` | Part divider | A single `# Heading` |
 | `content` | Ordinary content | Heading plus body |
 | `statement` | One big claim | A single blockquote: `> The claim.` |
-| `two-col` | Two-column chrome (padding, header treatment) | Use `.columns` inside for the actual split |
 | `media` | Image-led slide | A full-bleed image: `![Alt](a.svg){.full-bleed .fit-cover}` |
 
 ```md

@@ -82,7 +82,7 @@ variant: section
 
 | Feature | Usage | Reference |
 |---------|-------|-----------|
-| Layout variants | `variant: title`, `section`, `content`, `statement`, `two-col`, `media` | [layout-variants](references/layout-variants.md) |
+| Layout variants | `variant: title`, `section`, `content`, `statement`, `media` | [layout-variants](references/layout-variants.md) |
 | Placement classes | `class: top-right`, `center`, `bleed-left`, ... | [layout-variants](references/layout-variants.md) |
 | Columns and rows | `::: {.columns}` with `::: {.column width=30}` | [layout-columns-rows](references/layout-columns-rows.md) |
 | Free positioning | `{left=5 top=15 width=40 height=30 rotate=-12}` | [layout-positioning](references/layout-positioning.md) |

@@ -17,18 +17,6 @@ const DECK = [
   '![A chart of sales](sales.png)',
   '# Part two',
   '## Compare\n\n- Fast\n- Cheap\n\nText on the right.',
-  [
-    '## Already split',
-    '',
-    ':::: {.columns}',
-    '::: {.column}',
-    'Left',
-    ':::',
-    '::: {.column}',
-    'Right',
-    ':::',
-    '::::',
-  ].join('\n'),
 ].join(SEP);
 
 function model(value: unknown) {
@@ -45,7 +33,7 @@ function model(value: unknown) {
 }
 
 describe('suggest-layout: from the slide structure, with no model', () => {
-  test('reads statement, media, section, title and two-col off the blocks', async () => {
+  test('reads statement, media, section, and title off the blocks', async () => {
     const result = await runSkillOnSource(suggestLayout, DECK, {});
     expect(
       result.output.suggestions.map((s) => [s.slide, s.variant, s.source]),
@@ -54,7 +42,6 @@ describe('suggest-layout: from the slide structure, with no model', () => {
       [2, 'statement', 'structure'],
       [3, 'media', 'structure'],
       [4, 'section', 'structure'],
-      [6, 'two-col', 'structure'],
     ]);
     expect(result.output.suggestions.every((s) => s.reason.length > 0)).toBe(
       true,
@@ -84,10 +71,9 @@ describe('suggest-layout: from the slide structure, with no model', () => {
       ['media'],
       ['section'],
       [],
-      ['two-col'],
     ]);
     expect(result.changes).toEqual(
-      [0, 2, 3, 4, 6].map((i) => ({
+      [0, 2, 3, 4].map((i) => ({
         kind: 'modified',
         from: i,
         to: i,
@@ -150,7 +136,7 @@ describe('suggest-layout: the model decides the rest', () => {
     const { model: m, requests } = model({
       slides: [
         { index: 1, variant: 'content', reason: 'A heading and a list.' },
-        { index: 5, variant: 'two-col', columnsAt: 2, reason: 'Two groups.' },
+        { index: 5, variant: 'content', columnsAt: 2, reason: 'Two groups.' },
       ],
     });
     await runSkillOnSource(suggestLayout, DECK, {}, { model: m });
@@ -178,7 +164,7 @@ describe('suggest-layout: the model decides the rest', () => {
   test('applies a variant and a columns split, touching only frontmatter and the wrapper', async () => {
     const { model: m } = model({
       slides: [
-        { index: 5, variant: 'two-col', columnsAt: 2, reason: 'Two groups.' },
+        { index: 5, variant: 'section', columnsAt: 2, reason: 'Two groups.' },
       ],
     });
     const result = await runSkillOnSource(
@@ -190,14 +176,14 @@ describe('suggest-layout: the model decides the rest', () => {
     expect(result.output.suggestions).toEqual([
       {
         slide: 5,
-        variant: 'two-col',
+        variant: 'section',
         columns: true,
         reason: 'Two groups.',
         source: 'model',
       },
     ]);
     const slide = result.deck.slides[5]!;
-    expect(slide.config.variant).toEqual(['two-col']);
+    expect(slide.config.variant).toEqual(['section']);
     expect(slide.source).toBe(
       [
         '## Compare',
@@ -225,7 +211,7 @@ describe('suggest-layout: the model decides the rest', () => {
 
   test('reports without applying by default', async () => {
     const { model: m } = model({
-      slides: [{ index: 5, variant: 'two-col', columnsAt: 2, reason: 'Two.' }],
+      slides: [{ index: 5, variant: 'section', columnsAt: 2, reason: 'Two.' }],
     });
     const result = await runSkillOnSource(
       suggestLayout,
@@ -242,7 +228,7 @@ describe('suggest-layout: the model decides the rest', () => {
     const { model: m } = model({
       slides: [
         { index: 1, variant: 'fancy', reason: 'x' },
-        { index: 5, variant: 'two-col', columnsAt: 9, reason: 'y' },
+        { index: 5, variant: 'section', columnsAt: 9, reason: 'y' },
         { index: 2, variant: 'title', reason: 'z' },
       ],
     });
@@ -258,7 +244,7 @@ describe('suggest-layout: the model decides the rest', () => {
       'slide 2',
     ]);
     // Slide 5 keeps the variant the model gave; its split was refused.
-    expect(result.deck.slides[5]!.config.variant).toEqual(['two-col']);
+    expect(result.deck.slides[5]!.config.variant).toEqual(['section']);
     expect(result.deck.slides[5]!.source).not.toMatch(/columns/);
     // The structural suggestion for slide 2 still applies.
     expect(result.deck.slides[2]!.config.variant).toEqual(['statement']);

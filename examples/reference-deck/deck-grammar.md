@@ -77,16 +77,11 @@ variant: media
 
 ***
 
----
-variant: two-col
----
-
 ## Two columns
 
-`two-col` is a chrome hint the variant itself supplies (padding, header
-treatment); the side-by-side split itself comes from the bundled
-`.columns`/`.column` primitive (issue #79), nested fenced divs (A14) styled
-as a flexbox in `@emiljs/themes` -- no new core or contract mechanism.
+The side-by-side split comes from the bundled `.columns`/`.column` primitive
+(issue #79), nested fenced divs (A14) styled as a flexbox in `@emiljs/themes`
+-- no new core or contract mechanism.
 
 :::: {.columns}
 ::: {.column}

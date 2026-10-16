@@ -232,6 +232,5 @@ export const LAYOUT_VARIANTS = [
   'section',
   'content',
   'statement',
-  'two-col',
   'media',
 ] as const;

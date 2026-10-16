@@ -168,7 +168,7 @@ describe('restyle: from an instruction', () => {
     ]);
     expect(requests[0]!.system).toMatch(/accent \(color\)/);
     expect(requests[0]!.system).toMatch(/Variants: title, section/);
-    expect(JSON.stringify(requests[0]!.schema)).toContain('"two-col"');
+    expect(JSON.stringify(requests[0]!.schema)).toContain('"statement"');
   });
 
   test('drops and reports names the model made up, and keeps the rest', async () => {
