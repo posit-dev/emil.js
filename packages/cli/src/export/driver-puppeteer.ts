@@ -41,11 +41,22 @@ export function puppeteerDriver(
         await page.evaluate('document.fonts.ready.then(() => undefined)');
         const adapter: ExportPage = {
           setViewport: (v) => page.setViewport(v),
-          screenshot: (o) =>
-            page.screenshot({
+          // Puppeteer's clip is document-relative; ours is viewport-relative.
+          screenshot: async (o) => {
+            const clip = o?.clip;
+            if (clip) {
+              const [sx, sy] = await page.evaluate(() => [
+                window.scrollX,
+                window.scrollY,
+              ]);
+              clip.x += sx!;
+              clip.y += sy!;
+            }
+            return (await page.screenshot({
               type: 'png',
-              clip: o?.clip,
-            }) as Promise<Uint8Array>,
+              clip,
+            })) as Uint8Array;
+          },
           pdf: (o) =>
             page.pdf({
               printBackground: o?.printBackground ?? true,

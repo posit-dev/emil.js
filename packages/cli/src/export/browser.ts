@@ -17,7 +17,10 @@ export interface ExportPage {
     height: number;
     deviceScaleFactor?: number;
   }): Promise<void>;
-  /** Screenshot the page, optionally clipped to a box (device-independent px). */
+  /**
+   * Screenshot the page, optionally clipped to a box (device-independent px,
+   * relative to the viewport's top-left, i.e. what is currently scrolled into view).
+   */
   screenshot(opts?: {
     clip?: { x: number; y: number; width: number; height: number };
   }): Promise<Uint8Array>;

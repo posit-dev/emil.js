@@ -20,10 +20,37 @@ export async function tryPlaywrightDriver(): Promise<BrowserDriver | null> {
       try {
         const page = await browser.newPage();
         await page.goto(url, { waitUntil: 'networkidle' });
+        let dsf = 1;
+        let cdp: Awaited<
+          ReturnType<ReturnType<typeof page.context>['newCDPSession']>
+        > | null = null;
         const adapter: ExportPage = {
-          setViewport: (v) =>
-            page.setViewportSize({ width: v.width, height: v.height }),
-          screenshot: (o) => page.screenshot({ clip: o?.clip }),
+          // Playwright fixes the device pixel ratio per context, so (like
+          // puppeteer's `setViewport`) apply it via CDP metrics emulation.
+          setViewport: async (v) => {
+            await page.setViewportSize({ width: v.width, height: v.height });
+            dsf = v.deviceScaleFactor ?? 1;
+            if (dsf !== 1) {
+              cdp ??= await page.context().newCDPSession(page);
+              await cdp.send('Emulation.setDeviceMetricsOverride', {
+                width: v.width,
+                height: v.height,
+                deviceScaleFactor: dsf,
+                mobile: false,
+              });
+            }
+          },
+          // Playwright's screenshot resets the emulated ratio, so capture
+          // through CDP whenever a non-default ratio is in effect.
+          screenshot: async (o) => {
+            if (dsf === 1 || !cdp || !o?.clip)
+              return page.screenshot({ clip: o?.clip });
+            const { data } = await cdp.send('Page.captureScreenshot', {
+              format: 'png',
+              clip: { ...o.clip, scale: 1 },
+            });
+            return Buffer.from(data, 'base64');
+          },
           pdf: (o) =>
             page.pdf({
               printBackground: o?.printBackground ?? true,

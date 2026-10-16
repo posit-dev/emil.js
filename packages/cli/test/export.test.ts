@@ -76,7 +76,6 @@ describe('exportPdf (browser-free)', () => {
 describe('exportPng (browser-free)', () => {
   test('requests the output device pixel ratio from --scale', async () => {
     const viewports: Array<{ deviceScaleFactor?: number }> = [];
-    let evalCall = 0;
     const rect = { x: 0, y: 0, width: 1280, height: 720 };
     const page: ExportPage = {
       setViewport: async (v) => {
@@ -84,11 +83,8 @@ describe('exportPng (browser-free)', () => {
       },
       screenshot: async () => new Uint8Array(PNG_MAGIC),
       pdf: async () => new Uint8Array(PDF_MAGIC),
-      evaluate: async () => {
-        // First call reports the slide count, the second returns the rects.
-        evalCall += 1;
-        return (evalCall === 1 ? 2 : [rect, rect]) as never;
-      },
+      // Every call after the container reset measures the slide being captured.
+      evaluate: async () => rect as never,
     };
 
     const out = mkdtempSync(join(tmpdir(), 'emiljs-png-scale-'));
