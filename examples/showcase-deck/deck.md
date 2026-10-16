@@ -231,8 +231,64 @@ themes-package concern.
 ## Callouts
 
 ::: {.callout-note}
-A callout: same fenced-div mechanism as the aside above, styled as a
-Quarto-style callout would be once a theme defines `.callout-note`.
+A note: a fenced div with a bundled `.callout-*` class.
+:::
+
+::: {.callout-tip}
+## Tip with a title
+A first-child heading becomes the title.
+:::
+
+***
+
+## Callouts: more types
+
+::: {.callout-warning title="Title from an attribute"}
+The `title` attribute works too.
+:::
+
+::: {.callout-caution}
+A caution.
+:::
+
+***
+
+## Callouts: collapse
+
+::: {.callout-note collapse="true"}
+## Starts collapsed
+`collapse="true"` starts closed.
+:::
+
+::: {.callout-tip collapse="false"}
+## Starts expanded
+`collapse="false"` starts open.
+:::
+
+***
+
+## Callouts: appearance and icon
+
+::: {.callout-note appearance="simple"}
+`appearance="simple"`: no header background.
+:::
+
+::: {.callout-warning appearance="minimal"}
+`appearance="minimal"`: a colored rule only, and no title unless you give one.
+:::
+
+The document keys `callout-appearance` and `callout-icon` set these for every callout.
+
+***
+
+## Callouts: important and icon
+
+::: {.callout-important}
+Important, with its icon.
+:::
+
+::: {.callout-important icon=false}
+`icon=false`: no icon.
 :::
 
 ***
