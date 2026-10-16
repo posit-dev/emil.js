@@ -60,6 +60,15 @@
   align-content: end;
   text-align: right;
 }
+/* base.css zeroes the first child's top margin; mirror it on the last child's
+ * bottom margin when the block is centered or bottom-aligned, so the content
+ * box is symmetric and truly centered (issue #251). */
+.emiljs
+  .slide:is(.left, .center, .right, .bottom-left, .bottom, .bottom-right)
+  > .emiljs-surface
+  > :last-child {
+  margin-block-end: 0;
+}
 
 /* ==== Location grid: element-scope (absolutely pin to the slide box) ==== */
 /* Insets default to the content region: the same basis-relative expression as
