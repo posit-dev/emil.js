@@ -300,18 +300,6 @@ Important, with its icon.
 
 ***
 
----
-class: smaller
----
-
-# Content overflow
-
-This slide carries a per-slide `smaller` class (SPEC A5), the same mechanism
-Quarto's `.smaller`/`.scrollable` classes use. No new mechanism; the bundled
-theme doesn't define a `smaller` treatment yet.
-
-***
-
 ## An embed
 
 <iframe src="assets/embed.html" width="480" height="120">

@@ -25,7 +25,6 @@ describe('fixtures are consumable by an external runner', () => {
       '18-superscript-subscript',
       '19-aside',
       '20-callout',
-      '21-content-overflow',
       '22-video',
       '23-iframe',
       '24-content-role-style-override',

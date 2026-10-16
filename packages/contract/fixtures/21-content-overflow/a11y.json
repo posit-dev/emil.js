@@ -1,5 +1,0 @@
-{
-  "axe": "pass",
-  "requiredRegions": true,
-  "_note": "Structural ARIA (labeled slide regions + live region) is asserted by the conformance helper for every fixture. Real axe-core runs against the rendered artifact in Phase D."
-}

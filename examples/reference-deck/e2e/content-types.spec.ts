@@ -60,10 +60,6 @@ test('aside and callout render as classed divs', async ({ page }) => {
   await expect(page.locator('div.callout-note')).toBeVisible();
 });
 
-test('content-overflow slide carries the smaller class', async ({ page }) => {
-  await expect(page.locator('section.slide.smaller')).toHaveCount(1);
-});
-
 test('video and iframe embeds are present in the DOM', async ({ page }) => {
   await expect(page.locator('video')).toHaveCount(1);
   await expect(page.locator('video source')).toHaveCount(1);
