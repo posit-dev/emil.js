@@ -3,7 +3,7 @@
 ```
 emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--theme name]
                       [--self-contained] [--asset-inline-limit <bytes>]
-                      [--og-image [auto|slide-N]] [--browser <path>]
+                      [--og-image [auto|slide-N]] [--check] [--browser <path>]
 emiljs dev    <input> [--port n] [--open]
 emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2]
                       [--out path] [--browser <path>] [--theme name]
@@ -23,6 +23,7 @@ Writes `index.html`, `emiljs.css`, `theme.css`, the deck runtime (for `--mode de
 | `--sanitize` | Untrusted input: raw HTML goes through an allowlist, inline highlight colors are dropped |
 | `--self-contained` | One `.html` with CSS, runtime and assets inlined. Assets over `--asset-inline-limit` (default 100 KB) stay external and are listed |
 | `--fetch-fonts` | Download `provider: google` fonts at build time so output works offline |
+| `--check` | Warn (never fail) about slides whose content overflows the slide box, with the slide, the block and its `file:line`. Needs a browser; a missing one is a warning |
 
 Per-asset opt-out of inlining: `data-inline="false"` on an `<img>` or `<video>`, or a frontmatter `noInline: [path, ...]`.
 
