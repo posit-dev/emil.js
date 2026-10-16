@@ -60,6 +60,7 @@ export type {
   FooterContent,
   LogoContent,
   MarkdownHooks,
+  CalloutDefaults,
   RenderMath,
   SlideBlock,
   SlideBlockKind,

@@ -20,6 +20,7 @@ import {
   slideClasses,
   slideStyleEntries,
   slideVariant,
+  type CalloutDefaults,
   type MarkdownHooks,
   type StyleEntry,
 } from './render.js';
@@ -105,6 +106,7 @@ function emitSlide(
   sanitize: boolean,
   deckLang: string,
   hooks?: MarkdownHooks,
+  callouts?: CalloutDefaults,
 ): string {
   const classes = slideClasses(slide).join(' ');
   const attrs = [`class="${classes}"`, `id="${slide.id}"`];
@@ -130,7 +132,13 @@ function emitSlide(
   attrs.push('aria-roledescription="slide"');
   attrs.push(`aria-label="${slideAriaLabel(index, total)}"`);
 
-  const content = renderMarkdown(slide.source, sanitize, variant, hooks);
+  const content = renderMarkdown(
+    slide.source,
+    sanitize,
+    variant,
+    hooks,
+    callouts,
+  );
   // `.emiljs-surface` is the one generated (non-authored) element inside a
   // slide, carrying the authored content at the fixed basis so it can be
   // geometrically `transform: scale`'d as a unit (base.css; SPEC A9 permits
@@ -155,10 +163,15 @@ export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
   const lang = deck.frontmatter.lang ?? 'en';
   const dir = deck.frontmatter.dir ?? 'ltr';
 
+  const callouts: CalloutDefaults = {
+    appearance: deck.frontmatter['callout-appearance'],
+    icon: deck.frontmatter['callout-icon'],
+  };
+
   const total = deck.slides.length;
   const slides = deck.slides
     .map((slide, i) =>
-      emitSlide(slide, i, total, sanitize, lang, options.hooks),
+      emitSlide(slide, i, total, sanitize, lang, options.hooks, callouts),
     )
     .join('\n');
 

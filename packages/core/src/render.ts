@@ -29,7 +29,7 @@ import markdownItSup from 'markdown-it-sup';
 import markdownItTaskLists from 'markdown-it-task-lists';
 import type { Options } from 'markdown-it';
 import type { RenderRule } from 'markdown-it/lib/renderer.mjs';
-import type Token from 'markdown-it/lib/token.mjs';
+import Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
 import { assertSafeToken, assertSafeValue } from './css-safety.js';
 import { markdownItMath, type MathEnv, type RenderMath } from './math.js';
@@ -415,6 +415,9 @@ const SANITIZE_OPTIONS: IOptions = {
     'video',
     'source',
     'iframe',
+    // Collapsible callouts (SPEC A39): native disclosure, no script.
+    'details',
+    'summary',
   ],
   allowedAttributes: {
     '*': [
@@ -427,9 +430,12 @@ const SANITIZE_OPTIONS: IOptions = {
       'data-emiljs-hidden',
       'data-emiljs-placeholder',
       'data-emiljs-placeholder-text',
+      'data-callout-appearance',
+      'data-callout-icon',
       'data-role',
       'style',
     ],
+    details: ['open'],
     a: ['href', 'title'],
     img: ['src', 'alt', 'title'],
     // markdown-it-task-lists always renders `type="checkbox" disabled`
@@ -951,6 +957,137 @@ function wrapImageCaptions(tokens: Token[]): void {
   }
 }
 
+const CALLOUT_TITLES = {
+  note: 'Note',
+  tip: 'Tip',
+  warning: 'Warning',
+  caution: 'Caution',
+  important: 'Important',
+} as const;
+const CALLOUT_APPEARANCES = ['default', 'simple', 'minimal'] as const;
+
+/** Deck-wide callout defaults (the `callout-appearance`/`callout-icon` document keys, SPEC A39). */
+export interface CalloutDefaults {
+  appearance?: (typeof CALLOUT_APPEARANCES)[number];
+  icon?: boolean;
+}
+
+/**
+ * Quarto's callouts (SPEC A39, issue #266): a fenced div whose class is
+ * `callout-note|tip|warning|caution|important` gets a generated title element
+ * as its first child and its `title`/`collapse`/`appearance`/`icon` attributes
+ * consumed, the same attribute-to-semantics substitution A13/A25 perform.
+ *
+ * - Title: the `title` attribute, else the div's first-child heading (removed
+ *   from the body, as Quarto does), else the type's name. Rendered as
+ *   `<div class="callout-title">`.
+ * - `collapse="true"|"false"`: the div becomes a `<details>` (closed/`open`)
+ *   and the title a `<summary>`, so it works with no script.
+ * - `appearance` (`default|simple|minimal`, or the deck default): emitted as
+ *   `data-callout-appearance` when not `default`. `icon="false"` (or the deck
+ *   default): emitted as `data-callout-icon="false"`. Themes style both.
+ * - A `minimal` callout with no explicit title and no `collapse` has no title
+ *   element, matching Quarto.
+ *
+ * Only `renderMarkdown` runs this: the inspection/anchor token streams keep the
+ * authored heading so the editor can still map and edit it.
+ */
+function transformCallouts(tokens: Token[], defaults: CalloutDefaults): void {
+  for (let i = 0; i < tokens.length; i++) {
+    const open = tokens[i]!;
+    if (open.type !== 'container_div_open') continue;
+    const classes = (open.attrGet('class') ?? '').split(/\s+/);
+    const type = (
+      Object.keys(CALLOUT_TITLES) as (keyof typeof CALLOUT_TITLES)[]
+    ).find((t) => classes.includes(`callout-${t}`));
+    if (!type) continue;
+    const take = (name: string): string | null => {
+      const value = open.attrGet(name);
+      if (value != null) {
+        const attrs = open.attrs!;
+        attrs.splice(
+          attrs.findIndex(([n]) => n === name),
+          1,
+        );
+      }
+      return value;
+    };
+    const titleAttr = take('title');
+    const collapse = take('collapse');
+    const appearanceAttr = take('appearance');
+    const iconAttr = take('icon');
+    if (collapse != null && collapse !== 'true' && collapse !== 'false') {
+      throw new Error(`collapse must be "true" or "false", got "${collapse}"`);
+    }
+    if (
+      appearanceAttr != null &&
+      !(CALLOUT_APPEARANCES as readonly string[]).includes(appearanceAttr)
+    ) {
+      throw new Error(
+        `appearance must be one of ${CALLOUT_APPEARANCES.join(', ')}, got "${appearanceAttr}"`,
+      );
+    }
+    if (iconAttr != null && iconAttr !== 'true' && iconAttr !== 'false') {
+      throw new Error(`icon must be "true" or "false", got "${iconAttr}"`);
+    }
+    const appearance = appearanceAttr ?? defaults.appearance ?? 'default';
+    const icon =
+      iconAttr != null ? iconAttr === 'true' : (defaults.icon ?? true);
+    if (appearance !== 'default') {
+      open.attrSet('data-callout-appearance', appearance);
+    }
+    if (!icon) open.attrSet('data-callout-icon', 'false');
+
+    let close = -1;
+    for (let j = i + 1; j < tokens.length; j++) {
+      if (
+        tokens[j]!.type === 'container_div_close' &&
+        tokens[j]!.level === open.level
+      ) {
+        close = j;
+        break;
+      }
+    }
+    if (close === -1) continue;
+
+    // The first-child heading is the title unless a `title` attribute wins.
+    let titleInline: Token | undefined;
+    const first = tokens[i + 1];
+    if (
+      titleAttr == null &&
+      first?.type === 'heading_open' &&
+      first.level === open.level + 1
+    ) {
+      titleInline = tokens[i + 2];
+      tokens.splice(i + 1, 3);
+      close -= 3;
+    }
+    const hasTitle = titleAttr != null || titleInline != null;
+    const collapsible = collapse != null;
+    if (collapsible) {
+      open.tag = 'details';
+      tokens[close]!.tag = 'details';
+      if (collapse === 'false') open.attrSet('open', '');
+    }
+    if (!hasTitle && !collapsible && appearance === 'minimal') continue;
+
+    if (!titleInline) {
+      titleInline = md.parseInline(titleAttr ?? CALLOUT_TITLES[type], {})[0]!;
+    }
+    const tag = collapsible ? 'summary' : 'div';
+    const level = open.level + 1;
+    const titleOpen = new Token('callout_title_open', tag, 1);
+    titleOpen.attrSet('class', 'callout-title');
+    titleOpen.block = true;
+    titleOpen.level = level;
+    titleInline.level = level + 1;
+    const titleClose = new Token('callout_title_close', tag, -1);
+    titleClose.block = true;
+    titleClose.level = level;
+    tokens.splice(i + 1, 0, titleOpen, titleInline, titleClose);
+  }
+}
+
 /**
  * Retags `~~strikethrough~~`'s `s_open`/`s_close` tokens from `<s>`
  * (markdown-it's default) to `<del>`: GFM/Pandoc strikethrough is
@@ -1101,9 +1238,11 @@ export function renderMarkdown(
   doSanitize: boolean,
   variant: string | null = null,
   hooks?: MarkdownHooks,
+  callouts: CalloutDefaults = {},
 ): string {
   const tokens = md.parse(source, {});
   wrapImageCaptions(tokens);
+  transformCallouts(tokens, callouts);
   processAttributeTokens(tokens);
   retagStrikethrough(tokens);
   attachBlockAnchors(tokens);

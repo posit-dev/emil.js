@@ -496,6 +496,8 @@ export function Deck({
             total={total}
             deckLang={lang}
             sanitize={sanitize}
+            calloutAppearance={deck.frontmatter['callout-appearance']}
+            calloutIcon={deck.frontmatter['callout-icon']}
           />
         ))}
         {deckMode && controller.autoplayActive && (
