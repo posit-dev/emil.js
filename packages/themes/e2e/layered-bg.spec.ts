@@ -90,6 +90,18 @@ test('a per-slide background replaces the layer list', async ({ page }) => {
   expect(value.match(/url\(/g)).toHaveLength(1);
 });
 
+test('a per-slide background can stack its own layers', async ({ page }) => {
+  await render(
+    page,
+    `background: "linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url(${png(1, 2, 3)})"\n`,
+  );
+  const value = await bgImage(page);
+  expect(value.match(/linear-gradient\(/g)).toHaveLength(1);
+  expect(value.match(/url\(/g)).toHaveLength(1);
+  // The gradient is the first (top) layer, as authored.
+  expect(value.indexOf('linear-gradient(')).toBeLessThan(value.indexOf('url('));
+});
+
 test('every layer survives PDF export', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'page.pdf is Chromium-only');
   await render(page, '');
