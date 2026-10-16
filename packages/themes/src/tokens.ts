@@ -207,6 +207,8 @@ export const CLASSES: readonly string[] = [
   'callout-warning',
   'callout-caution',
   'callout-important',
+  // Asides (issue #265)
+  'aside',
 ] as const;
 
 /**

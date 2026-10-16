@@ -42,6 +42,7 @@ The invariant: every CSS custom property a theme exposes maps *exactly* to a YAM
 - [x] Location helpers (full anchor grid + edges + content-vs-slide alignment, `pin-slide` modifier).
 - [x] Edge-clipping helpers (full-bleed, per-side bleed, allow-overflow).
 - [x] Intrinsic image sizing default; opt-in fit classes (`fit-contain`/`fit-cover`/`fit-slide`).
+- [x] `aside` class: smaller, lighter text pinned to the slide bottom (issue #265).
 - [x] Callout classes (`callout-note`/`-tip`/`-warning`/`-caution`/`-important`): colors, icons, title, `appearance` variants, collapse chevron (issue #266, SPEC A39).
 - **Acceptance (met):** `top-right` renders at one exact, size-independent place on screen, in print, and in export; a `bleed-right` image is clipped at the boundary identically at every viewport size; an image's source size is its slide size unless a fit class is applied. Verified by Playwright geometry tests at multiple viewports in CI gates.
 

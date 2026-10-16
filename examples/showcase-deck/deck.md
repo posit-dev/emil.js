@@ -218,8 +218,8 @@ A theme-bundled placeholder, captioned {.caption}
 An aside: a fenced div with an `.aside` class (SPEC A14 + A5), no new mechanism.
 :::
 
-The aside above renders as plain content today; styling it is a
-themes-package concern.
+The aside above is set smaller and lighter and pinned to the bottom of the
+slide, like Quarto revealjs.
 
 ***
 

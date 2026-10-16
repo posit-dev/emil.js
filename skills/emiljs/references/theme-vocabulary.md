@@ -55,6 +55,7 @@ Set with `class:` on a slide or `{.name}` on an element. See [layout-variants](l
 - `callout-warning`
 - `callout-caution`
 - `callout-important`
+- `aside`
 
 ## Style tokens
 
