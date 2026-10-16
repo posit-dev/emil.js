@@ -32,7 +32,7 @@ The `assetInlineLimit` and `noInline` build options also come from frontmatter; 
 |-----|-------|-------|
 | `class` | string or list | Placement and helper classes: [layout-variants](layout-variants.md) |
 | `variant` | string or list | A layout shape such as `title` or `section` |
-| `background` | CSS `url(...)` or gradient | Image or gradient. A flat color is `style: { bg: ... }` instead |
+| `background` | CSS `url(...)` or gradient | Image or gradient, or a comma-separated list of them (first on top, e.g. a gradient over a `url(...)`). Replaces the theme's `bg-image` layers. A flat color is `style: { bg: ... }` instead |
 | `background-position` | `"X% Y%"` | Top-left of the image as a percent of the slide box. Only with `background` |
 | `background-size` | CSS size, typically `"W% H%"` | Only with `background` |
 | `background-video` | URL (deck-relative path or `http(s)`) | Muted, looping, autoplaying video behind the content. Hidden in print. Not with `background-iframe` |
