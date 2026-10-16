@@ -256,6 +256,7 @@ const fixtures = {
     body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Callout</h1>
 <div class="callout-note" data-emiljs-anchor="b1">
+<div class="callout-title">Note</div>
 <p>This is a note.</p>
 </div>
 </section>`,
@@ -722,6 +723,55 @@ $$</p>
       document: { valid: true },
       slides: [{ valid: true }, { valid: true }, { valid: true }],
     },
+  },
+  // 46-48: Quarto callout attributes (SPEC A38, issue #266).
+  '46-callout-title': {
+    input: `# Titles\n\n::: {.callout-tip}\n## Tip with *Title*\nHeading form.\n:::\n\n::: {.callout-warning title="Careful"}\nAttribute form.\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Titles</h1>
+<div class="callout-tip" data-emiljs-anchor="b1">
+<div class="callout-title">Tip with <em>Title</em></div>
+<p>Heading form.</p>
+</div>
+<div class="callout-warning" data-emiljs-anchor="b2">
+<div class="callout-title">Careful</div>
+<p>Attribute form.</p>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '47-callout-collapse': {
+    input: `# Collapse\n\n::: {.callout-note collapse="true"}\n## Closed\nHidden until opened.\n:::\n\n::: {.callout-caution collapse="false"}\nOpen, default title.\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Collapse</h1>
+<details class="callout-note" data-emiljs-anchor="b1">
+<summary class="callout-title">Closed</summary>
+<p>Hidden until opened.</p>
+</details>
+<details class="callout-caution" data-emiljs-anchor="b2" open>
+<summary class="callout-title">Caution</summary>
+<p>Open, default title.</p>
+</details>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '48-callout-appearance': {
+    input: `---\ncallout-appearance: simple\n---\n\n# Appearance\n\n::: {.callout-note}\nDeck default.\n:::\n\n::: {.callout-note appearance="minimal" icon=false}\nMinimal, no title.\n:::\n\n::: {.callout-important appearance="default" icon=false}\nDefault, no icon.\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Appearance</h1>
+<div class="callout-note" data-callout-appearance="simple" data-emiljs-anchor="b1">
+<div class="callout-title">Note</div>
+<p>Deck default.</p>
+</div>
+<div class="callout-note" data-callout-appearance="minimal" data-callout-icon="false" data-emiljs-anchor="b2">
+<p>Minimal, no title.</p>
+</div>
+<div class="callout-important" data-callout-icon="false" data-emiljs-anchor="b3">
+<div class="callout-title">Important</div>
+<p>Default, no icon.</p>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
 };
 
