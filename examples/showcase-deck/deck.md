@@ -109,6 +109,18 @@ Right column, narrower via `width` on the child block.
 ***
 
 ---
+class: center
+---
+
+## Centered slide
+
+A per-slide `class: center` (SPEC A5) centers the slide's content block, vertically and horizontally.
+
+The same location grid has `top-left`, `top`, `top-right`, `left`, `right` and the `bottom*` anchors.
+
+***
+
+---
 variant: section
 ---
 
