@@ -7,7 +7,7 @@ The Node command-line front-end for emil.js: build a Markdown deck to static HTM
 ```
 emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--theme name]
                       [--self-contained] [--asset-inline-limit <bytes>]
-                      [--og-image [auto|slide-N]] [--browser <path>]
+                      [--og-image [auto|slide-N]] [--check] [--browser <path>]
 
 emiljs dev    <input> [--port n] [--open]
 
@@ -20,6 +20,15 @@ emiljs grammar add <lang...> | fetch <deck> | list [query]
 ```
 
 `emiljs grammar` (issue #410) is the only command besides `--fetch-fonts` that uses the network, and only when you run it: builds never do. It downloads TextMate grammars from the [`tm-grammars`](https://www.npmjs.com/package/tm-grammars) package for `shiki-langs`. `add zig` writes `grammars/zig.json` and `grammars/zig.LICENSE` (the grammar's own license text) and prints the `shiki-langs:` lines to add; it also downloads the languages the grammar embeds (julia needs cpp). `fetch deck.md` does the same for the deck's fence languages that have no grammar yet (the deck's own `shiki-langs` count as having one). `list [query]` searches the available names and aliases. `--quarto` targets the single-file build, which only has 14 languages built in, so it fetches whatever else the deck uses and prints the lines under `format: emiljs:`. The `tm-grammars` release is pinned (`grammars/grammars.lock.json` records it with a SHA-256 per file, and a rerun reuses the recorded release), so reruns give the same files. The deck is never edited: the lines are printed for you to paste.
+
+`emiljs build --check` (issue #86) warns about slides whose content runs past the slide box, which would otherwise be cropped without a word. It needs a browser (the same discovery as `export`, or `--browser <path>`), measures a throwaway scroll-mode copy of the deck, and only ever warns: the build is already written, the exit code is unchanged, and a missing browser is a warning too. Each finding gives the slide, the block, how far it overflows, and the Markdown line it starts on:
+
+```
+1 slide(s) have content past the slide edge, which is cropped (not blocking, build shipped anyway):
+  - slide 2 (deck.md:13): list "one two three four five six seven eight nine te…" runs 350px past the bottom
+```
+
+A code block that scrolls inside its own box is not reported, since nothing is cropped.
 
 Deck-level options also come from the document frontmatter (`self-contained: true`, `ogImage: auto`, `aspect`); **CLI flags override frontmatter**.
 

@@ -21,10 +21,15 @@ class: center
     const { document, slides } = preparse(src);
     expect(document).toEqual({ title: 'My deck', theme: 'default' });
     expect(slides).toHaveLength(2);
-    expect(slides[0]).toEqual({ frontmatter: null, body: '# slide 1' });
+    expect(slides[0]).toEqual({
+      frontmatter: null,
+      body: '# slide 1',
+      line: 6,
+    });
     expect(slides[1]).toEqual({
       frontmatter: { class: 'center' },
       body: '# slide 2',
+      line: 14,
     });
   });
 
@@ -48,8 +53,13 @@ class: title
     expect(slides[0]).toEqual({
       frontmatter: { class: 'title' },
       body: '# slide 1',
+      line: 9,
     });
-    expect(slides[1]).toEqual({ frontmatter: null, body: '# slide 2' });
+    expect(slides[1]).toEqual({
+      frontmatter: null,
+      body: '# slide 2',
+      line: 13,
+    });
   });
 
   test('the *** split avoids the setext-heading misparse', () => {
@@ -133,5 +143,23 @@ text
     const { slides } = preparse(src);
     expect(slides).toHaveLength(2);
     expect(slides[1]!.body).toBe('# Two');
+  });
+
+  test('line is the 1-based file line of each slide body', () => {
+    const src = `# one
+
+text
+
+***
+
+
+# two
+`;
+    const { slides } = preparse(src);
+    expect(slides.map((s) => s.line)).toEqual([1, 8]);
+    const lines = src.split('\n');
+    for (const s of slides) {
+      expect(lines[s.line - 1]).toBe(s.body.split('\n')[0]);
+    }
   });
 });

@@ -8,6 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { cac } from 'cac';
 import { parse } from '@emiljs/core';
 import { build, type BuildOptions } from './commands/build.js';
+import { checkDeck } from './commands/check.js';
 import { createDevServer, type DevOptions } from './commands/dev.js';
 import {
   exportDeck,
@@ -19,6 +20,7 @@ import { fetchProviderFonts } from './export/fontFetch.js';
 import { resolveOgSlide } from './export/og.js';
 import { loadHighlighter } from './highlight.js';
 import { MissingFormatError, toErrorPayload } from './errors.js';
+import { consoleSink } from './warnings.js';
 
 /** Options shared by every command: the opt-in structured error output. */
 interface JsonOption {
@@ -95,7 +97,14 @@ export function createCli() {
       '--og-image [spec]',
       'Generate + link a social card: auto (slide 1), slide-N (needs a browser)',
     )
-    .option('--browser <path>', 'Browser executable for the social card')
+    .option(
+      '--check',
+      'Warn about slides whose content overflows the slide box (needs a browser; never fails the build)',
+    )
+    .option(
+      '--browser <path>',
+      'Browser executable for the social card and --check',
+    )
     .option(
       '--fetch-fonts',
       'Download provider fonts at build time so the build is offline-safe (default: off)',
@@ -104,7 +113,11 @@ export function createCli() {
       async (
         input: string,
         options: BuildOptions &
-          JsonOption & { browser?: string; fetchFonts?: boolean },
+          JsonOption & {
+            browser?: string;
+            fetchFonts?: boolean;
+            check?: boolean;
+          },
       ) =>
         run('build', options, async () => {
           const source = readFileSync(input, 'utf8');
@@ -127,6 +140,18 @@ export function createCli() {
           });
           const written = [outFile];
           const lines = [`Built ${input} -> ${outFile}`];
+
+          // Overflow check (issue #86): warnings only, the build already shipped.
+          if (options.check) {
+            const warn = options.onWarning ?? consoleSink;
+            const warnings = await checkDeck(input, deck, {
+              browser: options.browser,
+              theme: options.theme,
+              sanitize: options.sanitize,
+              highlighter,
+            });
+            for (const w of warnings) warn(w);
+          }
 
           // Render the linked social card, if one was requested (browser-bound).
           const fmOg = (deck.frontmatter as Record<string, unknown>).ogImage as

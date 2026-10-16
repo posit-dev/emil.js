@@ -84,6 +84,7 @@ export function parse(src: string): Deck {
       id: `s${i + 1}`,
       config,
       source: raw.body,
+      line: raw.line,
       frontmatter: raw.frontmatter,
       blocks: blockAnchors(raw.body),
     };
