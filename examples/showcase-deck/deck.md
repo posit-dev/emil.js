@@ -388,6 +388,18 @@ and size" drags and resizes it on the canvas.
 
 ***
 
+---
+style:
+  bg-image: "linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url(assets/city.svg)"
+  fg: "#ffffff"
+---
+
+# Layered backgrounds
+
+A theme (or a slide's `style:`) stacks background layers with the `bg-image` token, a CSS image list with the first layer on top (SPEC A38). This slide darkens `assets/city.svg` with a gradient layer. A slide's own `background:` replaces the whole list.
+
+***
+
 ## Video and iframe backgrounds
 
 A slide can put a muted, looping video or an `https` page behind its content
