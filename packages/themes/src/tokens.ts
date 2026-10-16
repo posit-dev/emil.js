@@ -31,6 +31,7 @@ export interface TokenDef {
 export const TOKEN_DEFS: readonly TokenDef[] = [
   // Color
   { name: 'bg', group: 'color', tier: 'stable' },
+  { name: 'bg-image', group: 'color', tier: 'unstable' },
   { name: 'fg', group: 'color', tier: 'stable' },
   { name: 'accent', group: 'color', tier: 'stable' },
   { name: 'muted', group: 'color', tier: 'stable' },
