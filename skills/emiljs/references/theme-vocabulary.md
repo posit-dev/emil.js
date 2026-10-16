@@ -21,7 +21,6 @@ Set with `variant: <name>` on a slide. See [layout-variants](layout-variants.md)
 - `section`
 - `content`
 - `statement`
-- `two-col`
 - `media`
 
 ## Classes

@@ -143,11 +143,9 @@
  * the existing token/role vocabulary, no new mechanism. Theme-independent
  * (every theme gets the same shapes; a theme restyles their palette/type
  * through the token cascade only), same split `vocabulary.css`'s bundled
- * `CLASSES` already draws. `content` (today's implicit heading+body shape)
- * and `two-col` (its actual split is the `:::{.columns}` fence,
- * `vocabulary.css`, issue #79; the variant alone is only a chrome hint, kept
- * deliberately uncoupled from that structural mechanism) are named here but
- * need no rule of their own. */
+ * `CLASSES` already draws. `content` (today's implicit heading+body shape) is
+ * named here but needs no rule of its own. A two-pane split is not a variant:
+ * it is the `:::{.columns}` fence (`vocabulary.css`, issue #79). */
 .emiljs .slide[data-variant~='title'] > .emiljs-surface,
 .emiljs .slide[data-variant~='section'] > .emiljs-surface,
 .emiljs .slide[data-variant~='statement'] > .emiljs-surface {

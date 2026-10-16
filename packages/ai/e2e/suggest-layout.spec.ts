@@ -54,7 +54,7 @@ const model = {
       slides: [
         {
           index: 2,
-          variant: 'two-col',
+          variant: 'content',
           columnsAt: 2,
           reason: 'A list beside a paragraph.',
         },
@@ -116,11 +116,11 @@ test('applying suggest-layout sets variants and puts a list beside text without 
   expect(result.output.suggestions.map((s) => [s.slide, s.variant])).toEqual([
     [0, 'title'],
     [1, 'statement'],
-    [2, 'two-col'],
+    [2, undefined],
   ]);
 
   const after = await render(page, result.source);
-  expect(after.variants).toEqual(['title', 'statement', 'two-col']);
+  expect(after.variants).toEqual(['title', 'statement', null]);
 
   // Same headings, list items and words on the split slide.
   expect(after.headings).toBe(before.headings);

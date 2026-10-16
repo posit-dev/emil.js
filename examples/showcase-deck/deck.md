@@ -92,14 +92,9 @@ variant: media
 
 ***
 
----
-variant: two-col
----
-
 ## Two columns
 
-`two-col` is a chrome hint (padding, header treatment); the split itself
-comes from the bundled `.columns`/`.column` primitive below.
+The split comes from the bundled `.columns`/`.column` primitive below.
 
 :::: {.columns}
 ::: {.column}

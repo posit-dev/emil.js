@@ -60,4 +60,4 @@ Right
 ::::::
 ```
 
-Use one more colon for each level of nesting. Pair this with `variant: two-col` for the header and padding treatment.
+Use one more colon for each level of nesting. A split needs no `variant`: the fence is the whole mechanism.

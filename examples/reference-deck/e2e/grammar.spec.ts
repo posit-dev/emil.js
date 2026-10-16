@@ -101,10 +101,10 @@ test('a media-variant slide pairs with the full-bleed/fit-cover classes', async 
   await expect(slide.locator('.emiljs-surface')).toHaveCSS('padding', '0px');
 });
 
-test('a two-col-variant slide pairs the variant attribute with a .columns split', async ({
+test('a .columns split lays its children out side by side', async ({
   page,
 }) => {
-  const slide = page.locator('section.slide[data-variant="two-col"]');
+  const slide = page.locator('section.slide:has(h2:text-is("Two columns"))');
   await expect(slide).toHaveCount(1);
   const columns = slide.locator('.columns');
   await expect(columns).toHaveCSS('display', 'flex');
