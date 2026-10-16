@@ -52,8 +52,8 @@ The aside above renders as plain content today; styling it is a themes-package c
 ## Callouts
 
 ::: {.callout-note}
-A callout: same fenced-div mechanism as the aside above, styled as a Quarto-style
-callout would be once a theme defines `.callout-note`.
+A callout: same fenced-div mechanism as the aside above, styled by the bundled
+`.callout-note` vocabulary class.
 :::
 
 ***

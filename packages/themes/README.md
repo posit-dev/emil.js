@@ -103,6 +103,7 @@ Each element token declares a `fallback` parent in the registry (`h2-color → h
 - **Location grid:** `top-left` `top` `top-right` `left` `center` `right` `bottom-left` `bottom` `bottom-right`, plus a `pin-slide` modifier.
 - **Edge-clipping:** `full-bleed` `bleed-top` `bleed-right` `bleed-bottom` `bleed-left` `allow-overflow`.
 - **Image fit (opt-in):** `fit-contain` `fit-cover` `fit-slide`.
+- **Callouts (issue #266):** `callout-note` `callout-tip` `callout-warning` `callout-caution` `callout-important`, on a fenced div. Core adds a `.callout-title` (a `<summary>` in a `<details>` for `collapse`) and `data-callout-appearance` / `data-callout-icon`; this package paints them (type color, icon, `default`/`simple`/`minimal`, collapse chevron). Colors come from block-local custom properties, not `style:` tokens.
 
 ## `variant` (theme-defined hook; no bundled vocabulary)
 

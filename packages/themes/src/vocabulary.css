@@ -400,3 +400,250 @@
   max-height: 100cqh;
   object-fit: contain;
 }
+
+/* ==== Callouts (issue #266, contract SPEC A39) ==== */
+/* Quarto's five callout types, authored as a fenced div (A14):
+ * `::: {.callout-note}`. Core (`transformCallouts`) adds a first-child
+ * `.callout-title` (a `<summary>` inside a `<details>` when `collapse` is set)
+ * and the `data-callout-appearance` / `data-callout-icon` attributes; this
+ * file only paints them. Colors are per-type custom properties local to this
+ * block (not `style:` tokens), mixed into the slide's own `bg`/`fg` so the tint
+ * adapts to light and dark themes. The icon and the collapse chevron are
+ * CSS-masked inline SVGs, so they follow the type color and add no markup. */
+.emiljs .slide .callout-note {
+  --emiljs-callout-color: #0d6efd;
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 100 20 10 10 0 000-20zm-1 5h2v2h-2V7zm0 4h2v6h-2v-6z'/%3E%3C/svg%3E");
+}
+.emiljs .slide .callout-tip {
+  --emiljs-callout-color: #198754;
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 00-4 12.7V17a1 1 0 001 1h6a1 1 0 001-1v-2.3A7 7 0 0012 2zM9 20h6v1a1 1 0 01-1 1h-4a1 1 0 01-1-1v-1z'/%3E%3C/svg%3E");
+}
+.emiljs .slide .callout-warning {
+  --emiljs-callout-color: #d49f00;
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2L1 21h22L12 2zm-1 7h2v6h-2V9zm0 8h2v2h-2v-2z'/%3E%3C/svg%3E");
+}
+.emiljs .slide .callout-caution {
+  --emiljs-callout-color: #fd7e14;
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8 2h8l6 6v8l-6 6H8l-6-6V8l6-6zm3 5h2v6h-2V7zm0 8h2v2h-2v-2z'/%3E%3C/svg%3E");
+}
+.emiljs .slide .callout-important {
+  --emiljs-callout-color: #dc3545;
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 100 20 10 10 0 000-20zm-1 5h2v7h-2V7zm0 9h2v2h-2v-2z'/%3E%3C/svg%3E");
+}
+
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  ) {
+  --emiljs-callout-pad: 1em;
+  display: flow-root;
+  margin-block: 1em;
+  padding-inline: var(--emiljs-callout-pad);
+  border: 1px solid
+    color-mix(in srgb, var(--emiljs-callout-color) 45%, transparent);
+  border-left: 0.3em solid var(--emiljs-callout-color);
+  border-radius: var(--emiljs-radius, 0.25em);
+  overflow: hidden;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > :first-child:not(.callout-title),
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > .callout-title
+  + * {
+  margin-top: 0.6em;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > :last-child {
+  margin-bottom: 0.6em;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > .callout-title {
+  position: relative;
+  margin: 0 calc(-1 * var(--emiljs-callout-pad));
+  padding: 0.4em var(--emiljs-callout-pad);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--emiljs-callout-color) 15%, transparent);
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > .callout-title::before {
+  content: '';
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.5em;
+  vertical-align: -0.15em;
+  background: var(--emiljs-callout-color);
+  mask: var(--emiljs-callout-icon) center / contain no-repeat;
+}
+/* Appearance variants: `simple` drops the header tint and the outline, keeping
+ * the colored left rule; `minimal` is the rule alone, with no icon. */
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='simple'],
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='minimal'] {
+  border-width: 0 0 0 0.3em;
+  border-radius: 0;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='simple']
+  > .callout-title,
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='minimal']
+  > .callout-title {
+  background: none;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='minimal']
+  > .callout-title::before,
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-icon='false']
+  > .callout-title::before {
+  display: none;
+}
+/* Collapsible (`<details>`/`<summary>`): a chevron at the far end of the title. */
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > summary.callout-title {
+  padding-right: calc(var(--emiljs-callout-pad) + 1.5em);
+  cursor: pointer;
+  list-style: none;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > summary.callout-title::-webkit-details-marker {
+  display: none;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > summary.callout-title::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: var(--emiljs-callout-pad);
+  width: 1.1em;
+  height: 1.1em;
+  margin-top: -0.55em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[open]
+  > summary.callout-title::after {
+  transform: rotate(180deg);
+}

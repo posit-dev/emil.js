@@ -51,7 +51,7 @@ describe.skipIf(!ready)('buildDeck', () => {
     buildDeck({ input: a.input, outFile: a.out, assets: 'external' });
     const external = readFileSync(a.out, 'utf8');
     expect(external).toContain('assets/bg.svg');
-    expect(external).not.toContain('data:image/svg+xml');
+    expect(external).not.toContain('data:image/svg+xml;base64,');
 
     const b = scaffold(DECK);
     buildDeck({ input: b.input, outFile: b.out, assets: 'inline' });

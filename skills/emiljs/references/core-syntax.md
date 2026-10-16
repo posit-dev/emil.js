@@ -56,6 +56,27 @@ Right
 
 Prefer a fenced div over raw `<div>`: Markdown inside raw HTML blocks breaks at blank lines.
 
+## Callouts
+
+Quarto's callouts: a fenced div with `.callout-note`, `.callout-tip`, `.callout-warning`, `.callout-caution` or `.callout-important`. Each gets a type color, an icon and a title (the type's English name by default).
+
+```md
+::: {.callout-tip}
+## Tip with a heading title
+The first-child heading becomes the title.
+:::
+
+::: {.callout-warning title="Title from an attribute" collapse="true"}
+`collapse="true"` starts closed, `"false"` starts open.
+:::
+
+::: {.callout-note appearance="simple" icon=false}
+`appearance` is `default`, `simple` or `minimal`.
+:::
+```
+
+`callout-appearance` and `callout-icon` in the document frontmatter set the defaults for every callout. A `minimal` callout shows no title unless it has `title=`, a heading or `collapse`. Titles are English only for now.
+
 ## Content types
 
 | Construct | Syntax |

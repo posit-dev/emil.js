@@ -51,6 +51,11 @@ Set with `class:` on a slide or `{.name}` on an element. See [layout-variants](l
 - `column`
 - `rows`
 - `row`
+- `callout-note`
+- `callout-tip`
+- `callout-warning`
+- `callout-caution`
+- `callout-important`
 
 ## Style tokens
 

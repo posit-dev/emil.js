@@ -46,7 +46,7 @@ Image fit (on an `<img>`): `fit-cover` and `fit-contain` fill the whole slide bo
 
 Columns and rows: [layout-columns-rows](layout-columns-rows.md).
 
-The complete, current name list is generated: [theme-vocabulary](theme-vocabulary.md). A theme can define more classes (the showcase deck uses `.aside` and `.callout-note`), but a name missing from that list has no bundled styling, so check the active theme before relying on one. `vocabulary: false` in the document frontmatter turns the bundled classes off.
+The complete, current name list is generated: [theme-vocabulary](theme-vocabulary.md). A theme can define more classes (the showcase deck uses `.aside`), but a name missing from that list has no bundled styling, so check the active theme before relying on one. `vocabulary: false` in the document frontmatter turns the bundled classes off.
 
 ## Choosing
 

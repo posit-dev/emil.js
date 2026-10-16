@@ -201,6 +201,12 @@ export const CLASSES: readonly string[] = [
   'column',
   'rows',
   'row',
+  // Callouts (issue #266)
+  'callout-note',
+  'callout-tip',
+  'callout-warning',
+  'callout-caution',
+  'callout-important',
 ] as const;
 
 /**

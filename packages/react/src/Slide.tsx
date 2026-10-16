@@ -12,7 +12,7 @@
  * over it) stable, and gives M4.c its subtree-isolation guarantee for free.
  */
 import { memo } from 'react';
-import type { Slide as SlideModel } from '@emiljs/core';
+import type { CalloutDefaults, Slide as SlideModel } from '@emiljs/core';
 import {
   IFRAME_SANDBOX,
   backgroundMedia,
@@ -37,6 +37,9 @@ export interface SlideProps {
   deckLang: string;
   /** Trusted (false, default) passes raw HTML; sanitizing applies an allowlist. */
   sanitize?: boolean;
+  /** Deck-wide `callout-appearance` / `callout-icon` defaults (SPEC A39); primitives so the memo stays stable. */
+  calloutAppearance?: CalloutDefaults['appearance'];
+  calloutIcon?: boolean;
 }
 
 export const Slide = memo(function Slide({
@@ -45,6 +48,8 @@ export const Slide = memo(function Slide({
   total,
   deckLang,
   sanitize = false,
+  calloutAppearance,
+  calloutIcon,
 }: SlideProps): React.JSX.Element {
   const variant = slideVariant(slide);
   const footer = footerContent(
@@ -93,7 +98,10 @@ export const Slide = memo(function Slide({
       <div
         className="emiljs-surface"
         dangerouslySetInnerHTML={{
-          __html: renderMarkdown(slide.source, sanitize, variant),
+          __html: renderMarkdown(slide.source, sanitize, variant, undefined, {
+            appearance: calloutAppearance,
+            icon: calloutIcon,
+          }),
         }}
       />
       {/* `.emiljs-footer` (SPEC A24) is a sibling of the surface, not nested

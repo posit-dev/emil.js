@@ -89,6 +89,14 @@
       "description": "Fence names that highlight as another language, for example `rmd: markdown`. The target must be a bundled or `shiki-langs` language. Ignored without `shiki: true`.",
       "additionalProperties": { "type": "string" }
     },
+    "callout-appearance": {
+      "enum": ["default", "simple", "minimal"],
+      "description": "Default appearance for every callout (`.callout-note` and the other four types). A callout's own `appearance` attribute wins."
+    },
+    "callout-icon": {
+      "type": "boolean",
+      "description": "`false` hides the icon on every callout. A callout's own `icon` attribute wins."
+    },
     "style": {
       "type": "object",
       "description": "Document-scope token overrides drawn from the theme vocabulary (authored under the `style:` key). Emitted as `--emiljs-*` inline declarations on the container. The theme-aware schema constrains the key set to the active theme's exposed tokens (DESIGN 5.6); open here in the base schema.",

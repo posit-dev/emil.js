@@ -19,6 +19,8 @@ Two levels of YAML: the **document** block (first `---` block in the file) and a
 | `shiki-style` | Shiki theme name or a VS Code theme `.json` path | Default follows the theme |
 | `shiki-langs` | list of grammar JSON paths, or `{ path, name, aliases }` | Extra languages |
 | `shiki-aliases` | map, e.g. `rscript: r` | Fence names that highlight as another language |
+| `callout-appearance` | `default`, `simple` or `minimal` | Default look of every callout; a callout's own `appearance` wins: [core-syntax](core-syntax.md) |
+| `callout-icon` | boolean | `false` hides the icon on every callout; a callout's own `icon` wins |
 | `style` | token map | Document-wide token overrides: [style-tokens](style-tokens.md) |
 | `fonts` | list of declarations | `.woff2` files or `provider: google`: [style-tokens](style-tokens.md) |
 | `defaults` | any slide key | Applied to every slide unless the slide overrides it |

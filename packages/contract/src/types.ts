@@ -173,6 +173,10 @@ export interface DocumentConfig {
   >;
   /** Fence names that highlight as another language, such as `rmd: markdown`. */
   'shiki-aliases'?: Record<string, string>;
+  /** Default appearance for every callout (SPEC A39); a callout's own `appearance` wins. */
+  'callout-appearance'?: 'default' | 'simple' | 'minimal';
+  /** `false` hides the icon on every callout (SPEC A39); a callout's own `icon` wins. */
+  'callout-icon'?: boolean;
   /** Document-scope token overrides; emitted as `--emiljs-*` custom properties on the container. */
   style?: Record<string, unknown>;
   /** Self-hosted font families, compiled to `@font-face` rules (issue #227, SPEC A31). Document-only: `@font-face` is document-global. */
