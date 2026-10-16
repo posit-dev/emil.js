@@ -17,7 +17,8 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse, serialize } from '@emiljs/core';
+import { parse as parseDeck, serialize } from '@emiljs/core';
+import type { Deck } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 
 const REPO_ROOT = join(import.meta.dirname, '../../../..');
@@ -26,7 +27,19 @@ function readText(...segments: string[]): string {
   return readFileSync(join(REPO_ROOT, ...segments), 'utf8');
 }
 
-const roundTrip = (source: string): string => serialize(parse(source));
+/**
+ * `parse`, minus each slide's `line`: that is where the slide sits in the file,
+ * not what the deck says, and it moves when frontmatter is reformatted.
+ */
+const parse = (source: string): Deck => {
+  const deck = parseDeck(source);
+  return {
+    ...deck,
+    slides: deck.slides.map(({ line: _line, ...slide }) => slide),
+  };
+};
+
+const roundTrip = (source: string): string => serialize(parseDeck(source));
 
 /** Drop every `---` fenced frontmatter block (document and per-slide), leaving slide bodies and separators. */
 const withoutFrontmatter = (source: string): string =>

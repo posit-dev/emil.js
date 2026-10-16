@@ -55,6 +55,12 @@ export interface Slide {
   config: ResolvedSlideConfig;
   /** The slide's raw Markdown body (kept verbatim for lossless write-back). */
   source: string;
+  /**
+   * 1-based line in the deck file where `source` starts, so a block's
+   * `BlockAnchor.startLine` (0-based, within `source`) maps back to the file as
+   * `line + startLine`. Absent on slides not produced by `parse`.
+   */
+  line?: number;
   /** The per-slide frontmatter as authored, or null (for serialize). */
   frontmatter: Record<string, unknown> | null;
   /**

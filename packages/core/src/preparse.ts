@@ -15,6 +15,8 @@ export interface RawSlide {
   frontmatter: FrontmatterBlock;
   /** The slide's Markdown body, with any leading frontmatter fence removed. */
   body: string;
+  /** 1-based line in the deck source where `body` starts (for diagnostics that point back at the file). */
+  line: number;
 }
 
 export interface PreparseResult {
@@ -37,13 +39,15 @@ const BLANK = /^\s*$/;
 function extractLeadingFrontmatter(text: string): {
   frontmatter: FrontmatterBlock;
   rest: string;
+  /** How many leading lines of `text` the fence consumed (0 without one). */
+  consumed: number;
 } {
   const lines = text.split('\n');
   let i = 0;
   while (i < lines.length && BLANK.test(lines[i]!)) i++;
 
   if (i >= lines.length || !FENCE.test(lines[i]!)) {
-    return { frontmatter: null, rest: text };
+    return { frontmatter: null, rest: text, consumed: 0 };
   }
 
   // Find the closing fence.
@@ -56,7 +60,7 @@ function extractLeadingFrontmatter(text: string): {
   }
   if (close === -1) {
     // Unterminated fence: treat as ordinary content, not frontmatter.
-    return { frontmatter: null, rest: text };
+    return { frontmatter: null, rest: text, consumed: 0 };
   }
 
   const yamlSource = lines.slice(i + 1, close).join('\n');
@@ -66,7 +70,7 @@ function extractLeadingFrontmatter(text: string): {
       ? (parsed as Record<string, unknown>)
       : {};
   const rest = lines.slice(close + 1).join('\n');
-  return { frontmatter, rest };
+  return { frontmatter, rest, consumed: close + 1 };
 }
 
 /**
@@ -78,13 +82,15 @@ function extractLeadingFrontmatter(text: string): {
  * a new nested one) so a `***` or `---` written as ordinary content inside a
  * fenced div isn't mistaken for a slide break or frontmatter fence.
  */
-function splitSlides(text: string): string[] {
+function splitSlides(text: string): { text: string; startLine: number }[] {
   const lines = text.split('\n');
   const chunks: string[][] = [[]];
+  // 0-based line in `text` where each chunk starts.
+  const starts: number[] = [0];
   let inCode = false;
   const containerStack: number[] = [];
 
-  for (const line of lines) {
+  for (const [n, line] of lines.entries()) {
     if (CODE_FENCE.test(line)) {
       inCode = !inCode;
       chunks[chunks.length - 1]!.push(line);
@@ -104,20 +110,36 @@ function splitSlides(text: string): string[] {
     }
     if (!inCode && containerStack.length === 0 && SLIDE_BREAK.test(line)) {
       chunks.push([]);
+      starts.push(n + 1);
       continue;
     }
     chunks[chunks.length - 1]!.push(line);
   }
 
-  return chunks.map((c) => c.join('\n'));
+  return chunks.map((c, i) => ({ text: c.join('\n'), startLine: starts[i]! }));
 }
 
 export function preparse(src: string): PreparseResult {
-  const { frontmatter: document, rest } = extractLeadingFrontmatter(src);
+  const {
+    frontmatter: document,
+    rest,
+    consumed: docLines,
+  } = extractLeadingFrontmatter(src);
 
   const slides = splitSlides(rest).map((chunk): RawSlide => {
-    const { frontmatter, rest: body } = extractLeadingFrontmatter(chunk);
-    return { frontmatter, body: body.trim() };
+    const {
+      frontmatter,
+      rest: body,
+      consumed,
+    } = extractLeadingFrontmatter(chunk.text);
+    // `trim()` drops the blank lines above the body, so count them to keep
+    // `line` pointing at the body's first real line.
+    const blankAbove = /^\s*/.exec(body)![0].split('\n').length - 1;
+    return {
+      frontmatter,
+      body: body.trim(),
+      line: docLines + chunk.startLine + consumed + blankAbove + 1,
+    };
   });
 
   return { document, slides };
