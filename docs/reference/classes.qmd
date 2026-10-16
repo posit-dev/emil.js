@@ -48,6 +48,12 @@ Place content on a 3x3 grid over the canvas:
 | `fit-contain` | Scale to fit while preserving aspect ratio.     |
 | `fit-cover`   | Scale to cover, cropping overflow.              |
 
+## Aside
+
+| Class   | Effect                                                                                  |
+| ------- | --------------------------------------------------------------------------------------- |
+| `aside` | On a fenced div: smaller, lighter text pinned to the bottom of the slide, as in Quarto. |
+
 ## Callouts
 
 Put one of these on a fenced div (`::: {.callout-note}`). Each gets a type color, an icon and a title. The `title`, `collapse`, `appearance` and `icon` attributes and the `callout-appearance`/`callout-icon` document keys work as in Quarto; see [Supported Markdown](../guide/supported-markdown.qmd).

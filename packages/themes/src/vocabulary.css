@@ -401,6 +401,26 @@
   object-fit: contain;
 }
 
+/* ==== Asides (issue #265) ==== */
+/* Quarto revealjs's `::: {.aside}`: peripheral content, visible to the audience,
+ * set smaller and lighter and pinned to the bottom of the slide. Pinned like
+ * the location grid (content-region insets, spanning the content width), so it
+ * lines up with the flow content above it. */
+.emiljs .slide .aside {
+  position: absolute;
+  bottom: calc(var(--emiljs-basis) * 0.04);
+  left: calc(var(--emiljs-basis) * 0.05);
+  right: calc(var(--emiljs-basis) * 0.05);
+  font-size: 0.6em;
+  opacity: 0.7;
+}
+.emiljs .slide .aside > :first-child {
+  margin-top: 0;
+}
+.emiljs .slide .aside > :last-child {
+  margin-bottom: 0;
+}
+
 /* ==== Callouts (issue #266, contract SPEC A39) ==== */
 /* Quarto's five callout types, authored as a fenced div (A14):
  * `::: {.callout-note}`. Core (`transformCallouts`) adds a first-child

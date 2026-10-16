@@ -43,9 +43,11 @@ Edge behavior (element scope):
 
 Image fit (on an `<img>`): `fit-cover` and `fit-contain` fill the whole slide box, `fit-slide` fills the flow width and caps height to the slide.
 
+Aside: `::: {.aside}` on a fenced div sets its content smaller and lighter, pinned to the bottom of the slide (visible to the audience, unlike speaker notes).
+
 Columns and rows: [layout-columns-rows](layout-columns-rows.md).
 
-The complete, current name list is generated: [theme-vocabulary](theme-vocabulary.md). A theme can define more classes (the showcase deck uses `.aside`), but a name missing from that list has no bundled styling, so check the active theme before relying on one. `vocabulary: false` in the document frontmatter turns the bundled classes off.
+The complete, current name list is generated: [theme-vocabulary](theme-vocabulary.md). A theme can define more classes , but a name missing from that list has no bundled styling, so check the active theme before relying on one. `vocabulary: false` in the document frontmatter turns the bundled classes off.
 
 ## Choosing
 
