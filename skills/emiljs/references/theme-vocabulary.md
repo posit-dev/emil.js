@@ -61,6 +61,7 @@ Set under `style:` at document or slide level. The name is a hyphenated stem, an
 | Token | Stability | Falls through to |
 |-------|-----------|------------------|
 | `bg` | stable |  |
+| `bg-image` | unstable |  |
 | `fg` | stable |  |
 | `accent` | stable |  |
 | `muted` | stable |  |
