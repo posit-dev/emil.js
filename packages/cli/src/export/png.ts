@@ -43,42 +43,58 @@ export async function exportPng(
 ): Promise<string[]> {
   const slideHeight = Math.round(CANVAS_BASIS / params.aspect);
 
-  // Neutralize the scroll container so slides stack in normal flow, then report
-  // how many there are so the viewport can be sized to hold them all.
-  const count = await page.evaluate<number>(() => {
+  // Neutralize the scroll container so slides stack in normal flow.
+  await page.evaluate<void>(() => {
     const container = document.querySelector('.emiljs');
     if (container instanceof HTMLElement) {
       container.style.height = 'auto';
       container.style.blockSize = 'auto';
       container.style.overflow = 'visible';
       container.style.scrollSnapType = 'none';
+      // Room below the last slide: the document would otherwise end at its
+      // fractional bottom edge and a whole-pixel clip would be cut short.
+      container.style.paddingBottom = '2px';
     }
-    return document.querySelectorAll('.emiljs .slide').length;
   });
 
+  // One slide tall, so the viewport never grows with the deck (a viewport of
+  // `count × slideHeight` crashes the browser on very large decks). The extra
+  // pixel absorbs the sub-pixel offset the last slide keeps when the document
+  // cannot scroll it flush to the top (fractional slide heights).
   await page.setViewport({
     width: CANVAS_BASIS,
-    height: Math.max(slideHeight, count * slideHeight),
+    height: slideHeight + 1,
     deviceScaleFactor: params.scale,
   });
 
-  const rects = await page.evaluate<Rect[]>(() =>
-    Array.from(document.querySelectorAll('.emiljs .slide')).map((el) => {
+  const written: string[] = [];
+  for (const n of params.slides) {
+    // Scroll the slide to the top of the viewport, then measure it
+    // (viewport coordinates), so each capture is a plain on-screen clip.
+    const rect = await page.evaluate<Rect | null, number>((index) => {
+      const el = document.querySelectorAll('.emiljs .slide')[index];
+      if (!el) return null;
+      el.scrollIntoView({ block: 'start', inline: 'start' });
       const r = el.getBoundingClientRect();
       return {
-        x: r.x + window.scrollX,
-        y: r.y + window.scrollY,
+        x: r.x,
+        y: r.y,
         width: r.width,
         height: r.height,
       };
-    }),
-  );
-
-  const written: string[] = [];
-  for (const n of params.slides) {
-    const rect = rects[n - 1];
+    }, n - 1);
     if (!rect) continue;
-    const buf = await page.screenshot({ clip: rect });
+    // Size the clip from the canvas box, not the measured one: a fractional
+    // box (719.99, or 1706.67 for a 3:4 deck) would otherwise truncate to a
+    // 1px-short image instead of `1280 × round(1280/aspect)`.
+    const buf = await page.screenshot({
+      clip: {
+        x: Math.round(rect.x),
+        y: Math.round(rect.y),
+        width: CANVAS_BASIS,
+        height: slideHeight,
+      },
+    });
     const file = join(params.outDir, `slide-${n}.png`);
     writeFileSync(file, buf);
     written.push(file);
