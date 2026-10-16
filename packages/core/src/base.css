@@ -10,6 +10,8 @@
   /* Token vocabulary (names only; themes fill the values). */
   --emiljs-aspect: 1.7778; /* 16 / 9 */
   --emiljs-bg: #ffffff;
+  /* A CSS <image> list, first layer on top (SPEC A38). */
+  --emiljs-bg-image: none;
   --emiljs-fg: #111111;
   --emiljs-margin-bg: #000000;
 
@@ -65,6 +67,9 @@
   );
   overflow: clip;
   background: var(--emiljs-bg) center / cover no-repeat;
+  /* Theme layers over the flat color (SPEC A38). Set after the shorthand so it
+   * is not reset; the per-slide `--slide-bg` rule below replaces this list. */
+  background-image: var(--emiljs-bg-image);
   color: var(--emiljs-fg);
 }
 

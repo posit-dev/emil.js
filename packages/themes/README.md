@@ -51,6 +51,7 @@ Tiers: **stable** (third-party themes may rely on these; renames are breaking), 
 | `muted`        | `--emiljs-muted`        | secondary / de-emphasized text | stable   |
 | `link`         | `--emiljs-link`         | link color                     | stable   |
 | `header-color` | `--emiljs-header-color` | heading color                  | stable   |
+| `bg-image`     | `--emiljs-bg-image`     | stacked background image layers (CSS image list, first on top; a per-slide `background:` replaces it) | unstable |
 | `code-bg`      | `--emiljs-code-bg`      | inline/block code background   | unstable |
 | `margin-bg`    | `--emiljs-margin-bg`    | letterbox margin around canvas | unstable |
 

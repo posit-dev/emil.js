@@ -56,6 +56,15 @@ describe('emit background framing (SPEC A3, issue #331)', () => {
     expect(html).not.toContain('--slide-bg-size');
   });
 
+  test('a layered image list is emitted verbatim in --slide-bg', () => {
+    const list =
+      'linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url(a.png)';
+    const html = render(
+      `---\n---\n\n---\nbackground: "${list}"\n---\n\n# Title\n`,
+    );
+    expect(html).toContain(`--slide-bg: ${list}`);
+  });
+
   test('a malformed position is rejected by the schema', () => {
     expect(() => render(deck('background-position: center\n'))).toThrow();
   });

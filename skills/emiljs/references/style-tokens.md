@@ -18,6 +18,7 @@ style:
 - Unknown token names fail validation. The full list is generated: [theme-vocabulary](theme-vocabulary.md)
 - Specific tokens fall through to general ones: `h2-color` then `header-color` then `fg`. Set the general one to restyle everything, a specific one to override a single element
 - Stable tokens (`bg`, `fg`, `accent`, `muted`, `link`, `header-color`, fonts, `font-size`, `line-height`, `padding`, `gap`) are safe to rely on. `unstable` tokens may be renamed
+- `bg-image` is a CSS image list (`url(a.png), url(b.jpg)`, first on top) painted over `bg`; a slide's own `background:` replaces it.
 - `bg` is the flat slide background color. A background image or gradient is the slide key `background`, not a token
 
 ### Percent shorthand for lengths

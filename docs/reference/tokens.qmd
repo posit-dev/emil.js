@@ -35,7 +35,7 @@ A divergence lint fails the build if the three sets ever stop being derivable fr
 
 The bundled token vocabulary includes:
 
-**Color**: `bg`, `fg`, `accent`, `color`, `link`, `muted`, `code-bg`, `margin-bg`, `header-color`, `h1-color`…`h6-color`.
+**Color**: `bg`, `bg-image` (a list of stacked background images, first on top; a per-slide `background:` replaces it), `fg`, `accent`, `color`, `link`, `muted`, `code-bg`, `margin-bg`, `header-color`, `h1-color`…`h6-color`.
 
 **Typography**: `font-family`, `header-font-family`, `mono-font-family`, `font-size`, `header-weight`, `line-height`, `scale-ratio`.
 
