@@ -234,12 +234,11 @@ const fixtures = {
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
-  // 19-21: Quarto's aside/callout/overflow vocabulary needs no new core code
+  // 19-20: Quarto's aside/callout vocabulary needs no new core code
   // (implementation/CONTENT-TYPES.md, "needs mapping" group) — each is just
-  // an arbitrary class on a fenced div (A14) or a per-slide class (A5), both
-  // already-contracted mechanisms (see fixtures 03, 12). These fixtures make
-  // that Quarto-parity vocabulary explicit and greppable rather than only
-  // provable by analogy to 03/12.
+  // an arbitrary class on a fenced div (A14), an already-contracted mechanism
+  // (see fixture 12). These fixtures make that Quarto-parity vocabulary
+  // explicit and greppable rather than only provable by analogy to 12.
   '19-aside': {
     input: `# Aside\n\nMain content.\n\n::: {.aside}\nSide note.\n:::\n`,
     body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
@@ -261,19 +260,6 @@ const fixtures = {
 </div>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
-  },
-  '21-content-overflow': {
-    input: `# Intro\n\n***\n\n---\nclass: smaller\n---\n\n# Long slide\n`,
-    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
-<h1 data-emiljs-anchor="b0">Intro</h1>
-</section>
-<section class="slide smaller" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
-<h1 data-emiljs-anchor="b0">Long slide</h1>
-</section>`,
-    schema: {
-      document: { valid: true },
-      slides: [{ valid: true }, { valid: true }],
-    },
   },
   // 22-23: media embeds are raw HTML (DESIGN §5.7's escape hatch), not new
   // markdown syntax — there is no `![video](...)`-style authoring sugar.

@@ -58,18 +58,6 @@ A callout: same fenced-div mechanism as the aside above, styled by the bundled
 
 ***
 
----
-class: smaller
----
-
-# Content overflow
-
-This slide carries a per-slide `smaller` class (SPEC A5), the same mechanism
-Quarto's `.smaller`/`.scrollable` classes use. No new mechanism; the bundled
-theme doesn't define a `smaller` treatment yet.
-
-***
-
 ## Media embeds
 
 <video src="assets/sample.mp4" controls>

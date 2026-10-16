@@ -31,7 +31,7 @@ Pipe tables with column alignment (`:---`, `:---:`, `---:`) are fully supported.
 
 ## Layout: asides, callouts, overflow
 
-Quarto's `.aside`, `.callout-note` (and the other callout variants), and `.smaller`/`.scrollable` classes are all just a class on a fenced div (`::: {.aside}` … `:::`) or a per-slide `class:` frontmatter value — no special syntax beyond emil.js's general class mechanism. The five callout types (`.callout-note`, `-tip`, `-warning`, `-caution`, `-important`) follow Quarto's [callouts](https://quarto.org/docs/authoring/callouts.html). Each gets a type color, an icon and a title: the first-child heading, else a `title="..."` attribute, else the type's name (English only for now).
+Quarto's `.aside` and `.callout-note` (and the other callout variants) are just a class on a fenced div (`::: {.aside}` … `:::`), no special syntax beyond emil.js's general class mechanism. The five callout types (`.callout-note`, `-tip`, `-warning`, `-caution`, `-important`) follow Quarto's [callouts](https://quarto.org/docs/authoring/callouts.html). Each gets a type color, an icon and a title: the first-child heading, else a `title="..."` attribute, else the type's name (English only for now).
 
 ```markdown
 ::: {.callout-tip}
