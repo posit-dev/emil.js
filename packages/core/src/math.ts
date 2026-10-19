@@ -92,6 +92,38 @@ function mathInline(state: StateInline, silent: boolean): boolean {
   return true;
 }
 
+interface EquationLabel {
+  id?: string;
+  classes: string[];
+  number?: string;
+}
+
+/**
+ * The `{#eq-x .class number=1}` span after a closing `$$` (SPEC A41): an id,
+ * classes and the equation number, which Quarto's filters write because the
+ * count is document-wide state a per-slide render cannot see. Anything else in
+ * the braces is not a label, and the `$$` is then not a block.
+ */
+function parseLabel(text: string): EquationLabel | null {
+  const match = /^\{([^{}]*)\}$/.exec(text);
+  if (!match) return null;
+  const label: EquationLabel = { classes: [] };
+  const part =
+    /\s*(?:#([^\s"=]+)|\.([^\s"=]+)|number=(?:"([^"]*)"|([^\s"]+)))/y;
+  const body = match[1]!;
+  let pos = 0;
+  while (body.slice(pos).trim() !== '') {
+    part.lastIndex = pos;
+    const m = part.exec(body);
+    if (!m) return null;
+    if (m[1] !== undefined) label.id = m[1];
+    else if (m[2] !== undefined) label.classes.push(m[2]);
+    else label.number = m[3] ?? m[4];
+    pos = part.lastIndex;
+  }
+  return label;
+}
+
 /**
  * `$$` on a line of its own through a closing `$$` that ends a line: a display
  * formula that is a whole block, so it can be anchored (SPEC A12) and moved like
@@ -111,6 +143,7 @@ function mathBlock(
   let nextLine = startLine;
   let content = '';
   let found = false;
+  let label: EquationLabel | null = null;
   for (; nextLine < endLine; nextLine++) {
     const from =
       nextLine === startLine
@@ -120,8 +153,13 @@ function mathBlock(
     const text = state.src.slice(from, to);
     const close = text.indexOf('$$');
     if (close !== -1 && !isEscaped(text, close, 0)) {
-      // Only whitespace may follow the closing `$$` on its line.
-      if (text.slice(close + 2).trim() !== '') return false;
+      // Only whitespace, or one `{#label}` attribute span, may follow the
+      // closing `$$` on its line.
+      const rest = text.slice(close + 2).trim();
+      if (rest !== '') {
+        label = parseLabel(rest);
+        if (!label) return false;
+      }
       content += text.slice(0, close);
       found = true;
       break;
@@ -136,6 +174,11 @@ function mathBlock(
   token.markup = '$$';
   token.map = [startLine, nextLine + 1];
   token.block = true;
+  if (label) {
+    if (label.id) token.attrSet('id', label.id);
+    if (label.classes.length) token.attrSet('class', label.classes.join(' '));
+    if (label.number !== undefined) token.meta = { number: label.number };
+  }
   state.line = nextLine + 1;
   return true;
 }
@@ -165,14 +208,21 @@ export function markdownItMath(md: MarkdownIt): void {
   const block: RenderRule = (tokens, idx, _options, env: MathEnv, slf) => {
     const token = tokens[idx]!;
     const html = env.renderMath?.(token.content, true);
+    const number = token.meta?.number as string | undefined;
+    const numberHtml =
+      number === undefined
+        ? ''
+        : `<span class="emiljs-equation-number">(${md.utils.escapeHtml(number)})</span>\n`;
     // Hooked: the formula in a wrapper that carries the block anchor (the same
     // shape as a top-level `{=html}` fence, SPEC A34). Not hooked: the source as a
     // paragraph, which is what the text was before detection existed.
     if (html !== undefined) {
-      return `<div${slf.renderAttrs(token)}>\n${html}\n</div>\n`;
+      if (number !== undefined) token.attrJoin('class', 'emiljs-equation');
+      return `<div${slf.renderAttrs(token)}>\n${html}\n${numberHtml}</div>\n`;
     }
     const source = sourceOf(token.markup, token.content, true);
-    return `<p${slf.renderAttrs(token)}>${md.utils.escapeHtml(source)}</p>\n`;
+    const suffix = number === undefined ? '' : ` (${number})`;
+    return `<p${slf.renderAttrs(token)}>${md.utils.escapeHtml(source + suffix)}</p>\n`;
   };
 
   md.renderer.rules.math_inline = inline;

@@ -128,7 +128,7 @@ Signups per month, 2025 {.caption}
 
 ## Math
 
-Pandoc rules for `$`: inline `$x^2$`, display `$$ ... $$` (own lines, or one-line `$$x$$`). `$5 and $10` stays currency. `\$` is a literal dollar. Rendered to MathML by KaTeX at build time. A formula KaTeX cannot parse stays as text and the build reports `MATH_INVALID`.
+Pandoc rules for `$`: inline `$x^2$`, display `$$ ... $$` (own lines, or one-line `$$x$$`). `$5 and $10` stays currency. `\$` is a literal dollar. Rendered to MathML by KaTeX at build time. A formula KaTeX cannot parse stays as text and the build reports `MATH_INVALID`. A labelled block, `$$ ... $$ {#eq-x number=1}` (own-line `$$` only), carries the id and prints `(1)` after the formula; `number` is any string and is authored (Quarto writes it), not counted.
 
 ```md
 $$
