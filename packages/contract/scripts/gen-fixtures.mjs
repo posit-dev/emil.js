@@ -759,6 +759,24 @@ $$</p>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  // 49: Quarto tabsets (SPEC A40, issue #391).
+  '49-panel-tabset': {
+    input: `# Tabs\n\n::: {.panel-tabset}\n## First\nOne.\n\n## Second\nTwo.\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Tabs</h1>
+<div class="panel-tabset" data-emiljs-anchor="b1">
+<div class="emiljs-tabpanel">
+<h2>First</h2>
+<p>One.</p>
+</div>
+<div class="emiljs-tabpanel">
+<h2>Second</h2>
+<p>Two.</p>
+</div>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**

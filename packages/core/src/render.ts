@@ -1089,6 +1089,65 @@ function transformCallouts(tokens: Token[], defaults: CalloutDefaults): void {
 }
 
 /**
+ * Quarto's tabsets (SPEC A40): a fenced div with the class `panel-tabset`
+ * splits at the headings of its first direct-child heading level, and each
+ * heading plus the content up to the next one is wrapped in a generated
+ * `<div class="emiljs-tabpanel">`. The heading stays inside its panel, so with
+ * no script (or in print) the tabset reads as stacked, headed sections; the
+ * runtime turns the headings into a tablist. Content before the first heading
+ * stays where it is, and a tabset with no heading is an ordinary div. Headings
+ * of other levels, and those inside nested divs (including nested tabsets), are
+ * panel content.
+ *
+ * Only `renderMarkdown` runs this, like `transformCallouts`: the editor's
+ * inspection and anchor token streams see the authored structure.
+ */
+function transformTabsets(tokens: Token[]): void {
+  for (let i = 0; i < tokens.length; i++) {
+    const open = tokens[i]!;
+    if (open.type !== 'container_div_open') continue;
+    if (!(open.attrGet('class') ?? '').split(/\s+/).includes('panel-tabset')) {
+      continue;
+    }
+    let close = -1;
+    for (let j = i + 1; j < tokens.length; j++) {
+      if (
+        tokens[j]!.type === 'container_div_close' &&
+        tokens[j]!.level === open.level
+      ) {
+        close = j;
+        break;
+      }
+    }
+    if (close === -1) continue;
+
+    const level = open.level + 1;
+    const headings: number[] = [];
+    let tag: string | undefined;
+    for (let j = i + 1; j < close; j++) {
+      const token = tokens[j]!;
+      if (token.type !== 'heading_open' || token.level !== level) continue;
+      tag ??= token.tag;
+      if (token.tag === tag) headings.push(j);
+    }
+    // Back to front, so the indices still to be visited stay valid.
+    let end = close;
+    for (const start of headings.reverse()) {
+      const panelClose = new Token('tabpanel_close', 'div', -1);
+      panelClose.block = true;
+      panelClose.level = level;
+      const panelOpen = new Token('tabpanel_open', 'div', 1);
+      panelOpen.attrSet('class', 'emiljs-tabpanel');
+      panelOpen.block = true;
+      panelOpen.level = level;
+      tokens.splice(end, 0, panelClose);
+      tokens.splice(start, 0, panelOpen);
+      end = start;
+    }
+  }
+}
+
+/**
  * Retags `~~strikethrough~~`'s `s_open`/`s_close` tokens from `<s>`
  * (markdown-it's default) to `<del>`: GFM/Pandoc strikethrough is
  * semantically "deleted text", `<del>` is the matching HTML element, and it
@@ -1243,6 +1302,7 @@ export function renderMarkdown(
   const tokens = md.parse(source, {});
   wrapImageCaptions(tokens);
   transformCallouts(tokens, callouts);
+  transformTabsets(tokens);
   processAttributeTokens(tokens);
   retagStrikethrough(tokens);
   attachBlockAnchors(tokens);
