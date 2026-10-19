@@ -38,6 +38,13 @@ export interface BuildDeckOptions {
    * folder. CSS and the runtime are inlined either way. Default `external`.
    */
   assets?: 'inline' | 'external';
+  /**
+   * Max bytes to inline per asset when `assets` is `inline`; a larger one stays
+   * external and is reported. Default 100 KB, as `--asset-inline-limit`. A host
+   * that deletes the files afterwards (Quarto's `embed-resources`) raises it, so
+   * a large script such as a Plotly bundle is inlined rather than left dangling.
+   */
+  assetInlineLimit?: number;
   /** Override the document `theme:` (bundled name or local `.css` path). */
   theme?: string | string[];
   /** Receives each non-blocking warning (unfilled placeholders, missing files). */
@@ -62,6 +69,7 @@ export function buildDeck(
       outFile: options.outFile,
       selfContained: true,
       localAssets: options.assets === 'inline' ? 'inline' : 'external',
+      assetInlineLimit: options.assetInlineLimit,
       theme: options.theme,
       onWarning: options.onWarning,
       ogImage: false,

@@ -59,6 +59,30 @@ describe.skipIf(!ready)('buildDeck', () => {
     expect(inline).toContain('data:image/svg+xml;base64,');
   });
 
+  test('assetInlineLimit decides which assets inline', () => {
+    const small = scaffold(DECK);
+    buildDeck({
+      input: small.input,
+      outFile: small.out,
+      assets: 'inline',
+      assetInlineLimit: 1,
+    });
+    expect(readFileSync(small.out, 'utf8')).not.toContain(
+      'data:image/svg+xml;base64,',
+    );
+
+    const large = scaffold(DECK);
+    buildDeck({
+      input: large.input,
+      outFile: large.out,
+      assets: 'inline',
+      assetInlineLimit: 1e9,
+    });
+    expect(readFileSync(large.out, 'utf8')).toContain(
+      'data:image/svg+xml;base64,',
+    );
+  });
+
   test('reports warnings through onWarning and never writes to the console', () => {
     const { input, out } = scaffold(
       '---\ntitle: T\n---\n\n# {placeholder="Click to add a subtitle"}\n',

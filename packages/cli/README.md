@@ -101,6 +101,7 @@ buildDeck({
   input: 'deck-emiljs.md',
   outFile: 'deck.html', // exactly this file is written
   assets: 'external', // or 'inline': the deck's own images as data URIs
+  assetInlineLimit: 100_000, // bytes per inlined asset (the default); larger ones stay external
   onWarning: (w) => console.warn(w.code, w.message),
 });
 ```
