@@ -676,3 +676,46 @@
   > summary.callout-title::after {
   transform: rotate(180deg);
 }
+
+/* ==== Tabsets (issue #391, contract SPEC A40) ==== */
+/* `::: {.panel-tabset}` is stacked, headed sections until the runtime builds a
+ * tablist from the headings (runtime `tabs.ts`, which also owns hiding the
+ * inactive panels and the print reading); this file only paints the tab bar. */
+.emiljs .slide .panel-tabset {
+  margin-block: 1em;
+}
+.emiljs .slide .panel-tabset > .emiljs-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+  margin-bottom: 0.75em;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+.emiljs .slide .panel-tabset > .emiljs-tablist > .emiljs-tab {
+  margin: 0 0 -1px;
+  padding: 0.4em 0.9em;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--emiljs-radius, 0.25em) var(--emiljs-radius, 0.25em) 0 0;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.emiljs
+  .slide
+  .panel-tabset
+  > .emiljs-tablist
+  > .emiljs-tab[aria-selected='true'] {
+  opacity: 1;
+  font-weight: 600;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  border-bottom-color: var(--emiljs-bg, Canvas);
+}
+.emiljs .slide .panel-tabset > .emiljs-tablist > .emiljs-tab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.emiljs .slide .panel-tabset > .emiljs-tabpanel > :last-child {
+  margin-bottom: 0;
+}

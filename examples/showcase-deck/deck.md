@@ -300,6 +300,21 @@ Important, with its icon.
 
 ***
 
+## Tabsets
+
+::: {.panel-tabset}
+### First tab
+A fenced div with `.panel-tabset`: each heading starts a tab.
+
+### Second tab
+Arrow keys move between tabs. With no script, or in print, every panel shows.
+
+### Third tab
+Quarto's own syntax, so a Quarto tabset renders the same way.
+:::
+
+***
+
 ## An embed
 
 <iframe src="assets/embed.html" width="480" height="120">

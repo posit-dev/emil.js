@@ -77,6 +77,22 @@ The first-child heading becomes the title.
 
 `callout-appearance` and `callout-icon` in the document frontmatter set the defaults for every callout. A `minimal` callout shows no title unless it has `title=`, a heading or `collapse`. Titles are English only for now.
 
+## Tabsets
+
+Quarto's tabsets: a fenced div with `.panel-tabset`. Each heading of the first heading level inside it starts a tab, labelled by the heading, and holds the content up to the next one.
+
+```md
+::: {.panel-tabset}
+### First tab
+Content of the first tab.
+
+### Second tab
+Content of the second tab.
+:::
+```
+
+With JS the tabs are real (ARIA tablist, arrow keys, Home and End); without it, and in print, every panel shows stacked under its heading. Quarto's `group=` tab syncing is not supported.
+
 ## Content types
 
 | Construct | Syntax |

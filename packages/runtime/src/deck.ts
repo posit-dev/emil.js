@@ -24,6 +24,7 @@ import {
   type NavState,
 } from './nav.js';
 import { injectStyle, RUNTIME_STYLE_ID } from './style.js';
+import { enhanceTabsets } from './tabs.js';
 import { AutoTimer } from './timed.js';
 import type {
   DeckEvent,
@@ -55,6 +56,7 @@ export class Deck implements EmilDeck {
   private control: HTMLButtonElement | null = null;
   private hashListener: (() => void) | null = null;
   private originalHash = '';
+  private undoTabs: (() => void) | null = null;
 
   constructor(
     private readonly root: HTMLElement,
@@ -90,6 +92,7 @@ export class Deck implements EmilDeck {
       this.attachHash();
     }
 
+    this.undoTabs = enhanceTabsets(root);
     this.attachKeyboard();
     this.render('ready');
 
@@ -175,6 +178,8 @@ export class Deck implements EmilDeck {
     this.control?.remove();
     this.control = null;
     this.detachHash();
+    this.undoTabs?.();
+    this.undoTabs = null;
 
     // Restore the static default (SPEC A22): the first slide carries
     // `data-emiljs-current`, not no slide at all.

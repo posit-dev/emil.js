@@ -297,8 +297,28 @@
   visibility: hidden;
 }
 
+/* Tabsets (SPEC A40). Static, a `.panel-tabset` is stacked headed panels. Once
+ * the runtime has built the tablist (`data-emiljs-tabs`) the headings are
+ * redundant with the tabs, so they are hidden; on paper every panel and its
+ * heading is shown again and the tablist is dropped. */
+.emiljs .panel-tabset[data-emiljs-tabs] > .emiljs-tabpanel > :first-child {
+  display: none;
+}
+
 /* ---- print mode: one slide per page ---- */
 @media print {
+  .emiljs .panel-tabset[data-emiljs-tabs] > .emiljs-tablist {
+    display: none;
+  }
+
+  .emiljs .panel-tabset[data-emiljs-tabs] > .emiljs-tabpanel {
+    display: block !important;
+  }
+
+  .emiljs .panel-tabset[data-emiljs-tabs] > .emiljs-tabpanel > :first-child {
+    display: revert;
+  }
+
   .emiljs,
   .emiljs[data-mode='deck'],
   .emiljs[data-mode='scroll'] {
