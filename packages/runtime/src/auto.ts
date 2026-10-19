@@ -31,8 +31,12 @@ function readOptions(root: HTMLElement): RuntimeOptions {
 }
 
 function enhanceAll(): void {
-  for (const root of document.querySelectorAll<HTMLElement>('.emiljs')) {
-    enhance(root, readOptions(root));
+  const roots = document.querySelectorAll<HTMLElement>('.emiljs');
+  for (const root of roots) {
+    // One URL hash cannot track several decks, so only a lone deck keeps the
+    // slide position in it (what lets a live-reload preview land back on the
+    // slide being edited); a page-level `hash` option still overrides.
+    enhance(root, { hash: roots.length === 1, ...readOptions(root) });
   }
 }
 
