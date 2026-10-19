@@ -40,6 +40,7 @@ export class Deck implements EmilDeck {
   private readonly viewDistance: number;
   private readonly mediaDistance: number;
   private readonly loop: boolean;
+  private readonly syncHash: boolean;
 
   private state: NavState = INITIAL_NAV;
   private readonly handlers = new Map<DeckEvent, Set<Handler>>();
@@ -52,6 +53,8 @@ export class Deck implements EmilDeck {
   private keydownListener: ((e: KeyboardEvent) => void) | null = null;
   private timer: AutoTimer | null = null;
   private control: HTMLButtonElement | null = null;
+  private hashListener: (() => void) | null = null;
+  private originalHash = '';
 
   constructor(
     private readonly root: HTMLElement,
@@ -63,6 +66,7 @@ export class Deck implements EmilDeck {
     this.viewDistance = Math.max(1, opts.viewDistance ?? 1);
     this.mediaDistance = Math.max(0, opts.mediaDistance ?? 1);
     this.loop = opts.loop ?? false;
+    this.syncHash = opts.hash ?? false;
 
     this.originalMode = root.getAttribute('data-mode');
     this.originalLive = this.live?.textContent ?? '';
@@ -77,6 +81,13 @@ export class Deck implements EmilDeck {
     // slide that is.
     if (this.slides[0]?.hasAttribute('data-emiljs-hidden')) {
       this.state = navNext(INITIAL_NAV, this.navConfig());
+    }
+
+    if (this.syncHash) {
+      this.originalHash = this.location()?.hash ?? '';
+      const fromHash = this.indexFromHash();
+      if (fromHash >= 0) this.state = { index: fromHash, step: 0 };
+      this.attachHash();
     }
 
     this.attachKeyboard();
@@ -163,6 +174,7 @@ export class Deck implements EmilDeck {
     this.timer?.stop();
     this.control?.remove();
     this.control = null;
+    this.detachHash();
 
     // Restore the static default (SPEC A22): the first slide carries
     // `data-emiljs-current`, not no slide at all.
@@ -199,7 +211,61 @@ export class Deck implements EmilDeck {
     this.applyStep(null);
     this.loadMedia();
     this.announce();
+    if (event === 'slidechange') this.writeHash();
     this.emit(event);
+  }
+
+  private location(): Location | undefined {
+    return this.doc.defaultView?.location;
+  }
+
+  /** Index of the slide whose id the URL hash names, or -1. */
+  private indexFromHash(): number {
+    let id = this.location()?.hash.slice(1) ?? '';
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // A malformed escape names no slide.
+    }
+    return id ? this.slides.findIndex((slide) => slide.id === id) : -1;
+  }
+
+  /** Reflect the current slide in the URL, without a history entry. */
+  private writeHash(): void {
+    const win = this.doc.defaultView;
+    const id = this.slides[this.state.index]?.id;
+    if (!this.syncHash || !win || !id) return;
+    const { pathname, search } = win.location;
+    win.history.replaceState(
+      win.history.state,
+      '',
+      `${pathname}${search}#${id}`,
+    );
+  }
+
+  private attachHash(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    this.hashListener = () => {
+      const index = this.indexFromHash();
+      if (index >= 0) this.go(index);
+    };
+    win.addEventListener('hashchange', this.hashListener);
+  }
+
+  private detachHash(): void {
+    const win = this.doc.defaultView;
+    if (!this.hashListener || !win) return;
+    win.removeEventListener('hashchange', this.hashListener);
+    this.hashListener = null;
+    const { pathname, search, hash } = win.location;
+    if (hash !== this.originalHash) {
+      win.history.replaceState(
+        win.history.state,
+        '',
+        `${pathname}${search}${this.originalHash}`,
+      );
+    }
   }
 
   private applyStep(event: DeckEvent | null): void {

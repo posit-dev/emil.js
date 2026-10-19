@@ -15,6 +15,13 @@ export interface RuntimeOptions {
   autoplay?: Duration | false;
   /** Wrap from last to first (and back). Default `false`. */
   loop?: boolean;
+  /**
+   * Keep the URL hash (`#s<n>`, the slide's id) in sync with the current slide:
+   * start on the slide it names, update it on every slide change (without
+   * adding history entries) and follow `hashchange`. Default `false`; the auto
+   * entry turns it on when the page holds a single deck.
+   */
+  hash?: boolean;
 }
 
 export type DeckEvent = 'ready' | 'slidechange' | 'stepchange' | 'destroy';
