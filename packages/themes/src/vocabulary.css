@@ -719,3 +719,17 @@
 .emiljs .slide .panel-tabset > .emiljs-tabpanel > :last-child {
   margin-bottom: 0;
 }
+
+/* A numbered equation (SPEC A41): the formula centered, its number at the end edge. */
+.emiljs .slide .emiljs-equation {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.emiljs .slide .emiljs-equation > math {
+  grid-column: 2;
+}
+.emiljs .slide .emiljs-equation > .emiljs-equation-number {
+  grid-column: 3;
+  justify-self: end;
+}

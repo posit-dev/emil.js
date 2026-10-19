@@ -342,6 +342,18 @@ $$
 
 ***
 
+## Labelled equations
+
+A `{#eq-...}` after the closing `$$` makes the block linkable, and
+`number=` prints its number (SPEC A41). Quarto's `format: emiljs` writes both
+for `{#eq-x}` equations and resolves `@eq-x`.
+
+$$
+E = mc^2
+$$ {#eq-energy number=1}
+
+***
+
 ## Raw HTML with blank lines
 
 A bare HTML block ends at the first blank line. Pandoc's raw fence, an info

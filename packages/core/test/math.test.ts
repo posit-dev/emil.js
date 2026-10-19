@@ -103,6 +103,43 @@ describe('display math blocks', () => {
   });
 });
 
+describe('labelled equations', () => {
+  test('{#id} after the closing $$ is an anchored block carrying the id', () => {
+    expect(render('$$\nE = mc^2\n$$ {#eq-energy}\n')).toContain(
+      '<div id="eq-energy" data-emiljs-anchor="b0">\n<math display="block"><mi>E = mc^2</mi></math>\n</div>',
+    );
+  });
+
+  test('number= renders the equation number inside the block', () => {
+    expect(render('$$x$$ {#eq-x number=2}\n')).toContain(
+      '<div id="eq-x" data-emiljs-anchor="b0" class="emiljs-equation">\n<math display="block"><mi>x</mi></math>\n<span class="emiljs-equation-number">(2)</span>\n</div>',
+    );
+  });
+
+  test('a quoted number may be any string, and is escaped', () => {
+    expect(render('$$x$$ {#eq-x number="2.1<"}\n')).toContain(
+      '(2.1&lt;)</span>',
+    );
+  });
+
+  test('the labelled block keeps its source line range', () => {
+    const anchors = blockAnchors('# T\n\n$$\nx\n$$ {#eq-x}\n');
+    expect(anchors[1]).toEqual({ anchor: 'b1', startLine: 2, endLine: 5 });
+  });
+
+  test('other attributes are not a label: the $$ stays in its paragraph', () => {
+    const out = render('$$x$$ {left=10}\n');
+    expect(out).not.toContain('<div');
+    expect(out).toContain('<p data-emiljs-positioned="true"');
+  });
+
+  test('without a hook the source and number read as a paragraph with the id', () => {
+    expect(renderMarkdown('$$\nx\n$$ {#eq-x number=1}\n', false)).toContain(
+      '<p id="eq-x" data-emiljs-anchor="b0">$$\nx\n$$ (1)</p>',
+    );
+  });
+});
+
 describe('without a renderMath hook', () => {
   test('inline formulas read as their source text', () => {
     expect(renderMarkdown('A $x^2$ and $$y$$ b\n', false)).toContain(
