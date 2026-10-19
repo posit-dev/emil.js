@@ -175,3 +175,63 @@ describe('media horizon', () => {
     expect(activated(4)).toBe(true);
   });
 });
+
+describe('hash option keeps the slide position in the URL', () => {
+  afterEach(() => history.replaceState(null, '', '/'));
+
+  test('is off by default: the URL is never touched', () => {
+    const deck = enhance(makeDeck({ count: 3 }));
+    deck.go(2);
+    expect(location.hash).toBe('');
+  });
+
+  test('starts on the slide the hash names', () => {
+    history.replaceState(null, '', '/#s3');
+    const root = makeDeck({ count: 4 });
+    enhance(root, { hash: true });
+    expect(current(root)).toBe(2);
+  });
+
+  test('ignores a hash that names no slide', () => {
+    history.replaceState(null, '', '/#nope');
+    const root = makeDeck({ count: 4 });
+    enhance(root, { hash: true });
+    expect(current(root)).toBe(0);
+    history.replaceState(null, '', '/#%E0%A4%A');
+    const again = makeDeck({ count: 4 });
+    enhance(again, { hash: true });
+    expect(current(again)).toBe(0);
+  });
+
+  test('writes the hash on slide change without adding history entries', () => {
+    const before = history.length;
+    const deck = enhance(makeDeck({ count: 4 }), { hash: true });
+    expect(location.hash).toBe('');
+    deck.go(2);
+    expect(location.hash).toBe('#s3');
+    deck.next();
+    expect(location.hash).toBe('#s4');
+    expect(history.length).toBe(before);
+  });
+
+  test('follows hashchange', () => {
+    const root = makeDeck({ count: 4 });
+    enhance(root, { hash: true });
+    history.replaceState(null, '', '/#s2');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(current(root)).toBe(1);
+  });
+
+  test('destroy stops listening and restores the original hash', () => {
+    history.replaceState(null, '', '/#s2');
+    const root = makeDeck({ count: 4 });
+    const deck = enhance(root, { hash: true });
+    deck.go(3);
+    expect(location.hash).toBe('#s4');
+    deck.destroy();
+    expect(location.hash).toBe('#s2');
+    history.replaceState(null, '', '/#s3');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(current(root)).toBe(0);
+  });
+});
