@@ -297,6 +297,24 @@
   visibility: hidden;
 }
 
+/* Speaker notes (SPEC A42). `::: notes` is an `aside.emiljs-notes`, hidden with
+ * the `hidden` attribute unless the deck sets `show-notes`; `!important` so a
+ * theme's own `display` can't bring it back. Hidden in every mode, print
+ * included, and out of the accessibility tree (`display: none`). When shown it
+ * is set apart below the slide content, smaller and lighter. */
+.emiljs .slide .emiljs-notes[hidden] {
+  display: none !important;
+}
+
+.emiljs .slide .emiljs-notes:not([hidden]) {
+  margin-block-start: 1.5em;
+  padding-block-start: 0.5em;
+  border-block-start: 1px solid
+    color-mix(in srgb, currentColor 30%, transparent);
+  font-size: 0.6em;
+  opacity: 0.8;
+}
+
 /* Tabsets (SPEC A40). Static, a `.panel-tabset` is stacked headed panels. Once
  * the runtime has built the tablist (`data-emiljs-tabs`) the headings are
  * redundant with the tabs, so they are hidden; on paper every panel and its

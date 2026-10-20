@@ -15,12 +15,13 @@ import {
   footerContent,
   isDefaultCurrentSlide,
   logoContent,
+  renderDefaults,
   renderMarkdown,
   slideAriaLabel,
   slideClasses,
   slideStyleEntries,
   slideVariant,
-  type CalloutDefaults,
+  type RenderDefaults,
   type MarkdownHooks,
   type StyleEntry,
 } from './render.js';
@@ -106,7 +107,7 @@ function emitSlide(
   sanitize: boolean,
   deckLang: string,
   hooks?: MarkdownHooks,
-  callouts?: CalloutDefaults,
+  callouts?: RenderDefaults,
 ): string {
   const classes = slideClasses(slide).join(' ');
   const attrs = [`class="${classes}"`, `id="${slide.id}"`];
@@ -163,10 +164,7 @@ export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
   const lang = deck.frontmatter.lang ?? 'en';
   const dir = deck.frontmatter.dir ?? 'ltr';
 
-  const callouts: CalloutDefaults = {
-    appearance: deck.frontmatter['callout-appearance'],
-    icon: deck.frontmatter['callout-icon'],
-  };
+  const callouts = renderDefaults(deck.frontmatter);
 
   const total = deck.slides.length;
   const slides = deck.slides

@@ -38,6 +38,7 @@ export {
 export { emit } from './emit.js';
 export {
   renderMarkdown,
+  renderDefaults,
   blockAnchors,
   inspectSlide,
   nestedTextRegions,
@@ -53,6 +54,7 @@ export {
   IFRAME_SANDBOX,
   setMarkdownHooks,
 } from './render.js';
+export { slideNotes, setSlideNotes, hasSlideNotes } from './notes.js';
 export type {
   BackgroundMedia,
   StyleEntry,
@@ -61,6 +63,8 @@ export type {
   LogoContent,
   MarkdownHooks,
   CalloutDefaults,
+  NotesMode,
+  RenderDefaults,
   RenderMath,
   SlideBlock,
   SlideBlockKind,

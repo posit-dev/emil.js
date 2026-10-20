@@ -85,6 +85,18 @@ md.use(markdownItContainer, 'div', {
   render: renderContainerDiv,
 });
 
+// Pandoc's bare-word shorthand: `::: notes` means `::: {.notes}` (a single
+// word with no braces is one class). This is what Pandoc and Quarto write for
+// a div with one class and nothing else. Runs before markdown-it-attrs reads
+// the `{...}` forms, which have braces and so never match.
+md.core.ruler.before('curly_attributes', 'container_bare_class', (state) => {
+  for (const token of state.tokens) {
+    if (token.type !== 'container_div_open') continue;
+    const info = token.info.trim();
+    if (/^[^\s{}]+$/.test(info)) token.attrJoin('class', info);
+  }
+});
+
 // Pandoc's raw-block syntax (SPEC A34): a fenced block whose info string is
 // exactly `{=html}` is raw HTML, passed through verbatim like an `html_block`.
 // Unlike a bare `<div>…</div>` (CommonMark's html_block), a fence has no
@@ -418,6 +430,8 @@ const SANITIZE_OPTIONS: IOptions = {
     // Collapsible callouts (SPEC A39): native disclosure, no script.
     'details',
     'summary',
+    // Speaker notes (SPEC A42): `::: notes` renders as a hidden `aside`.
+    'aside',
   ],
   allowedAttributes: {
     '*': [
@@ -436,6 +450,7 @@ const SANITIZE_OPTIONS: IOptions = {
       'style',
     ],
     details: ['open'],
+    aside: ['hidden'],
     a: ['href', 'title'],
     img: ['src', 'alt', 'title'],
     // markdown-it-task-lists always renders `type="checkbox" disabled`
@@ -973,6 +988,82 @@ export interface CalloutDefaults {
 }
 
 /**
+ * How speaker notes (`::: notes`, SPEC A42) are emitted: `hidden` (the
+ * default) keeps them in the DOM behind the `hidden` attribute, `shown` renders
+ * them on the slide (the `show-notes` document key), `stripped` leaves them out
+ * of the output entirely (`notes: false`).
+ */
+export type NotesMode = 'hidden' | 'shown' | 'stripped';
+
+/** Deck-wide render defaults: the callout keys (SPEC A39) and the notes mode (SPEC A42). */
+export interface RenderDefaults extends CalloutDefaults {
+  notes?: NotesMode;
+}
+
+/** The deck-wide render defaults a document's frontmatter sets, shared by every renderer. */
+export function renderDefaults(frontmatter: {
+  'callout-appearance'?: CalloutDefaults['appearance'];
+  'callout-icon'?: boolean;
+  notes?: boolean;
+  'show-notes'?: boolean;
+}): RenderDefaults {
+  return {
+    appearance: frontmatter['callout-appearance'],
+    icon: frontmatter['callout-icon'],
+    notes:
+      frontmatter.notes === false
+        ? 'stripped'
+        : frontmatter['show-notes']
+          ? 'shown'
+          : 'hidden',
+  };
+}
+
+/**
+ * Speaker notes (SPEC A42): a fenced div with the class `notes` becomes
+ * `<aside class="emiljs-notes" hidden>`, Quarto's and reveal.js's `.notes`
+ * syntax. The `notes` class is replaced by `emiljs-notes` (other authored
+ * classes stay); `hidden` is left off when the deck shows its notes, and in
+ * `stripped` mode the block is removed along with its content.
+ *
+ * Only `renderMarkdown` runs this, like `transformCallouts`: the editor's
+ * inspection and anchor token streams see the authored div.
+ */
+function transformNotes(tokens: Token[], mode: NotesMode): void {
+  for (let i = 0; i < tokens.length; i++) {
+    const open = tokens[i]!;
+    if (open.type !== 'container_div_open') continue;
+    const classes = (open.attrGet('class') ?? '').split(/\s+/).filter(Boolean);
+    if (!classes.includes('notes')) continue;
+    let close = -1;
+    for (let j = i + 1; j < tokens.length; j++) {
+      if (
+        tokens[j]!.type === 'container_div_close' &&
+        tokens[j]!.level === open.level
+      ) {
+        close = j;
+        break;
+      }
+    }
+    if (close === -1) continue;
+    if (mode === 'stripped') {
+      tokens.splice(i, close - i + 1);
+      i--;
+      continue;
+    }
+    open.tag = 'aside';
+    tokens[close]!.tag = 'aside';
+    open.attrSet(
+      'class',
+      classes.map((c) => (c === 'notes' ? 'emiljs-notes' : c)).join(' '),
+    );
+    // `hidden="hidden"`, not a bare `hidden`: sanitize-html drops an empty-valued
+    // `hidden` and the notes would then show on the sanitizing path.
+    if (mode === 'hidden') open.attrSet('hidden', 'hidden');
+  }
+}
+
+/**
  * Quarto's callouts (SPEC A39, issue #266): a fenced div whose class is
  * `callout-note|tip|warning|caution|important` gets a generated title element
  * as its first child and its `title`/`collapse`/`appearance`/`icon` attributes
@@ -1297,13 +1388,16 @@ export function renderMarkdown(
   doSanitize: boolean,
   variant: string | null = null,
   hooks?: MarkdownHooks,
-  callouts: CalloutDefaults = {},
+  callouts: RenderDefaults = {},
 ): string {
   const tokens = md.parse(source, {});
   wrapImageCaptions(tokens);
   transformCallouts(tokens, callouts);
   transformTabsets(tokens);
   processAttributeTokens(tokens);
+  // After `processAttributeTokens`, which consumes an authored `hidden` (SPEC
+  // A13) and would drop the one set here.
+  transformNotes(tokens, callouts.notes ?? 'hidden');
   retagStrikethrough(tokens);
   attachBlockAnchors(tokens);
   attachContentRoles(tokens, variant);
