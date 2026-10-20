@@ -37,6 +37,7 @@ import {
   navNextStep,
   navPrev,
   navPrevStep,
+  openPresenter,
   resolveKey,
   revealAllFragments,
   RUNTIME_STYLE_ID,
@@ -44,6 +45,7 @@ import {
   INITIAL_NAV,
   type NavConfig,
   type NavState,
+  type Presenter,
   type RuntimeOptions,
 } from '@emiljs/runtime';
 
@@ -61,6 +63,8 @@ export interface DeckController {
   autoplayActive: boolean;
   paused: boolean;
   toggleAutoplay(): void;
+  /** Open the presenter view (speaker notes, next-slide preview, timer), or bring it forward. */
+  openPresenter(): void;
 }
 
 export function useDeckController(
@@ -117,6 +121,38 @@ export function useDeckController(
 
   const timerRef = useRef<AutoTimer | null>(null);
 
+  // The presenter view reads the latest nav state through a ref, so the popup
+  // (a window outside React) always sees the current position.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const presenterRef = useRef<Presenter | null>(null);
+  const presenterEnabled = opts.presenter ?? true;
+  const showPresenter = useCallback(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    if (presenterRef.current?.isOpen) {
+      presenterRef.current.focus();
+      return;
+    }
+    presenterRef.current = openPresenter(
+      {
+        root,
+        state: () => stateRef.current,
+        config: navConfig,
+        actions: {
+          go: (i) => actionsRef.current.go(i),
+          next: () => actionsRef.current.next(),
+          prev: () => actionsRef.current.prev(),
+          nextStep: () => actionsRef.current.nextStep(),
+          prevStep: () => actionsRef.current.prevStep(),
+        },
+      },
+      { onClose: () => (presenterRef.current = null) },
+    );
+  }, [rootRef, navConfig]);
+  const presenterKeyRef = useRef(showPresenter);
+  presenterKeyRef.current = showPresenter;
+
   // Setup + teardown: upgrade to deck mode, listen for keys; restore the static
   // artifact on cleanup (byte-for-byte, so StrictMode re-mount is safe).
   useEffect(() => {
@@ -156,12 +192,16 @@ export function useDeckController(
         case 'last':
           a.go(total - 1);
           break;
+        case 'presenter':
+          if (presenterEnabled) presenterKeyRef.current();
+          break;
       }
     };
     root.addEventListener('keydown', onKey);
 
     return () => {
       root.removeEventListener('keydown', onKey);
+      presenterRef.current?.close();
       // Restore the static default (SPEC A22): the first slide carries
       // `data-emiljs-current`, not no slide at all.
       getSlides(root).forEach((slide, i) => {
@@ -175,7 +215,7 @@ export function useDeckController(
       if (live) live.textContent = originalLive;
       if (createdStyle) doc.getElementById(RUNTIME_STYLE_ID)?.remove();
     };
-  }, [rootRef, enabled, transition, total]);
+  }, [rootRef, enabled, transition, total, presenterEnabled]);
 
   // Reflect the current nav state into the DOM (current slide, fragment step,
   // media horizon, live-region announcement) — the analog of Deck.render().
@@ -198,6 +238,7 @@ export function useDeckController(
     }
     const live = getLiveRegion(root);
     if (live) live.textContent = `Slide ${state.index + 1} of ${total}`;
+    presenterRef.current?.update();
   }, [rootRef, enabled, state, total, mediaDistance]);
 
   // Autoplay (WCAG 2.2.2: pausable). The timer restarts on any state change
@@ -236,5 +277,6 @@ export function useDeckController(
     autoplayActive: autoplayMs > 0,
     paused,
     toggleAutoplay,
+    openPresenter: showPresenter,
   };
 }

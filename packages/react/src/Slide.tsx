@@ -12,7 +12,11 @@
  * over it) stable, and gives M4.c its subtree-isolation guarantee for free.
  */
 import { memo } from 'react';
-import type { CalloutDefaults, Slide as SlideModel } from '@emiljs/core';
+import type {
+  CalloutDefaults,
+  NotesMode,
+  Slide as SlideModel,
+} from '@emiljs/core';
 import {
   IFRAME_SANDBOX,
   backgroundMedia,
@@ -40,6 +44,8 @@ export interface SlideProps {
   /** Deck-wide `callout-appearance` / `callout-icon` defaults (SPEC A39); primitives so the memo stays stable. */
   calloutAppearance?: CalloutDefaults['appearance'];
   calloutIcon?: boolean;
+  /** Deck-wide speaker-notes mode (SPEC A42): `notes: false` strips, `show-notes` shows. */
+  notes?: NotesMode;
 }
 
 export const Slide = memo(function Slide({
@@ -50,6 +56,7 @@ export const Slide = memo(function Slide({
   sanitize = false,
   calloutAppearance,
   calloutIcon,
+  notes,
 }: SlideProps): React.JSX.Element {
   const variant = slideVariant(slide);
   const footer = footerContent(
@@ -101,6 +108,7 @@ export const Slide = memo(function Slide({
           __html: renderMarkdown(slide.source, sanitize, variant, undefined, {
             appearance: calloutAppearance,
             icon: calloutIcon,
+            notes,
           }),
         }}
       />

@@ -8,11 +8,15 @@
 import { normalize } from '@emiljs/contract/normalizer';
 import { RUNTIME_CSS, RUNTIME_STYLE_ID } from '@emiljs/runtime';
 import { act, cleanup, render } from '@testing-library/react';
+import { Window as HappyWindow } from 'happy-dom';
 import { StrictMode } from 'react';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { Deck } from '../src/index.js';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** Build Markdown for a deck; fragments/media are authored as raw HTML (Stage 0). */
 function deckSource(
@@ -195,5 +199,73 @@ describe('teardown (non-load-bearing, StrictMode-safe)', () => {
     expect(document.querySelectorAll(`#${RUNTIME_STYLE_ID}`).length).toBe(1);
     expect(root().getAttribute('data-mode')).toBe('deck');
     expect(currentIndex()).toBe(0);
+  });
+});
+
+describe('presenter view (SPEC A42)', () => {
+  const NOTES_SRC = `# One\n\n::: notes\nFirst slide notes.\n:::\n\n***\n\n# Two\n\n::: notes\nSecond slide notes.\n:::\n`;
+
+  const popup = (): Window & typeof globalThis =>
+    new HappyWindow({ url: 'about:blank' }) as unknown as Window &
+      typeof globalThis;
+
+  test('S opens the view, which follows the deck and shows the notes', () => {
+    const win = popup();
+    vi.spyOn(window, 'open').mockReturnValue(win);
+    render(<Deck source={NOTES_SRC} mode="deck" />);
+
+    press('s');
+    expect(window.open).toHaveBeenCalledTimes(1);
+    expect(win.document.querySelector('.pv-count')?.textContent).toBe(
+      'Slide 1 of 2',
+    );
+    expect(win.document.querySelector('.pv-notes')?.textContent).toContain(
+      'First slide notes.',
+    );
+
+    press('PageDown');
+    expect(win.document.querySelector('.pv-count')?.textContent).toBe(
+      'Slide 2 of 2',
+    );
+    expect(win.document.querySelector('.pv-notes')?.textContent).toContain(
+      'Second slide notes.',
+    );
+  });
+
+  test('keys in the popup drive the React deck', () => {
+    const win = popup();
+    vi.spyOn(window, 'open').mockReturnValue(win);
+    render(<Deck source={NOTES_SRC} mode="deck" />);
+    press('s');
+
+    act(() => {
+      win.document.body.dispatchEvent(
+        new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+    });
+    expect(currentIndex()).toBe(1);
+  });
+
+  test('unmounting closes it, and `presenter: false` leaves S unbound', () => {
+    const win = popup();
+    const close = vi.spyOn(win, 'close');
+    const open = vi.spyOn(window, 'open').mockReturnValue(win);
+    const view = render(<Deck source={NOTES_SRC} mode="deck" />);
+    press('s');
+    view.unmount();
+    expect(close).toHaveBeenCalledTimes(1);
+
+    render(
+      <Deck source={NOTES_SRC} mode="deck" options={{ presenter: false }} />,
+    );
+    press('s');
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  test('scroll mode has no presenter view', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(popup());
+    render(<Deck source={NOTES_SRC} mode="scroll" />);
+    press('s');
+    expect(open).not.toHaveBeenCalled();
   });
 });

@@ -16,7 +16,7 @@ Deck-mode behaviors, each a small isolated module with a back-reference to the d
 - **Transitions:** the appear/disappear step between outgoing and incoming slide (DESIGN 4), gated by `prefers-reduced-motion`.
 - **Keyboard nav** on `KeyboardEvent.key`, layout/locale-safe (DESIGN 3, fixing reveal's `keyCode`).
 - **Timed / auto-advance** with a11y controls (DESIGN 5.10).
-- **Presenter view** (sub-module; candidate for extraction, DESIGN 5.9).
+- **Presenter view** (`presenter.ts`, done; sub-module, candidate for extraction, DESIGN 5.9): `S` opens a same-origin popup the runtime writes itself (no message channel, so it works from `file://`), with the current slide, a fragment-aware preview of what the next click shows, the slide's speaker notes (SPEC A42), an elapsed timer and a slide overview. Framework-neutral over a `PresenterHost`, so `@emiljs/react` uses the same module.
 
 ## 2. Public API
 

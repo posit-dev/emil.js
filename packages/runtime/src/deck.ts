@@ -23,6 +23,7 @@ import {
   type NavConfig,
   type NavState,
 } from './nav.js';
+import { openPresenter, type Presenter } from './presenter.js';
 import { injectStyle, RUNTIME_STYLE_ID } from './style.js';
 import { enhanceTabsets } from './tabs.js';
 import { AutoTimer } from './timed.js';
@@ -57,6 +58,8 @@ export class Deck implements EmilDeck {
   private hashListener: (() => void) | null = null;
   private originalHash = '';
   private undoTabs: (() => void) | null = null;
+  private presenter: Presenter | null = null;
+  private readonly presenterEnabled: boolean;
 
   constructor(
     private readonly root: HTMLElement,
@@ -69,6 +72,7 @@ export class Deck implements EmilDeck {
     this.mediaDistance = Math.max(0, opts.mediaDistance ?? 1);
     this.loop = opts.loop ?? false;
     this.syncHash = opts.hash ?? false;
+    this.presenterEnabled = opts.presenter ?? true;
 
     this.originalMode = root.getAttribute('data-mode');
     this.originalLive = this.live?.textContent ?? '';
@@ -160,6 +164,30 @@ export class Deck implements EmilDeck {
     else this.applyStep('stepchange');
   }
 
+  /**
+   * Open the presenter view (speaker notes, next-slide preview, timer), or
+   * bring it forward when already open. A blocked popup does nothing.
+   */
+  openPresenter(): void {
+    if (this.presenter?.isOpen) {
+      this.presenter.focus();
+      return;
+    }
+    this.presenter = openPresenter(
+      {
+        root: this.root,
+        state: () => this.state,
+        config: () => this.navConfig(),
+        actions: this,
+      },
+      { onClose: () => (this.presenter = null) },
+    );
+  }
+
+  closePresenter(): void {
+    this.presenter?.close();
+  }
+
   on(event: DeckEvent, cb: Handler): void {
     if (!this.handlers.has(event)) this.handlers.set(event, new Set());
     this.handlers.get(event)!.add(cb);
@@ -175,6 +203,7 @@ export class Deck implements EmilDeck {
       this.keydownListener = null;
     }
     this.timer?.stop();
+    this.closePresenter();
     this.control?.remove();
     this.control = null;
     this.detachHash();
@@ -218,6 +247,7 @@ export class Deck implements EmilDeck {
     this.announce();
     if (event === 'slidechange') this.writeHash();
     this.emit(event);
+    this.presenter?.update();
   }
 
   private location(): Location | undefined {
@@ -277,6 +307,7 @@ export class Deck implements EmilDeck {
     const slide = this.slides[this.state.index];
     if (slide) applyFragmentStep(slide, this.state.step);
     if (event) this.emit(event);
+    if (event) this.presenter?.update();
   }
 
   private loadMedia(): void {
@@ -319,6 +350,9 @@ export class Deck implements EmilDeck {
           break;
         case 'last':
           this.go(this.total - 1);
+          break;
+        case 'presenter':
+          if (this.presenterEnabled) this.openPresenter();
           break;
       }
     };
