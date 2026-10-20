@@ -6,7 +6,7 @@ The Node command-line front-end for emil.js: build a Markdown deck to static HTM
 
 ```
 emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--theme name]
-                      [--self-contained] [--asset-inline-limit <bytes>]
+                      [--self-contained] [--asset-inline-limit <bytes>] [--no-notes]
                       [--og-image [auto|slide-N]] [--check] [--browser <path>]
 
 emiljs dev    <input> [--port n] [--open]

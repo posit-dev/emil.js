@@ -49,6 +49,45 @@ describe.skipIf(!ready)('build', () => {
     expect(existsSync(join(out, 'assets', 'bg.svg'))).toBe(true);
   });
 
+  describe('speaker notes (SPEC A42)', () => {
+    const notesDeck = (frontmatter = ''): { input: string; out: string } => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-notes-'));
+      writeFileSync(
+        join(dir, 'deck.md'),
+        `${frontmatter}# One\n\n::: notes\nPrivate remark.\n:::\n`,
+      );
+      return { input: join(dir, 'deck.md'), out: join(dir, 'dist') };
+    };
+
+    test('notes ship hidden by default', () => {
+      const { input, out } = notesDeck();
+      const html = readFileSync(build(input, { out }), 'utf8');
+      expect(html).toContain('<aside class="emiljs-notes" hidden="hidden"');
+      expect(html).toContain('Private remark.');
+    });
+
+    test('notes: false in the frontmatter and notes: false as an option both strip them', () => {
+      const fm = notesDeck('---\nnotes: false\n---\n\n');
+      expect(
+        readFileSync(build(fm.input, { out: fm.out }), 'utf8'),
+      ).not.toContain('Private remark.');
+      const flag = notesDeck();
+      expect(
+        readFileSync(
+          build(flag.input, { out: flag.out, notes: false }),
+          'utf8',
+        ),
+      ).not.toContain('Private remark.');
+    });
+
+    test('show-notes shows them on the slide', () => {
+      const { input, out } = notesDeck('---\nshow-notes: true\n---\n\n');
+      const html = readFileSync(build(input, { out }), 'utf8');
+      expect(html).toContain('<aside class="emiljs-notes"');
+      expect(html).not.toContain('hidden="hidden"');
+    });
+  });
+
   test('--mode scroll omits the runtime; --mode print emits print', () => {
     const a = scaffoldDeck();
     const scrollHtml = readFileSync(

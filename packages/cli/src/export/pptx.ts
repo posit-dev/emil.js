@@ -52,6 +52,7 @@ interface ImageOpts extends Pos {
 interface PptxSlide {
   addText(text: string, opts: TextOpts): void;
   addImage(opts: ImageOpts): void;
+  addNotes(notes: string): void;
   background?: { color: string };
 }
 interface Pptx {
@@ -142,6 +143,8 @@ export async function buildPptx(
     const slide = pptx.addSlide();
     const bg = rgbToHex(s.background);
     if (bg) slide.background = { color: bg };
+    // The slide's speaker notes (SPEC A42) become PowerPoint's own notes.
+    if (s.notes) slide.addNotes(s.notes);
 
     for (const block of s.blocks) {
       const pos = {

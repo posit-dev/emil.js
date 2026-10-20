@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -120,6 +120,31 @@ describe('buildPptx (browser-free) — the editability gate', () => {
   });
 });
 
+describe('buildPptx speaker notes (SPEC A42)', () => {
+  test('a slide has its own notes as PowerPoint notes, and only it', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-pptx-'));
+    const file = join(out, 'deck.pptx');
+    const slides: MeasuredSlide[] = [
+      { ...MEASURED[0]!, notes: 'Say this first.\n\n- Mention the benchmark' },
+      MEASURED[1]!,
+    ];
+    await buildPptx(slides, { aspect: 16 / 9, outFile: file });
+
+    const xml = readPptx(file);
+    const withText = Object.keys(xml).filter(
+      (n) =>
+        /^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(n) &&
+        xml[n]!.includes('Say this first.'),
+    );
+    // Exactly one notes part carries them (pptxgenjs writes an empty one for
+    // every other slide), and it is the first slide's.
+    expect(withText).toEqual(['ppt/notesSlides/notesSlide1.xml']);
+    expect(xml[withText[0]!]).toContain('Mention the benchmark');
+    // Notes are not slide content.
+    expect(slideXmls(xml).join('')).not.toContain('Say this first.');
+  });
+});
+
 describe('buildPptx fonts (issue #227)', () => {
   const deckWithFont = (fontFamily: string, text = 'Hi'): MeasuredSlide[] => [
     {
@@ -222,5 +247,32 @@ describe('exportDeck (pptx)', () => {
       driver,
     });
     expect(slideXmls(readPptx(ranged[0]!))).toHaveLength(1);
+  }, 60_000);
+
+  test('speaker notes land in the PowerPoint notes, not on the slide (SPEC A42)', async () => {
+    if (!built) return;
+    const driver = await tryPlaywrightDriver();
+    if (!driver) return;
+
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-pptx-notes-'));
+    const deck = join(dir, 'deck.md');
+    writeFileSync(
+      deck,
+      '# First\n\nVisible body.\n\n::: notes\nSpeak **slowly** here.\n\n- Then pause\n:::\n\n***\n\n# Second\n',
+    );
+    const written = await exportDeck(deck, {
+      format: 'pptx',
+      out: join(dir, 'deck.pptx'),
+      driver,
+    });
+
+    const xml = readPptx(written[0]!);
+    const note = xml['ppt/notesSlides/notesSlide1.xml']!;
+    expect(note).toContain('Speak slowly here.');
+    expect(note).toContain('- Then pause');
+    const slides = slideXmls(xml).join('');
+    expect(slides).toContain('Visible body.');
+    expect(slides).not.toContain('Speak');
+    expect(slides).not.toContain('pause');
   }, 60_000);
 });
