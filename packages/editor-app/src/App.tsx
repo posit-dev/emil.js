@@ -33,6 +33,7 @@ import { DocumentThemeEditor, SlidePropertyEditor } from '@emiljs/editor';
 import { Deck, useEmilDeck } from '@emiljs/react';
 import './deck-embed.css';
 import './sidebar-tabs.css';
+import './notes-pane.css';
 import { AddElementMenu } from './AddElementMenu.js';
 import { CanvasViewport, ViewportControls } from './CanvasViewport.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
@@ -44,6 +45,7 @@ import { FilmStrip } from './FilmStrip.js';
 import { useImagePicker } from './ImagePicker.js';
 import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
+import { NotesPane } from './NotesPane.js';
 import { setAppFullscreen } from './presentMode.js';
 import { applyDeckFonts } from './storage/deckFonts.js';
 import type { AssetAudit } from './storage/deckFolder.js';
@@ -188,6 +190,7 @@ export function App(): React.JSX.Element {
   const [historyEl, setHistoryEl] = useState<HTMLDivElement | null>(null);
   const [contextEl, setContextEl] = useState<HTMLDivElement | null>(null);
   const [menuEndEl, setMenuEndEl] = useState<HTMLDivElement | null>(null);
+  const [notesEl, setNotesEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
   const [presentMode, setPresentMode] = useState(false);
@@ -1239,124 +1242,141 @@ export function App(): React.JSX.Element {
           </div>
         )}
 
-        <CanvasViewport
-          view={presentMode ? DEFAULT_VIEWPORT : viewport}
-          onChange={presentMode ? noopViewportChange : setViewport}
-          style={
-            presentMode
-              ? {
-                  position: 'fixed',
-                  inset: 0,
-                  background: '#000',
-                  zIndex: 1000,
-                }
-              : {
-                  flex: 1,
-                  padding: '1.5rem',
-                  background: EDITOR_BACKDROP,
-                }
-          }
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+            minWidth: 0,
+            minHeight: 0,
+          }}
         >
-          {/* One constant class (`deck-fit`) in both modes, not a class swap
-              (issue #294, deck-embed.css's doc comment): only
-              `--deck-fit-shrink` differs via inline style. */}
-          <div
-            className="deck-fit"
-            data-editing={presentMode ? undefined : ''}
+          <CanvasViewport
+            view={presentMode ? DEFAULT_VIEWPORT : viewport}
+            onChange={presentMode ? noopViewportChange : setViewport}
             style={
-              {
-                '--deck-fit-shrink': presentMode ? 1 : 0.75,
-                '--deck-fit-backdrop': presentMode
-                  ? undefined
-                  : EDITOR_BACKDROP,
-                '--deck-fit-slide-shadow': presentMode
-                  ? undefined
-                  : '0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 2.5rem rgba(255, 255, 255, 0.1)',
-              } as CSSProperties
+              presentMode
+                ? {
+                    position: 'fixed',
+                    inset: 0,
+                    background: '#000',
+                    zIndex: 1000,
+                  }
+                : {
+                    flex: 1,
+                    padding: '1.5rem',
+                    background: EDITOR_BACKDROP,
+                  }
             }
           >
-            <Deck
-              key={`${presentMode ? 'present' : 'editor'}-${deckEpoch}`}
-              source={deckSeed}
-              mode="deck"
-              options={presentMode ? undefined : { transition: false }}
-              onChange={(next) => setDeck(next)}
+            {/* One constant class (`deck-fit`) in both modes, not a class swap
+              (issue #294, deck-embed.css's doc comment): only
+              `--deck-fit-shrink` differs via inline style. */}
+            <div
+              className="deck-fit"
+              data-editing={presentMode ? undefined : ''}
+              style={
+                {
+                  '--deck-fit-shrink': presentMode ? 1 : 0.75,
+                  '--deck-fit-backdrop': presentMode
+                    ? undefined
+                    : EDITOR_BACKDROP,
+                  '--deck-fit-slide-shadow': presentMode
+                    ? undefined
+                    : '0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 2.5rem rgba(255, 255, 255, 0.1)',
+                } as CSSProperties
+              }
             >
-              <PresentNavSync
-                initialIndex={currentIndex}
-                onIndexChange={setCurrentIndex}
-              />
-              {!presentMode && (
-                <>
-                  <EditorCanvas
-                    navBarEl={navBarEl}
-                    contextEl={contextEl}
-                    selected={selected}
-                    onSelectChange={setSelected}
-                    selectedChild={selectedChild}
-                    onSelectedChildChange={setSelectedChild}
-                    editing={editing}
-                    onEditingChange={setEditing}
-                    cropping={cropping}
-                    onCroppingChange={setCropping}
-                    adjustingBackground={adjustingBackground}
-                    onAdjustingBackgroundChange={setAdjustingBackground}
-                    onIndexChange={setCurrentIndex}
-                    adapter={adapter}
-                  />
-                  <FilmStrip
-                    sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
-                  />
-                  <ElementList
-                    sidebarEl={sidebarView === 'elements' ? sidebarEl : null}
-                    selected={selected}
-                    onSelectChange={setSelected}
-                    selectedChild={selectedChild}
-                    onSelectedChildChange={setSelectedChild}
-                  />
-                  <LayoutPicker menuEl={menuEndEl} />
-                  <AddElementMenu
-                    menuEl={menuEndEl}
-                    onSelectChange={setSelected}
-                    adapter={adapter}
-                  />
-                  <UndoRedoControls historyEl={historyEl} />
-                  <ViewportControls
-                    navBarEl={navBarEl}
-                    view={viewport}
-                    onChange={setViewport}
-                  />
-                  <ContextualToolbar
-                    contextEl={contextEl}
-                    selected={selected}
-                    selectedChild={selectedChild}
-                    editing={editing}
-                    cropping={cropping}
-                    onCroppingChange={setCropping}
-                    adapter={adapter}
-                  />
-                  {navBarEl &&
-                    createPortal(
-                      <>
-                        <DocumentThemeEditor onPickLogo={pickLogo} />
-                        <SlidePropertyEditor
-                          onPickLogo={pickLogo}
-                          adjustingBackground={adjustingBackground}
-                          onAdjustingBackgroundChange={setAdjustingBackground}
-                          onPickBackgroundImage={
-                            adapter
-                              ? () => pickBackgroundImage(adapter)
-                              : undefined
-                          }
-                        />
-                      </>,
-                      navBarEl,
-                    )}
-                </>
-              )}
-            </Deck>
-          </div>
-        </CanvasViewport>
+              <Deck
+                key={`${presentMode ? 'present' : 'editor'}-${deckEpoch}`}
+                source={deckSeed}
+                mode="deck"
+                options={
+                  presentMode
+                    ? undefined
+                    : // The presenter view is for presenting; `S` while editing is a typo.
+                      { transition: false, presenter: false }
+                }
+                onChange={(next) => setDeck(next)}
+              >
+                <PresentNavSync
+                  initialIndex={currentIndex}
+                  onIndexChange={setCurrentIndex}
+                />
+                {!presentMode && (
+                  <>
+                    <EditorCanvas
+                      navBarEl={navBarEl}
+                      contextEl={contextEl}
+                      selected={selected}
+                      onSelectChange={setSelected}
+                      selectedChild={selectedChild}
+                      onSelectedChildChange={setSelectedChild}
+                      editing={editing}
+                      onEditingChange={setEditing}
+                      cropping={cropping}
+                      onCroppingChange={setCropping}
+                      adjustingBackground={adjustingBackground}
+                      onAdjustingBackgroundChange={setAdjustingBackground}
+                      onIndexChange={setCurrentIndex}
+                      adapter={adapter}
+                    />
+                    <FilmStrip
+                      sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
+                    />
+                    <ElementList
+                      sidebarEl={sidebarView === 'elements' ? sidebarEl : null}
+                      selected={selected}
+                      onSelectChange={setSelected}
+                      selectedChild={selectedChild}
+                      onSelectedChildChange={setSelectedChild}
+                    />
+                    <LayoutPicker menuEl={menuEndEl} />
+                    <AddElementMenu
+                      menuEl={menuEndEl}
+                      onSelectChange={setSelected}
+                      adapter={adapter}
+                    />
+                    <UndoRedoControls historyEl={historyEl} />
+                    <NotesPane notesEl={notesEl} />
+                    <ViewportControls
+                      navBarEl={navBarEl}
+                      view={viewport}
+                      onChange={setViewport}
+                    />
+                    <ContextualToolbar
+                      contextEl={contextEl}
+                      selected={selected}
+                      selectedChild={selectedChild}
+                      editing={editing}
+                      cropping={cropping}
+                      onCroppingChange={setCropping}
+                      adapter={adapter}
+                    />
+                    {navBarEl &&
+                      createPortal(
+                        <>
+                          <DocumentThemeEditor onPickLogo={pickLogo} />
+                          <SlidePropertyEditor
+                            onPickLogo={pickLogo}
+                            adjustingBackground={adjustingBackground}
+                            onAdjustingBackgroundChange={setAdjustingBackground}
+                            onPickBackgroundImage={
+                              adapter
+                                ? () => pickBackgroundImage(adapter)
+                                : undefined
+                            }
+                          />
+                        </>,
+                        navBarEl,
+                      )}
+                  </>
+                )}
+              </Deck>
+            </div>
+          </CanvasViewport>
+          {!presentMode && <div ref={setNotesEl} />}
+        </div>
       </div>
 
       {showSource && (

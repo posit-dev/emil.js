@@ -116,6 +116,7 @@ import type {
 } from '@emiljs/core';
 import {
   containerStyleEntries,
+  hasSlideNotes,
   renderMarkdown,
   slideVariant,
 } from '@emiljs/core';
@@ -243,6 +244,8 @@ interface StepThumbProps {
   locked?: boolean;
   /** Whether the slide is hidden (issue #173, SPEC A33): dims the tile and shows a hidden badge. Main tile only. */
   slideHidden?: boolean;
+  /** Whether the slide has speaker notes (issue #142, SPEC A42): shows a notes badge. Main tile only. */
+  hasNotes?: boolean;
   style?: React.CSSProperties;
   onClick: () => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
@@ -275,6 +278,7 @@ function StepThumb({
   sectionBadge,
   locked,
   slideHidden,
+  hasNotes,
   style,
   onClick,
   onKeyDown,
@@ -304,6 +308,7 @@ function StepThumb({
       data-emiljs-section={sectionBadge ? 'true' : undefined}
       data-emiljs-locked={locked ? 'true' : undefined}
       data-emiljs-slide-hidden={slideHidden ? 'true' : undefined}
+      data-emiljs-has-notes={hasNotes ? 'true' : undefined}
       data-emiljs-slide-index={slideIndex}
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
@@ -339,6 +344,11 @@ function StepThumb({
           </div>
         </div>
       </div>
+      {hasNotes && (
+        <span className="filmstrip-notes-badge" aria-hidden="true">
+          Notes
+        </span>
+      )}
     </button>
   );
 }
@@ -813,12 +823,14 @@ export function FilmStrip({
                         : `Slide ${i + 1}`
                       : `Slide ${i + 1}, base state`) +
                     (isSlideLocked(slide) ? ', locked' : '') +
-                    (isSlideHidden(slide) ? ', hidden' : '')
+                    (isSlideHidden(slide) ? ', hidden' : '') +
+                    (hasSlideNotes(slide.source) ? ', has speaker notes' : '')
                   }
                   className="filmstrip-thumb"
                   sectionBadge={sectionFlags[i]}
                   locked={isSlideLocked(slide)}
                   slideHidden={isSlideHidden(slide)}
+                  hasNotes={hasSlideNotes(slide.source)}
                   style={{
                     transform,
                     // The dragged thumbnail tracks the pointer instantly; every

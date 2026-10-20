@@ -1,0 +1,36 @@
+/*
+ * The speaker-notes pane under the canvas (issue #142, SPEC A42): a collapsible
+ * strip with one textarea, sized to stay out of the canvas's way.
+ */
+.notes-pane {
+  border-top: 1px solid #ddd;
+  background: #fff;
+  padding: 0.25rem 0.75rem 0.5rem;
+}
+
+.notes-pane > summary {
+  padding: 0.25rem 0;
+  color: #555;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notes-pane > textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4rem;
+  max-height: 14rem;
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font: inherit;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.notes-pane > textarea:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+}
