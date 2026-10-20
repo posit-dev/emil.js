@@ -72,4 +72,14 @@ Not supported, and not currently planned — they're uncommon enough in slide de
 
 ## Speaker notes, backgrounds, and other presentation mechanics
 
-Backgrounds (color, gradient, image) are supported via a slide's `background:` frontmatter key. Video/iframe backgrounds, speaker notes, and a title-slide-specific background are tracked as separate issues ([#187](https://github.com/EmilHvitfeldt/emil.js/issues/187), [#77](https://github.com/EmilHvitfeldt/emil.js/issues/77)/[#142](https://github.com/EmilHvitfeldt/emil.js/issues/142), [#188](https://github.com/EmilHvitfeldt/emil.js/issues/188) respectively) rather than documented here as done.
+Backgrounds (color, gradient, image) are supported via a slide's `background:` frontmatter key. Video/iframe backgrounds and a title-slide-specific background are tracked as separate issues ([#187](https://github.com/EmilHvitfeldt/emil.js/issues/187) and [#188](https://github.com/EmilHvitfeldt/emil.js/issues/188) respectively) rather than documented here as done.
+
+Speaker notes are a `::: notes` fenced div in the slide they belong to, the same syntax as Quarto and reveal.js. The content is Markdown, and the notes are hidden from the audience in every mode, print included.
+
+```markdown
+::: notes
+Say this first. **Pause** here.
+:::
+```
+
+`show-notes: true` in the document frontmatter shows each slide's notes on the slide instead, and `notes: false` removes them from the output, for a deck you share without them. The notes stay in the HTML otherwise, so anyone with the file can read them. Press **S** in a deck to open the presenter view in a second window: the current slide, a preview of what the next click shows, your notes, an elapsed timer and a slide overview. Keys and buttons in either window move both. It is a same-origin popup the deck writes itself, so it works from a saved file with no server, and the browser may ask to allow the popup the first time.

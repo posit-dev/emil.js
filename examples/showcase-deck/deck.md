@@ -315,6 +315,26 @@ Quarto's own syntax, so a Quarto tabset renders the same way.
 
 ***
 
+## Speaker notes
+
+This slide carries notes you cannot see: a `::: notes` fenced div (SPEC A42),
+the same syntax as Quarto and reveal.js. They are hidden in every mode, print
+included, and a screen reader does not read them.
+
+Press **S** to open the presenter view: the current slide, a preview of what
+the next click shows, these notes, a timer and a slide overview. `show-notes:
+true` in the document frontmatter shows the notes on each slide instead;
+`notes: false` removes them from the output.
+
+::: notes
+These are the speaker notes for this slide. They are **Markdown**.
+
+- Point out that nothing on the slide shows them
+- They appear in the presenter view, which follows the deck both ways
+:::
+
+***
+
 ## An embed
 
 <iframe src="assets/embed.html" width="480" height="120">
@@ -673,7 +693,6 @@ variant: section
 ## Deliberately not demonstrated here
 
 - Custom TeX macros for math -- the `renderMath` hook has no macro setting in a deck yet
-- Speaker notes -- issues #77, #142
 - Markdown sugar for fragments/incremental lists (`.incremental`) -- issue #185
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a

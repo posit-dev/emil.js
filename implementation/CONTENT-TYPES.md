@@ -82,7 +82,7 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 
 ## Presentation mechanics (mostly already covered)
 
-- **Speaker notes (`.notes` / `Notes:`)** — Needs mapping. _Quarto reveal.js, reveal.js._ Already tracked as [issue #77](https://github.com/EmilHvitfeldt/emil.js/issues/77) (contract-level: authoring surface, DOM shape, print) and [issue #142](https://github.com/EmilHvitfeldt/emil.js/issues/142) (editor UI, depends on #77).
+- **Speaker notes (`.notes` / `Notes:`)** — Done for authoring and the contract (SPEC A42, `::: notes`); presenter view and editor pane still open. _Quarto reveal.js, reveal.js._ Already tracked as [issue #77](https://github.com/EmilHvitfeldt/emil.js/issues/77) (contract-level: authoring surface, DOM shape, print) and [issue #142](https://github.com/EmilHvitfeldt/emil.js/issues/142) (editor UI, depends on #77).
 - **Backgrounds: color/gradient/image** — Core sugar (done). _Quarto reveal.js, reveal.js._ SPEC A3.
 - **Backgrounds: video** — Done (SPEC A37). _Quarto reveal.js, reveal.js._ The per-slide `background-video` key emits a generated `div.emiljs-bg` holding a muted, looping, autoplaying `<video>`. Fixture: [`45-background-video-iframe`](../packages/contract/fixtures/45-background-video-iframe). Issue [#187](https://github.com/EmilHvitfeldt/emil.js/issues/187).
 - **Backgrounds: iframe** — Done (SPEC A37). _Quarto reveal.js, reveal.js._ The per-slide `background-iframe` key emits the same layer holding a non-interactive `<iframe>` on A21's policy (`https` only, forced `sandbox`, no `allow=`). Issue [#187](https://github.com/EmilHvitfeldt/emil.js/issues/187).
