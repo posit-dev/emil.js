@@ -53,6 +53,9 @@ describe('fixtures are consumable by an external runner', () => {
       '47-callout-collapse',
       '48-callout-appearance',
       '49-panel-tabset',
+      '50-speaker-notes',
+      '51-speaker-notes-shown',
+      '52-speaker-notes-stripped',
     ]);
   });
 

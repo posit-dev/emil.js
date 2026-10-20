@@ -62,6 +62,8 @@ export interface MeasuredSlide {
   /** Computed `background-color` (`rgb(...)`), or `undefined` if transparent. */
   background?: string;
   blocks: Block[];
+  /** The slide's speaker notes (SPEC A42) as plain text, blocks on their own lines; absent when it has none. */
+  notes?: string;
 }
 
 export interface MeasureParams {
@@ -114,9 +116,41 @@ export async function measureSlides(
       };
       const blocks: Block[] = [];
 
+      // Speaker notes (SPEC A42) are hidden, but `textContent` still counts
+      // them, so they are read out here and kept out of the slide's own text.
+      const withoutNotes = (el: Element): string => {
+        const copy = el.cloneNode(true) as Element;
+        for (const n of Array.from(copy.querySelectorAll('.emiljs-notes'))) {
+          n.remove();
+        }
+        return copy.textContent ?? '';
+      };
+      const noteBlocks = Array.from(
+        slide.querySelectorAll('.emiljs-notes'),
+      ).map((aside) => {
+        const copy = aside.cloneNode(true) as Element;
+        for (const li of Array.from(copy.querySelectorAll('li'))) {
+          li.prepend('- ');
+        }
+        const blocky =
+          'p, li, h1, h2, h3, h4, h5, h6, pre, blockquote, dt, dd, tr';
+        for (const el of Array.from(copy.querySelectorAll(blocky))) {
+          el.append('\n');
+        }
+        for (const br of Array.from(copy.querySelectorAll('br'))) {
+          br.replaceWith('\n');
+        }
+        return (copy.textContent ?? '')
+          .replace(/[ \t]+/g, ' ')
+          .replace(/ ?\n ?/g, '\n')
+          .replace(/\n{2,}/g, '\n')
+          .trim();
+      });
+      const notes = noteBlocks.filter(Boolean).join('\n\n');
+
       // Block-level text: each direct child carrying text becomes one shape.
       for (const child of Array.from(slide.children)) {
-        const text = norm(child.textContent ?? '');
+        const text = norm(withoutNotes(child));
         if (!text) continue;
         const st = getComputedStyle(child);
         blocks.push({
@@ -152,6 +186,7 @@ export async function measureSlides(
         height: sr.height,
         background: transparent ? undefined : bg,
         blocks,
+        notes: notes || undefined,
       };
     });
   });

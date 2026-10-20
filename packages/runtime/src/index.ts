@@ -51,5 +51,12 @@ export { activateMedia, mediaHorizon } from './media.js';
 export { injectStyle, RUNTIME_STYLE_ID, RUNTIME_CSS } from './style.js';
 export { AutoTimer } from './timed.js';
 export { enhanceTabsets } from './tabs.js';
+export { openPresenter, DEFAULT_PRESENTER_LABELS } from './presenter.js';
+export type {
+  Presenter,
+  PresenterHost,
+  PresenterLabels,
+  PresenterOptions,
+} from './presenter.js';
 export { getSlides, getLiveRegion, prefersReducedMotion } from './dom.js';
 export { CURRENT_ATTR, TRANSITION_ATTR, CONTROL_CLASS } from './attrs.js';

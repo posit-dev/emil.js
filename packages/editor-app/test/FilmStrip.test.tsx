@@ -117,6 +117,21 @@ describe('FilmStrip', () => {
     expect(screen.getByTestId('current-index').textContent).toBe('2');
   });
 
+  test('a slide with speaker notes is labelled and badged (issue #142, SPEC A42)', () => {
+    render(
+      <Harness
+        source={`# One\n\n***\n\n# Two\n\n::: notes\nSay this.\n:::\n`}
+      />,
+    );
+    const withNotes = screen.getByLabelText('Slide 2, has speaker notes');
+    expect(withNotes.getAttribute('data-emiljs-has-notes')).toBe('true');
+    expect(withNotes.querySelector('.filmstrip-notes-badge')).not.toBeNull();
+
+    const without = screen.getByLabelText('Slide 1');
+    expect(without.getAttribute('data-emiljs-has-notes')).toBeNull();
+    expect(without.querySelector('.filmstrip-notes-badge')).toBeNull();
+  });
+
   test('Delete is disabled for a locked slide (issue #172)', () => {
     render(
       <Harness source={`# One\n\n***\n\n---\nlocked: true\n---\n\n# Two\n`} />,

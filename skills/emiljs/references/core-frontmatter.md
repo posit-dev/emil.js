@@ -21,6 +21,8 @@ Two levels of YAML: the **document** block (first `---` block in the file) and a
 | `shiki-aliases` | map, e.g. `rscript: r` | Fence names that highlight as another language |
 | `callout-appearance` | `default`, `simple` or `minimal` | Default look of every callout; a callout's own `appearance` wins: [core-syntax](core-syntax.md) |
 | `callout-icon` | boolean | `false` hides the icon on every callout; a callout's own `icon` wins |
+| `notes` | boolean | `false` removes every `::: notes` block from the output: [core-syntax](core-syntax.md) |
+| `show-notes` | boolean | `true` shows each slide's speaker notes on the slide, print included. Hidden by default |
 | `style` | token map | Document-wide token overrides: [style-tokens](style-tokens.md) |
 | `fonts` | list of declarations | `.woff2` files or `provider: google`: [style-tokens](style-tokens.md) |
 | `defaults` | any slide key | Applied to every slide unless the slide overrides it |

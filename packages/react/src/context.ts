@@ -41,6 +41,8 @@ export interface EmilDeckContext {
   prev(): void;
   nextStep(): void;
   prevStep(): void;
+  /** Open the presenter view (speaker notes, next-slide preview, timer), or bring it forward. Only in `mode="deck"`. */
+  openPresenter(): void;
   /** Replace the Markdown body of one slide, reconciling only its subtree. */
   editSlide(index: number, source: string): void;
   /**

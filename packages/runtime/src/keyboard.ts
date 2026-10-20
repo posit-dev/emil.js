@@ -4,7 +4,7 @@
  * The table is data-driven so it can be remapped or localized.
  */
 export type KeyAction =
-  'next' | 'prev' | 'nextStep' | 'prevStep' | 'first' | 'last';
+  'next' | 'prev' | 'nextStep' | 'prevStep' | 'first' | 'last' | 'presenter';
 
 export const DEFAULT_BINDINGS: Record<string, KeyAction> = {
   ArrowRight: 'nextStep',
@@ -17,6 +17,8 @@ export const DEFAULT_BINDINGS: Record<string, KeyAction> = {
   Spacebar: 'nextStep', // legacy key name
   Home: 'first',
   End: 'last',
+  s: 'presenter', // the presenter view (speaker notes, timer), as in reveal.js
+  S: 'presenter',
 };
 
 /**

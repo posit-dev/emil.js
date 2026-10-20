@@ -84,6 +84,25 @@
   display: block !important;
 }
 
+/*
+ * Speaker-notes badge (issue #142, SPEC A42): "Notes" in the bottom-left corner
+ * of a slide's tile when it has notes. A real element rather than a pseudo
+ * element, so it never competes with the section badge's `::after`.
+ */
+.filmstrip-notes-badge {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  z-index: 1;
+  padding: 0 0.3em;
+  border-radius: 0.2em;
+  background: rgb(31 41 55 / 80%);
+  color: #fff;
+  font: 0.65rem/1.4 sans-serif;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
 .filmstrip-thumb-scaler {
   transform-origin: top left;
 }

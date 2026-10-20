@@ -94,6 +94,10 @@ export function createCli() {
       'Max bytes to inline per asset; larger assets stay external',
     )
     .option(
+      '--no-notes',
+      'Leave speaker notes (::: notes) out of the output, for a deck you share',
+    )
+    .option(
       '--og-image [spec]',
       'Generate + link a social card: auto (slide 1), slide-N (needs a browser)',
     )

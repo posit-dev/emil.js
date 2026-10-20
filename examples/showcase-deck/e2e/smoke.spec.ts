@@ -34,3 +34,66 @@ test('the rtl slide and the footer/date/slide-number chrome render', async ({
   );
   await expect(page.locator('.emiljs-footer-date')).toHaveCount(1);
 });
+
+test('speaker notes are in the DOM but never displayed (SPEC A42)', async ({
+  page,
+}) => {
+  await page.goto(`file://${join(dist, 'index.html')}`);
+  const notes = page.locator('aside.emiljs-notes');
+  await expect(notes).toHaveCount(1);
+  await expect(notes).toHaveAttribute('hidden', 'hidden');
+  await expect(notes).toBeHidden();
+  expect(await notes.evaluate((el) => getComputedStyle(el).display)).toBe(
+    'none',
+  );
+  // Still present as text, so the runtime and export can read it.
+  expect(await notes.textContent()).toContain('speaker notes for this slide');
+});
+
+test('S opens a presenter view that follows the deck and drives it (SPEC A42)', async ({
+  page,
+}) => {
+  await page.goto(`file://${join(dist, 'index.html')}`);
+  const notesIndex = await page.evaluate(() =>
+    [...document.querySelectorAll('section.slide')].findIndex((s) =>
+      s.querySelector('aside.emiljs-notes'),
+    ),
+  );
+  expect(notesIndex).toBeGreaterThan(0);
+
+  await page.locator('.emiljs').focus();
+  const popupPromise = page.waitForEvent('popup');
+  await page.keyboard.press('s');
+  const popup = await popupPromise;
+
+  // The view follows the deck, with a real, scaled copy of the current slide.
+  await expect(popup.locator('.pv-count')).toHaveText(/^Slide 1 of \d+$/);
+  const slide = popup.locator('.pv-current .slide');
+  await expect(slide).toBeVisible();
+  expect((await slide.boundingBox())!.width).toBeGreaterThan(200);
+
+  // Keys in the popup drive the deck.
+  await popup.locator('body').press('ArrowDown');
+  await expect(popup.locator('.pv-count')).toHaveText(/^Slide 2 of \d+$/);
+  await expect(
+    page.locator('section.slide[data-emiljs-current]'),
+  ).toHaveAttribute('id', 's2');
+
+  // The overview jumps to a slide, and its notes show in the popup only.
+  await popup.getByRole('button', { name: 'Overview' }).click();
+  await popup.locator(`.pv-thumb[data-index="${notesIndex}"]`).click();
+  await expect(popup.locator('.pv-notes')).toContainText(
+    'speaker notes for this slide',
+  );
+  await expect(
+    page.locator('section.slide[data-emiljs-current]'),
+  ).toHaveAttribute('id', `s${notesIndex + 1}`);
+  await expect(page.locator('aside.emiljs-notes')).toBeHidden();
+
+  // Moving the deck moves the view.
+  await page.keyboard.press('ArrowDown');
+  await expect(popup.locator('.pv-count')).toHaveText(
+    new RegExp(`^Slide ${notesIndex + 2} of`),
+  );
+  await expect(popup.locator('.pv-notes')).toContainText('No notes');
+});

@@ -88,6 +88,11 @@ export interface BuildOptions {
   selfContained?: boolean;
   /** Max bytes to inline per asset; larger assets stay external. */
   assetInlineLimit?: number;
+  /**
+   * `false` strips every `::: notes` block from the output (the `--no-notes`
+   * flag), as the `notes: false` document key does; absent defers to the key.
+   */
+  notes?: boolean;
   /** Generate + link a social card: `auto`/`true` (slide 1), `slide-N`, or a number. */
   ogImage?: string | number | boolean;
   /**
@@ -231,6 +236,7 @@ export function build(input: string, options: BuildOptions = {}): string {
   const warn = options.onWarning ?? consoleSink;
 
   const deck = parse(readFileSync(inputPath, 'utf8'));
+  if (options.notes === false) deck.frontmatter.notes = false;
 
   // `self-contained` is a contract document key; the inline knobs below are
   // CLI-only tool options, read loosely so they need no contract change.

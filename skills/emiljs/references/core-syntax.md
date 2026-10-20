@@ -93,6 +93,24 @@ Content of the second tab.
 
 With JS the tabs are real (ARIA tablist, arrow keys, Home and End); without it, and in print, every panel shows stacked under its heading. Quarto's `group=` tab syncing is not supported.
 
+## Speaker notes
+
+Quarto's and reveal.js's notes: a fenced div with the class `notes`, in the slide it belongs to. The content is ordinary Markdown.
+
+```md
+## Results
+
+The chart.
+
+::: notes
+Say this first. **Pause** here.
+
+- Mention the benchmark
+:::
+```
+
+`::: notes` and `::: {.notes}` are the same (a single bare word on a fence line is one class, for any fenced div). Notes are hidden from the audience in every mode, print included, and are not announced by a screen reader. Any number of blocks per slide are kept, in order. `show-notes: true` in the document frontmatter shows them on each slide instead; `notes: false` removes them from the output entirely, for a deck shared without them. Without `notes: false` they are still in the HTML, so anyone with the file can read them (`emiljs build --no-notes` does the same as the key). While presenting, press **S** in the deck to open the presenter view in a second window: the current slide, a preview of what the next click shows, the notes, a timer and a slide overview. In the editor, a pane under the canvas edits the current slide's notes.
+
 ## Content types
 
 | Construct | Syntax |
@@ -178,4 +196,4 @@ A whole slide: `hidden: true` in its frontmatter. It stays in the source, is ski
 
 ## Not supported yet
 
-Speaker notes, Mermaid/Graphviz diagrams, tabsets, `.incremental` list sugar. Do not invent syntax for these.
+Mermaid/Graphviz diagrams and `.incremental` list sugar. Do not invent syntax for these.

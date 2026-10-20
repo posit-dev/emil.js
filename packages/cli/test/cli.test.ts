@@ -7,6 +7,11 @@ test('registers the Stage 1 build and dev commands', () => {
   expect(names).toContain('dev');
 });
 
+test('build has a --no-notes flag that leaves speaker notes out', () => {
+  const build = createCli().commands.find((c) => c.name === 'build');
+  expect(build?.options.map((o) => o.rawName)).toContain('--no-notes');
+});
+
 test('exposes a global --json option', () => {
   const flags = createCli().globalCommand.options.map((o) => o.name);
   expect(flags).toContain('json');

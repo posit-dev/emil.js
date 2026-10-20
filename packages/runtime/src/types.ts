@@ -22,6 +22,11 @@ export interface RuntimeOptions {
    * entry turns it on when the page holds a single deck.
    */
   hash?: boolean;
+  /**
+   * Open the presenter view (speaker notes, next-slide preview, timer) with the
+   * `S` key. Default `true`; `false` leaves `S` unbound.
+   */
+  presenter?: boolean;
 }
 
 export type DeckEvent = 'ready' | 'slidechange' | 'stepchange' | 'destroy';
@@ -42,6 +47,9 @@ export interface EmilDeck {
   prev(): void;
   nextStep(): void;
   prevStep(): void;
+  /** Open the presenter view, or bring it forward when already open. */
+  openPresenter(): void;
+  closePresenter(): void;
   readonly index: number;
   readonly total: number;
   on(event: DeckEvent, cb: Handler): void;

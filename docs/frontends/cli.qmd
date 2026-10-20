@@ -20,6 +20,7 @@ emiljs build deck.md --out dist
 | `--theme <name>`              | Override the document theme (bundled name, `.scss`/`.css` path, or npm package). |
 | `--self-contained`            | Emit one portable HTML file with CSS/JS/assets inlined.                        |
 | `--asset-inline-limit <bytes>`| Max bytes to inline per asset; larger assets stay external.                    |
+| `--no-notes`                  | Leave speaker notes (`::: notes`) out of the output, for a deck you share; same as `notes: false` in the frontmatter. |
 | `--og-image [spec]`           | Generate and link a social card: `auto` (slide 1) or `slide-N` (needs a browser). |
 | `--browser <path>`            | Browser executable for the social card.                                        |
 

@@ -42,6 +42,7 @@ import {
   parse,
   removeBlock as removeBlockInSource,
   removeSlide as removeSlideInDeck,
+  renderDefaults,
   serialize,
 } from '@emiljs/core';
 import {
@@ -460,6 +461,7 @@ export function Deck({
     prev: controller.prev,
     nextStep: controller.nextStep,
     prevStep: controller.prevStep,
+    openPresenter: controller.openPresenter,
     editSlide,
     editSlideConfig,
     editDocConfig,
@@ -498,6 +500,7 @@ export function Deck({
             sanitize={sanitize}
             calloutAppearance={deck.frontmatter['callout-appearance']}
             calloutIcon={deck.frontmatter['callout-icon']}
+            notes={renderDefaults(deck.frontmatter).notes}
           />
         ))}
         {deckMode && controller.autoplayActive && (

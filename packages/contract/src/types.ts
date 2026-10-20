@@ -177,6 +177,10 @@ export interface DocumentConfig {
   'callout-appearance'?: 'default' | 'simple' | 'minimal';
   /** `false` hides the icon on every callout (SPEC A39); a callout's own `icon` wins. */
   'callout-icon'?: boolean;
+  /** `false` strips every `::: notes` block from the emitted deck (SPEC A42). */
+  notes?: boolean;
+  /** `true` shows speaker notes on the slide, in every mode including print (SPEC A42). */
+  'show-notes'?: boolean;
   /** Document-scope token overrides; emitted as `--emiljs-*` custom properties on the container. */
   style?: Record<string, unknown>;
   /** Self-hosted font families, compiled to `@font-face` rules (issue #227, SPEC A31). Document-only: `@font-face` is document-global. */

@@ -2,7 +2,7 @@
 
 ```
 emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--theme name]
-                      [--self-contained] [--asset-inline-limit <bytes>]
+                      [--self-contained] [--asset-inline-limit <bytes>] [--no-notes]
                       [--og-image [auto|slide-N]] [--check] [--browser <path>]
 emiljs dev    <input> [--port n] [--open]
 emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2]
@@ -22,6 +22,7 @@ Writes `index.html`, `emiljs.css`, `theme.css`, the deck runtime (for `--mode de
 | `--mode` | `scroll` (default static page), `deck` (one slide at a time), `print` |
 | `--sanitize` | Untrusted input: raw HTML goes through an allowlist, inline highlight colors are dropped |
 | `--self-contained` | One `.html` with CSS, runtime and assets inlined. Assets over `--asset-inline-limit` (default 100 KB) stay external and are listed |
+| `--no-notes` | Leave speaker notes out of the output (same as `notes: false` in the frontmatter). They are otherwise in the HTML, hidden, so a shared deck leaks them |
 | `--fetch-fonts` | Download `provider: google` fonts at build time so output works offline |
 | `--check` | Warn (never fail) about slides whose content overflows the slide box, with the slide, the block and its `file:line`. Needs a browser; a missing one is a warning |
 

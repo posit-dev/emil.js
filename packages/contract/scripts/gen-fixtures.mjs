@@ -777,6 +777,39 @@ $$</p>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  // 50-52: speaker notes (SPEC A42, issue #77).
+  '50-speaker-notes': {
+    input: `# Notes\n\nVisible.\n\n::: notes\nSay this **first**.\n\n- Mention the benchmark\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Notes</h1>
+<p data-emiljs-anchor="b1">Visible.</p>
+<aside class="emiljs-notes" hidden="hidden" data-emiljs-anchor="b2">
+<p>Say this <strong>first</strong>.</p>
+<ul>
+<li>Mention the benchmark</li>
+</ul>
+</aside>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '51-speaker-notes-shown': {
+    input: `---\nshow-notes: true\n---\n\n# Notes\n\n::: notes\nOn the slide.\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Notes</h1>
+<aside class="emiljs-notes" data-emiljs-anchor="b1">
+<p>On the slide.</p>
+</aside>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  '52-speaker-notes-stripped': {
+    input: `---\nnotes: false\n---\n\n# Notes\n\nVisible.\n\n::: notes\nNever shipped.\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Notes</h1>
+<p data-emiljs-anchor="b1">Visible.</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**
