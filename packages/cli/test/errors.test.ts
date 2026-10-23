@@ -1,3 +1,4 @@
+import { FrontmatterYamlError } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import {
   EmiljsError,
@@ -53,6 +54,15 @@ describe('toErrorPayload', () => {
       new Error('Invalid frontmatter on slide 2: /y'),
     );
     expect(slide.error.code).toBe('SLIDE_FRONTMATTER_INVALID');
+  });
+
+  test('maps a frontmatter YAML error to a code and a deck location', () => {
+    const payload = toErrorPayload(
+      'build',
+      new FrontmatterYamlError('Missing closing "quote', 3, 10),
+    );
+    expect(payload.error.code).toBe('FRONTMATTER_YAML_INVALID');
+    expect(payload.error.location).toEqual({ line: 3, column: 10 });
   });
 
   test('falls back to INTERNAL_ERROR for unknown throws', () => {

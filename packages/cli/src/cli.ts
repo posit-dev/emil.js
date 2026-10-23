@@ -20,7 +20,11 @@ import {
 import { fetchProviderFonts } from './export/fontFetch.js';
 import { resolveOgSlide } from './export/og.js';
 import { loadHighlighter } from './highlight.js';
-import { MissingFormatError, toErrorPayload } from './errors.js';
+import {
+  isFrontmatterError,
+  MissingFormatError,
+  toErrorPayload,
+} from './errors.js';
 import { consoleSink } from './warnings.js';
 
 /** Options shared by every command: the opt-in structured error output. */
@@ -55,6 +59,12 @@ async function run(
   } catch (err) {
     if (options.json) {
       process.stderr.write(`${JSON.stringify(toErrorPayload(command, err))}\n`);
+      process.exitCode = 1;
+      return;
+    }
+    if (isFrontmatterError(err)) {
+      // An authoring mistake, not a crash: one readable line, no stack trace.
+      console.error(`emiljs: ${err.message}`);
       process.exitCode = 1;
       return;
     }
