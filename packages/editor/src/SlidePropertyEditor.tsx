@@ -35,6 +35,12 @@ export interface SlidePropertyEditorProps {
   /** Selected slide index; defaults to the deck's current nav index. */
   index?: number;
   /**
+   * Show the "Slide" dropdown for editing a slide other than the current one.
+   * Defaults to true; a host whose own navigation (a filmstrip) always makes
+   * the slide being edited the current one can turn it off.
+   */
+  showSlidePicker?: boolean;
+  /**
    * Picks an image file and resolves to a path/URL to write into `background`
    * (as `url(...)`); when omitted, the Image panel falls back to a plain text
    * URL field. `@emiljs/editor` has no platform file-dialog dependency, so a
@@ -500,6 +506,7 @@ function BackgroundField({
 
 export function SlidePropertyEditor({
   index,
+  showSlidePicker = true,
   onPickBackgroundImage,
   onPickLogo,
   adjustingBackground,
@@ -587,19 +594,21 @@ export function SlidePropertyEditor({
         fontSize: '0.85rem',
       }}
     >
-      <label style={fieldStyle}>
-        Slide
-        <select
-          value={activeIndex}
-          onChange={(e) => setSelected(Number(e.target.value))}
-        >
-          {deck.slides.map((s, i) => (
-            <option key={s.id} value={i}>
-              {s.id}
-            </option>
-          ))}
-        </select>
-      </label>
+      {showSlidePicker && (
+        <label style={fieldStyle}>
+          Slide
+          <select
+            value={activeIndex}
+            onChange={(e) => setSelected(Number(e.target.value))}
+          >
+            {deck.slides.map((s, i) => (
+              <option key={s.id} value={i}>
+                {s.id}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {/* A locked slide's other properties are read-only (issue #172, SPEC A32); the lock itself is toggled from the filmstrip's context menu. */}
       <fieldset
