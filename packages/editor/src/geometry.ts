@@ -218,6 +218,36 @@ export function resizeBox(
 }
 
 /**
+ * The smallest box containing every box in `boxes` (issue #138's group
+ * resize frame), ignoring rotation. `r` is 0: the frame itself never rotates.
+ */
+export function groupBounds(boxes: Box[]): Box {
+  const x = Math.min(...boxes.map((b) => b.x));
+  const y = Math.min(...boxes.map((b) => b.y));
+  const right = Math.max(...boxes.map((b) => b.x + b.w));
+  const bottom = Math.max(...boxes.map((b) => b.y + b.h));
+  return { x, y, w: right - x, h: bottom - y, r: 0 };
+}
+
+/**
+ * Scale `box` along with its group's frame as the frame goes from `from` to
+ * `to` (issue #138): the box keeps its relative position and size inside the
+ * frame, so a group resize preserves every member's offsets proportionally.
+ * A zero-width/height `from` axis leaves that axis's scale at 1.
+ */
+export function scaleBoxInGroup(box: Box, from: Box, to: Box): Box {
+  const sx = from.w > 0 ? to.w / from.w : 1;
+  const sy = from.h > 0 ? to.h / from.h : 1;
+  return {
+    x: to.x + (box.x - from.x) * sx,
+    y: to.y + (box.y - from.y) * sy,
+    w: box.w * sx,
+    h: box.h * sy,
+    r: box.r,
+  };
+}
+
+/**
  * The angle (degrees, 0 = +x axis, clockwise like CSS `rotate()`) from
  * `(cx, cy)` to `(x, y)` -- exported so `DragResizeOverlay` can compute a
  * rotate gesture's starting angle (at pointerdown, around the box's own

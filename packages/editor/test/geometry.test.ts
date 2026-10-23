@@ -7,10 +7,12 @@ import {
   boxToRect,
   cropTransform,
   dragBox,
+  groupBounds,
   rectToBox,
   resizeBox,
   resizeCropBox,
   rotateBox,
+  scaleBoxInGroup,
 } from '../src/geometry.js';
 
 const SLIDE_RECT = { left: 100, top: 50, width: 1280, height: 720 };
@@ -380,5 +382,38 @@ describe('cropTransform (issue #209)', () => {
     const { sx, ox } = cropTransform({ l: 0, t: 0, r: 50, b: 0 });
     expect(sx).toBe(2);
     expect(ox).toBe(0);
+  });
+});
+
+describe('groupBounds / scaleBoxInGroup (issue #138)', () => {
+  const a = { x: 10, y: 10, w: 20, h: 10, r: 0 };
+  const b = { x: 50, y: 30, w: 20, h: 20, r: 15 };
+
+  test('groupBounds is the smallest box containing every member', () => {
+    expect(groupBounds([a, b])).toEqual({ x: 10, y: 10, w: 60, h: 40, r: 0 });
+  });
+
+  test('scaling the frame by 2 from its corner doubles offsets and sizes', () => {
+    const from = groupBounds([a, b]);
+    const to = { ...from, w: 120, h: 80 };
+    expect(scaleBoxInGroup(b, from, to)).toEqual({
+      x: 90,
+      y: 50,
+      w: 40,
+      h: 40,
+      r: 15,
+    });
+  });
+
+  test('an unchanged frame leaves the box as it was', () => {
+    const from = groupBounds([a, b]);
+    expect(scaleBoxInGroup(a, from, from)).toEqual(a);
+  });
+
+  test('a zero-size axis does not divide by zero', () => {
+    const flat = { x: 0, y: 5, w: 10, h: 0, r: 0 };
+    const out = scaleBoxInGroup(flat, flat, { ...flat, w: 20 });
+    expect(out.h).toBe(0);
+    expect(out.w).toBe(20);
   });
 });
