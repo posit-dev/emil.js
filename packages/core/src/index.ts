@@ -20,7 +20,7 @@ export {
   googleFontCssUrl,
   providerFonts,
 } from './fonts.js';
-export { preparse } from './preparse.js';
+export { preparse, FrontmatterYamlError } from './preparse.js';
 export type { FrontmatterBlock, PreparseResult, RawSlide } from './preparse.js';
 export { parse } from './parse.js';
 export { getSlideSourceOffsets, serialize } from './serialize.js';

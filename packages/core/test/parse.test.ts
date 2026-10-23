@@ -1,6 +1,7 @@
 import { loadFixtures } from '@emiljs/contract/fixtures';
 import { describe, expect, test } from 'vitest';
 import { parse } from '../src/parse.js';
+import { FrontmatterYamlError } from '../src/preparse.js';
 import { serialize } from '../src/serialize.js';
 
 describe('parse', () => {
@@ -83,6 +84,31 @@ describe('parse', () => {
     expect(() => parse(`# a\n\n***\n\n---\ncolour: red\n---\n\n# b\n`)).toThrow(
       /slide 2/,
     );
+  });
+
+  test('names an unknown key and suggests the nearest known one', () => {
+    expect(() => parse(`---\ntitel: Hi\n---\n\n# x\n`)).toThrow(
+      /unknown key "titel" \(did you mean "title"\?\)/,
+    );
+    expect(() =>
+      parse(`# a\n\n***\n\n---\nvariat: title\n---\n\n# b\n`),
+    ).toThrow(
+      /slide 2: \/ has unknown key "variat" \(did you mean "variant"\?\)/,
+    );
+    // Nothing close: still names the key, with no suggestion.
+    expect(() => parse(`---\nzzzzzzzz: 1\n---\n\n# x\n`)).toThrow(
+      /unknown key "zzzzzzzz"$/,
+    );
+  });
+
+  test('reports YAML syntax errors with deck-relative positions', () => {
+    const doc = () => parse(`---\ntitle: ok\ntheme: [a\n---\n\n# x\n`);
+    expect(doc).toThrow(FrontmatterYamlError);
+    expect(doc).toThrow(/line 3, column/);
+    // A slide's frontmatter: the bad line is line 8 of the deck.
+    expect(() =>
+      parse(`# a\n\n***\n\n\n---\nlayout: title\nfoo: "bar\n---\n\n# b\n`),
+    ).toThrow(/line 8, column/);
   });
 });
 

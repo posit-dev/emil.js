@@ -9,14 +9,59 @@ import _Ajv2020 from 'ajv/dist/2020.js';
 
 const Ajv2020 = _Ajv2020 as unknown as typeof _Ajv2020.default;
 
-const ajv = new Ajv2020({ allErrors: true, strict: false });
+// `verbose` keeps each error's `parentSchema`, which `format` needs to suggest
+// the nearest known key for an unknown one.
+const ajv = new Ajv2020({ allErrors: true, strict: false, verbose: true });
 ajv.addSchema(slideSchema); // referenced by document.schema via $ref
 const validateDocumentSchema = ajv.compile(documentSchema);
 const validateSlideSchema = ajv.compile(slideSchema);
 
+/** Levenshtein distance, for the "did you mean" suggestion on an unknown key. */
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(
+        prev[j]! + 1,
+        row[j - 1]! + 1,
+        prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    prev = row;
+  }
+  return prev[b.length]!;
+}
+
+/** The closest known key to `key` (within a typo's reach), or undefined. */
+function nearestKey(key: string, known: string[]): string | undefined {
+  let best: string | undefined;
+  let bestDistance = Math.max(2, Math.floor(key.length / 3)) + 1;
+  for (const candidate of known) {
+    const d = editDistance(key.toLowerCase(), candidate.toLowerCase());
+    if (d < bestDistance) {
+      best = candidate;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
 function format(errors: typeof validateDocumentSchema.errors): string {
   return (errors ?? [])
-    .map((e) => `${e.instancePath || '/'} ${e.message}`)
+    .map((e) => {
+      const where = e.instancePath || '/';
+      if (e.keyword !== 'additionalProperties') return `${where} ${e.message}`;
+      const key = String(
+        (e.params as { additionalProperty: string }).additionalProperty,
+      );
+      const props = (e.parentSchema as { properties?: object } | undefined)
+        ?.properties;
+      const suggestion = nearestKey(key, Object.keys(props ?? {}));
+      return `${where} has unknown key "${key}"${
+        suggestion ? ` (did you mean "${suggestion}"?)` : ''
+      }`;
+    })
     .join('; ');
 }
 

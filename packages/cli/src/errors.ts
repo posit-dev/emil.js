@@ -11,6 +11,8 @@
  * exactly as before.
  */
 
+import { FrontmatterYamlError } from '@emiljs/core';
+
 /** A 1-based source position inside the deck `input`. */
 export interface ErrorLocation {
   line: number;
@@ -97,6 +99,7 @@ export interface ErrorPayload {
 function codeFor(err: unknown): string {
   if (err instanceof EmiljsError) return err.code;
   if (err instanceof Error) {
+    if (err instanceof FrontmatterYamlError) return 'FRONTMATTER_YAML_INVALID';
     if (err.message.startsWith('Invalid document frontmatter')) {
       return 'DOCUMENT_FRONTMATTER_INVALID';
     }
@@ -107,6 +110,18 @@ function codeFor(err: unknown): string {
   return 'INTERNAL_ERROR';
 }
 
+/** A deck-authoring mistake in frontmatter (bad YAML, unknown key, wrong value). */
+export function isFrontmatterError(err: unknown): err is Error {
+  return (
+    err instanceof Error &&
+    [
+      'FRONTMATTER_YAML_INVALID',
+      'DOCUMENT_FRONTMATTER_INVALID',
+      'SLIDE_FRONTMATTER_INVALID',
+    ].includes(codeFor(err))
+  );
+}
+
 /** Render any error into the `--json` failure payload for `command`. */
 export function toErrorPayload(command: string, err: unknown): ErrorPayload {
   const message = err instanceof Error ? err.message : String(err);
@@ -114,6 +129,8 @@ export function toErrorPayload(command: string, err: unknown): ErrorPayload {
   if (err instanceof EmiljsError) {
     if (err.input != null) error.input = err.input;
     if (err.location != null) error.location = err.location;
+  } else if (err instanceof FrontmatterYamlError) {
+    error.location = { line: err.line, column: err.column };
   }
   return { ok: false, command, error };
 }

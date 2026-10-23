@@ -6,7 +6,21 @@
  * metadata and would mis-parse a `---` fence as a setext heading. Splitting on
  * `***` (never `---`) and lifting fences here avoids that collision entirely.
  */
-import { parse as parseYaml } from 'yaml';
+import { parse as parseYaml, YAMLParseError } from 'yaml';
+
+/** The frontmatter YAML could not be parsed. `line`/`column` are 1-based positions in the whole deck source. */
+export class FrontmatterYamlError extends Error {
+  readonly line: number;
+  readonly column: number;
+  constructor(detail: string, line: number, column: number) {
+    super(
+      `Invalid frontmatter YAML at line ${line}, column ${column}: ${detail}`,
+    );
+    this.name = 'FrontmatterYamlError';
+    this.line = line;
+    this.column = column;
+  }
+}
 
 export type FrontmatterBlock = Record<string, unknown> | null;
 
@@ -36,7 +50,11 @@ const BLANK = /^\s*$/;
  * lines. Returns the parsed YAML and the remaining text, or `null` frontmatter
  * and the original text when there is no leading fence.
  */
-function extractLeadingFrontmatter(text: string): {
+function extractLeadingFrontmatter(
+  text: string,
+  /** Lines of the deck source that precede `text`, so errors report deck lines. */
+  lineOffset: number,
+): {
   frontmatter: FrontmatterBlock;
   rest: string;
   /** How many leading lines of `text` the fence consumed (0 without one). */
@@ -64,7 +82,20 @@ function extractLeadingFrontmatter(text: string): {
   }
 
   const yamlSource = lines.slice(i + 1, close).join('\n');
-  const parsed = parseYaml(yamlSource) as unknown;
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(yamlSource);
+  } catch (e) {
+    if (!(e instanceof YAMLParseError)) throw e;
+    // The first YAML line sits right after the opening fence.
+    const first = lineOffset + i + 2;
+    const pos = e.linePos?.[0];
+    throw new FrontmatterYamlError(
+      e.message.split('\n')[0]!.replace(/ at line \d+, column \d+:?$/, ''),
+      first + (pos ? pos.line - 1 : 0),
+      pos?.col ?? 1,
+    );
+  }
   const frontmatter =
     parsed && typeof parsed === 'object' && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
@@ -124,14 +155,14 @@ export function preparse(src: string): PreparseResult {
     frontmatter: document,
     rest,
     consumed: docLines,
-  } = extractLeadingFrontmatter(src);
+  } = extractLeadingFrontmatter(src, 0);
 
   const slides = splitSlides(rest).map((chunk): RawSlide => {
     const {
       frontmatter,
       rest: body,
       consumed,
-    } = extractLeadingFrontmatter(chunk.text);
+    } = extractLeadingFrontmatter(chunk.text, docLines + chunk.startLine);
     // `trim()` drops the blank lines above the body, so count them to keep
     // `line` pointing at the body's first real line.
     const blankAbove = /^\s*/.exec(body)![0].split('\n').length - 1;
