@@ -6,18 +6,17 @@
  * buttons are a visible, discoverable, mouse-usable affordance for the same
  * two actions, disabled exactly when the corresponding shortcut would no-op.
  *
- * Under the Tauri desktop shell, this is also where the native "Edit" menu's
- * Undo/Redo items land: clicking a menu item never dispatches a `keydown` to
+ * Under the Tauri desktop shell the buttons are not rendered; this is where
+ * the native "Edit" menu's Undo/Redo items land instead: clicking a menu item never dispatches a `keydown` to
  * the webview, so `<Deck>`'s own key handler can't see it. `src-tauri/src/
  * main.rs` replaces those two items with custom ones that emit
  * `editor-undo`/`editor-redo` app events instead of invoking the (unused
  * here) native edit/undo manager; this listens for them and forwards to the
  * same `undo`/`redo` the button clicks and keyboard shortcut already call.
  */
-import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { listen } from '@tauri-apps/api/event';
 import { useEmilDeck } from '@emiljs/react';
+import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
 import { isTauriRuntime } from './storage/tauriAdapter.js';
 
 export function UndoRedoControls({
@@ -28,20 +27,15 @@ export function UndoRedoControls({
 }): React.JSX.Element | null {
   const { undo, redo, canUndo, canRedo } = useEmilDeck();
 
-  useEffect(() => {
-    if (!isTauriRuntime()) return;
-    const unlistenPromises = [
-      listen('editor-undo', () => undo()),
-      listen('editor-redo', () => redo()),
-    ];
-    return () => {
-      // `listen` is async, so the unlisten function may not exist yet at
-      // cleanup time; chain onto the same promise rather than dropping it.
-      for (const p of unlistenPromises) void p.then((unlisten) => unlisten());
-    };
-  }, [undo, redo]);
+  useMenuEvents({
+    'editor-undo': () => undo(),
+    'editor-redo': () => redo(),
+  });
+  useMenuEnabled('editor-undo', canUndo);
+  useMenuEnabled('editor-redo', canRedo);
 
-  if (!historyEl) return null;
+  // The desktop app has the Edit menu instead; the buttons are the browser's.
+  if (isTauriRuntime() || !historyEl) return null;
 
   return createPortal(
     <>

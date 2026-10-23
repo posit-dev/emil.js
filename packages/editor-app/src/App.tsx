@@ -20,7 +20,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
 import { mkdir, remove } from '@tauri-apps/plugin-fs';
 import type { Deck as DeckModel } from '@emiljs/core';
 import {
@@ -35,7 +34,7 @@ import './deck-embed.css';
 import './sidebar-tabs.css';
 import './notes-pane.css';
 import { AddElementMenu } from './AddElementMenu.js';
-import { CanvasViewport, ViewportControls } from './CanvasViewport.js';
+import { CanvasViewport } from './CanvasViewport.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
 import { useDeckHighlighter } from './deckHighlight.js';
 import { useDevIntrospection } from './devIntrospection.js';
@@ -45,6 +44,7 @@ import { FilmStrip } from './FilmStrip.js';
 import { useImagePicker } from './ImagePicker.js';
 import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
+import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
 import { NotesPane } from './NotesPane.js';
 import { setAppFullscreen } from './presentMode.js';
 import { applyDeckFonts } from './storage/deckFonts.js';
@@ -142,9 +142,6 @@ function isDevScratchFolder(root: string): boolean {
     typeof __DEV_DECK_FOLDER__ !== 'undefined' && root === __DEV_DECK_FOLDER__
   );
 }
-
-/** The "Open recent" select's value for its clear-the-list option. */
-const CLEAR_RECENTS = 'clear';
 
 /** Menu-bar label for the save state: text plus a marker, never color alone. */
 const SAVE_STATE_LABELS: Record<SaveState, string> = {
@@ -599,6 +596,11 @@ export function App(): React.JSX.Element {
   // it also tells the shell to emit later ones as `editor-open-path` events.
   // Must run before the restore effect below, which prefers it to the last session.
   const pendingOpen = useRef<Promise<string | null> | null>(null);
+  // Read when the promise below settles, after later renders, not the first one's closure.
+  const openPathRef = useRef(handleOpenPath);
+  useEffect(() => {
+    openPathRef.current = handleOpenPath;
+  });
   useEffect(() => {
     if (!isTauriRuntime()) return;
     pendingOpen.current ??= invoke<string | null>('take_pending_open')
@@ -607,7 +609,7 @@ export function App(): React.JSX.Element {
     // While `pending`, the restore effect below takes it instead.
     if (launch === 'pending') return;
     void pendingOpen.current.then((path) => {
-      if (path) void fileMenuHandlers.current.openPath(path);
+      if (path) void openPathRef.current(path);
     });
   }, []);
 
@@ -969,39 +971,55 @@ export function App(): React.JSX.Element {
     confirmDiscard: confirmLeave,
   });
 
-  // The native File menu (`src-tauri/src/main.rs`) forwards its clicks as app
-  // events, same as Edit > Undo/Redo (`UndoRedoControls.tsx`). Called through
-  // a ref so the listeners subscribe once rather than on every render.
-  const fileMenuHandlers = useRef({
-    openFolder: handleOpenFolder,
-    save: handleSave,
-    saveAs: handleSaveAs,
-    newDeck: handleNewDeck,
-    openRecent: (index: number) => {
-      const entry = recentDecks.recents[index];
+  // The native menus (`src-tauri/src/main.rs`) forward their clicks as app
+  // events, same as Edit > Undo/Redo (`UndoRedoControls.tsx`); the toolbar
+  // buttons for these actions only exist in the browser, which has no menu.
+  useMenuEvents({
+    'editor-open-folder': () => void handleOpenFolder(),
+    'editor-save': () => void handleSave(),
+    'editor-save-as': () => void handleSaveAs(),
+    'editor-new-deck': () => void handleNewDeck(),
+    'editor-open-recent': (index) => {
+      const entry = recentDecks.recents[index as number];
       if (entry) void handleOpenRecent(entry);
     },
-    clearRecents: recentDecks.clear,
-    openPath: handleOpenPath,
-    exportZip: handleExportZip,
-    importZip: handleImportZip,
+    'editor-open-path': (path) => void handleOpenPath(path as string),
+    'editor-clear-recents': () => recentDecks.clear(),
+    'editor-export-zip': () => void handleExportZip(),
+    'editor-import-zip': () => void handleImportZip(),
+    'editor-check-assets': () => void handleCheckAssets(),
+    'editor-switch-deck': (index) => {
+      const file = deckFiles[index as number];
+      if (file) void handleSwitchDeck(file);
+    },
+    'editor-autosave': () => setAutosaveChoice(!autosaveChoice),
+    'editor-view-source': () => setShowSource(true),
+    'editor-present': () => {
+      if (!presentMode) enterPresentMode();
+    },
+    'editor-sidebar-slides': () => setSidebarView('slides'),
+    'editor-sidebar-elements': () => setSidebarView('elements'),
   });
+  const hasFolder = adapter !== null;
+  useMenuEnabled(
+    'editor-save',
+    hasFolder && persistence.isDirty && persistence.saveState !== 'saving',
+  );
+  useMenuEnabled('editor-export-zip', hasFolder);
+  useMenuEnabled('editor-check-assets', hasFolder);
   useEffect(() => {
-    fileMenuHandlers.current = {
-      openFolder: handleOpenFolder,
-      save: handleSave,
-      saveAs: handleSaveAs,
-      newDeck: handleNewDeck,
-      openRecent: (index: number) => {
-        const entry = recentDecks.recents[index];
-        if (entry) void handleOpenRecent(entry);
-      },
-      clearRecents: recentDecks.clear,
-      openPath: handleOpenPath,
-      exportZip: handleExportZip,
-      importZip: handleImportZip,
-    };
-  });
+    if (!isTauriRuntime()) return;
+    void invoke('set_autosave_checked', { checked: autosaveChoice }).catch(
+      () => {},
+    );
+  }, [autosaveChoice]);
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    void invoke('set_deck_menu', {
+      files: deckFiles,
+      current: currentFile,
+    }).catch(() => {});
+  }, [deckFiles, currentFile]);
   // File > Open Recent (issue #167) is built natively, so the list is pushed to
   // the Rust side whenever it changes (and once loaded, so a stale default
   // never replaces it).
@@ -1014,41 +1032,6 @@ export function App(): React.JSX.Element {
     );
     void invoke('set_recent_menu', { labels }).catch(() => {});
   }, [recentDecks.recents, recentDecks.loaded]);
-  useEffect(() => {
-    if (!isTauriRuntime()) return;
-    const unlistenPromises = [
-      listen('editor-open-folder', () => {
-        void fileMenuHandlers.current.openFolder();
-      }),
-      listen('editor-save', () => {
-        void fileMenuHandlers.current.save();
-      }),
-      listen('editor-save-as', () => {
-        void fileMenuHandlers.current.saveAs();
-      }),
-      listen('editor-new-deck', () => {
-        void fileMenuHandlers.current.newDeck();
-      }),
-      listen<number>('editor-open-recent', (event) => {
-        fileMenuHandlers.current.openRecent(event.payload);
-      }),
-      listen<string>('editor-open-path', (event) => {
-        void fileMenuHandlers.current.openPath(event.payload);
-      }),
-      listen('editor-clear-recents', () => {
-        fileMenuHandlers.current.clearRecents();
-      }),
-      listen('editor-export-zip', () => {
-        void fileMenuHandlers.current.exportZip();
-      }),
-      listen('editor-import-zip', () => {
-        void fileMenuHandlers.current.importZip();
-      }),
-    ];
-    return () => {
-      for (const p of unlistenPromises) void p.then((unlisten) => unlisten());
-    };
-  }, []);
 
   /** Issue #176: diff the deck's asset references against the open folder's actual files, surfaced as a dialog. */
   async function handleCheckAssets(): Promise<void> {
@@ -1074,88 +1057,22 @@ export function App(): React.JSX.Element {
           contextRef={setContextEl}
           endRef={setMenuEndEl}
         >
-          <button type="button" onClick={() => setShowSource(true)}>
-            View source
-          </button>
-          <button type="button" onClick={enterPresentMode}>
-            Present
-          </button>
+          {/* The desktop app has these in its native menus (View > ..., File > ...); only the browser, which has no menu, gets buttons. */}
+          {!isTauriRuntime() && (
+            <>
+              <button type="button" onClick={() => setShowSource(true)}>
+                View source
+              </button>
+              <button type="button" onClick={enterPresentMode}>
+                Present
+              </button>
+            </>
+          )}
 
           {isTauriRuntime() && (
             <div
               style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
             >
-              <button type="button" onClick={() => void handleNewDeck()}>
-                New deck
-              </button>
-              <button type="button" onClick={() => void handleOpenFolder()}>
-                Open folder
-              </button>
-              {recentDecks.recents.length > 0 && (
-                <select
-                  aria-label="Open recent"
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value === CLEAR_RECENTS) {
-                      recentDecks.clear();
-                      return;
-                    }
-                    const entry = recentDecks.recents[Number(e.target.value)];
-                    if (entry) void handleOpenRecent(entry);
-                  }}
-                >
-                  <option value="" disabled>
-                    Open recent...
-                  </option>
-                  {recentDecks.recents.map((entry, i) => (
-                    <option key={recentKey(entry)} value={i}>
-                      {entry.label}
-                      {entry.file !== DECK_FILENAME && ` / ${entry.file}`}
-                    </option>
-                  ))}
-                  <option value={CLEAR_RECENTS}>Clear recents</option>
-                </select>
-              )}
-              {adapter && deckFiles.length > 1 && (
-                <select
-                  aria-label="Deck file"
-                  value={currentFile}
-                  onChange={(e) => void handleSwitchDeck(e.target.value)}
-                >
-                  {!deckFiles.includes(currentFile) && (
-                    <option value={currentFile}>{currentFile}</option>
-                  )}
-                  {deckFiles.map((file) => (
-                    <option key={file} value={file}>
-                      {file}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <button
-                type="button"
-                onClick={() => void handleSave()}
-                disabled={
-                  !adapter ||
-                  !persistence.isDirty ||
-                  persistence.saveState === 'saving'
-                }
-              >
-                Save
-              </button>
-              <button type="button" onClick={() => void handleSaveAs()}>
-                Save as...
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleExportZip()}
-                disabled={!adapter}
-              >
-                Export zip
-              </button>
-              <button type="button" onClick={() => void handleImportZip()}>
-                Import zip...
-              </button>
               <span
                 role="status"
                 data-save-state={persistence.saveState}
@@ -1166,29 +1083,6 @@ export function App(): React.JSX.Element {
                 </span>{' '}
                 {SAVE_STATE_LABELS[persistence.saveState]}
               </span>
-              <label
-                style={{
-                  fontSize: '0.85rem',
-                  whiteSpace: 'nowrap',
-                  display: 'flex',
-                  gap: '0.25rem',
-                  alignItems: 'center',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={autosaveChoice}
-                  onChange={(e) => setAutosaveChoice(e.target.checked)}
-                />
-                Autosave
-              </label>
-              <button
-                type="button"
-                onClick={() => void handleCheckAssets()}
-                disabled={!adapter}
-              >
-                Check assets
-              </button>
             </div>
           )}
         </MenuBar>
@@ -1254,6 +1148,7 @@ export function App(): React.JSX.Element {
           <CanvasViewport
             view={presentMode ? DEFAULT_VIEWPORT : viewport}
             onChange={presentMode ? noopViewportChange : setViewport}
+            controls={!presentMode}
             style={
               presentMode
                 ? {
@@ -1339,11 +1234,6 @@ export function App(): React.JSX.Element {
                     />
                     <UndoRedoControls historyEl={historyEl} />
                     <NotesPane notesEl={notesEl} />
-                    <ViewportControls
-                      navBarEl={navBarEl}
-                      view={viewport}
-                      onChange={setViewport}
-                    />
                     <ContextualToolbar
                       contextEl={contextEl}
                       selected={selected}
@@ -1358,6 +1248,7 @@ export function App(): React.JSX.Element {
                         <>
                           <DocumentThemeEditor onPickLogo={pickLogo} />
                           <SlidePropertyEditor
+                            showSlidePicker={false}
                             onPickLogo={pickLogo}
                             adjustingBackground={adjustingBackground}
                             onAdjustingBackgroundChange={setAdjustingBackground}
