@@ -282,3 +282,23 @@ describe('keyboard shortcuts', () => {
     expect(ctx!.deck.slides[0]!.source).toBe(parse(SRC).slides[0]!.source);
   });
 });
+
+describe('editSlide coalesceKey (issue #374)', () => {
+  test('edits sharing a key share one undo step; a different key starts a new one', () => {
+    render(
+      <Deck source={SRC}>
+        <Capture />
+      </Deck>,
+    );
+    act(() => ctx!.editSlide(0, '# One a', { coalesceKey: 'nudge' }));
+    act(() => ctx!.editSlide(0, '# One ab', { coalesceKey: 'nudge' }));
+    act(() => ctx!.undo());
+    expect(ctx!.deck.slides[0]!.source).toBe('# One\n\ntext one');
+    expect(ctx!.canUndo).toBe(false);
+
+    act(() => ctx!.editSlide(0, '# One a', { coalesceKey: 'nudge' }));
+    act(() => ctx!.editSlide(0, '# One ab'));
+    act(() => ctx!.undo());
+    expect(ctx!.deck.slides[0]!.source).toBe('# One a');
+  });
+});

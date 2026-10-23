@@ -73,6 +73,9 @@ import { useDeckController } from './useDeckController.js';
  */
 const THEME_STYLE_ID = 'emiljs-theme-css';
 
+/** Edits sharing a `coalesceKey` closer together than this merge into one undo step. */
+const COALESCE_WINDOW_MS = 1000;
+
 /**
  * Mirrors `@emiljs/cli`'s `alwaysLoadedCss()` (packages/cli/src/theme.ts,
  * issue #74): `base.css`, then the shared theme rules + default token
@@ -147,6 +150,7 @@ export function Deck({
   // and every mutator below (`commit`/`undo`/`redo`) already calls `setDeck`,
   // which re-renders `Deck` and re-reads `.length` off these anyway.
   const pastRef = useRef<DeckModel[]>([]);
+  const lastCoalesceRef = useRef<{ key: string; at: number } | null>(null);
   const futureRef = useRef<DeckModel[]>([]);
   // `insertSlideAfter`'s "land on the new slide" index, applied in an effect
   // (below) rather than synchronously at the call site: `controller.go` at
@@ -175,8 +179,18 @@ export function Deck({
   // clears the redo stack (a fresh edit prunes any undone-then-abandoned
   // branch, same as every other editor's undo tree), and fires `onChange`.
   const commit = useCallback(
-    (next: DeckModel) => {
-      pastRef.current.push(deck);
+    (next: DeckModel, coalesceKey?: string) => {
+      const now = Date.now();
+      const last = lastCoalesceRef.current;
+      const coalesce =
+        coalesceKey !== undefined &&
+        last !== null &&
+        last.key === coalesceKey &&
+        now - last.at < COALESCE_WINDOW_MS &&
+        pastRef.current.length > 0;
+      lastCoalesceRef.current =
+        coalesceKey !== undefined ? { key: coalesceKey, at: now } : null;
+      if (!coalesce) pastRef.current.push(deck);
       futureRef.current = [];
       setDeck(next);
       // Fired outside the state updater so StrictMode's double-invoke of the
@@ -187,6 +201,7 @@ export function Deck({
   );
 
   const undo = useCallback(() => {
+    lastCoalesceRef.current = null;
     const prev = pastRef.current.pop();
     if (!prev) return;
     futureRef.current.push(deck);
@@ -195,6 +210,7 @@ export function Deck({
   }, [deck, onChange]);
 
   const redo = useCallback(() => {
+    lastCoalesceRef.current = null;
     const next = futureRef.current.pop();
     if (!next) return;
     pastRef.current.push(deck);
@@ -206,7 +222,7 @@ export function Deck({
   const canRedo = futureRef.current.length > 0;
 
   const editSlide = useCallback(
-    (index: number, nextSource: string) => {
+    (index: number, nextSource: string, options?: { coalesceKey?: string }) => {
       const slide = deck.slides[index];
       if (!slide || slide.source === nextSource) return;
       const slides = deck.slides.slice();
@@ -220,7 +236,7 @@ export function Deck({
         blocks: blockAnchors(nextSource),
       };
       const next: DeckModel = { ...deck, slides };
-      commit(next);
+      commit(next, options?.coalesceKey);
     },
     [deck, commit],
   );
