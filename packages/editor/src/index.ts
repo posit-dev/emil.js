@@ -56,6 +56,7 @@ export {
   setHiddenAttr,
   setLockedAttr,
   setOpacityAttr,
+  setPositionAttrs,
   wrapBlockText,
 } from './blocks.js';
 export type { FlipValue } from './blocks.js';
@@ -90,7 +91,7 @@ export type {
   Rect,
   ResizeHandle,
 } from './geometry.js';
-export { findSlideEl } from './useBlockBoxes.js';
+export { findSlideEl, readPositionStyle } from './useBlockBoxes.js';
 export {
   nextPlaceholder,
   placeholderEditTarget,

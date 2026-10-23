@@ -75,10 +75,15 @@ import {
   isBlockLocked,
   isSlideLocked,
   offsetPositionAttrs,
+  readPositionStyle,
+  rectToBox,
+  replaceBlockText,
   resetPositionAttrs,
+  setPositionAttrs,
   structuralChildEls,
 } from '@emiljs/editor';
 import { ChildSelectionOutline } from './ChildSelection.js';
+import { arrangeTarget, type ArrangeAction } from './ElementList.js';
 import {
   readAsDataUrl,
   readImageBlock,
@@ -94,6 +99,12 @@ import type { StorageAdapter } from './storage/adapter.js';
 
 /** How far (percent of the slide, per successive paste) a pasted positioned block shifts from its source. */
 const PASTE_OFFSET_PERCENT = 3;
+
+/** Arrow-key nudge distance (percent of the slide); Shift uses the larger one. */
+const NUDGE_PERCENT = 0.5;
+const NUDGE_PERCENT_LARGE = 5;
+
+const round = (n: number): number => Math.round(n * 100) / 100;
 
 function imageFilesFrom(list: FileList | null): File[] {
   if (!list) return [];
@@ -139,8 +150,17 @@ export function EditorCanvas({
   /** The open deck folder's storage adapter, if any: somewhere to copy dropped/pasted images into (issues #151/#163), and what rendered `<img>`s, backgrounds and embeds resolve their URLs through (`resolveFolderImages` and friends). */
   adapter?: StorageAdapter | null;
 }): React.JSX.Element {
-  const { deck, index, total, next, prev, editSlide, removeBlock, rootEl } =
-    useEmilDeck();
+  const {
+    deck,
+    index,
+    total,
+    next,
+    prev,
+    editSlide,
+    moveBlock,
+    removeBlock,
+    rootEl,
+  } = useEmilDeck();
   // Issue #138: anchors selected alongside the primary `selected` one. Any
   // single-anchor selection change (the sidebar's, a plain click, Escape)
   // collapses the group back to just that anchor.
@@ -224,22 +244,140 @@ export function EditorCanvas({
     return true;
   }
 
+  /** Appends offset copies of `texts` to the current slide and selects them. */
+  function insertCopies(texts: string[], offset: number): void {
+    const slide = deck.slides[index]!;
+    const markdown = texts
+      .map((text) => offsetPositionAttrs(text, offset, offset))
+      .join('\n\n');
+    editSlide(index, insertBlockInSource(slide.source, slide.blocks, markdown));
+    const anchors = texts.map((_, i) => `b${slide.blocks.length + i}`);
+    onSelectChangeProp(anchors[0] ?? null);
+    setExtraSelected(anchors.slice(1));
+    onEditingChange(false);
+    pendingScrollAnchorRef.current = anchors[0] ?? null;
+  }
+
   function pasteBlocks(): boolean {
     const clip = blockClipboardRef.current;
     const slide = deck.slides[index];
     if (!clip || !slide || isSlideLocked(slide)) return false;
     clip.pastes += 1;
-    const offset = PASTE_OFFSET_PERCENT * clip.pastes;
-    const markdown = clip.texts
-      .map((text) => offsetPositionAttrs(text, offset, offset))
-      .join('\n\n');
-    editSlide(index, insertBlockInSource(slide.source, slide.blocks, markdown));
-    const anchors = clip.texts.map((_, i) => `b${slide.blocks.length + i}`);
-    onSelectChangeProp(anchors[0] ?? null);
-    setExtraSelected(anchors.slice(1));
-    onEditingChange(false);
-    pendingScrollAnchorRef.current = anchors[0] ?? null;
+    insertCopies(clip.texts, PASTE_OFFSET_PERCENT * clip.pastes);
     return true;
+  }
+
+  /** Cmd/Ctrl+D (issue #374): a copy of the selection, offset like a paste, without touching the block clipboard. */
+  function duplicateSelectedBlocks(): boolean {
+    const slide = deck.slides[index];
+    if (!slide || selected == null || isSlideLocked(slide)) return false;
+    const anchors = new Set([selected, ...extraSelected]);
+    const texts = slide.blocks
+      .filter((b) => anchors.has(b.anchor))
+      .map((b) => blockText(slide.source, b));
+    if (texts.length === 0) return false;
+    insertCopies(texts, PASTE_OFFSET_PERCENT);
+    return true;
+  }
+
+  /** The blocks the keyboard commands act on: the selection, minus locked blocks. */
+  function selectedUnlockedIndexes(): number[] {
+    const slide = deck.slides[index];
+    if (!slide || selected == null || isSlideLocked(slide)) return [];
+    const anchors = new Set([selected, ...extraSelected]);
+    return slide.blocks
+      .map((b, i) =>
+        anchors.has(b.anchor) && !isBlockLocked(slide, b) ? i : -1,
+      )
+      .filter((i) => i >= 0);
+  }
+
+  function cutSelectedBlocks(): boolean {
+    const indexes = selectedUnlockedIndexes();
+    if (indexes.length === 0 || !copySelectedBlocks()) return false;
+    onSelectChange(null);
+    removeBlock(index, indexes);
+    return true;
+  }
+
+  /** Arrow-key nudge (issue #374): shifts each selected block by `dx`/`dy` percent of the slide, as one coalesced undo step per burst of presses. */
+  function nudgeSelectedBlocks(dx: number, dy: number): boolean {
+    const slide = deck.slides[index];
+    const sectionEl = slide && findSlideEl(rootEl, slide.id);
+    if (!slide || !sectionEl) return false;
+    const indexes = selectedUnlockedIndexes();
+    if (indexes.length === 0) return false;
+    const slideRect = sectionEl.getBoundingClientRect();
+    let source = slide.source;
+    // Last block first, so earlier blocks' line ranges stay valid.
+    for (const i of [...indexes].sort((a, b) => b - a)) {
+      const block = slide.blocks[i]!;
+      const el = sectionEl.querySelector<HTMLElement>(
+        `[data-emiljs-anchor="${block.anchor}"]`,
+      );
+      if (!el) continue;
+      const box =
+        readPositionStyle(el) ??
+        rectToBox(slideRect, el.getBoundingClientRect());
+      const text = blockText(source, block);
+      const nextText = setPositionAttrs(text, {
+        ...box,
+        x: round(box.x + dx),
+        y: round(box.y + dy),
+      });
+      if (nextText !== text) source = replaceBlockText(source, block, nextText);
+    }
+    if (source === slide.source) return false;
+    editSlide(index, source, { coalesceKey: 'nudge' });
+    return true;
+  }
+
+  /** Cmd/Ctrl+] / [ (issue #374): the element list's layer actions, on the selected block. */
+  function arrangeSelectedBlock(action: ArrangeAction): boolean {
+    const slide = deck.slides[index];
+    const [i] = selectedUnlockedIndexes();
+    if (!slide || i === undefined || extraSelected.length > 0) return false;
+    const to = arrangeTarget(i, slide.blocks.length, action);
+    if (to === i) return true;
+    // A block's anchor is positional (SPEC A12), so it renumbers with the move.
+    onSelectChangeProp(`b${to}`);
+    moveBlock(index, i, to);
+    return true;
+  }
+
+  /** Enter / F2 (issue #374): the keyboard counterpart to double-clicking the selected block. */
+  function editSelectedBlock(): boolean {
+    const slide = deck.slides[index];
+    const block = slide?.blocks.find((b) => b.anchor === selected);
+    if (!slide || !block || extraSelected.length > 0) return false;
+    if (isBlockLocked(slide, block)) return false;
+    if (isImagePlaceholderAnchor(block.anchor)) {
+      openPlaceholderFilePicker(block.anchor);
+      return true;
+    }
+    if (isImageAnchor(block.anchor)) return false;
+    onEditingChange(true);
+    setEditPoint(null);
+    return true;
+  }
+
+  function selectAllBlocks(): boolean {
+    const slide = deck.slides[index];
+    if (!slide || slide.blocks.length === 0) return false;
+    onSelectChangeProp(slide.blocks[0]!.anchor);
+    setExtraSelected(slide.blocks.slice(1).map((b) => b.anchor));
+    onEditingChange(false);
+    return true;
+  }
+
+  /** Whether a keydown is aimed at the canvas itself, not a text field, dialog, filmstrip thumbnail or element-list row. */
+  function isCanvasKey(e: KeyboardEvent): boolean {
+    if (e.defaultPrevented || editing || cropping) return false;
+    const target = e.target as Element | null;
+    if (isEditableTarget(target)) return false;
+    if (document.querySelector('dialog[open], [role="dialog"]')) return false;
+    if (target?.closest?.('.filmstrip-thumb, .element-list-row')) return false;
+    return target === document.body || !!(target && rootEl?.contains(target));
   }
 
   useEffect(() => {
@@ -257,6 +395,44 @@ export function EditorCanvas({
       ) {
         const handled = e.key === 'c' ? copySelectedBlocks() : pasteBlocks();
         if (handled) e.preventDefault();
+        return;
+      }
+      if (isCanvasKey(e) && selected != null) {
+        const mod = e.metaKey || e.ctrlKey;
+        const key = e.key.toLowerCase();
+        let handled = false;
+        if (mod && !e.altKey) {
+          if (key === 'd' && !e.shiftKey) handled = duplicateSelectedBlocks();
+          else if (key === 'x' && !e.shiftKey) handled = cutSelectedBlocks();
+          else if (e.code === 'BracketRight')
+            handled = arrangeSelectedBlock(e.shiftKey ? 'front' : 'forward');
+          else if (e.code === 'BracketLeft')
+            handled = arrangeSelectedBlock(e.shiftKey ? 'back' : 'backward');
+        } else if (!mod && !e.altKey) {
+          const step = e.shiftKey ? NUDGE_PERCENT_LARGE : NUDGE_PERCENT;
+          if (e.key === 'ArrowLeft') handled = nudgeSelectedBlocks(-step, 0);
+          else if (e.key === 'ArrowRight')
+            handled = nudgeSelectedBlocks(step, 0);
+          else if (e.key === 'ArrowUp') handled = nudgeSelectedBlocks(0, -step);
+          else if (e.key === 'ArrowDown')
+            handled = nudgeSelectedBlocks(0, step);
+          else if ((e.key === 'Enter' || e.key === 'F2') && !e.shiftKey)
+            handled = editSelectedBlock();
+        }
+        if (handled) {
+          e.preventDefault();
+          return;
+        }
+      }
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === 'a' &&
+        isCanvasKey(e) &&
+        selectAllBlocks()
+      ) {
+        e.preventDefault();
         return;
       }
       if (e.key === 'Escape') {
