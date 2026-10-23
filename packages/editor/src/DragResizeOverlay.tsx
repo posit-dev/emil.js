@@ -46,8 +46,11 @@
  * the group, and dragging on empty slide area draws a marquee that selects
  * every block it touches. Dragging any member of a multi-selection moves the
  * whole group by the same delta (so relative offsets are preserved) and
- * commits every member in one `editSlide` call; resize/rotate handles only
- * show for a single selection.
+ * commits every member in one `editSlide` call. A multi-selection also gets a
+ * frame around its unlocked members with four corner handles: dragging one
+ * scales every member with the frame (Shift keeps its proportions), again in
+ * one `editSlide` call. Per-block resize/rotate handles only show for a single
+ * selection; there is no group rotate.
  *
  * A locked block (issue #172: `locked=true` on the block, or a locked slide, SPEC A32) can be selected but
  * not moved: no drag, no resize/rotate handles, no edit request, and it
@@ -79,8 +82,10 @@ import {
   angleDeg,
   boxToRect,
   dragBox,
+  groupBounds,
   resizeBox,
   rotateBox,
+  scaleBoxInGroup,
   type Box,
   type Rect,
   type ResizeHandle,
@@ -162,6 +167,15 @@ interface DragState {
   rotateStartAngle?: number;
   /** The rest of a multi-selection's members, moved by the same delta (issue #138); `move` mode only. */
   others?: Array<{ anchor: string; start: Box; el: HTMLElement | null }>;
+  /**
+   * A group resize (issue #138): `mode` is `'resize'` and `handle` is the frame
+   * corner being dragged; `bounds` is the frame at gesture start and every
+   * movable member is scaled along with it. `anchor` is the primary selection.
+   */
+  group?: {
+    bounds: Box;
+    members: Array<{ anchor: string; start: Box; el: HTMLElement | null }>;
+  };
 }
 
 /**
@@ -450,27 +464,8 @@ export function DragResizeOverlay({
       mode === 'move' &&
       extra.length > 0 &&
       (anchor === selected || extra.includes(anchor))
-        ? [selected, ...extra]
-            .filter((a): a is string => a != null && a !== anchor)
-            .flatMap((a) => {
-              const box = boxes[a];
-              const member = activeSlide.blocks.find((b) => b.anchor === a);
-              // A locked member (issue #172) stays put while the group moves.
-              if (member && isBlockLocked(activeSlide, member)) {
-                return [];
-              }
-              return box
-                ? [
-                    {
-                      anchor: a,
-                      start: box,
-                      el: sectionEl.querySelector<HTMLElement>(
-                        `[data-emiljs-anchor="${a}"]`,
-                      ),
-                    },
-                  ]
-                : [];
-            })
+        ? // A locked member (issue #172) stays put while the group moves.
+          groupMembers().filter((m) => m.anchor !== anchor)
         : undefined;
     dragRef.current = {
       anchor,
@@ -489,6 +484,109 @@ export function DragResizeOverlay({
     };
     dragElRef.current = blockEl;
     setLive({ [anchor]: start });
+  }
+
+  /** The unlocked members of a multi-selection that have a measured box (issue #138). */
+  function groupMembers(): Array<{
+    anchor: string;
+    start: Box;
+    el: HTMLElement | null;
+  }> {
+    if (extra.length === 0 || !sectionEl) return [];
+    return [selected, ...extra].flatMap((a) => {
+      const box = a != null ? boxes[a] : undefined;
+      const member = activeSlide.blocks.find((b) => b.anchor === a);
+      if (a == null || !box || !member || isBlockLocked(activeSlide, member)) {
+        return [];
+      }
+      return [
+        {
+          anchor: a,
+          start: box,
+          el: sectionEl.querySelector<HTMLElement>(
+            `[data-emiljs-anchor="${a}"]`,
+          ),
+        },
+      ];
+    });
+  }
+
+  /** Start a corner resize of the whole multi-selection's frame (issue #138). */
+  function beginGroupResize(
+    e: React.PointerEvent<HTMLDivElement>,
+    handle: ResizeHandle,
+  ): void {
+    if (e.button !== 0 || e.ctrlKey || !sectionEl) return;
+    const members = groupMembers();
+    if (members.length < 2) return;
+    const r = sectionEl.getBoundingClientRect();
+    e.preventDefault();
+    document.body.style.userSelect = 'none';
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const bounds = groupBounds(members.map((m) => m.start));
+    dragRef.current = {
+      anchor: members[0]!.anchor,
+      mode: 'resize',
+      handle,
+      rect: { left: r.left, top: r.top, width: r.width, height: r.height },
+      start: bounds,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      pointerId: e.pointerId,
+      canLockAspectRatio: false,
+      group: { bounds, members },
+    };
+    dragElRef.current = null;
+    setLive(Object.fromEntries(members.map((m) => [m.anchor, m.start])));
+  }
+
+  /** Every box the gesture is currently producing, keyed by anchor. */
+  function currentBoxes(
+    drag: DragState,
+    clientX: number,
+    clientY: number,
+    shiftKey: boolean,
+  ): Record<string, Box> {
+    const dx = clientX - drag.startClientX;
+    const dy = clientY - drag.startClientY;
+    if (drag.group) {
+      // Shift keeps the frame's own proportions, like a single block's lock.
+      const frame = resizeBox(
+        drag.rect,
+        drag.group.bounds,
+        drag.handle!,
+        dx,
+        dy,
+        undefined,
+        shiftKey,
+      );
+      return Object.fromEntries(
+        drag.group.members.map((m) => [
+          m.anchor,
+          scaleBoxInGroup(m.start, drag.group!.bounds, frame),
+        ]),
+      );
+    }
+    const next: Record<string, Box> = {
+      [drag.anchor]: currentBox(drag, clientX, clientY, shiftKey),
+    };
+    for (const o of drag.others ?? []) {
+      next[o.anchor] = dragBox(drag.rect, o.start, dx, dy);
+    }
+    return next;
+  }
+
+  /** Mirror a gesture's boxes onto the real blocks' DOM nodes (see `applyLiveStyle`). */
+  function applyLiveBoxes(
+    drag: DragState,
+    boxesNow: Record<string, Box>,
+  ): void {
+    if (dragElRef.current && boxesNow[drag.anchor]) {
+      applyLiveStyle(dragElRef.current, boxesNow[drag.anchor]!);
+    }
+    for (const o of drag.group?.members ?? drag.others ?? []) {
+      if (o.el && boxesNow[o.anchor]) applyLiveStyle(o.el, boxesNow[o.anchor]!);
+    }
   }
 
   /**
@@ -562,20 +660,9 @@ export function DragResizeOverlay({
     if (pointerDistance(drag, e.clientX, e.clientY) < CLICK_THRESHOLD_PX) {
       return;
     }
-    const box = currentBox(drag, e.clientX, e.clientY, e.shiftKey);
-    const next: Record<string, Box> = { [drag.anchor]: box };
-    for (const o of drag.others ?? []) {
-      const ob = dragBox(
-        drag.rect,
-        o.start,
-        e.clientX - drag.startClientX,
-        e.clientY - drag.startClientY,
-      );
-      next[o.anchor] = ob;
-      if (o.el) applyLiveStyle(o.el, ob);
-    }
+    const next = currentBoxes(drag, e.clientX, e.clientY, e.shiftKey);
+    applyLiveBoxes(drag, next);
     setLive(next);
-    if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
   }
 
   function endDrag(e: React.PointerEvent<HTMLDivElement>): void {
@@ -604,21 +691,9 @@ export function DragResizeOverlay({
       return;
     }
 
-    const box = currentBox(drag, e.clientX, e.clientY, e.shiftKey);
-    if (dragElRef.current) applyLiveStyle(dragElRef.current, box);
+    const committed = currentBoxes(drag, e.clientX, e.clientY, e.shiftKey);
+    applyLiveBoxes(drag, committed);
     setLive(null);
-
-    const committed: Record<string, Box> = { [drag.anchor]: box };
-    for (const o of drag.others ?? []) {
-      const ob = dragBox(
-        drag.rect,
-        o.start,
-        e.clientX - drag.startClientX,
-        e.clientY - drag.startClientY,
-      );
-      committed[o.anchor] = ob;
-      if (o.el) applyLiveStyle(o.el, ob);
-    }
     for (const [anchor, b] of Object.entries(committed)) setBox(anchor, b);
 
     // Write members back last-block-first: each edit only changes lines at or
@@ -638,8 +713,61 @@ export function DragResizeOverlay({
 
   if (!slideRect) return null;
 
+  // The multi-selection's resize frame (issue #138): follows the live boxes so
+  // it tracks a group move or resize in progress.
+  const frameMembers = groupMembers();
+  const frame =
+    frameMembers.length >= 2
+      ? boxToRect(
+          slideRect,
+          groupBounds(frameMembers.map((m) => live?.[m.anchor] ?? m.start)),
+        )
+      : null;
+
   return (
     <>
+      {frame && !editingAnchor && (
+        <div
+          role="group"
+          aria-label="Group selection"
+          style={{
+            position: 'fixed',
+            left: frame.left,
+            top: frame.top,
+            width: frame.width,
+            height: frame.height,
+            boxSizing: 'border-box',
+            outline: '1px solid #3b82f6',
+            outlineOffset: '4px',
+            pointerEvents: 'none',
+          }}
+        >
+          {HANDLES.map((handle) => (
+            <div
+              key={handle}
+              role="button"
+              aria-label={`Resize group ${handle}`}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                beginGroupResize(e, handle);
+              }}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              style={{
+                position: 'absolute',
+                width: 10,
+                height: 10,
+                background: '#3b82f6',
+                touchAction: 'none',
+                pointerEvents: 'auto',
+                cursor: `${handle}-resize`,
+                ...HANDLE_OFFSETS[handle],
+              }}
+            />
+          ))}
+        </div>
+      )}
       {marquee && (
         <div
           aria-hidden="true"

@@ -725,7 +725,45 @@ describe('DragResizeOverlay multi-select (#138)', () => {
     expect(onSelectionChange).toHaveBeenCalledWith(['b0', 'b1']);
   });
 
-  test('a multi-selection shows no resize handles', () => {
+  test('dragging a group corner handle scales every member in one edit', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay
+          index={0}
+          selected="b0"
+          extraSelected={['b1']}
+          onSelect={vi.fn()}
+          onSelectionChange={vi.fn()}
+        />
+      </Deck>,
+    );
+    const handle = screen.getByLabelText('Resize group se');
+    fireEvent.pointerDown(handle, { clientX: 1280, clientY: 72, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 640, clientY: 72, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 640, clientY: 72, pointerId: 1 });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(source.match(/width=50/g)).toHaveLength(2);
+  });
+
+  test('a locked member is left out of the group frame', () => {
+    render(
+      <Deck source={`# One {locked=true}\n\ntext one\n`}>
+        <DragResizeOverlay
+          index={0}
+          selected="b0"
+          extraSelected={['b1']}
+          onSelect={vi.fn()}
+          onSelectionChange={vi.fn()}
+        />
+      </Deck>,
+    );
+    expect(screen.queryByLabelText('Resize group se')).toBeNull();
+  });
+
+  test('a multi-selection shows no per-block resize handles', () => {
     render(
       <Deck source={SRC}>
         <DragResizeOverlay
@@ -736,6 +774,7 @@ describe('DragResizeOverlay multi-select (#138)', () => {
         />
       </Deck>,
     );
-    expect(screen.queryByLabelText(/^Resize /)).toBeNull();
+    expect(screen.queryByLabelText(/^Resize b\d/)).toBeNull();
+    expect(screen.queryByLabelText(/^Rotate /)).toBeNull();
   });
 });
