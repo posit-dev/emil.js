@@ -17,7 +17,12 @@ emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
 
 emiljs grammar add <lang...> | fetch <deck> | list [query]
                       [--dir grammars] [--quarto] [--grammars-version <v>]
+
+emiljs new deck  <dir>  [--title <title>]
+emiljs new theme <name> [--dir <dir>]
 ```
+
+`emiljs new` (issue #230) scaffolds a project with the right file names in place, and never overwrites an existing file. `new deck my-talk` writes `my-talk/deck.md` (a title and two starter slides) and an empty `my-talk/assets/`. `new theme brand` writes `brand.css`, generated from the token registry in `@emiljs/themes`: every stable token is assigned as `--emiljs-<stem>` with the default theme's value, and every unstable token is listed commented out, so the file follows the token bridge as written. Use it with `theme: ./brand.css`. Names that clash with a bundled theme (`default`, `dark`, `editorial`) are rejected.
 
 `emiljs grammar` (issue #410) is the only command besides `--fetch-fonts` that uses the network, and only when you run it: builds never do. It downloads TextMate grammars from the [`tm-grammars`](https://www.npmjs.com/package/tm-grammars) package for `shiki-langs`. `add zig` writes `grammars/zig.json` and `grammars/zig.LICENSE` (the grammar's own license text) and prints the `shiki-langs:` lines to add; it also downloads the languages the grammar embeds (julia needs cpp). `fetch deck.md` does the same for the deck's fence languages that have no grammar yet (the deck's own `shiki-langs` count as having one). `list [query]` searches the available names and aliases. `--quarto` targets the single-file build, which only has 14 languages built in, so it fetches whatever else the deck uses and prints the lines under `format: emiljs:`. The `tm-grammars` release is pinned (`grammars/grammars.lock.json` records it with a SHA-256 per file, and a rerun reuses the recorded release), so reruns give the same files. The deck is never edited: the lines are printed for you to paste.
 
