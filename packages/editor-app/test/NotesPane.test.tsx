@@ -48,6 +48,15 @@ function Harness({
 const box = () => screen.getByRole('textbox') as HTMLTextAreaElement;
 
 describe('NotesPane', () => {
+  test('starts collapsed, even when the slide has notes', () => {
+    render(<Harness />);
+    const pane = box().closest('details')!;
+    expect(pane.open).toBe(false);
+    // Following the slide must not reopen it.
+    act(() => ctx!.go(1));
+    expect(pane.open).toBe(false);
+  });
+
   test("shows the current slide's notes and follows the slide", () => {
     render(<Harness />);
     expect(box().value).toBe('Old notes.');
