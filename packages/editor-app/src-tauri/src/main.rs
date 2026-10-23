@@ -15,17 +15,30 @@
 // labels/accelerators, and forward their clicks to the frontend as app
 // events, which `UndoRedoControls` listens for and forwards to the same
 // `useEmilDeck().undo`/`redo` the keyboard shortcut already calls.
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use std::collections::HashMap;
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{Emitter, Manager};
 
 #[cfg(debug_assertions)]
 mod introspection;
 
+// Menu items the frontend owns the state of. The toolbar used to carry these
+// actions as buttons that disabled themselves; the native items can't react to
+// React state, so the frontend pushes it here instead: `set_menu_enabled`
+// (name -> enabled), `set_autosave_checked` (File > Autosave) and
+// `set_deck_menu` (File > Switch Deck). Clicks come back as `editor-*` events,
+// named after the item ids below.
+struct NativeMenu {
+    recent: Submenu<tauri::Wry>,
+    decks: Submenu<tauri::Wry>,
+    autosave: CheckMenuItem<tauri::Wry>,
+    toggles: HashMap<&'static str, MenuItem<tauri::Wry>>,
+}
+
 // File > Open Recent (issues #167, #352): the list lives in the frontend's
 // prefs, so the frontend pushes it here (`set_recent_menu`) whenever it
 // changes and the submenu is rebuilt. Clicking an entry emits its index back
 // as `editor-open-recent`; "Clear Recents" emits `editor-clear-recents`.
-struct RecentMenu(Submenu<tauri::Wry>);
 
 fn rebuild_recent_menu(
     app: &tauri::AppHandle,
@@ -68,15 +81,147 @@ fn rebuild_recent_menu(
 #[tauri::command]
 fn set_recent_menu(
     app: tauri::AppHandle,
-    recent: tauri::State<RecentMenu>,
+    menu: tauri::State<NativeMenu>,
     labels: Vec<String>,
 ) -> Result<(), String> {
-    rebuild_recent_menu(&app, &recent.0, &labels).map_err(|e| e.to_string())
+    rebuild_recent_menu(&app, &menu.recent, &labels).map_err(|e| e.to_string())
 }
 
-fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Submenu<tauri::Wry>)> {
-    let undo = MenuItem::with_id(app, "editor-undo", "Undo", true, Some("CmdOrCtrl+Z"))?;
-    let redo = MenuItem::with_id(app, "editor-redo", "Redo", true, Some("CmdOrCtrl+Shift+Z"))?;
+// File > Switch Deck: the `.md` files in the open folder, the current one
+// checked. Clicking one emits its index as `editor-switch-deck`.
+#[tauri::command]
+fn set_deck_menu(
+    app: tauri::AppHandle,
+    menu: tauri::State<NativeMenu>,
+    files: Vec<String>,
+    current: String,
+) -> Result<(), String> {
+    (|| -> tauri::Result<()> {
+        for item in menu.decks.items()? {
+            menu.decks.remove(&item)?;
+        }
+        if files.len() < 2 {
+            menu.decks.append(&MenuItem::with_id(
+                &app,
+                "editor-deck-none",
+                "No Other Decks",
+                false,
+                None::<&str>,
+            )?)?;
+            return Ok(());
+        }
+        for (i, file) in files.iter().enumerate() {
+            menu.decks.append(&CheckMenuItem::with_id(
+                &app,
+                format!("editor-deck-{i}"),
+                file,
+                true,
+                *file == current,
+                None::<&str>,
+            )?)?;
+        }
+        Ok(())
+    })()
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_menu_enabled(
+    menu: tauri::State<NativeMenu>,
+    items: HashMap<String, bool>,
+) -> Result<(), String> {
+    for (name, enabled) in items {
+        if let Some(item) = menu.toggles.get(name.as_str()) {
+            item.set_enabled(enabled).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_autosave_checked(menu: tauri::State<NativeMenu>, checked: bool) -> Result<(), String> {
+    menu.autosave
+        .set_checked(checked)
+        .map_err(|e| e.to_string())
+}
+
+fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, NativeMenu)> {
+    // Items whose enabled state the frontend drives (`set_menu_enabled`).
+    let mut toggles: HashMap<&'static str, MenuItem<tauri::Wry>> = HashMap::new();
+    let mut toggle = |id: &'static str,
+                      label: &str,
+                      accelerator: Option<&str>|
+     -> tauri::Result<MenuItem<tauri::Wry>> {
+        let item = MenuItem::with_id(app, id, label, true, accelerator)?;
+        toggles.insert(id, item.clone());
+        Ok(item)
+    };
+
+    let undo = toggle("editor-undo", "Undo", Some("CmdOrCtrl+Z"))?;
+    let redo = toggle("editor-redo", "Redo", Some("CmdOrCtrl+Shift+Z"))?;
+    let deselect = toggle("editor-deselect", "Deselect", Some("CmdOrCtrl+Shift+A"))?;
+    let reset_position = toggle("editor-reset-position", "Reset Position", None)?;
+    let zoom_in = toggle("editor-zoom-in", "Zoom In", Some("CmdOrCtrl+="))?;
+    let zoom_out = toggle("editor-zoom-out", "Zoom Out", Some("CmdOrCtrl+-"))?;
+    let prev_slide = toggle(
+        "editor-prev-slide",
+        "Previous Slide",
+        Some("CmdOrCtrl+Alt+Left"),
+    )?;
+    let next_slide = toggle(
+        "editor-next-slide",
+        "Next Slide",
+        Some("CmdOrCtrl+Alt+Right"),
+    )?;
+    let save = toggle("editor-save", "Save", Some("CmdOrCtrl+S"))?;
+    let export_zip = toggle("editor-export-zip", "Export Zip...", None)?;
+    let check_assets = toggle("editor-check-assets", "Check Assets...", None)?;
+
+    let zoom_reset = MenuItem::with_id(
+        app,
+        "editor-zoom-reset",
+        "Actual Size",
+        true,
+        Some("CmdOrCtrl+0"),
+    )?;
+    let view_source = MenuItem::with_id(
+        app,
+        "editor-view-source",
+        "View Source",
+        true,
+        Some("CmdOrCtrl+U"),
+    )?;
+    let present = MenuItem::with_id(
+        app,
+        "editor-present",
+        "Present",
+        true,
+        Some("CmdOrCtrl+Shift+Enter"),
+    )?;
+    let show_slides = MenuItem::with_id(
+        app,
+        "editor-sidebar-slides",
+        "Show Slides",
+        true,
+        Some("CmdOrCtrl+1"),
+    )?;
+    let show_elements = MenuItem::with_id(
+        app,
+        "editor-sidebar-elements",
+        "Show Elements",
+        true,
+        Some("CmdOrCtrl+2"),
+    )?;
+    let autosave =
+        CheckMenuItem::with_id(app, "editor-autosave", "Autosave", true, true, None::<&str>)?;
+    let deck_menu = Submenu::with_id(app, "editor-deck-menu", "Switch Deck", true)?;
+    deck_menu.append(&MenuItem::with_id(
+        app,
+        "editor-deck-none",
+        "No Other Decks",
+        false,
+        None::<&str>,
+    )?)?;
 
     // File > New Deck / Open Folder / Save / Save As (issues #352, #351): like undo/redo above, clicks are
     // forwarded to the frontend as app events (`App.tsx` listens for them),
@@ -88,7 +233,6 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Submen
         true,
         Some("CmdOrCtrl+O"),
     )?;
-    let save = MenuItem::with_id(app, "editor-save", "Save", true, Some("CmdOrCtrl+S"))?;
     let save_as = MenuItem::with_id(
         app,
         "editor-save-as",
@@ -138,13 +282,6 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Submen
     rebuild_recent_menu(app, &recent_menu, &[])?;
 
     // File > Export Zip / Import Zip (issue #114).
-    let export_zip = MenuItem::with_id(
-        app,
-        "editor-export-zip",
-        "Export Zip...",
-        true,
-        None::<&str>,
-    )?;
     let import_zip = MenuItem::with_id(
         app,
         "editor-import-zip",
@@ -161,11 +298,16 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Submen
             &new_deck,
             &open_folder,
             &recent_menu,
+            &deck_menu,
+            &PredefinedMenuItem::separator(app)?,
             &save,
             &save_as,
+            &autosave,
             &PredefinedMenuItem::separator(app)?,
             &export_zip,
             &import_zip,
+            &PredefinedMenuItem::separator(app)?,
+            &check_assets,
         ],
     )?;
 
@@ -181,8 +323,30 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Submen
             &PredefinedMenuItem::copy(app, None)?,
             &PredefinedMenuItem::paste(app, None)?,
             &PredefinedMenuItem::select_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &deselect,
+            &reset_position,
         ],
     )?;
+
+    let view_menu = Submenu::with_items(
+        app,
+        "View",
+        true,
+        &[
+            &zoom_in,
+            &zoom_out,
+            &zoom_reset,
+            &PredefinedMenuItem::separator(app)?,
+            &show_slides,
+            &show_elements,
+            &PredefinedMenuItem::separator(app)?,
+            &view_source,
+            &present,
+        ],
+    )?;
+
+    let slide_menu = Submenu::with_items(app, "Slide", true, &[&prev_slide, &next_slide])?;
 
     let window_menu = Submenu::with_items(
         app,
@@ -196,8 +360,26 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Submen
         ],
     )?;
 
-    let menu = Menu::with_items(app, &[&app_menu, &file_menu, &edit_menu, &window_menu])?;
-    Ok((menu, recent_menu))
+    let menu = Menu::with_items(
+        app,
+        &[
+            &app_menu,
+            &file_menu,
+            &edit_menu,
+            &view_menu,
+            &slide_menu,
+            &window_menu,
+        ],
+    )?;
+    Ok((
+        menu,
+        NativeMenu {
+            recent: recent_menu,
+            decks: deck_menu,
+            autosave,
+            toggles,
+        },
+    ))
 }
 
 // Opening a deck from the OS (issue #354): a path handed to the app (Open With,
@@ -243,19 +425,27 @@ fn main() {
     #[cfg(debug_assertions)]
     let builder = builder.invoke_handler(tauri::generate_handler![
         set_recent_menu,
+        set_deck_menu,
+        set_menu_enabled,
+        set_autosave_checked,
         take_pending_open,
         introspection::report_state,
         introspection::submit_slide_screenshot,
     ]);
     #[cfg(not(debug_assertions))]
-    let builder =
-        builder.invoke_handler(tauri::generate_handler![set_recent_menu, take_pending_open]);
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        set_recent_menu,
+        set_deck_menu,
+        set_menu_enabled,
+        set_autosave_checked,
+        take_pending_open
+    ]);
 
     builder
         .setup(|app| {
-            let (menu, recent_menu) = build_menu(app.handle())?;
+            let (menu, native) = build_menu(app.handle())?;
             app.set_menu(menu)?;
-            app.manage(RecentMenu(recent_menu));
+            app.manage(native);
             // Windows and Linux pass the file or folder to open as an argument
             // (the file manager's Open With, or `emil-js-editor path/to/deck`).
             #[cfg(not(target_os = "macos"))]
@@ -270,32 +460,18 @@ fn main() {
             Ok(())
         })
         .on_menu_event(|app, event| {
-            if event.id() == "editor-undo" {
-                let _ = app.emit("editor-undo", ());
-            } else if event.id() == "editor-redo" {
-                let _ = app.emit("editor-redo", ());
-            } else if event.id() == "editor-open-folder" {
-                let _ = app.emit("editor-open-folder", ());
-            } else if event.id() == "editor-save" {
-                let _ = app.emit("editor-save", ());
-            } else if event.id() == "editor-save-as" {
-                let _ = app.emit("editor-save-as", ());
-            } else if event.id() == "editor-new-deck" {
-                let _ = app.emit("editor-new-deck", ());
-            } else if event.id() == "editor-export-zip" {
-                let _ = app.emit("editor-export-zip", ());
-            } else if event.id() == "editor-import-zip" {
-                let _ = app.emit("editor-import-zip", ());
-            } else if event.id() == "editor-clear-recents" {
-                let _ = app.emit("editor-clear-recents", ());
-            } else if let Some(index) = event
-                .id()
-                .as_ref()
+            let id = event.id().as_ref();
+            if let Some(index) = id
                 .strip_prefix("editor-recent-")
                 .and_then(|n| n.parse::<usize>().ok())
             {
                 let _ = app.emit("editor-open-recent", index);
-            } else if event.id() == "editor-quit" {
+            } else if let Some(index) = id
+                .strip_prefix("editor-deck-")
+                .and_then(|n| n.parse::<usize>().ok())
+            {
+                let _ = app.emit("editor-switch-deck", index);
+            } else if id == "editor-quit" {
                 // Raises a close request the frontend can veto; with no
                 // window left to ask, just exit.
                 match app.get_webview_window("main") {
@@ -304,6 +480,9 @@ fn main() {
                     }
                     None => app.exit(0),
                 }
+            } else if id.starts_with("editor-") {
+                // Every other item's id is the app event the frontend listens for.
+                let _ = app.emit(id, ());
             }
         })
         .build(tauri::generate_context!())

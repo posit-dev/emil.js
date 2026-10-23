@@ -88,7 +88,8 @@ import { useImagePicker } from './ImagePicker.js';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
 import { resolveFolderImages } from './storage/resolveFolderImages.js';
-import { importImageFile } from './storage/tauriAdapter.js';
+import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import { importImageFile, isTauriRuntime } from './storage/tauriAdapter.js';
 import type { StorageAdapter } from './storage/adapter.js';
 
 /** How far (percent of the slide, per successive paste) a pasted positioned block shifts from its source. */
@@ -645,47 +646,61 @@ export function EditorCanvas({
     onEditingChange,
   ]);
 
+  const deselect = (): void => {
+    onSelectChange(null);
+    onEditingChange(false);
+    setEditPoint(null);
+  };
+  const resetPosition = (): void => {
+    const block = deck.slides[index]?.blocks.find((b) => b.anchor === selected);
+    if (!block) return;
+    const slide = deck.slides[index]!;
+    if (isBlockLocked(slide, block)) return;
+    const next = resetPositionAttrs(slide.source, block);
+    if (next !== slide.source) editSlide(index, next);
+  };
+
+  // Desktop: Slide > Previous/Next, Edit > Deselect/Reset Position. The
+  // toolbar has no slide navigation (the filmstrip owns it in a browser tab),
+  // and only a browser tab gets Deselect/Reset position buttons.
+  useMenuEvents({
+    'editor-prev-slide': () => {
+      if (index > 0) prev();
+    },
+    'editor-next-slide': () => {
+      if (index < total - 1) next();
+    },
+    'editor-deselect': deselect,
+    'editor-reset-position': resetPosition,
+  });
+  useMenuEnabled('editor-prev-slide', index > 0);
+  useMenuEnabled('editor-next-slide', index < total - 1);
+  useMenuEnabled('editor-deselect', selected != null);
+  useMenuEnabled('editor-reset-position', selected != null);
+
   return (
     <>
       {navBarEl &&
         createPortal(
           <>
-            <button type="button" onClick={prev} disabled={index === 0}>
-              Prev slide
-            </button>
-            <span>
-              Slide {index + 1} / {total}
-            </span>
-            <button type="button" onClick={next} disabled={index === total - 1}>
-              Next slide
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onSelectChange(null);
-                onEditingChange(false);
-                setEditPoint(null);
-              }}
-              disabled={selected == null}
-            >
-              Deselect
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const block = deck.slides[index]?.blocks.find(
-                  (b) => b.anchor === selected,
-                );
-                if (!block) return;
-                const slide = deck.slides[index]!;
-                if (isBlockLocked(slide, block)) return;
-                const next = resetPositionAttrs(slide.source, block);
-                if (next !== slide.source) editSlide(index, next);
-              }}
-              disabled={selected == null}
-            >
-              Reset position
-            </button>
+            {!isTauriRuntime() && (
+              <>
+                <button
+                  type="button"
+                  onClick={deselect}
+                  disabled={selected == null}
+                >
+                  Deselect
+                </button>
+                <button
+                  type="button"
+                  onClick={resetPosition}
+                  disabled={selected == null}
+                >
+                  Reset position
+                </button>
+              </>
+            )}
           </>,
           navBarEl,
         )}

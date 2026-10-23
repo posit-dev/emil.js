@@ -9,7 +9,7 @@
  */
 import { useState } from 'react';
 import type { Deck as DeckModel } from '@emiljs/core';
-import { Deck } from '@emiljs/react';
+import { Deck, useEmilDeck } from '@emiljs/react';
 import {
   cleanup,
   fireEvent,
@@ -29,6 +29,16 @@ const SRC = `# One\n\ntext one\n\n***\n\n# Two\n\ntext two\n`;
 
 const POSITIONED_SRC =
   '::: {left=10 top=5 width=40 height=20}\ntext one\n:::\n\n***\n\n# Two\n\ntext two\n';
+
+/** The toolbar has no slide navigation (the filmstrip and menus own it), so tests step slides with this. */
+function NextSlideButton(): React.JSX.Element {
+  const { next } = useEmilDeck();
+  return (
+    <button type="button" onClick={next}>
+      Next slide
+    </button>
+  );
+}
 
 function Harness({
   source,
@@ -51,6 +61,7 @@ function Harness({
         <button type="button">Bold</button>
       </div>
       <Deck source={source} onChange={onChange}>
+        <NextSlideButton />
         <EditorCanvas
           navBarEl={navBarEl}
           contextEl={contextEl}

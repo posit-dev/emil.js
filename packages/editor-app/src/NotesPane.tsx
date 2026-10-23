@@ -51,7 +51,7 @@ export function NotesPane({
   if (!notesEl) return null;
 
   return createPortal(
-    <details className="notes-pane" open>
+    <details className="notes-pane">
       <summary>Speaker notes</summary>
       <textarea
         aria-label={`Speaker notes for slide ${index + 1}`}

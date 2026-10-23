@@ -3,9 +3,8 @@
  * deck in a transformed layer (see `viewport.ts`) and owns the gestures:
  * ctrl/cmd+wheel and trackpad pinch (browsers report pinch as ctrl+wheel)
  * zoom about the cursor, a plain wheel / two-finger trackpad scroll pans, and
- * space+drag or middle-button drag pans. `ViewportControls` is the menu-bar
- * slider, +/- buttons and reset button, portaled into the bar like the other
- * canvas controls.
+ * space+drag or middle-button drag pans. The zoom slider and
+ * Reset view sit in a bottom-right overlay on the canvas itself.
  *
  * Zoom resizes the layer (and the slide re-fits inside it) rather than
  * scaling it, so text is re-rasterized crisp; pan is a translate. The block
@@ -14,8 +13,8 @@
  * synthetic window `resize` to make them re-measure.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { isEditableTarget } from '@emiljs/runtime';
+import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
 import {
   DEFAULT_VIEWPORT,
   MAX_ZOOM,
@@ -46,14 +45,19 @@ function contentPoint(
   };
 }
 
+const ZOOM_STEP = 1.25;
+
 export function CanvasViewport({
   view,
   onChange,
+  controls = false,
   style,
   children,
 }: {
   view: Viewport;
   onChange: (next: Viewport) => void;
+  /** Show the zoom controls and Reset view at the bottom right (off in present mode). */
+  controls?: boolean;
   /** Layout styles for the clipping container (padding, flex, ...). */
   style?: React.CSSProperties;
   children: React.ReactNode;
@@ -111,6 +115,33 @@ export function CanvasViewport({
     };
   }, []);
 
+  // Button/slider zoom pivots on the middle of the visible canvas.
+  function setZoom(zoom: number): void {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    onChange(
+      zoomAt(
+        view,
+        zoom,
+        contentPoint(
+          el,
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        ),
+      ),
+    );
+  }
+
+  // Desktop: View > Zoom In/Out/Actual Size mirror the on-canvas controls.
+  useMenuEvents({
+    'editor-zoom-in': () => setZoom(view.zoom * ZOOM_STEP),
+    'editor-zoom-out': () => setZoom(view.zoom / ZOOM_STEP),
+    'editor-zoom-reset': () => onChange(DEFAULT_VIEWPORT),
+  });
+  useMenuEnabled('editor-zoom-in', view.zoom < MAX_ZOOM);
+  useMenuEnabled('editor-zoom-out', view.zoom > MIN_ZOOM);
+
   function beginPan(e: React.PointerEvent<HTMLDivElement>): void {
     if (!(spaceHeld && e.button === 0) && e.button !== 1) return;
     e.preventDefault();
@@ -159,85 +190,47 @@ export function CanvasViewport({
       >
         {children}
       </div>
-      {!isDefaultViewport(view) && (
-        <button
-          type="button"
-          onClick={() => onChange(DEFAULT_VIEWPORT)}
-          style={{ position: 'absolute', right: '1rem', bottom: '1rem' }}
+      {controls && (
+        <div
+          role="group"
+          aria-label="Zoom"
+          // A click here is not a click on the canvas background: keep the
+          // editor's "click outside deselects" window listener from seeing it.
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{
+            position: 'absolute',
+            right: '1rem',
+            bottom: '1rem',
+            display: 'flex',
+            gap: '0.25rem',
+            alignItems: 'center',
+            padding: '0.25rem 0.5rem',
+            background: '#fff',
+            border: '1px solid #ddd',
+            borderRadius: 6,
+          }}
         >
-          Reset view
-        </button>
+          <input
+            type="range"
+            aria-label="Zoom level"
+            min={Math.round(MIN_ZOOM * 100)}
+            max={Math.round(MAX_ZOOM * 100)}
+            step={5}
+            value={Math.round(view.zoom * 100)}
+            onChange={(e) => setZoom(Number(e.target.value) / 100)}
+          />
+          <span style={{ minWidth: '4ch', fontSize: '0.85rem' }}>
+            {Math.round(view.zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => onChange(DEFAULT_VIEWPORT)}
+            disabled={isDefaultViewport(view)}
+          >
+            Reset view
+          </button>
+        </div>
       )}
     </div>
-  );
-}
-
-const ZOOM_STEP = 1.25;
-
-export function ViewportControls({
-  navBarEl,
-  view,
-  onChange,
-}: {
-  navBarEl: HTMLDivElement | null;
-  view: Viewport;
-  onChange: (next: Viewport) => void;
-}): React.JSX.Element | null {
-  if (!navBarEl) return null;
-  // Button/slider zoom pivots on the middle of the visible canvas.
-  const setZoom = (zoom: number): void => {
-    const el = document.querySelector<HTMLElement>(
-      '[data-testid="canvas-viewport"]',
-    );
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    onChange(
-      zoomAt(
-        view,
-        zoom,
-        contentPoint(
-          el,
-          rect.left + rect.width / 2,
-          rect.top + rect.height / 2,
-        ),
-      ),
-    );
-  };
-  return createPortal(
-    <div
-      role="group"
-      aria-label="Zoom"
-      style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}
-    >
-      <button
-        type="button"
-        aria-label="Zoom out"
-        onClick={() => setZoom(view.zoom / ZOOM_STEP)}
-        disabled={view.zoom <= MIN_ZOOM}
-      >
-        -
-      </button>
-      <input
-        type="range"
-        aria-label="Zoom level"
-        min={Math.round(MIN_ZOOM * 100)}
-        max={Math.round(MAX_ZOOM * 100)}
-        step={5}
-        value={Math.round(view.zoom * 100)}
-        onChange={(e) => setZoom(Number(e.target.value) / 100)}
-      />
-      <button
-        type="button"
-        aria-label="Zoom in"
-        onClick={() => setZoom(view.zoom * ZOOM_STEP)}
-        disabled={view.zoom >= MAX_ZOOM}
-      >
-        +
-      </button>
-      <span style={{ minWidth: '3ch', fontSize: '0.85rem' }}>
-        {Math.round(view.zoom * 100)}%
-      </span>
-    </div>,
-    navBarEl,
   );
 }

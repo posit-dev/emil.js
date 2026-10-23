@@ -156,6 +156,16 @@ describe('SlidePropertyEditor', () => {
     expect(latest.slides[1]!.source).toBe(parse(SRC).slides[1]!.source);
   });
 
+  test('showSlidePicker={false} hides the slide selector; the current slide is edited', () => {
+    render(
+      <Deck source={SRC}>
+        <SlidePropertyEditor showSlidePicker={false} />
+      </Deck>,
+    );
+
+    expect(screen.queryByLabelText('Slide')).toBeNull();
+  });
+
   test('switching the slide selector edits the newly selected slide', () => {
     const onChange = vi.fn();
     render(
