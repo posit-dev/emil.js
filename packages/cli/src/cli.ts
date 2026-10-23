@@ -9,6 +9,7 @@ import { cac } from 'cac';
 import { parse } from '@emiljs/core';
 import { build, type BuildOptions } from './commands/build.js';
 import { checkDeck } from './commands/check.js';
+import { newDeck, newTheme } from './commands/new.js';
 import { createDevServer, type DevOptions } from './commands/dev.js';
 import {
   exportDeck,
@@ -59,6 +60,11 @@ async function run(
     }
     throw err;
   }
+}
+
+interface NewCliOptions extends JsonOption {
+  title?: string;
+  dir?: string;
 }
 
 /** What a command body reports back to `run`: files written + human lines. */
@@ -223,6 +229,33 @@ export function createCli() {
           ...written.map((f) => `  ${f}`),
         ];
         return { written, lines };
+      }),
+    );
+
+  cli
+    .command(
+      'new <kind> <target>',
+      'Scaffold a project: "new deck <dir>" or "new theme <name>"',
+    )
+    .option('--title <title>', 'Deck title (new deck; default: folder name)')
+    .option('--dir <dir>', 'Where to write the theme CSS (new theme)')
+    .action((kind: string, target: string, options: NewCliOptions) =>
+      run('new', options, () => {
+        let written: string[];
+        if (kind === 'deck') {
+          written = newDeck(target, { title: options.title });
+        } else if (kind === 'theme') {
+          written = newTheme(target, { dir: options.dir });
+        } else {
+          throw new Error('usage: emiljs new deck <dir> | new theme <name>');
+        }
+        return {
+          written,
+          lines: [
+            `Created ${written.length} file(s):`,
+            ...written.map((f) => `  ${f}`),
+          ],
+        };
       }),
     );
 

@@ -1,0 +1,137 @@
+/**
+ * `emiljs new deck <dir>` / `emiljs new theme <name>` (issue #230): scaffold the
+ * file layout and naming conventions a new project needs, so nobody has to read
+ * source to learn them.
+ *
+ *   - `new deck`  -> `<dir>/deck.md` (`DECK_FILENAME`) with a starter slide or
+ *     two, plus an empty `<dir>/assets/` folder.
+ *   - `new theme` -> `<name>.css`, a token-bridge-correct theme: every `stable`
+ *     token is assigned as `--emiljs-<stem>`, every `unstable` one is listed
+ *     commented out, both generated from `@emiljs/themes`'s `TOKEN_DEFS` (the
+ *     source of truth), so the file passes the divergence lint as written.
+ *
+ * Nothing existing is ever overwritten: a scaffold target that already exists
+ * is an error.
+ */
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { DECK_FILENAME } from '@emiljs/core';
+import { BUNDLED_THEMES, TOKEN_DEFS } from '@emiljs/themes';
+import { EmiljsError } from '../errors.js';
+
+/** The target of a scaffold already exists, or its name is unusable. */
+export class ScaffoldError extends EmiljsError {
+  constructor(message: string) {
+    super('SCAFFOLD_FAILED', message);
+    this.name = 'ScaffoldError';
+  }
+}
+
+export interface NewDeckOptions {
+  /** Deck title for the frontmatter (default: the folder name). */
+  title?: string;
+}
+
+export interface NewThemeOptions {
+  /** Directory to write `<name>.css` into (default: the working directory). */
+  dir?: string;
+}
+
+/** Starter values for the stable tokens, mirroring the bundled default theme. */
+const STARTER_VALUES: Record<string, string> = {
+  bg: '#ffffff',
+  fg: '#111111',
+  accent: '#2563eb',
+  muted: '#6b7280',
+  link: '#2563eb',
+  'header-color': '#111111',
+  'font-family': 'system-ui, sans-serif',
+  'header-font-family': 'system-ui, sans-serif',
+  'mono-font-family': 'ui-monospace, monospace',
+  'font-size': 'calc(var(--emiljs-basis) * 0.032)',
+  'line-height': '1.4',
+  padding: 'calc(var(--emiljs-basis) * 0.05)',
+  gap: '0.75em',
+};
+
+function deckSource(title: string): string {
+  return `---
+title: ${JSON.stringify(title)}
+---
+
+# ${title}
+
+A first slide. Edit \`${DECK_FILENAME}\` and run \`emiljs dev ${DECK_FILENAME}\`.
+
+***
+
+## A second slide
+
+- Slides are separated by \`***\`
+- Put images and other files in \`assets/\`
+`;
+}
+
+/** Create `<dir>/deck.md` and `<dir>/assets/`. Returns the paths written. */
+export function newDeck(dir: string, options: NewDeckOptions = {}): string[] {
+  const root = resolve(dir);
+  const deckPath = join(root, DECK_FILENAME);
+  if (existsSync(deckPath)) {
+    throw new ScaffoldError(`${deckPath} already exists; not overwriting.`);
+  }
+  const assets = join(root, 'assets');
+  mkdirSync(assets, { recursive: true });
+  const title = options.title ?? root.split(/[\\/]/).pop() ?? 'Untitled';
+  writeFileSync(deckPath, deckSource(title));
+  writeFileSync(join(assets, '.gitkeep'), '');
+  return [deckPath, join(assets, '.gitkeep')];
+}
+
+/** The theme stylesheet text, generated from the token registry. */
+export function themeSource(name: string): string {
+  const stable = TOKEN_DEFS.filter((t) => t.tier === 'stable');
+  const unstable = TOKEN_DEFS.filter((t) => t.tier === 'unstable');
+  const line = (stem: string, prefix = '') =>
+    `${prefix}--emiljs-${stem}: ${STARTER_VALUES[stem] ?? 'initial'};`;
+  return `/*
+ * ${name}: an emil.js theme. Use it from a deck with \`theme: ./${name}.css\`.
+ *
+ * \`@emiljs/cli\` always loads the shared rules and the default token values
+ * first, so this file only needs the tokens it overrides. Each token is
+ * \`--emiljs-<stem>\`, the same stem as the \`style:\` frontmatter key. Only these
+ * names are assignable; \`--emiljs-basis\` and \`--emiljs-aspect\` are core-owned.
+ */
+.emiljs {
+  /* Stable tokens */
+${stable.map((t) => `  ${line(t.name)}`).join('\n')}
+
+  /* Unstable tokens (names may change): uncomment to override */
+${unstable.map((t) => `  /* ${line(t.name)} */`).join('\n')}
+}
+`;
+}
+
+/** Create `<dir>/<name>.css`. Returns the path written. */
+export function newTheme(
+  name: string,
+  options: NewThemeOptions = {},
+): string[] {
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) {
+    throw new ScaffoldError(
+      `Invalid theme name "${name}": use lowercase letters, digits and hyphens.`,
+    );
+  }
+  if ((BUNDLED_THEMES as readonly string[]).includes(name)) {
+    throw new ScaffoldError(
+      `"${name}" is a bundled theme name and would be shadowed by it; pick another.`,
+    );
+  }
+  const dir = resolve(options.dir ?? '.');
+  const file = join(dir, `${name}.css`);
+  if (existsSync(file)) {
+    throw new ScaffoldError(`${file} already exists; not overwriting.`);
+  }
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file, themeSource(name));
+  return [file];
+}
