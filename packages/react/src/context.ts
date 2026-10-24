@@ -43,8 +43,16 @@ export interface EmilDeckContext {
   prevStep(): void;
   /** Open the presenter view (speaker notes, next-slide preview, timer), or bring it forward. Only in `mode="deck"`. */
   openPresenter(): void;
-  /** Replace the Markdown body of one slide, reconciling only its subtree. */
-  editSlide(index: number, source: string): void;
+  /**
+   * Replace the Markdown body of one slide, reconciling only its subtree.
+   * Successive edits passing the same `coalesceKey` within a second of each
+   * other share one undo step (e.g. repeated keyboard nudges).
+   */
+  editSlide(
+    index: number,
+    source: string,
+    options?: { coalesceKey?: string },
+  ): void;
   /**
    * Merge a patch into one slide's authored frontmatter (`class`/`variant`/
    * `background`/`style`) and re-resolve the whole deck through

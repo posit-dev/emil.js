@@ -159,7 +159,7 @@ interface DragVisual {
   step: number;
 }
 
-type ArrangeAction = 'front' | 'forward' | 'backward' | 'back';
+export type ArrangeAction = 'front' | 'forward' | 'backward' | 'back';
 
 const ARRANGE_ACTIONS: {
   action: ArrangeAction;
@@ -173,7 +173,7 @@ const ARRANGE_ACTIONS: {
 ];
 
 /** The `moveBlock` target slot for a layer action: later blocks paint on top, so "forward" is toward the end of source order. */
-function arrangeTarget(
+export function arrangeTarget(
   i: number,
   total: number,
   action: ArrangeAction,

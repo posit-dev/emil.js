@@ -668,6 +668,89 @@ describe('EditorCanvas', () => {
     });
   });
 
+  // Issue #374: keyboard commands for the selected canvas block.
+  describe('keyboard commands for the selected block (#374)', () => {
+    function selectBlock(anchor: string): void {
+      fireEvent.pointerDown(screen.getByLabelText(`Position ${anchor}`), {
+        clientX: 0,
+        clientY: 0,
+        pointerId: 1,
+      });
+    }
+    const lastSource = (onChange: ReturnType<typeof vi.fn>): string =>
+      (onChange.mock.calls.at(-1)![0] as DeckModel).slides[0]!.source;
+
+    test('arrow keys nudge a positioned block, Shift for a larger step', () => {
+      const onChange = vi.fn();
+      render(<Harness source={POSITIONED_SRC} onChange={onChange} />);
+      selectBlock('b0');
+      fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+      expect(lastSource(onChange)).toContain('left=10.5');
+      fireEvent.keyDown(document.body, { key: 'ArrowDown', shiftKey: true });
+      expect(lastSource(onChange)).toContain('top=10');
+    });
+
+    test('Cmd+D duplicates the block with an offset', () => {
+      const onChange = vi.fn();
+      render(<Harness source={POSITIONED_SRC} onChange={onChange} />);
+      selectBlock('b0');
+      fireEvent.keyDown(document.body, { key: 'd', metaKey: true });
+      const source = lastSource(onChange);
+      expect(source).toContain('left=10 top=5');
+      expect(source).toContain('left=13 top=8');
+    });
+
+    test('Cmd+X cuts the block', () => {
+      const onChange = vi.fn();
+      render(<Harness source={SRC} onChange={onChange} />);
+      selectBlock('b1');
+      fireEvent.keyDown(document.body, { key: 'x', metaKey: true });
+      expect(lastSource(onChange)).toBe('# One');
+    });
+
+    test('Cmd+] brings the block forward', () => {
+      const onChange = vi.fn();
+      render(<Harness source={SRC} onChange={onChange} />);
+      selectBlock('b0');
+      fireEvent.keyDown(document.body, {
+        key: ']',
+        code: 'BracketRight',
+        metaKey: true,
+      });
+      expect(lastSource(onChange).startsWith('text one')).toBe(true);
+    });
+
+    test('Enter enters text-edit mode on the selected block', () => {
+      render(<Harness source={SRC} />);
+      selectBlock('b1');
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+      const el = document.querySelector<HTMLElement>(
+        '[data-emiljs-anchor="b1"]',
+      )!;
+      expect(el.contentEditable).toBe('true');
+    });
+
+    test('Cmd+A selects every block on the slide', () => {
+      render(<Harness source={SRC} />);
+      selectBlock('b0');
+      fireEvent.keyDown(document.body, { key: 'a', metaKey: true });
+      expect(screen.queryByLabelText('Group selection')).not.toBeNull();
+    });
+
+    test('is inert while an input is focused', () => {
+      const onChange = vi.fn();
+      render(
+        <>
+          <input aria-label="field" />
+          <Harness source={POSITIONED_SRC} onChange={onChange} />
+        </>,
+      );
+      selectBlock('b0');
+      fireEvent.keyDown(screen.getByLabelText('field'), { key: 'ArrowRight' });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
   // Issue #162: the same placeholder-fill gesture offers the deck folder's
   // existing image assets first, when there are any, instead of always
   // re-opening the native file dialog.
