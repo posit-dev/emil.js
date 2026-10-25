@@ -968,3 +968,96 @@ describe('EditorCanvas', () => {
     });
   });
 });
+
+describe('EditorCanvas grid, rulers and snap-to-grid (#147)', () => {
+  afterEach(() => localStorage.clear());
+
+  test('rulers, grid and snapping are all off by default', () => {
+    render(<Harness source={SRC} />);
+    expect((screen.getByLabelText('Rulers') as HTMLInputElement).checked).toBe(
+      false,
+    );
+    expect((screen.getByLabelText('Grid') as HTMLInputElement).checked).toBe(
+      false,
+    );
+    expect(
+      (screen.getByLabelText('Snap to grid') as HTMLInputElement).checked,
+    ).toBe(false);
+    expect(document.querySelector('[data-emiljs-ruler]')).toBeNull();
+    expect(document.querySelector('[data-emiljs-grid]')).toBeNull();
+    expect(screen.queryByLabelText('Grid step')).toBeNull();
+  });
+
+  test('the Rulers toggle shows a ruler along the top and left, and is remembered', async () => {
+    const first = render(<Harness source={SRC} />);
+    fireEvent.click(screen.getByLabelText('Rulers'));
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-emiljs-ruler]')).toHaveLength(2),
+    );
+    expect(document.querySelector('[data-emiljs-ruler="x"]')).not.toBeNull();
+    expect(document.querySelector('[data-emiljs-ruler="y"]')).not.toBeNull();
+
+    first.unmount();
+    render(<Harness source={SRC} />);
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText('Rulers') as HTMLInputElement).checked,
+      ).toBe(true),
+    );
+  });
+
+  test('the Grid toggle shows the overlay and a step choice', async () => {
+    render(<Harness source={SRC} />);
+    fireEvent.click(screen.getByLabelText('Grid'));
+    await waitFor(() =>
+      expect(document.querySelector('[data-emiljs-grid]')).not.toBeNull(),
+    );
+    const step = screen.getByLabelText('Grid step') as HTMLSelectElement;
+    expect(step.value).toBe('80');
+    fireEvent.change(step, { target: { value: '40' } });
+    expect(step.value).toBe('40');
+  });
+
+  test('with Snap to grid on, a drag lands on a grid line; with it off it does not', async () => {
+    const onChange = vi.fn();
+    render(<Harness source={SRC} onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText('Snap to grid'));
+    // Snapping needs the slide measured, which follows the toggle.
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText('Snap to grid') as HTMLInputElement).checked,
+      ).toBe(true),
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    // 82px / 79px is 6.41% across and 10.97% down; the default 80-unit grid
+    // has lines at 6.25% across and 11.11% down.
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 82, clientY: 79, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 82, clientY: 79, pointerId: 1 });
+
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(Number(source.match(/left=([-\d.]+)/)![1])).toBeCloseTo(6.25, 1);
+    expect(Number(source.match(/top=([-\d.]+)/)![1])).toBeCloseTo(11.11, 1);
+  });
+
+  test('a drag is not snapped when Snap to grid is off, even with the grid shown', async () => {
+    const onChange = vi.fn();
+    render(<Harness source={SRC} onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText('Grid'));
+    await waitFor(() =>
+      expect(document.querySelector('[data-emiljs-grid]')).not.toBeNull(),
+    );
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 122, clientY: 79, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 122, clientY: 79, pointerId: 1 });
+
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(Number(source.match(/left=([-\d.]+)/)![1])).toBeCloseTo(
+      (122 / 1280) * 100,
+      1,
+    );
+  });
+});
