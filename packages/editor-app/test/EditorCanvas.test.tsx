@@ -774,8 +774,26 @@ describe('EditorCanvas', () => {
         within(menu)
           .getAllByRole('menuitem')
           .map((el) => el.textContent),
-      ).toEqual(['Duplicate', 'Reset position', 'Delete']);
+      ).toEqual([
+        'Align left',
+        'Align center',
+        'Align right',
+        'Align top',
+        'Align middle',
+        'Align bottom',
+        'Duplicate',
+        'Reset position',
+        'Delete',
+      ]);
       expect(screen.queryByLabelText('Resize b1 se')).not.toBeNull();
+    });
+
+    test('Align left moves a positioned block to the slide edge (#372)', () => {
+      const onChange = vi.fn();
+      render(<Harness source={POSITIONED_SRC} onChange={onChange} />);
+      rightClick('b0');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Align left' }));
+      expect(lastSource(onChange)).toContain('left=0');
     });
 
     test('Delete removes the block and closes the menu', () => {
