@@ -90,6 +90,7 @@ import {
 } from './CanvasContextMenu.js';
 import { ADD_ELEMENT_MENU_ATTR } from './AddElementMenu.js';
 import { ChildSelectionOutline } from './ChildSelection.js';
+import { ChildSplitter } from './ChildSplitter.js';
 import { arrangeTarget, type ArrangeAction } from './ElementList.js';
 import {
   readAsDataUrl,
@@ -1072,7 +1073,10 @@ export function EditorCanvas({
       />
 
       {selected != null && selectedChild != null && !editing && (
-        <ChildSelectionOutline anchor={selected} child={selectedChild} />
+        <>
+          <ChildSelectionOutline anchor={selected} child={selectedChild} />
+          <ChildSplitter anchor={selected} child={selectedChild} />
+        </>
       )}
 
       {editing && selected != null && (

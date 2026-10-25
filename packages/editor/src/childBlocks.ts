@@ -166,6 +166,45 @@ export function readChildAttrs(source: string, child: BlockAnchor): string {
   return openLine.match(ATTR_BLOCK)?.[1]?.trim() ?? '';
 }
 
+/** `attrs` with its `width=` token set to `width` (appended when absent). */
+function withWidth(attrs: string, width: number): string {
+  const token = `width=${Math.round(width * 100) / 100}`;
+  const tokens = attrs.split(/\s+/).filter(Boolean);
+  const at = tokens.findIndex((t) => t.startsWith('width='));
+  if (at === -1) tokens.push(token);
+  else tokens[at] = token;
+  return tokens.join(' ');
+}
+
+/**
+ * Sets the `width` ratio (A13's attribute, reused as the flex-basis share of a
+ * `.column`/`.row`, issue #249) of several children of `block`'s wrapper in
+ * one edit, keyed by child index. Only each child's opening fence line
+ * changes, so the line count and every child range stay valid across the
+ * whole batch.
+ */
+export function setChildWidths(
+  source: string,
+  block: BlockAnchor,
+  widths: ReadonlyMap<number, number>,
+): string {
+  const cls = structuralChildClass(source, block);
+  if (!cls) return source;
+  const children = structuralChildren(source, block);
+  let next = source;
+  for (const [index, width] of widths) {
+    const child = children[index];
+    if (!child) continue;
+    next = setChildAttrs(
+      next,
+      child,
+      withWidth(readChildAttrs(next, child), width),
+      cls,
+    );
+  }
+  return next;
+}
+
 /**
  * Replace the child's attribute block with `attrs` (the text inside the
  * braces). The structural class (`.column`/`.row`) is always kept, prepended

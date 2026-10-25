@@ -279,7 +279,7 @@ export function DragResizeOverlay({
       if (e.button !== 0 || editingAnchor) return;
       if (
         (e.target as Element | null)?.closest(
-          '[aria-label^="Position "], button, input, select, textarea, a, [role="button"], [contenteditable="true"]',
+          '[aria-label^="Position "], button, input, select, textarea, a, [role="button"], [role="separator"], [contenteditable="true"]',
         )
       ) {
         return;
