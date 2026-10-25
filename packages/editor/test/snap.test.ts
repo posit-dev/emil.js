@@ -4,12 +4,15 @@
 import { describe, expect, test } from 'vitest';
 import { rotatedBounds, type Box } from '../src/geometry.js';
 import {
+  blockLines,
   buildSnapLines,
   gridLines,
   guideLines,
+  slideLines,
   snapMove,
   snapResizeBox,
   snapThreshold,
+  spacingSnap,
   type SnapLine,
 } from '../src/snap.js';
 
@@ -159,7 +162,7 @@ describe('snapMove', () => {
 
   test('does not snap outside the threshold', () => {
     const r = snapMove([box({ x: 9 })], SLIDE, [xLine(10)], THRESHOLD);
-    expect(r).toEqual({ dx: 0, dy: 0, hits: [] });
+    expect(r).toEqual({ dx: 0, dy: 0, hits: [], gaps: [] });
   });
 
   test('the nearest line wins', () => {
@@ -291,5 +294,259 @@ describe('snapResizeBox', () => {
   test('no lines is a no-op', () => {
     const start = box({});
     expect(snapResizeBox(start, 'se', [], THRESHOLD).box).toBe(start);
+  });
+});
+
+describe('slideLines', () => {
+  test('is the slide edges and center on both axes', () => {
+    const lines = slideLines();
+    expect(lines).toHaveLength(6);
+    expect(lines.every((l) => l.source === 'slide')).toBe(true);
+    for (const axis of ['x', 'y'] as const) {
+      expect(lines.filter((l) => l.axis === axis).map((l) => l.at)).toEqual([
+        0, 50, 100,
+      ]);
+    }
+  });
+});
+
+describe('blockLines', () => {
+  const sibling = { left: 50, top: 60, right: 70, bottom: 80 };
+
+  test('offers a block’s edges and center on each axis, each with the range the block covers', () => {
+    const lines = blockLines([sibling]);
+    expect(lines.filter((l) => l.axis === 'x')).toEqual(
+      [50, 60, 70].map((at) => ({
+        axis: 'x',
+        at,
+        source: 'block',
+        span: { from: 60, to: 80 },
+      })),
+    );
+    expect(lines.filter((l) => l.axis === 'y')).toEqual(
+      [60, 70, 80].map((at) => ({
+        axis: 'y',
+        at,
+        source: 'block',
+        span: { from: 50, to: 70 },
+      })),
+    );
+  });
+
+  test('no blocks, no lines', () => {
+    expect(blockLines([])).toEqual([]);
+  });
+});
+
+describe('buildSnapLines with smart guides', () => {
+  const sibling = { left: 50, top: 60, right: 70, bottom: 80 };
+
+  test('adds the slide and the other blocks only when smart guides are on', () => {
+    expect(buildSnapLines({}, [sibling])).toEqual([]);
+    const lines = buildSnapLines({ smart: { canvas: CANVAS } }, [sibling]);
+    expect(lines.filter((l) => l.source === 'slide')).toHaveLength(6);
+    expect(lines.filter((l) => l.source === 'block')).toHaveLength(6);
+  });
+});
+
+describe('snapMove onto a block’s line', () => {
+  const sibling = { left: 50, top: 60, right: 70, bottom: 80 };
+
+  test('snaps the moving block’s edge to a sibling’s and draws the guide from one to the other', () => {
+    // left edge 50.2, center 53.7, right 57.2: only the left edge is near a line (50).
+    const moving = box({ x: 50.2, y: 10, w: 7, h: 10 });
+    const r = snapMove([moving], SLIDE, blockLines([sibling]), THRESHOLD, [
+      sibling,
+    ]);
+    expect(r.dx).toBeCloseTo(-0.2);
+    expect(r.hits).toHaveLength(1);
+    // The sibling covers y 60 to 80 and the moving block y 10 to 20.
+    expect(r.hits[0]!.span).toEqual({ from: 10, to: 80 });
+  });
+
+  test('a line with no span still runs the whole slide', () => {
+    const r = snapMove([box({ x: 9.8 })], SLIDE, [xLine(10)], THRESHOLD);
+    expect(r.hits[0]!.span).toBeUndefined();
+  });
+});
+
+describe('spacingSnap', () => {
+  const edges = (left: number, right: number, top = 40, bottom = 50) => ({
+    left,
+    right,
+    top,
+    bottom,
+  });
+
+  test('between two blocks, makes the two gaps equal', () => {
+    const a = edges(10, 20);
+    const b = edges(60, 70);
+    // gaps 14.8 and 15.2
+    const r = spacingSnap(edges(34.8, 44.8), [a, b], 'x', 0.5);
+    expect(r!.delta).toBeCloseTo(0.2);
+    expect(r!.gaps).toHaveLength(2);
+    expect(r!.gaps[0]!.from).toBeCloseTo(20);
+    expect(r!.gaps[0]!.to).toBeCloseTo(35);
+    expect(r!.gaps[1]!.from).toBeCloseTo(45);
+    expect(r!.gaps[1]!.to).toBeCloseTo(60);
+  });
+
+  test('uses the nearest block on each side, not just the last one that starts earlier', () => {
+    // far starts first but ends at 25; near starts later (8) yet ends sooner (19).
+    // The block next door is far, so the gap to measure from is 25, not 19.
+    const far = edges(5, 25);
+    const near = edges(8, 19);
+    const b = edges(60, 70);
+    // gaps 12.3 (from 25) and 12.7: equal after moving 0.2. Measured from 19
+    // instead, the gaps would be 18.3 and 12.7, nowhere near.
+    const r = spacingSnap(edges(37.3, 47.3), [far, near, b], 'x', 0.5);
+    expect(r!.delta).toBeCloseTo(0.2);
+    expect(r!.gaps[0]!.from).toBeCloseTo(25);
+  });
+
+  test('picks the nearest block after it too', () => {
+    const a = edges(10, 20);
+    const nearAfter = edges(60, 70);
+    const farAfter = edges(75, 90);
+    const r = spacingSnap(
+      edges(34.8, 44.8),
+      [a, farAfter, nearAfter],
+      'x',
+      0.5,
+    );
+    expect(r!.delta).toBeCloseTo(0.2);
+    expect(r!.gaps[1]!.to).toBeCloseTo(60);
+  });
+
+  test('continues an existing gap to the right of a pair of blocks', () => {
+    // a and b have a gap of 10; the moving block sits 10.2 past b.
+    const a = edges(10, 20);
+    const b = edges(30, 40);
+    const r = spacingSnap(edges(50.2, 60.2), [a, b], 'x', 0.5);
+    expect(r!.delta).toBeCloseTo(-0.2);
+    // the new gap and the reference gap it matches
+    expect(r!.gaps.map((g) => [g.from, g.to])).toEqual([
+      [40, 50],
+      [20, 30],
+    ]);
+  });
+
+  test('continues an existing gap to the left of a pair of blocks', () => {
+    const a = edges(10, 20);
+    const b = edges(30, 40);
+    const r = spacingSnap(edges(-10.2, -0.2), [a, b], 'x', 0.5);
+    expect(r!.delta).toBeCloseTo(0.2);
+    expect(r!.gaps.map((g) => [g.from, g.to])).toEqual([
+      [0, 10],
+      [20, 30],
+    ]);
+  });
+
+  test('works down the slide too', () => {
+    const a = { left: 40, right: 50, top: 10, bottom: 20 };
+    const b = { left: 40, right: 50, top: 60, bottom: 70 };
+    const moving = { left: 40, right: 50, top: 34.8, bottom: 44.8 };
+    const r = spacingSnap(moving, [a, b], 'y', 0.5);
+    expect(r!.delta).toBeCloseTo(0.2);
+    expect(r!.gaps.every((g) => g.axis === 'y')).toBe(true);
+  });
+
+  test('only blocks in the same row count', () => {
+    // a and b sit far below the moving block, so they are not its neighbors.
+    const a = edges(10, 20, 80, 90);
+    const b = edges(60, 70, 80, 90);
+    expect(spacingSnap(edges(34.8, 44.8), [a, b], 'x', 0.5)).toBeNull();
+  });
+
+  test('touching blocks have no gap to repeat', () => {
+    const a = edges(10, 20);
+    const b = edges(20, 30);
+    expect(spacingSnap(edges(30.2, 40.2), [a, b], 'x', 0.5)).toBeNull();
+  });
+
+  test('does nothing outside the threshold, or with nobody to space against', () => {
+    const a = edges(10, 20);
+    const b = edges(60, 70);
+    expect(spacingSnap(edges(30, 40), [a, b], 'x', 0.5)).toBeNull();
+    expect(spacingSnap(edges(30, 40), [], 'x', 0.5)).toBeNull();
+    expect(spacingSnap(edges(30, 40), [a], 'x', 0.5)).toBeNull();
+  });
+
+  test('takes the closest of several', () => {
+    const a = edges(10, 20);
+    const b = edges(30, 40); // gap 10
+    const c = edges(80, 90);
+    // 50.4 would continue the rhythm (delta -0.4); between b and c is gap 10.2 vs 29.8.
+    const r = spacingSnap(edges(50.4, 60.4), [a, b, c], 'x', 0.5);
+    expect(r!.delta).toBeCloseTo(-0.4);
+  });
+});
+
+describe('snapMove with equal spacing', () => {
+  const a = { left: 10, right: 20, top: 40, bottom: 50 };
+  const b = { left: 60, right: 70, top: 40, bottom: 50 };
+  const moving = box({ x: 34.8, y: 40, w: 10, h: 10 });
+
+  test('snaps to equal spacing and reports the gaps to draw', () => {
+    const r = snapMove([moving], SLIDE, [], THRESHOLD, [a, b]);
+    expect(r.dx).toBeCloseTo(0.2);
+    expect(r.gaps).toHaveLength(2);
+  });
+
+  test('a nearer line wins the axis, and no gaps are drawn', () => {
+    // spacing wants 0.2; a line 0.1 away is nearer.
+    const r = snapMove([moving], SLIDE, [xLine(34.9)], THRESHOLD, [a, b]);
+    expect(r.dx).toBeCloseTo(0.1);
+    expect(r.gaps).toEqual([]);
+    expect(r.hits).toHaveLength(1);
+  });
+
+  test('a line exactly where spacing lands is shown along with the gaps', () => {
+    const r = snapMove([moving], SLIDE, [xLine(35)], THRESHOLD, [a, b]);
+    expect(r.dx).toBeCloseTo(0.2);
+    expect(r.hits).toHaveLength(1);
+    expect(r.gaps).toHaveLength(2);
+  });
+
+  test('spacing wins when it is nearer than a line', () => {
+    const r = snapMove([moving], SLIDE, [xLine(35.2)], THRESHOLD, [a, b]);
+    expect(r.dx).toBeCloseTo(0.2);
+    expect(r.gaps).toHaveLength(2);
+    expect(r.hits).toEqual([]);
+  });
+
+  test('siblings alone are enough, with no lines at all', () => {
+    expect(snapMove([moving], SLIDE, [], THRESHOLD, [a, b]).gaps).toHaveLength(
+      2,
+    );
+  });
+
+  test('a group snaps to equal spacing by its combined bounds', () => {
+    // two blocks moving together span 34.8 to 44.8
+    const r = snapMove(
+      [
+        box({ x: 34.8, y: 40, w: 4, h: 10 }),
+        box({ x: 40.8, y: 40, w: 4, h: 10 }),
+      ],
+      SLIDE,
+      [],
+      THRESHOLD,
+      [a, b],
+    );
+    expect(r.dx).toBeCloseTo(0.2);
+  });
+});
+
+describe('snapResizeBox onto a block’s line', () => {
+  test('draws the guide from the sibling to the resized box', () => {
+    const lines = blockLines([{ left: 50, top: 60, right: 70, bottom: 80 }]);
+    const r = snapResizeBox(
+      box({ x: 40, y: 10, w: 10.2, h: 10 }),
+      'se',
+      lines,
+      THRESHOLD,
+    );
+    expect(r.box.x + r.box.w).toBeCloseTo(50);
+    expect(r.hits[0]!.span).toEqual({ from: 10, to: 80 });
   });
 });

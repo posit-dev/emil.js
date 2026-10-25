@@ -63,6 +63,10 @@
  * applied inside `currentBoxes`, so the live preview and the pointerup commit
  * stay identical. Holding Alt bypasses snapping for the gesture; rotate never
  * snaps. The lines the box sits on are drawn by `SnapGuides` while snapped.
+ * Smart guides (issue #137, `snap.smart`) add the slide's edges and center
+ * and the other blocks' edges and centers as lines (built once, from the
+ * blocks' measured boxes at pointerdown), and a move also snaps to equal
+ * spacing between blocks; a resize snaps to the lines but not to spacing.
  *
  * Two things matter for that hand-off to `BlockTextEditor` (issue #129):
  * `editingAnchor` marks whichever block is currently text-editing so its
@@ -94,7 +98,9 @@ import {
   resizeBox,
   rotateBox,
   scaleBoxInGroup,
+  rotatedBounds,
   type Box,
+  type Edges,
   type Rect,
   type ResizeHandle,
 } from './geometry.js';
@@ -103,6 +109,7 @@ import {
   snapMove,
   snapResizeBox,
   snapThreshold,
+  type SnapGap,
   type SnapLine,
   type SnapOptions,
 } from './snap.js';
@@ -189,6 +196,8 @@ interface DragState {
   rotateStartAngle?: number;
   /** Snap lines for this gesture, built once at pointerdown (siblings and the grid don't move mid-drag). */
   snapLines: SnapLine[];
+  /** The other blocks' rotated bounds, for equal-spacing snaps (smart guides, issue #137). */
+  siblings: Edges[];
   /** The rest of a multi-selection's members, moved by the same delta (issue #138); `move` mode only. */
   others?: Array<{ anchor: string; start: Box; el: HTMLElement | null }>;
   /**
@@ -260,6 +269,7 @@ export function DragResizeOverlay({
   const [marquee, setMarquee] = useState<Rect | null>(null);
   // The snap lines the current gesture sits on, drawn while it is snapped.
   const [snapHits, setSnapHits] = useState<SnapLine[]>([]);
+  const [snapGaps, setSnapGaps] = useState<SnapGap[]>([]);
   const extra = extraSelected ?? [];
   const dragRef = useRef<DragState | null>(null);
   const dragElRef = useRef<HTMLElement | null>(null);
@@ -494,6 +504,13 @@ export function DragResizeOverlay({
         ? // A locked member (issue #172) stays put while the group moves.
           groupMembers().filter((m) => m.anchor !== anchor)
         : undefined;
+    const siblings =
+      mode === 'rotate'
+        ? []
+        : siblingEdges(
+            [anchor, ...(others ?? []).map((o) => o.anchor)],
+            gestureRect,
+          );
     dragRef.current = {
       anchor,
       mode,
@@ -507,11 +524,27 @@ export function DragResizeOverlay({
       canLockAspectRatio,
       rotateCenter,
       rotateStartAngle,
-      snapLines: mode === 'rotate' ? [] : buildSnapLines(snap),
+      snapLines: mode === 'rotate' ? [] : buildSnapLines(snap, siblings),
+      siblings,
       others,
     };
     dragElRef.current = blockEl;
     setLive({ [anchor]: start });
+  }
+
+  /**
+   * The rotated bounds of every block on the slide except `excluded`, for smart
+   * guides (issue #137); empty unless they are on. Taken from the measured boxes
+   * as they stand at pointerdown, which is where they stay for the gesture.
+   */
+  function siblingEdges(excluded: string[], rect: Rect): Edges[] {
+    if (!snap?.smart) return [];
+    return activeSlide.blocks.flatMap((b) => {
+      const box = boxes[b.anchor];
+      return box && !excluded.includes(b.anchor)
+        ? [rotatedBounds(box, rect)]
+        : [];
+    });
   }
 
   /** The unlocked members of a multi-selection that have a measured box (issue #138). */
@@ -552,17 +585,28 @@ export function DragResizeOverlay({
     document.body.style.userSelect = 'none';
     e.currentTarget.setPointerCapture(e.pointerId);
     const bounds = groupBounds(members.map((m) => m.start));
+    const gestureRect = {
+      left: r.left,
+      top: r.top,
+      width: r.width,
+      height: r.height,
+    };
+    const siblings = siblingEdges(
+      members.map((m) => m.anchor),
+      gestureRect,
+    );
     dragRef.current = {
       anchor: members[0]!.anchor,
       mode: 'resize',
       handle,
-      rect: { left: r.left, top: r.top, width: r.width, height: r.height },
+      rect: gestureRect,
       start: bounds,
       startClientX: e.clientX,
       startClientY: e.clientY,
       pointerId: e.pointerId,
       canLockAspectRatio: false,
-      snapLines: buildSnapLines(snap),
+      snapLines: buildSnapLines(snap, siblings),
+      siblings,
       group: { bounds, members },
     };
     dragElRef.current = null;
@@ -580,7 +624,7 @@ export function DragResizeOverlay({
     clientY: number,
     shiftKey: boolean,
     altKey: boolean,
-  ): { boxes: Record<string, Box>; hits: SnapLine[] } {
+  ): { boxes: Record<string, Box>; hits: SnapLine[]; gaps: SnapGap[] } {
     const dx = clientX - drag.startClientX;
     const dy = clientY - drag.startClientY;
     const lines = altKey ? [] : drag.snapLines;
@@ -611,6 +655,7 @@ export function DragResizeOverlay({
           ]),
         ),
         hits,
+        gaps: [],
       };
     }
     const raw = currentBox(drag, clientX, clientY, shiftKey);
@@ -622,13 +667,13 @@ export function DragResizeOverlay({
         threshold,
         shiftKey && drag.canLockAspectRatio,
       );
-      return { boxes: { [drag.anchor]: box }, hits };
+      return { boxes: { [drag.anchor]: box }, hits, gaps: [] };
     }
     const rawBoxes: Record<string, Box> = { [drag.anchor]: raw };
     for (const o of drag.others ?? []) {
       rawBoxes[o.anchor] = dragBox(drag.rect, o.start, dx, dy);
     }
-    if (drag.mode === 'rotate') return { boxes: rawBoxes, hits: [] };
+    if (drag.mode === 'rotate') return { boxes: rawBoxes, hits: [], gaps: [] };
     // A move: the whole group's bounds snap together, and every member shifts
     // by the same amount so relative offsets survive.
     const snapped = snapMove(
@@ -636,6 +681,7 @@ export function DragResizeOverlay({
       drag.rect,
       lines,
       threshold,
+      altKey ? [] : drag.siblings,
     );
     return {
       boxes: Object.fromEntries(
@@ -647,6 +693,7 @@ export function DragResizeOverlay({
         ]),
       ),
       hits: snapped.hits,
+      gaps: snapped.gaps,
     };
   }
 
@@ -734,16 +781,15 @@ export function DragResizeOverlay({
     if (pointerDistance(drag, e.clientX, e.clientY) < CLICK_THRESHOLD_PX) {
       return;
     }
-    const { boxes: next, hits } = currentBoxes(
-      drag,
-      e.clientX,
-      e.clientY,
-      e.shiftKey,
-      e.altKey,
-    );
+    const {
+      boxes: next,
+      hits,
+      gaps,
+    } = currentBoxes(drag, e.clientX, e.clientY, e.shiftKey, e.altKey);
     applyLiveBoxes(drag, next);
     setLive(next);
     setSnapHits(hits);
+    setSnapGaps(gaps);
   }
 
   function endDrag(e: React.PointerEvent<HTMLDivElement>): void {
@@ -753,6 +799,7 @@ export function DragResizeOverlay({
     dragRef.current = null;
     dragElRef.current = null;
     setSnapHits([]);
+    setSnapGaps([]);
 
     // A gesture that never moved past the click threshold (e.g. the
     // stationary first half of a double-click on an already-selected block)
@@ -814,7 +861,12 @@ export function DragResizeOverlay({
 
   return (
     <>
-      <SnapGuides hits={snapHits} slideRect={slideRect} />
+      <SnapGuides
+        hits={snapHits}
+        gaps={snapGaps}
+        slideRect={slideRect}
+        canvas={snap?.smart?.canvas}
+      />
       {frame && !editingAnchor && (
         <div
           role="group"
