@@ -88,6 +88,7 @@ import {
   OPEN_ADD_ELEMENT_EVENT,
   type CanvasMenuItem,
 } from './CanvasContextMenu.js';
+import { ADD_ELEMENT_MENU_ATTR } from './AddElementMenu.js';
 import { ChildSelectionOutline } from './ChildSelection.js';
 import { arrangeTarget, type ArrangeAction } from './ElementList.js';
 import {
@@ -824,6 +825,9 @@ export function EditorCanvas({
       // The right-click menu is a portal outside every region above; a press
       // on one of its items must not clear the selection it acts on.
       if (target?.closest(`.${CANVAS_CONTEXT_MENU_CLASS}`)) return;
+      // Issue #369: "Add element" lives in the menu bar's end slot, outside
+      // the regions above, and acts on the selection (a column/row child).
+      if (target?.closest(`[${ADD_ELEMENT_MENU_ATTR}]`)) return;
       if (editing && selected != null) {
         if (target?.closest(`[data-emiljs-anchor="${selected}"]`)) return;
       }

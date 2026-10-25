@@ -30,7 +30,11 @@ function Harness({
   source,
   onChange,
   adapter,
+  selected,
+  selectedChild,
 }: {
+  selected?: string | null;
+  selectedChild?: number | null;
   source: string;
   onChange?: (deck: DeckModel) => void;
   adapter?: StorageAdapter | null;
@@ -44,6 +48,8 @@ function Harness({
           menuEl={menuEl}
           onSelectChange={vi.fn()}
           adapter={adapter}
+          selected={selected}
+          selectedChild={selectedChild}
         />
       </Deck>
     </>
@@ -61,6 +67,55 @@ describe('AddElementMenu on a locked slide (#172)', () => {
       (screen.getByRole('button', { name: 'Add element' }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
+  });
+});
+
+describe('AddElementMenu with a column selected (#369)', () => {
+  const COLS = `# T\n\n:::: {.columns}\n::: {.column}\nLeft\n:::\n\n::: {.column}\nRight\n:::\n::::\n`;
+
+  test('inserts inside the selected child, not at the end of the slide', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Harness
+        source={COLS}
+        onChange={onChange}
+        selected="b1"
+        selectedChild={1}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Table' }));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0]!.blocks).toHaveLength(2);
+    expect(next.slides[0]!.source).toContain(
+      'Right\n\n| Header 1 | Header 2 |\n| --- | --- |\n| Cell 1 | Cell 2 |\n:::\n::::',
+    );
+  });
+
+  test('offers Columns but not Rows or Grid, and nests with longer fences', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(
+      <Harness
+        source={COLS}
+        onChange={onChange}
+        selected="b1"
+        selectedChild={0}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add element' }));
+    expect(screen.queryByRole('menuitem', { name: 'Rows' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Grid' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Columns' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '2 columns' }));
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0]!.blocks).toHaveLength(2);
+    expect(next.slides[0]!.source).toContain(
+      '\n:::::: {.columns}\n::::: {.column}\nLeft\n\n:::: {.columns}',
+    );
   });
 });
 

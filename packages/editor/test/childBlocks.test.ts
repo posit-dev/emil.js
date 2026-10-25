@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { blockAnchors } from '@emiljs/core';
 import {
+  insertIntoChild,
   readChildAttrs,
   setChildAttrs,
   structuralChildClass,
@@ -71,5 +72,32 @@ describe('readChildAttrs / setChildAttrs', () => {
   test('an empty edit leaves just the structural class', () => {
     const next = setChildAttrs(COLUMNS, right, '', 'column');
     expect(next).toContain('::: {.column}\nRight');
+  });
+});
+
+describe('insertIntoChild (issue #369)', () => {
+  const block = blockAnchors(COLUMNS)[0]!;
+  const [left, right] = structuralChildren(COLUMNS, block);
+
+  test('appends a block before the child closing fence', () => {
+    expect(insertIntoChild(COLUMNS, block, left!, 'More')).toBe(
+      ':::: {.columns}\n::: {.column}\nLeft\n\nMore\n:::\n\n::: {.column width=60}\nRight\n:::\n::::\n',
+    );
+  });
+
+  test('targets the chosen child only', () => {
+    const next = insertIntoChild(COLUMNS, block, right!, 'More');
+    expect(next).toContain('Right\n\nMore\n:::\n::::');
+    expect(next).toContain('Left\n:::\n');
+  });
+
+  test('lengthens the child and wrapper fences for a nested fence', () => {
+    const nested = '::::: {.columns}\n:::: {.column}\nA\n::::\n:::::';
+    const next = insertIntoChild(COLUMNS, block, left!, nested);
+    expect(next.split('\n')[0]).toBe(':::::::' + ' {.columns}');
+    expect(next).toContain('\n:::::: {.column}\nLeft');
+    const reparsed = blockAnchors(next);
+    expect(reparsed).toHaveLength(1);
+    expect(structuralChildren(next, reparsed[0]!)).toHaveLength(2);
   });
 });
