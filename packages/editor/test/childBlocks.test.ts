@@ -4,6 +4,7 @@ import {
   insertIntoChild,
   readChildAttrs,
   setChildAttrs,
+  setChildWidths,
   structuralChildClass,
   structuralChildren,
 } from '../src/childBlocks.js';
@@ -99,5 +100,29 @@ describe('insertIntoChild (issue #369)', () => {
     const reparsed = blockAnchors(next);
     expect(reparsed).toHaveLength(1);
     expect(structuralChildren(next, reparsed[0]!)).toHaveLength(2);
+  });
+});
+
+describe('setChildWidths (issue #249)', () => {
+  test('sets and adds width on the given children, touching only their fence lines', () => {
+    const block = blockAnchors(COLUMNS)[0]!;
+    const next = setChildWidths(
+      COLUMNS,
+      block,
+      new Map([
+        [0, 33.333],
+        [1, 66.667],
+      ]),
+    );
+    expect(next).toBe(
+      ':::: {.columns}\n::: {.column width=33.33}\nLeft\n:::\n\n::: {.column width=66.67}\nRight\n:::\n::::\n',
+    );
+  });
+
+  test('leaves a non-structural div alone', () => {
+    const src = '::: {.panes}\nOne\n:::\n';
+    expect(setChildWidths(src, blockAnchors(src)[0]!, new Map([[0, 50]]))).toBe(
+      src,
+    );
   });
 });

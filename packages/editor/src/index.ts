@@ -64,6 +64,7 @@ export {
   insertIntoChild,
   readChildAttrs,
   setChildAttrs,
+  setChildWidths,
   structuralChildClass,
   structuralChildEls,
   structuralChildren,
