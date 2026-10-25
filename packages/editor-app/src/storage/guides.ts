@@ -9,7 +9,7 @@ import type { Guide } from '@emiljs/editor';
 import type { StorageAdapter } from './adapter.js';
 import {
   loadEditorConfig,
-  saveEditorConfig,
+  updateEditorConfig,
   type EditorConfig,
 } from './editorConfig.js';
 
@@ -59,7 +59,6 @@ export function useGuides(
   const touched = useRef(false);
   const adapterRef = useRef(adapter);
   adapterRef.current = adapter;
-  const writes = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     touched.current = false;
@@ -80,14 +79,12 @@ export function useGuides(
     setLocal(next);
     const target = adapterRef.current;
     if (!target) return;
-    writes.current = writes.current
-      .then(async () => {
-        const config = await loadEditorConfig(target);
-        // Don't create the file just to record "no guides".
-        if (next.length === 0 && !(GUIDES_CONFIG_KEY in config)) return;
-        await saveEditorConfig(target, withGuides(config, next));
-      })
-      .catch(() => {});
+    void updateEditorConfig(target, (config) =>
+      // Don't create the file just to record "no guides".
+      next.length === 0 && !(GUIDES_CONFIG_KEY in config)
+        ? null
+        : withGuides(config, next),
+    );
   }, []);
 
   return [guides, setGuides];

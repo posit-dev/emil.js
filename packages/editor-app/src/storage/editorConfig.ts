@@ -53,3 +53,28 @@ export async function saveEditorConfig(
     encoder.encode(`${JSON.stringify(config, null, 2)}\n`),
   );
 }
+
+/** Per adapter, the tail of its queued updates (see `updateEditorConfig`). */
+const updateQueues = new WeakMap<StorageAdapter, Promise<void>>();
+
+/**
+ * Change one slice of the config without clobbering the rest: re-reads the file,
+ * hands it to `update`, and saves what that returns (`null` means leave the
+ * file alone, so a no-op never creates it). Updates to the same folder run one
+ * after another, so two features writing their own keys (guides, view settings)
+ * can't lose each other's change to an interleaved read-modify-write. Best
+ * effort: a failed write is swallowed and never blocks the next one.
+ */
+export function updateEditorConfig(
+  adapter: StorageAdapter,
+  update: (config: EditorConfig) => EditorConfig | null,
+): Promise<void> {
+  const run = (updateQueues.get(adapter) ?? Promise.resolve())
+    .then(async () => {
+      const next = update(await loadEditorConfig(adapter));
+      if (next) await saveEditorConfig(adapter, next);
+    })
+    .catch(() => {});
+  updateQueues.set(adapter, run);
+  return run;
+}

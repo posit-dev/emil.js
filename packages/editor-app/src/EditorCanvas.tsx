@@ -103,11 +103,11 @@ import {
   readImageBlock,
   writeImageBlock,
 } from './imageBlock.js';
-import { usePref } from './appPrefs.js';
 import { CanvasGuides, useGuideDrag } from './CanvasGuides.js';
 import { GRID_STEPS, GridOverlay, Rulers } from './GridAndRulers.js';
 import { useImagePicker } from './ImagePicker.js';
 import { useGuides } from './storage/guides.js';
+import { useViewSettings } from './storage/viewSettings.js';
 import { useSlideRect } from './useSlideRect.js';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
@@ -183,15 +183,19 @@ export function EditorCanvas({
     removeBlock,
     rootEl,
   } = useEmilDeck();
-  // Issue #147: rulers, the grid overlay and snap-to-grid are each opt-in and
-  // remembered across launches (`usePref`); the grid's step is in canvas units.
-  const [showRulers, setShowRulers] = usePref('view-rulers', false);
-  const [showGrid, setShowGrid] = usePref('view-grid', false);
-  const [snapToGrid, setSnapToGrid] = usePref('view-snap-to-grid', false);
-  const [gridStep, setGridStep] = usePref('view-grid-step', GRID_STEPS[2]!);
+  // Issue #147: rulers, the grid overlay and snap-to-grid are each opt-in; the
+  // grid's step is in canvas units. Saved per deck folder in `editor.json` when
+  // one is open, and in the app preferences otherwise (`useViewSettings`).
+  const [view, updateView] = useViewSettings(adapter);
+  const {
+    rulers: showRulers,
+    grid: showGrid,
+    snapToGrid,
+    guides: showGuides,
+    gridStep,
+  } = view;
   // Issue #170: custom guides, dragged out of the rulers. Shown and snapped to
   // by default (there are none until you add one), kept per deck folder.
-  const [showGuides, setShowGuides] = usePref('view-guides', true);
   const [guides, setGuides] = useGuides(adapter);
   const guidesActive = showGuides && guides.length > 0;
   const slideGeometry = useSlideRect(
@@ -1166,7 +1170,7 @@ export function EditorCanvas({
                 <input
                   type="checkbox"
                   checked={showRulers}
-                  onChange={(e) => setShowRulers(e.target.checked)}
+                  onChange={(e) => updateView({ rulers: e.target.checked })}
                 />
                 Rulers
               </label>
@@ -1174,7 +1178,7 @@ export function EditorCanvas({
                 <input
                   type="checkbox"
                   checked={showGrid}
-                  onChange={(e) => setShowGrid(e.target.checked)}
+                  onChange={(e) => updateView({ grid: e.target.checked })}
                 />
                 Grid
               </label>
@@ -1182,7 +1186,7 @@ export function EditorCanvas({
                 <input
                   type="checkbox"
                   checked={snapToGrid}
-                  onChange={(e) => setSnapToGrid(e.target.checked)}
+                  onChange={(e) => updateView({ snapToGrid: e.target.checked })}
                 />
                 Snap to grid
               </label>
@@ -1190,7 +1194,7 @@ export function EditorCanvas({
                 <input
                   type="checkbox"
                   checked={showGuides}
-                  onChange={(e) => setShowGuides(e.target.checked)}
+                  onChange={(e) => updateView({ guides: e.target.checked })}
                 />
                 Guides
               </label>
@@ -1205,7 +1209,9 @@ export function EditorCanvas({
                 <select
                   aria-label="Grid step"
                   value={gridStep}
-                  onChange={(e) => setGridStep(Number(e.target.value))}
+                  onChange={(e) =>
+                    updateView({ gridStep: Number(e.target.value) })
+                  }
                 >
                   {GRID_STEPS.map((step) => (
                     <option key={step} value={step}>

@@ -1173,6 +1173,8 @@ describe('EditorCanvas custom guides (#170)', () => {
     ).not.toBeNull();
     await waitFor(async () =>
       expect(await loadEditorConfig(adapter)).toEqual({
+        // Rulers was switched on to reach the ruler, and that is saved too.
+        view: { rulers: true },
         guides: [{ axis: 'x', at: 320 }],
       }),
     );
@@ -1208,5 +1210,60 @@ describe('EditorCanvas custom guides (#170)', () => {
       button: 0,
     });
     expect(screen.queryByLabelText('Resize b0 se')).not.toBeNull();
+  });
+});
+
+describe('EditorCanvas view toggles are saved per deck folder', () => {
+  afterEach(() => localStorage.clear());
+
+  test('with a folder open, a toggle goes to editor.json and not to the app preferences', async () => {
+    const adapter = new MemoryStorageAdapter();
+    render(<Harness source={SRC} adapter={adapter} />);
+    fireEvent.click(screen.getByLabelText('Grid'));
+    fireEvent.click(screen.getByLabelText('Snap to grid'));
+    fireEvent.change(screen.getByLabelText('Grid step'), {
+      target: { value: '160' },
+    });
+    await waitFor(async () =>
+      expect(await loadEditorConfig(adapter)).toEqual({
+        view: { grid: true, snapToGrid: true, gridStep: 160 },
+      }),
+    );
+    expect(localStorage.getItem('emiljs-editor:view-grid')).toBeNull();
+  });
+
+  test('a folder\u2019s saved settings are applied when it opens', async () => {
+    const adapter = new MemoryStorageAdapter({
+      [EDITOR_CONFIG_FILENAME]: JSON.stringify({
+        view: { rulers: true, grid: true, gridStep: 40, guides: false },
+      }),
+    });
+    render(<Harness source={SRC} adapter={adapter} />);
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText('Rulers') as HTMLInputElement).checked,
+      ).toBe(true),
+    );
+    expect((screen.getByLabelText('Grid') as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect((screen.getByLabelText('Guides') as HTMLInputElement).checked).toBe(
+      false,
+    );
+    expect(
+      (screen.getByLabelText('Grid step') as HTMLSelectElement).value,
+    ).toBe('40');
+  });
+
+  test('with no folder open, toggles still persist through the app preferences', async () => {
+    const first = render(<Harness source={SRC} />);
+    fireEvent.click(screen.getByLabelText('Grid'));
+    first.unmount();
+    render(<Harness source={SRC} />);
+    await waitFor(() =>
+      expect((screen.getByLabelText('Grid') as HTMLInputElement).checked).toBe(
+        true,
+      ),
+    );
   });
 });
