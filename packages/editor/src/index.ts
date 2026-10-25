@@ -61,6 +61,7 @@ export {
 } from './blocks.js';
 export type { FlipValue } from './blocks.js';
 export {
+  insertIntoChild,
   readChildAttrs,
   setChildAttrs,
   structuralChildClass,

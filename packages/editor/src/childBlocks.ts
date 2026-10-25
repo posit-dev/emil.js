@@ -94,6 +94,72 @@ export function structuralChildEls(
   return els.length === structuralChildren(source, block).length ? els : [];
 }
 
+/** The longest run of colons that opens or closes a fence in `markdown` (0 when it has none). */
+function maxFenceLength(markdown: string): number {
+  let max = 0;
+  for (const line of markdown.split('\n')) {
+    const m = line.match(/^\s*(:{3,})/);
+    if (m) max = Math.max(max, m[1]!.length);
+  }
+  return max;
+}
+
+/** The index of the line that closes the fence opened at `open` (the first later line of only colons, at least as long as the opener), or -1. */
+function closingFenceLine(lines: string[], open: number): number {
+  const len = lines[open]!.match(FENCE_OPEN)![1]!.trim().length;
+  for (let i = open + 1; i < lines.length; i++) {
+    const m = lines[i]!.match(/^\s*(:{3,})\s*$/);
+    if (m && m[1]!.length >= len) return i;
+  }
+  return -1;
+}
+
+function setFenceLength(line: string, length: number): string {
+  return line.replace(/^(\s*):{3,}/, `$1${':'.repeat(length)}`);
+}
+
+/**
+ * Appends `markdown` as the last block inside `child`, a `.column`/`.row` of
+ * `block`'s wrapper (issue #369), before the child's closing fence, separated
+ * from the content above by one blank line.
+ *
+ * Fences must shrink with nesting depth (A14), so when `markdown` carries
+ * fences of its own (a nested `.columns`) the child's fence is lengthened to
+ * exceed them, and the wrapper's to exceed the child's. Sibling children keep
+ * their fences: a shorter fence only has to nest inside a longer one.
+ */
+export function insertIntoChild(
+  source: string,
+  block: BlockAnchor,
+  child: BlockAnchor,
+  markdown: string,
+): string {
+  const lines = source.split('\n');
+  const childClose = closingFenceLine(lines, child.startLine);
+  const wrapperClose = closingFenceLine(lines, block.startLine);
+  if (childClose === -1 || wrapperClose === -1) return source;
+
+  const inserted = markdown.split('\n');
+  const need = maxFenceLength(markdown) + 1;
+  const childLen = lines[child.startLine]!.match(FENCE_OPEN)![1]!.trim().length;
+  if (need > childLen) {
+    lines[child.startLine] = setFenceLength(lines[child.startLine]!, need);
+    lines[childClose] = setFenceLength(lines[childClose]!, need);
+    const wrapperLen =
+      lines[block.startLine]!.match(FENCE_OPEN)![1]!.trim().length;
+    if (wrapperLen <= need) {
+      lines[block.startLine] = setFenceLength(
+        lines[block.startLine]!,
+        need + 1,
+      );
+      lines[wrapperClose] = setFenceLength(lines[wrapperClose]!, need + 1);
+    }
+  }
+
+  lines.splice(childClose, 0, '', ...inserted);
+  return lines.join('\n');
+}
+
 /** The child's attribute-block text (the inside of its opening line's `{...}`), e.g. `.column width=60`. */
 export function readChildAttrs(source: string, child: BlockAnchor): string {
   const openLine = blockText(source, child).split('\n')[0] ?? '';
