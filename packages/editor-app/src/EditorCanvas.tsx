@@ -63,11 +63,17 @@ import { insertBlock as insertBlockInSource } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
 import { isEditableTarget } from '@emiljs/runtime';
 import {
+  alignBoxes,
+  type AlignAction,
   BlockTextEditor,
   BackgroundOverlay,
   blockText,
+  type Box,
   CropOverlay,
+  distributeBoxes,
+  type DistributeAxis,
   DragResizeOverlay,
+  type Rect,
   findSlideEl,
   nextPlaceholder,
   placeholderEditTarget,
@@ -346,6 +352,71 @@ export function EditorCanvas({
     if (source === slide.source) return false;
     editSlide(index, source, { coalesceKey: 'nudge' });
     return true;
+  }
+
+  /**
+   * Issue #372: measures the selected, unlocked blocks, lets `transform` move
+   * them, and writes every changed one back in one `editSlide` (one undo step).
+   * Unpositioned blocks start from their measured rect, like a first drag.
+   */
+  function transformSelectedBoxes(
+    transform: (boxes: Box[], slideRect: Rect) => Box[],
+    minCount = 1,
+  ): boolean {
+    const slide = deck.slides[index];
+    const sectionEl = slide && findSlideEl(rootEl, slide.id);
+    if (!slide || !sectionEl) return false;
+    const indexes = selectedUnlockedIndexes();
+    if (indexes.length < minCount) return false;
+    const slideRect = sectionEl.getBoundingClientRect();
+    const measured = indexes.flatMap((i) => {
+      const block = slide.blocks[i]!;
+      const el = sectionEl.querySelector<HTMLElement>(
+        `[data-emiljs-anchor="${block.anchor}"]`,
+      );
+      if (!el) return [];
+      const box =
+        readPositionStyle(el) ??
+        rectToBox(slideRect, el.getBoundingClientRect());
+      return [{ block, box }];
+    });
+    if (measured.length < minCount) return false;
+    const next = transform(
+      measured.map((m) => m.box),
+      slideRect,
+    );
+    let source = slide.source;
+    // Last block first, so earlier blocks' line ranges stay valid.
+    const order = measured
+      .map((m, k) => k)
+      .sort(
+        (a, b) => measured[b]!.block.startLine - measured[a]!.block.startLine,
+      );
+    for (const k of order) {
+      const { block } = measured[k]!;
+      const text = blockText(source, block);
+      const nextBox = next[k]!;
+      const nextText = setPositionAttrs(text, {
+        ...nextBox,
+        x: round(nextBox.x),
+        y: round(nextBox.y),
+      });
+      if (nextText !== text) source = replaceBlockText(source, block, nextText);
+    }
+    if (source === slide.source) return false;
+    editSlide(index, source);
+    return true;
+  }
+
+  function alignSelectedBlocks(action: AlignAction): void {
+    transformSelectedBoxes((boxes, rect) => alignBoxes(boxes, action, rect));
+  }
+
+  function distributeSelectedBlocks(axis: DistributeAxis): void {
+    transformSelectedBoxes(
+      (boxes, rect) => distributeBoxes(boxes, axis, rect),
+      3,
+    );
   }
 
   /** Cmd/Ctrl+] / [ (issue #374): the element list's layer actions, on the selected block. */
@@ -965,6 +1036,36 @@ export function EditorCanvas({
           setEditPoint(null);
         },
       });
+    }
+    const alignLabels: [AlignAction, string][] = [
+      ['left', 'Align left'],
+      ['center', 'Align center'],
+      ['right', 'Align right'],
+      ['top', 'Align top'],
+      ['middle', 'Align middle'],
+      ['bottom', 'Align bottom'],
+    ];
+    for (const [action, label] of alignLabels) {
+      items.push({
+        label,
+        disabled: !unlocked,
+        onSelect: () => alignSelectedBlocks(action),
+      });
+    }
+    if (!single) {
+      const enough = selectedUnlockedIndexes().length >= 3;
+      items.push(
+        {
+          label: 'Distribute horizontally',
+          disabled: !enough,
+          onSelect: () => distributeSelectedBlocks('horizontal'),
+        },
+        {
+          label: 'Distribute vertically',
+          disabled: !enough,
+          onSelect: () => distributeSelectedBlocks('vertical'),
+        },
+      );
     }
     items.push(
       {

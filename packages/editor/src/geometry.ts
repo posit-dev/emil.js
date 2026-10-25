@@ -247,6 +247,135 @@ export function scaleBoxInGroup(box: Box, from: Box, to: Box): Box {
   };
 }
 
+export type AlignAction =
+  'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
+
+export type DistributeAxis = 'horizontal' | 'vertical';
+
+/** Edges of an axis-aligned region, as slide percentages. */
+interface Edges {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * The axis-aligned bounds of `box` once rotated about its own center (issue
+ * #372), in slide percentages. The rotation happens in pixel space, so
+ * `slide`'s aspect ratio matters (a 16:9 slide stretches a percent of width
+ * and a percent of height differently); only `slide.width`/`height` are used.
+ */
+export function rotatedBounds(box: Box, slide: Rect): Edges {
+  const rad = (box.r * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(rad));
+  const sin = Math.abs(Math.sin(rad));
+  // Height-over-width of the slide; 1 for an unmeasured (zero-size) rect.
+  const aspect =
+    slide.width > 0 && slide.height > 0 ? slide.height / slide.width : 1;
+  const halfW = (box.w * cos + box.h * aspect * sin) / 2;
+  const halfH = ((box.w / aspect) * sin + box.h * cos) / 2;
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  return {
+    left: cx - halfW,
+    top: cy - halfH,
+    right: cx + halfW,
+    bottom: cy + halfH,
+  };
+}
+
+function edgesOf(boxes: Box[], slide: Rect): Edges[] {
+  return boxes.map((b) => rotatedBounds(b, slide));
+}
+
+/**
+ * Align every box in `boxes` to one edge or center line (issue #372), by its
+ * rotated bounding box. A single box aligns to the slide; several align to
+ * the bounds of the selection, as in other editors. Size and rotation are
+ * untouched, only `x`/`y` move.
+ */
+export function alignBoxes(
+  boxes: Box[],
+  action: AlignAction,
+  slide: Rect,
+): Box[] {
+  const edges = edgesOf(boxes, slide);
+  const ref: Edges =
+    boxes.length === 1
+      ? { left: 0, top: 0, right: 100, bottom: 100 }
+      : {
+          left: Math.min(...edges.map((e) => e.left)),
+          top: Math.min(...edges.map((e) => e.top)),
+          right: Math.max(...edges.map((e) => e.right)),
+          bottom: Math.max(...edges.map((e) => e.bottom)),
+        };
+  return boxes.map((box, i) => {
+    const e = edges[i]!;
+    switch (action) {
+      case 'left':
+        return { ...box, x: box.x + ref.left - e.left };
+      case 'right':
+        return { ...box, x: box.x + ref.right - e.right };
+      case 'center':
+        return {
+          ...box,
+          x: box.x + (ref.left + ref.right) / 2 - (e.left + e.right) / 2,
+        };
+      case 'top':
+        return { ...box, y: box.y + ref.top - e.top };
+      case 'bottom':
+        return { ...box, y: box.y + ref.bottom - e.bottom };
+      case 'middle':
+        return {
+          ...box,
+          y: box.y + (ref.top + ref.bottom) / 2 - (e.top + e.bottom) / 2,
+        };
+    }
+  });
+}
+
+/**
+ * Space three or more boxes evenly along `axis` (issue #372): the two
+ * outermost (by rotated bounds) stay put and the gaps between neighbours
+ * become equal. Returns the boxes in their original order; fewer than three
+ * come back unchanged.
+ */
+export function distributeBoxes(
+  boxes: Box[],
+  axis: DistributeAxis,
+  slide: Rect,
+): Box[] {
+  if (boxes.length < 3) return boxes;
+  const edges = edgesOf(boxes, slide);
+  const [lo, hi] =
+    axis === 'horizontal'
+      ? (['left', 'right'] as const)
+      : (['top', 'bottom'] as const);
+  const order = boxes
+    .map((_, i) => i)
+    .sort((a, b) => edges[a]![lo] - edges[b]![lo]);
+  const first = edges[order[0]!]!;
+  const last = edges[order[order.length - 1]!]!;
+  const total = order.reduce(
+    (sum, i) => sum + edges[i]![hi] - edges[i]![lo],
+    0,
+  );
+  const gap = (last[hi] - first[lo] - total) / (order.length - 1);
+  const next = [...boxes];
+  let cursor = first[lo];
+  for (const i of order) {
+    const shift = cursor - edges[i]![lo];
+    const box = boxes[i]!;
+    next[i] =
+      axis === 'horizontal'
+        ? { ...box, x: box.x + shift }
+        : { ...box, y: box.y + shift };
+    cursor += edges[i]![hi] - edges[i]![lo] + gap;
+  }
+  return next;
+}
+
 /**
  * The angle (degrees, 0 = +x axis, clockwise like CSS `rotate()`) from
  * `(cx, cy)` to `(x, y)` -- exported so `DragResizeOverlay` can compute a

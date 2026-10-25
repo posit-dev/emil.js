@@ -77,19 +77,24 @@ export type { BackgroundOverlayProps } from './BackgroundOverlay.js';
 export { CropOverlay } from './CropOverlay.js';
 export type { CropOverlayProps } from './CropOverlay.js';
 export {
+  alignBoxes,
   angleDeg,
   boxToRect,
   cropTransform,
+  distributeBoxes,
   dragBox,
   rectToBox,
   resizeBox,
   resizeCropBox,
+  rotatedBounds,
   rotateBox,
 } from './geometry.js';
 export type {
+  AlignAction,
   Box,
   CropBox,
   CropHandle,
+  DistributeAxis,
   Rect,
   ResizeHandle,
 } from './geometry.js';
