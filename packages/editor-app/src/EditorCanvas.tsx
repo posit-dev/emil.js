@@ -104,8 +104,10 @@ import {
   writeImageBlock,
 } from './imageBlock.js';
 import { usePref } from './appPrefs.js';
+import { CanvasGuides, useGuideDrag } from './CanvasGuides.js';
 import { GRID_STEPS, GridOverlay, Rulers } from './GridAndRulers.js';
 import { useImagePicker } from './ImagePicker.js';
+import { useGuides } from './storage/guides.js';
 import { useSlideRect } from './useSlideRect.js';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
@@ -120,6 +122,9 @@ const PASTE_OFFSET_PERCENT = 3;
 /** Arrow-key nudge distance (percent of the slide); Shift uses the larger one. */
 const NUDGE_PERCENT = 0.5;
 const NUDGE_PERCENT_LARGE = 5;
+
+const NO_RECT = { left: 0, top: 0, width: 0, height: 0 };
+const STOCK_CANVAS = { w: 1280, h: 720 };
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
@@ -184,11 +189,22 @@ export function EditorCanvas({
   const [showGrid, setShowGrid] = usePref('view-grid', false);
   const [snapToGrid, setSnapToGrid] = usePref('view-snap-to-grid', false);
   const [gridStep, setGridStep] = usePref('view-grid-step', GRID_STEPS[2]!);
+  // Issue #170: custom guides, dragged out of the rulers. Shown and snapped to
+  // by default (there are none until you add one), kept per deck folder.
+  const [showGuides, setShowGuides] = usePref('view-guides', true);
+  const [guides, setGuides] = useGuides(adapter);
+  const guidesActive = showGuides && guides.length > 0;
   const slideGeometry = useSlideRect(
     rootEl,
     deck.slides[index]?.id,
-    showRulers || showGrid || snapToGrid,
+    showRulers || showGrid || snapToGrid || guidesActive,
   );
+  const guideDrag = useGuideDrag({
+    rect: slideGeometry?.rect ?? NO_RECT,
+    canvas: slideGeometry?.canvas ?? STOCK_CANVAS,
+    guides,
+    onChange: setGuides,
+  });
   // Issue #138: anchors selected alongside the primary `selected` one. Any
   // single-anchor selection change (the sidebar's, a plain click, Escape)
   // collapses the group back to just that anchor.
@@ -1145,7 +1161,7 @@ export function EditorCanvas({
                 </button>
               </>
             )}
-            <span role="group" aria-label="Grid and rulers">
+            <span role="group" aria-label="Grid, rulers and guides">
               <label>
                 <input
                   type="checkbox"
@@ -1170,6 +1186,21 @@ export function EditorCanvas({
                 />
                 Snap to grid
               </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showGuides}
+                  onChange={(e) => setShowGuides(e.target.checked)}
+                />
+                Guides
+              </label>
+              <button
+                type="button"
+                onClick={() => setGuides([])}
+                disabled={guides.length === 0}
+              >
+                Clear guides
+              </button>
               {(showGrid || snapToGrid) && (
                 <select
                   aria-label="Grid step"
@@ -1196,12 +1227,23 @@ export function EditorCanvas({
         />
       )}
       {slideGeometry && showRulers && (
-        <Rulers rect={slideGeometry.rect} canvas={slideGeometry.canvas} />
+        <Rulers
+          rect={slideGeometry.rect}
+          canvas={slideGeometry.canvas}
+          guideDrag={showGuides ? guideDrag : undefined}
+        />
       )}
       <DragResizeOverlay
         snap={
-          snapToGrid && slideGeometry
-            ? { grid: { step: gridStep, canvas: slideGeometry.canvas } }
+          slideGeometry && (snapToGrid || guidesActive)
+            ? {
+                grid: snapToGrid
+                  ? { step: gridStep, canvas: slideGeometry.canvas }
+                  : undefined,
+                guides: guidesActive
+                  ? { items: guides, canvas: slideGeometry.canvas }
+                  : undefined,
+              }
             : undefined
         }
         index={index}
@@ -1240,6 +1282,15 @@ export function EditorCanvas({
         }}
         editingAnchor={editing || cropping ? selected : null}
       />
+      {slideGeometry && showGuides && (
+        <CanvasGuides
+          rect={slideGeometry.rect}
+          canvas={slideGeometry.canvas}
+          guides={guides}
+          controller={guideDrag}
+          onChange={setGuides}
+        />
+      )}
 
       {selected != null && selectedChild != null && !editing && (
         <>

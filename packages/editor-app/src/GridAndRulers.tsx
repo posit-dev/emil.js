@@ -6,8 +6,13 @@
  * neither layout nor the Markdown. Rulers label canvas units (the slide's
  * `--emiljs-basis` wide, not percent or screen px); the grid has the same
  * step in canvas units on both axes, so a cell is square on the slide.
+ *
+ * Given a `guideDrag` controller (issue #170), the rulers stop being inert:
+ * pressing one starts dragging out a custom guide (`CanvasGuides.tsx`), a
+ * horizontal one from the top ruler and a vertical one from the left.
  */
 import type { CanvasUnits, Rect } from '@emiljs/editor';
+import type { GuideDragController } from './CanvasGuides.js';
 
 /** Ruler thickness in screen px. */
 export const RULER_SIZE_PX = 16;
@@ -45,6 +50,11 @@ const RULER_STYLE: React.CSSProperties = {
   overflow: 'hidden',
 };
 
+const INTERACTIVE_RULER_STYLE: React.CSSProperties = {
+  pointerEvents: 'auto',
+  touchAction: 'none',
+};
+
 function ticks(canvasLength: number, step: number): number[] {
   const out: number[] = [];
   for (let u = 0; u <= canvasLength; u += step) out.push(u);
@@ -54,19 +64,39 @@ function ticks(canvasLength: number, step: number): number[] {
 export function Rulers({
   rect,
   canvas,
+  guideDrag,
 }: {
   rect: Rect;
   canvas: CanvasUnits;
+  guideDrag?: GuideDragController;
 }): React.JSX.Element {
   const xStep = rulerTickStep(canvas.w, rect.width);
   const yStep = rulerTickStep(canvas.h, rect.height);
+  /** Pointer wiring for a ruler that drags out a guide on `axis`, or nothing without a controller. */
+  const guideProps = (
+    axis: 'x' | 'y',
+  ): React.HTMLAttributes<HTMLDivElement> & Record<string, unknown> =>
+    guideDrag
+      ? {
+          'data-emiljs-guide-handle': '',
+          title: 'Drag onto the slide to add a guide',
+          onPointerDown: (e: React.PointerEvent<HTMLDivElement>) =>
+            guideDrag.begin(e, axis, null),
+          onPointerMove: guideDrag.move,
+          onPointerUp: guideDrag.end,
+          onPointerCancel: guideDrag.cancel,
+        }
+      : {};
   return (
     <>
       <div
         aria-hidden="true"
         data-emiljs-ruler="x"
+        {...guideProps('y')}
         style={{
           ...RULER_STYLE,
+          ...(guideDrag ? INTERACTIVE_RULER_STYLE : null),
+          cursor: guideDrag ? 'row-resize' : undefined,
           left: rect.left,
           top: rect.top - RULER_SIZE_PX,
           width: rect.width,
@@ -93,8 +123,11 @@ export function Rulers({
       <div
         aria-hidden="true"
         data-emiljs-ruler="y"
+        {...guideProps('x')}
         style={{
           ...RULER_STYLE,
+          ...(guideDrag ? INTERACTIVE_RULER_STYLE : null),
+          cursor: guideDrag ? 'col-resize' : undefined,
           left: rect.left - RULER_SIZE_PX,
           top: rect.top,
           width: RULER_SIZE_PX,

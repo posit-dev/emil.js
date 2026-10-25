@@ -21,6 +21,10 @@ import {
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorCanvas } from '../src/EditorCanvas.js';
 import type { StorageAdapter } from '../src/storage/adapter.js';
+import {
+  EDITOR_CONFIG_FILENAME,
+  loadEditorConfig,
+} from '../src/storage/editorConfig.js';
 import { MemoryStorageAdapter } from './storage/memoryAdapter.js';
 
 afterEach(cleanup);
@@ -1059,5 +1063,150 @@ describe('EditorCanvas grid, rulers and snap-to-grid (#147)', () => {
       (122 / 1280) * 100,
       1,
     );
+  });
+});
+
+describe('EditorCanvas custom guides (#170)', () => {
+  afterEach(() => localStorage.clear());
+
+  const withGuides = (...guides: Array<{ axis: 'x' | 'y'; at: number }>) =>
+    new MemoryStorageAdapter({
+      [EDITOR_CONFIG_FILENAME]: JSON.stringify({ guides }),
+    });
+
+  test('Guides is on by default and Clear guides is off until there is one', () => {
+    render(<Harness source={SRC} />);
+    expect((screen.getByLabelText('Guides') as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'Clear guides',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
+  test("the folder's saved guides are shown", async () => {
+    render(
+      <Harness source={SRC} adapter={withGuides({ axis: 'x', at: 128 })} />,
+    );
+    expect(
+      await screen.findByLabelText('Vertical guide at 128'),
+    ).not.toBeNull();
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'Clear guides',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
+
+  test('a drag snaps onto a guide, with no grid or snap-to-grid on', async () => {
+    const onChange = vi.fn();
+    render(
+      <Harness
+        source={SRC}
+        onChange={onChange}
+        adapter={withGuides({ axis: 'x', at: 128 })}
+      />,
+    );
+    await screen.findByLabelText('Vertical guide at 128');
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 130, clientY: 40, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 130, clientY: 40, pointerId: 1 });
+
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(Number(source.match(/left=([-\d.]+)/)![1])).toBeCloseTo(10, 1);
+  });
+
+  test('turning Guides off hides them and stops snapping to them', async () => {
+    const onChange = vi.fn();
+    render(
+      <Harness
+        source={SRC}
+        onChange={onChange}
+        adapter={withGuides({ axis: 'x', at: 128 })}
+      />,
+    );
+    await screen.findByLabelText('Vertical guide at 128');
+    fireEvent.click(screen.getByLabelText('Guides'));
+    expect(screen.queryByLabelText('Vertical guide at 128')).toBeNull();
+
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 130, clientY: 40, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 130, clientY: 40, pointerId: 1 });
+
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(Number(source.match(/left=([-\d.]+)/)![1])).toBeCloseTo(
+      (130 / 1280) * 100,
+      1,
+    );
+  });
+
+  test('dragging out of a ruler adds a guide and saves it to editor.json', async () => {
+    const adapter = new MemoryStorageAdapter();
+    render(<Harness source={SRC} adapter={adapter} />);
+    fireEvent.click(screen.getByLabelText('Rulers'));
+    await waitFor(() =>
+      expect(document.querySelector('[data-emiljs-ruler="y"]')).not.toBeNull(),
+    );
+    const ruler = document.querySelector<HTMLElement>(
+      '[data-emiljs-ruler="y"]',
+    )!;
+    fireEvent.pointerDown(ruler, {
+      clientX: -8,
+      clientY: 100,
+      pointerId: 1,
+      button: 0,
+    });
+    fireEvent.pointerMove(ruler, { clientX: 320, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(ruler, { clientX: 320, clientY: 100, pointerId: 1 });
+
+    expect(
+      await screen.findByLabelText('Vertical guide at 320'),
+    ).not.toBeNull();
+    await waitFor(async () =>
+      expect(await loadEditorConfig(adapter)).toEqual({
+        guides: [{ axis: 'x', at: 320 }],
+      }),
+    );
+  });
+
+  test('Clear guides removes them all and drops them from editor.json', async () => {
+    const adapter = withGuides({ axis: 'x', at: 128 }, { axis: 'y', at: 90 });
+    render(<Harness source={SRC} adapter={adapter} />);
+    await screen.findByLabelText('Vertical guide at 128');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear guides' }));
+    expect(screen.queryByRole('separator')).toBeNull();
+    await waitFor(async () =>
+      expect(await loadEditorConfig(adapter)).toEqual({}),
+    );
+  });
+
+  test('pressing a guide keeps the current selection', async () => {
+    render(
+      <Harness source={SRC} adapter={withGuides({ axis: 'x', at: 128 })} />,
+    );
+    await screen.findByLabelText('Vertical guide at 128');
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+    expect(screen.queryByLabelText('Resize b0 se')).not.toBeNull();
+
+    fireEvent.pointerDown(screen.getByLabelText('Vertical guide at 128'), {
+      clientX: 128,
+      clientY: 200,
+      pointerId: 2,
+      button: 0,
+    });
+    expect(screen.queryByLabelText('Resize b0 se')).not.toBeNull();
   });
 });
