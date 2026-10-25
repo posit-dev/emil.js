@@ -102,12 +102,14 @@ export {
   buildSnapLines,
   DEFAULT_SNAP_THRESHOLD_PX,
   gridLines,
+  guideLines,
   snapMove,
   snapResizeBox,
   snapThreshold,
 } from './snap.js';
 export type {
   CanvasUnits,
+  Guide,
   SnapLine,
   SnapOptions,
   SnapResult,
