@@ -778,3 +778,158 @@ describe('DragResizeOverlay multi-select (#138)', () => {
     expect(screen.queryByLabelText(/^Rotate /)).toBeNull();
   });
 });
+
+// A 128-unit grid on the 1280x720 canvas: 10% across, 128/720 (about 17.78%) down.
+const GRID_SNAP = { grid: { step: 128, canvas: { w: 1280, h: 720 } } };
+const GRID_Y = (128 / 720) * 100;
+
+describe('DragResizeOverlay snapping (#147)', () => {
+  function renderSnapping(
+    props: Partial<React.ComponentProps<typeof DragResizeOverlay>> = {},
+  ): { onChange: ReturnType<typeof vi.fn>; container: HTMLElement } {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} snap={GRID_SNAP} {...props} />
+      </Deck>,
+    );
+    return { onChange, container };
+  }
+
+  test('a move snaps onto a nearby grid line, preview and commit alike', () => {
+    const { onChange, container } = renderSnapping();
+    const handle = screen.getByLabelText('Position b0');
+    // 130px is 10.16% across and 18.06% down; the nearest lines are 10 and 17.78.
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+    const block = container.querySelector<HTMLElement>(
+      '[data-emiljs-anchor="b0"]',
+    )!;
+    expect(
+      parseFloat(block.style.getPropertyValue('--emiljs-pos-x')),
+    ).toBeCloseTo(10);
+    expect(
+      parseFloat(block.style.getPropertyValue('--emiljs-pos-y')),
+    ).toBeCloseTo(GRID_Y);
+    fireEvent.pointerUp(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'left')).toBeCloseTo(10);
+    expect(positionAttr(source, 'top')).toBeCloseTo(GRID_Y, 1);
+  });
+
+  test('the lines it snapped to are drawn during the drag and gone after', () => {
+    const { container } = renderSnapping();
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+    expect(
+      container.ownerDocument.querySelectorAll('[data-emiljs-snap-guide="x"]')
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      container.ownerDocument.querySelectorAll('[data-emiljs-snap-guide="y"]')
+        .length,
+    ).toBeGreaterThan(0);
+    fireEvent.pointerUp(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+    expect(
+      container.ownerDocument.querySelector('[data-emiljs-snap-guide]'),
+    ).toBeNull();
+  });
+
+  test('holding Alt moves freely, with no snap and no drawn line', () => {
+    const { onChange, container } = renderSnapping();
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, {
+      clientX: 130,
+      clientY: 130,
+      pointerId: 1,
+      altKey: true,
+    });
+    expect(
+      container.ownerDocument.querySelector('[data-emiljs-snap-guide]'),
+    ).toBeNull();
+    fireEvent.pointerUp(handle, {
+      clientX: 130,
+      clientY: 130,
+      pointerId: 1,
+      altKey: true,
+    });
+
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'left')).toBeCloseTo((130 / 1280) * 100, 1);
+  });
+
+  test('without a snap option a drag is not snapped', () => {
+    const { onChange } = renderSnapping({ snap: undefined });
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'left')).toBeCloseTo((130 / 1280) * 100, 1);
+  });
+
+  test('a move too far from any line is left where the pointer put it', () => {
+    const { onChange } = renderSnapping({
+      snap: { ...GRID_SNAP, thresholdPx: 1 },
+    });
+    const handle = screen.getByLabelText('Position b0');
+    // 5px off the 10% line: inside the default 6px but outside 1px.
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 133, clientY: 133, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 133, clientY: 133, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'left')).toBeCloseTo((133 / 1280) * 100, 1);
+  });
+
+  test('a corner resize snaps the dragged edge', () => {
+    const { onChange } = renderSnapping({ selected: 'b0', onSelect: vi.fn() });
+    const handle = screen.getByLabelText('Resize b0 se');
+    // Height 72px + 60px = 132px = 18.33%; the line is at 17.78%.
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 0, clientY: 60, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 60, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'height')).toBeCloseTo(GRID_Y, 1);
+  });
+
+  test('a group move snaps the group by its bounds and keeps offsets', () => {
+    const { onChange } = renderSnapping({
+      selected: 'b0',
+      extraSelected: ['b1'],
+      onSelect: vi.fn(),
+      onSelectionChange: vi.fn(),
+    });
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(source.match(/left=10(?![\d.])/g)).toHaveLength(2);
+  });
+
+  test('a group frame resize snaps the dragged corner', () => {
+    const { onChange } = renderSnapping({
+      selected: 'b0',
+      extraSelected: ['b1'],
+      onSelect: vi.fn(),
+      onSelectionChange: vi.fn(),
+    });
+    const handle = screen.getByLabelText('Resize group se');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 0, clientY: 60, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 60, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(source.match(/height=17\.7\d*/g)).toHaveLength(2);
+  });
+
+  test('a click without movement still commits nothing', () => {
+    const { onChange } = renderSnapping();
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 1, clientY: 1, pointerId: 1 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

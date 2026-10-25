@@ -253,7 +253,7 @@ export type AlignAction =
 export type DistributeAxis = 'horizontal' | 'vertical';
 
 /** Edges of an axis-aligned region, as slide percentages. */
-interface Edges {
+export interface Edges {
   left: number;
   top: number;
   right: number;

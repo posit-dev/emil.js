@@ -103,7 +103,10 @@ import {
   readImageBlock,
   writeImageBlock,
 } from './imageBlock.js';
+import { usePref } from './appPrefs.js';
+import { GRID_STEPS, GridOverlay, Rulers } from './GridAndRulers.js';
 import { useImagePicker } from './ImagePicker.js';
+import { useSlideRect } from './useSlideRect.js';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
 import { resolveFolderImages } from './storage/resolveFolderImages.js';
@@ -175,6 +178,17 @@ export function EditorCanvas({
     removeBlock,
     rootEl,
   } = useEmilDeck();
+  // Issue #147: rulers, the grid overlay and snap-to-grid are each opt-in and
+  // remembered across launches (`usePref`); the grid's step is in canvas units.
+  const [showRulers, setShowRulers] = usePref('view-rulers', false);
+  const [showGrid, setShowGrid] = usePref('view-grid', false);
+  const [snapToGrid, setSnapToGrid] = usePref('view-snap-to-grid', false);
+  const [gridStep, setGridStep] = usePref('view-grid-step', GRID_STEPS[2]!);
+  const slideGeometry = useSlideRect(
+    rootEl,
+    deck.slides[index]?.id,
+    showRulers || showGrid || snapToGrid,
+  );
   // Issue #138: anchors selected alongside the primary `selected` one. Any
   // single-anchor selection change (the sidebar's, a plain click, Escape)
   // collapses the group back to just that anchor.
@@ -1131,11 +1145,65 @@ export function EditorCanvas({
                 </button>
               </>
             )}
+            <span role="group" aria-label="Grid and rulers">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showRulers}
+                  onChange={(e) => setShowRulers(e.target.checked)}
+                />
+                Rulers
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showGrid}
+                  onChange={(e) => setShowGrid(e.target.checked)}
+                />
+                Grid
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={snapToGrid}
+                  onChange={(e) => setSnapToGrid(e.target.checked)}
+                />
+                Snap to grid
+              </label>
+              {(showGrid || snapToGrid) && (
+                <select
+                  aria-label="Grid step"
+                  value={gridStep}
+                  onChange={(e) => setGridStep(Number(e.target.value))}
+                >
+                  {GRID_STEPS.map((step) => (
+                    <option key={step} value={step}>
+                      {step} units
+                    </option>
+                  ))}
+                </select>
+              )}
+            </span>
           </>,
           navBarEl,
         )}
 
+      {slideGeometry && showGrid && (
+        <GridOverlay
+          rect={slideGeometry.rect}
+          canvas={slideGeometry.canvas}
+          step={gridStep}
+        />
+      )}
+      {slideGeometry && showRulers && (
+        <Rulers rect={slideGeometry.rect} canvas={slideGeometry.canvas} />
+      )}
       <DragResizeOverlay
+        snap={
+          snapToGrid && slideGeometry
+            ? { grid: { step: gridStep, canvas: slideGeometry.canvas } }
+            : undefined
+        }
         index={index}
         selected={selected}
         onSelect={onSelectChange}
