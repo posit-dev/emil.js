@@ -3,10 +3,13 @@
  */
 import { describe, expect, test } from 'vitest';
 import {
+  alignBoxes,
   angleDeg,
   boxToRect,
   cropTransform,
+  distributeBoxes,
   dragBox,
+  rotatedBounds,
   groupBounds,
   rectToBox,
   resizeBox,
@@ -415,5 +418,58 @@ describe('groupBounds / scaleBoxInGroup (issue #138)', () => {
     const out = scaleBoxInGroup(flat, flat, { ...flat, w: 20 });
     expect(out.h).toBe(0);
     expect(out.w).toBe(20);
+  });
+});
+
+describe('alignBoxes / distributeBoxes / rotatedBounds (issue #372)', () => {
+  const box = (x: number, y: number, w: number, h: number, r = 0) => ({
+    x,
+    y,
+    w,
+    h,
+    r,
+  });
+
+  test('a single box aligns to the slide edges and center lines', () => {
+    const b = box(10, 20, 30, 40);
+    expect(alignBoxes([b], 'left', SLIDE_RECT)[0]).toMatchObject({ x: 0 });
+    expect(alignBoxes([b], 'right', SLIDE_RECT)[0]).toMatchObject({ x: 70 });
+    expect(alignBoxes([b], 'center', SLIDE_RECT)[0]).toMatchObject({ x: 35 });
+    expect(alignBoxes([b], 'top', SLIDE_RECT)[0]).toMatchObject({ y: 0 });
+    expect(alignBoxes([b], 'bottom', SLIDE_RECT)[0]).toMatchObject({ y: 60 });
+    expect(alignBoxes([b], 'middle', SLIDE_RECT)[0]).toMatchObject({ y: 30 });
+  });
+
+  test('several boxes align to the selection bounds', () => {
+    const a = box(10, 10, 20, 20);
+    const b = box(50, 40, 10, 10);
+    const [na, nb] = alignBoxes([a, b], 'right', SLIDE_RECT);
+    expect(na!.x).toBe(40);
+    expect(nb!.x).toBe(50);
+  });
+
+  test('a rotated box aligns by its rotated bounding box', () => {
+    // 90 degrees about the center: 720px-tall box becomes 720px wide.
+    const square = { left: 0, top: 0, width: 1000, height: 1000 };
+    const b = box(40, 10, 20, 40, 90);
+    const bounds = rotatedBounds(b, square);
+    expect(bounds.left).toBeCloseTo(30);
+    expect(bounds.right).toBeCloseTo(70);
+    const [moved] = alignBoxes([b], 'left', square);
+    expect(moved!.x).toBeCloseTo(10);
+    expect(moved!.r).toBe(90);
+  });
+
+  test('distribute equalizes the gaps and keeps the outer boxes fixed', () => {
+    const boxes = [box(0, 0, 10, 10), box(60, 0, 10, 10), box(40, 0, 10, 10)];
+    const next = distributeBoxes(boxes, 'horizontal', SLIDE_RECT);
+    expect(next[0]!.x).toBe(0);
+    expect(next[2]!.x).toBeCloseTo(30);
+    expect(next[1]!.x).toBe(60);
+  });
+
+  test('distribute needs three boxes', () => {
+    const boxes = [box(0, 0, 10, 10), box(60, 0, 10, 10)];
+    expect(distributeBoxes(boxes, 'vertical', SLIDE_RECT)).toEqual(boxes);
   });
 });
