@@ -98,6 +98,21 @@ export type {
   Rect,
   ResizeHandle,
 } from './geometry.js';
+export {
+  buildSnapLines,
+  DEFAULT_SNAP_THRESHOLD_PX,
+  gridLines,
+  snapMove,
+  snapResizeBox,
+  snapThreshold,
+} from './snap.js';
+export type {
+  CanvasUnits,
+  SnapLine,
+  SnapOptions,
+  SnapResult,
+  SnapSource,
+} from './snap.js';
 export { findSlideEl, readPositionStyle } from './useBlockBoxes.js';
 export {
   nextPlaceholder,
