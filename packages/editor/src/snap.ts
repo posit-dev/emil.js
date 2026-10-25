@@ -1,10 +1,12 @@
 /**
  * Pure snapping arithmetic for drag/resize (issues #147, #170, #137), the same
  * discipline as `geometry.ts`: no React, no DOM, unit-testable with fabricated
- * numbers. Every source of snap lines (the grid today; custom guides and
- * sibling blocks later) is just a list of `SnapLine`s, so `DragResizeOverlay`
- * builds them once per gesture and the per-pointermove work is a nearest-line
- * comparison.
+ * numbers. Every source of snap lines (the grid, custom guides, the slide's
+ * own edges and center, and sibling blocks' edges and centers) is just a list
+ * of `SnapLine`s, so `DragResizeOverlay` builds them once per gesture and the
+ * per-pointermove work is a nearest-line comparison. Equal spacing between
+ * blocks (issue #137) is the one thing a line can't express, so a move also
+ * checks it separately (`spacingSnap`).
  *
  * All positions are slide percentages (the `Box` unit). Thresholds are given
  * per axis in percent because the slide is not square: `snapThreshold`
@@ -25,6 +27,26 @@ export interface SnapLine {
   /** Slide percent, the same unit as `Box`. */
   at: number;
   source: SnapSource;
+  /**
+   * For a block's line: the range along the other axis that block covers, in
+   * slide percent. A hit is drawn from there to the moving box rather than
+   * across the whole slide. Omitted for lines that run the full slide.
+   */
+  span?: { from: number; to: number };
+}
+
+/**
+ * An equal-spacing indicator (issue #137): a gap between two blocks that is the
+ * same size as another gap the moving block now makes, drawn with its size.
+ */
+export interface SnapGap {
+  /** The axis the gap is measured along. */
+  axis: 'x' | 'y';
+  /** The gap's two ends along `axis`, in slide percent. */
+  from: number;
+  to: number;
+  /** Where to draw it on the other axis, in slide percent. */
+  at: number;
 }
 
 export interface SnapResult {
@@ -33,6 +55,8 @@ export interface SnapResult {
   dy: number;
   /** Every line the snapped bounds now sit on, for drawing. */
   hits: SnapLine[];
+  /** Equal-spacing gaps the snapped bounds now make, for drawing. */
+  gaps: SnapGap[];
 }
 
 /** The slide's size in canvas units (`--emiljs-basis` wide, `basis / aspect` tall). */
@@ -112,20 +136,64 @@ export function guideLines(guides: Guide[], canvas: CanvasUnits): SnapLine[] {
   }));
 }
 
+/** The slide's own edges and center, on both axes (issue #137). */
+export function slideLines(): SnapLine[] {
+  return ([0, 50, 100] as const).flatMap((at) => [
+    { axis: 'x' as const, at, source: 'slide' as const },
+    { axis: 'y' as const, at, source: 'slide' as const },
+  ]);
+}
+
+/**
+ * Snap lines for the edges and centers of other blocks (issue #137). `siblings`
+ * are their rotated bounds, so a rotated block offers the edges you see; each
+ * line remembers the range its block covers so a hit can be drawn from there.
+ */
+export function blockLines(siblings: Edges[]): SnapLine[] {
+  return siblings.flatMap((e) => [
+    ...[e.left, (e.left + e.right) / 2, e.right].map((at) => ({
+      axis: 'x' as const,
+      at,
+      source: 'block' as const,
+      span: { from: e.top, to: e.bottom },
+    })),
+    ...[e.top, (e.top + e.bottom) / 2, e.bottom].map((at) => ({
+      axis: 'y' as const,
+      at,
+      source: 'block' as const,
+      span: { from: e.left, to: e.right },
+    })),
+  ]);
+}
+
 /** What `DragResizeOverlay` snaps to; omitted (or empty) means no snapping at all. */
 export interface SnapOptions {
   /** Snap to a grid every `step` canvas units. */
   grid?: { step: number; canvas: CanvasUnits };
   /** Snap to the user's custom guides (issue #170). */
   guides?: { items: Guide[]; canvas: CanvasUnits };
+  /**
+   * Smart guides (issue #137): snap to the slide's edges and center and to
+   * other blocks' edges and centers, and to equal spacing between blocks.
+   * `canvas` labels the spacing indicators in canvas units.
+   */
+  smart?: { canvas: CanvasUnits };
   /** Tolerance in screen px; defaults to `DEFAULT_SNAP_THRESHOLD_PX`. */
   thresholdPx?: number;
 }
 
-/** Every line `options` asks for, built once per gesture (they don't move mid-drag). */
-export function buildSnapLines(options: SnapOptions | undefined): SnapLine[] {
+/**
+ * Every line `options` asks for, built once per gesture (they don't move
+ * mid-drag). `siblings` are the other blocks' rotated bounds, used only by
+ * smart guides.
+ */
+export function buildSnapLines(
+  options: SnapOptions | undefined,
+  siblings: Edges[] = [],
+): SnapLine[] {
   if (!options) return [];
   return [
+    ...(options.smart ? [...slideLines(), ...blockLines(siblings)] : []),
     ...(options.grid ? gridLines(options.grid.step, options.grid.canvas) : []),
     ...(options.guides
       ? guideLines(options.guides.items, options.guides.canvas)
@@ -172,6 +240,100 @@ function hitsFor(
   );
 }
 
+/**
+ * Stretch each hit's span to also cover the snapped box, so a block's guide is
+ * drawn from that block to the one being moved. Lines without a span run the
+ * full slide and are returned as they are.
+ */
+function extendHits(hits: SnapLine[], bounds: Edges): SnapLine[] {
+  return hits.map((line) => {
+    if (!line.span) return line;
+    const [lo, hi] =
+      line.axis === 'x'
+        ? [bounds.top, bounds.bottom]
+        : [bounds.left, bounds.right];
+    return {
+      ...line,
+      span: {
+        from: Math.min(line.span.from, lo),
+        to: Math.max(line.span.to, hi),
+      },
+    };
+  });
+}
+
+/**
+ * Equal spacing along `axis` (issue #137): the move that makes the moving
+ * bounds' gaps match, using only the `siblings` in its row (those that overlap
+ * it on the other axis). Two cases, the closest one winning:
+ *
+ * - between: with a sibling on each side, the two gaps become equal;
+ * - rhythm: the gap to a sibling becomes the same as an existing gap between
+ *   two siblings, on either end of that pair.
+ *
+ * Returns `null` when nothing is within `threshold`. `gaps` are what to draw: the
+ * gaps that are now equal. Touching blocks (a zero gap) are an edge alignment,
+ * not a spacing, so they are left to the lines.
+ */
+export function spacingSnap(
+  moving: Edges,
+  siblings: Edges[],
+  axis: 'x' | 'y',
+  threshold: number,
+): { delta: number; gaps: SnapGap[] } | null {
+  const [lo, hi, plo, phi] =
+    axis === 'x'
+      ? (['left', 'right', 'top', 'bottom'] as const)
+      : (['top', 'bottom', 'left', 'right'] as const);
+  const row = siblings
+    .filter((s) => s[plo] < moving[phi] && s[phi] > moving[plo])
+    .sort((a, b) => a[lo] - b[lo]);
+  if (row.length === 0) return null;
+  const at = (moving[plo] + moving[phi]) / 2;
+  const gap = (from: number, to: number): SnapGap => ({ axis, from, to, at });
+
+  let best: { delta: number; gaps: SnapGap[] } | null = null;
+  const consider = (delta: number, gaps: SnapGap[]): void => {
+    if (Math.abs(delta) > threshold) return;
+    if (!best || Math.abs(delta) < Math.abs(best.delta) - EPSILON) {
+      best = { delta, gaps };
+    }
+  };
+
+  // Between the nearest sibling on each side: the one before that ends latest,
+  // and the one after that starts earliest (sorting by start alone would pick a
+  // block that starts later but ends sooner).
+  let before: Edges | undefined;
+  let after: Edges | undefined;
+  for (const s of row) {
+    if (s[hi] <= moving[lo] + EPSILON && (!before || s[hi] > before[hi])) {
+      before = s;
+    }
+    if (s[lo] >= moving[hi] - EPSILON && (!after || s[lo] < after[lo])) {
+      after = s;
+    }
+  }
+  if (before && after) {
+    const d = (after[lo] - moving[hi] - (moving[lo] - before[hi])) / 2;
+    consider(d, [
+      gap(before[hi], moving[lo] + d),
+      gap(moving[hi] + d, after[lo]),
+    ]);
+  }
+
+  // Keep an existing rhythm going past either end of a pair of siblings.
+  for (let i = 0; i + 1 < row.length; i++) {
+    const a = row[i]!;
+    const b = row[i + 1]!;
+    const g = b[lo] - a[hi];
+    if (!(g > EPSILON)) continue;
+    const reference = gap(a[hi], b[lo]);
+    consider(b[hi] + g - moving[lo], [gap(b[hi], b[hi] + g), reference]);
+    consider(a[lo] - g - moving[hi], [gap(a[lo] - g, a[lo]), reference]);
+  }
+  return best;
+}
+
 function snapAxis(
   points: number[],
   lines: SnapLine[],
@@ -204,9 +366,10 @@ export function snapMove(
   slide: Rect,
   lines: SnapLine[],
   threshold: { x: number; y: number },
+  siblings: Edges[] = [],
 ): SnapResult {
-  if (boxes.length === 0 || lines.length === 0) {
-    return { dx: 0, dy: 0, hits: [] };
+  if (boxes.length === 0 || (lines.length === 0 && siblings.length === 0)) {
+    return { dx: 0, dy: 0, hits: [], gaps: [] };
   }
   const b = unionEdges(boxes.map((box) => rotatedBounds(box, slide)));
   const x = snapAxis(
@@ -219,7 +382,46 @@ export function snapMove(
     lines.filter((l) => l.axis === 'y'),
     threshold.y,
   );
-  return { dx: x.delta, dy: y.delta, hits: [...x.hits, ...y.hits] };
+  // Equal spacing takes an axis when it is closer than the nearest line. When
+  // it lands exactly where a line does, both are shown, like a block that is
+  // aligned and evenly spaced at once.
+  const gaps: SnapGap[] = [];
+  let dx = x.delta;
+  let dy = y.delta;
+  let xHits = x.hits;
+  let yHits = y.hits;
+  const sx = spacingSnap(b, siblings, 'x', threshold.x);
+  if (sx) {
+    if (xHits.length === 0 || Math.abs(sx.delta) < Math.abs(dx) - EPSILON) {
+      dx = sx.delta;
+      xHits = [];
+      gaps.push(...sx.gaps);
+    } else if (Math.abs(sx.delta - dx) <= EPSILON) {
+      gaps.push(...sx.gaps);
+    }
+  }
+  const sy = spacingSnap(b, siblings, 'y', threshold.y);
+  if (sy) {
+    if (yHits.length === 0 || Math.abs(sy.delta) < Math.abs(dy) - EPSILON) {
+      dy = sy.delta;
+      yHits = [];
+      gaps.push(...sy.gaps);
+    } else if (Math.abs(sy.delta - dy) <= EPSILON) {
+      gaps.push(...sy.gaps);
+    }
+  }
+  const snapped: Edges = {
+    left: b.left + dx,
+    right: b.right + dx,
+    top: b.top + dy,
+    bottom: b.bottom + dy,
+  };
+  return {
+    dx,
+    dy,
+    hits: extendHits([...xHits, ...yHits], snapped),
+    gaps,
+  };
 }
 
 /**
@@ -276,5 +478,14 @@ export function snapResizeBox(
   } else {
     y.hits = [];
   }
-  return { box: { ...box, x: bx, y: by, w, h }, hits: [...x.hits, ...y.hits] };
+  const next = { ...box, x: bx, y: by, w, h };
+  return {
+    box: next,
+    hits: extendHits([...x.hits, ...y.hits], {
+      left: next.x,
+      top: next.y,
+      right: next.x + next.w,
+      bottom: next.y + next.h,
+    }),
+  };
 }

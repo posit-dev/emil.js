@@ -104,7 +104,8 @@ import {
   writeImageBlock,
 } from './imageBlock.js';
 import { CanvasGuides, useGuideDrag } from './CanvasGuides.js';
-import { GRID_STEPS, GridOverlay, Rulers } from './GridAndRulers.js';
+import { CanvasViewMenu } from './CanvasViewMenu.js';
+import { GridOverlay, Rulers } from './GridAndRulers.js';
 import { useImagePicker } from './ImagePicker.js';
 import { useGuides } from './storage/guides.js';
 import { useViewSettings } from './storage/viewSettings.js';
@@ -192,8 +193,11 @@ export function EditorCanvas({
     grid: showGrid,
     snapToGrid,
     guides: showGuides,
+    smartGuides,
     gridStep,
   } = view;
+  // Issue #137: smart guides (the slide's and other blocks' edges and centers,
+  // and equal spacing) are on by default and need the canvas size to label gaps.
   // Issue #170: custom guides, dragged out of the rulers. Shown and snapped to
   // by default (there are none until you add one), kept per deck folder.
   const [guides, setGuides] = useGuides(adapter);
@@ -201,7 +205,7 @@ export function EditorCanvas({
   const slideGeometry = useSlideRect(
     rootEl,
     deck.slides[index]?.id,
-    showRulers || showGrid || snapToGrid || guidesActive,
+    showRulers || showGrid || snapToGrid || guidesActive || smartGuides,
   );
   const guideDrag = useGuideDrag({
     rect: slideGeometry?.rect ?? NO_RECT,
@@ -1165,62 +1169,12 @@ export function EditorCanvas({
                 </button>
               </>
             )}
-            <span role="group" aria-label="Grid, rulers and guides">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={showRulers}
-                  onChange={(e) => updateView({ rulers: e.target.checked })}
-                />
-                Rulers
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={showGrid}
-                  onChange={(e) => updateView({ grid: e.target.checked })}
-                />
-                Grid
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={snapToGrid}
-                  onChange={(e) => updateView({ snapToGrid: e.target.checked })}
-                />
-                Snap to grid
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={showGuides}
-                  onChange={(e) => updateView({ guides: e.target.checked })}
-                />
-                Guides
-              </label>
-              <button
-                type="button"
-                onClick={() => setGuides([])}
-                disabled={guides.length === 0}
-              >
-                Clear guides
-              </button>
-              {(showGrid || snapToGrid) && (
-                <select
-                  aria-label="Grid step"
-                  value={gridStep}
-                  onChange={(e) =>
-                    updateView({ gridStep: Number(e.target.value) })
-                  }
-                >
-                  {GRID_STEPS.map((step) => (
-                    <option key={step} value={step}>
-                      {step} units
-                    </option>
-                  ))}
-                </select>
-              )}
-            </span>
+            <CanvasViewMenu
+              view={view}
+              onChange={updateView}
+              guideCount={guides.length}
+              onClearGuides={() => setGuides([])}
+            />
           </>,
           navBarEl,
         )}
@@ -1241,13 +1195,16 @@ export function EditorCanvas({
       )}
       <DragResizeOverlay
         snap={
-          slideGeometry && (snapToGrid || guidesActive)
+          slideGeometry && (snapToGrid || guidesActive || smartGuides)
             ? {
                 grid: snapToGrid
                   ? { step: gridStep, canvas: slideGeometry.canvas }
                   : undefined,
                 guides: guidesActive
                   ? { items: guides, canvas: slideGeometry.canvas }
+                  : undefined,
+                smart: smartGuides
+                  ? { canvas: slideGeometry.canvas }
                   : undefined,
               }
             : undefined

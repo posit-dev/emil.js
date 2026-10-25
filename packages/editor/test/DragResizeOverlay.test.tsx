@@ -971,3 +971,167 @@ describe('DragResizeOverlay snapping (#147)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('DragResizeOverlay smart guides (#137)', () => {
+  const SMART = { smart: { canvas: { w: 1280, h: 720 } } };
+
+  // Two stacked-on-the-spot blocks: b0 and b1 are both 100% wide and 10% tall at 0,0.
+  function renderSmart(
+    props: Partial<React.ComponentProps<typeof DragResizeOverlay>> = {},
+  ): { onChange: ReturnType<typeof vi.fn>; container: HTMLElement } {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Deck source={SRC} onChange={onChange}>
+        <DragResizeOverlay index={0} snap={SMART} {...props} />
+      </Deck>,
+    );
+    return { onChange, container };
+  }
+
+  test('a move snaps its top edge to another block’s bottom edge and draws the guide', () => {
+    const { onChange, container } = renderSmart();
+    const handle = screen.getByLabelText('Position b0');
+    // b1's bottom edge is 10% (72px) down; 74px is 10.28%.
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 0, clientY: 74, pointerId: 1 });
+    expect(
+      container.ownerDocument.querySelector(
+        '[data-emiljs-snap-source="block"]',
+      ),
+    ).not.toBeNull();
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 74, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'top')).toBeCloseTo(10, 1);
+  });
+
+  test('a move snaps to the slide’s edge', () => {
+    const { onChange } = renderSmart();
+    const handle = screen.getByLabelText('Position b0');
+    // 650px down is 90.28%, which puts the 10%-tall block's bottom at 100.28%.
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 0, clientY: 650, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 650, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'top')).toBeCloseTo(90, 1);
+  });
+
+  test('without the smart option nothing snaps to other blocks or the slide', () => {
+    const { onChange } = renderSmart({ snap: undefined });
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 0, clientY: 74, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 74, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'top')).toBeCloseTo((74 / 720) * 100, 1);
+  });
+
+  test('holding Alt skips smart guides too', () => {
+    const { onChange, container } = renderSmart();
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, {
+      clientX: 0,
+      clientY: 74,
+      pointerId: 1,
+      altKey: true,
+    });
+    expect(
+      container.ownerDocument.querySelector('[data-emiljs-snap-guide]'),
+    ).toBeNull();
+    fireEvent.pointerUp(handle, {
+      clientX: 0,
+      clientY: 74,
+      pointerId: 1,
+      altKey: true,
+    });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'top')).toBeCloseTo((74 / 720) * 100, 1);
+  });
+
+  test('the block being moved never snaps to itself', () => {
+    // A lone block has no siblings, so only the slide's own lines can catch it.
+    const onChange = vi.fn();
+    render(
+      <Deck source={`# One\n`} onChange={onChange}>
+        <DragResizeOverlay index={0} snap={SMART} />
+      </Deck>,
+    );
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 0, clientY: 74, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 74, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'top')).toBeCloseTo((74 / 720) * 100, 1);
+  });
+
+  describe('equal spacing', () => {
+    const ROW = [
+      '::: {left=10 top=40 width=10 height=10}\na\n:::',
+      '::: {left=60 top=40 width=10 height=10}\nb\n:::',
+      '::: {left=30 top=40 width=10 height=10}\nc\n:::',
+    ].join('\n\n');
+
+    function renderRow(): {
+      onChange: ReturnType<typeof vi.fn>;
+      container: HTMLElement;
+    } {
+      const onChange = vi.fn();
+      const { container } = render(
+        <Deck source={ROW} onChange={onChange}>
+          <DragResizeOverlay index={0} snap={SMART} />
+        </Deck>,
+      );
+      return { onChange, container };
+    }
+
+    test('dragging a block between two others snaps to equal gaps and labels them', () => {
+      const { onChange, container } = renderRow();
+      const handle = screen.getByLabelText('Position b2');
+      // 61.44px is 4.8%: left 34.8, gaps 14.8 and 15.2; equal at 35.
+      fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+      fireEvent.pointerMove(handle, {
+        clientX: 61.44,
+        clientY: 0,
+        pointerId: 1,
+      });
+      const gaps = container.ownerDocument.querySelectorAll(
+        '[data-emiljs-snap-gap]',
+      );
+      expect(gaps).toHaveLength(2);
+      // 15% of the 1280-unit canvas.
+      expect(Array.from(gaps).map((g) => g.textContent)).toEqual([
+        '192',
+        '192',
+      ]);
+      fireEvent.pointerUp(handle, { clientX: 61.44, clientY: 0, pointerId: 1 });
+      expect(
+        container.ownerDocument.querySelector('[data-emiljs-snap-gap]'),
+      ).toBeNull();
+      const source = onChange.mock.calls[0]![0].slides[0].source as string;
+      expect(source).toMatch(/left=35(?![\d.])/);
+    });
+
+    test('Alt skips the equal-spacing snap as well', () => {
+      const { onChange, container } = renderRow();
+      const handle = screen.getByLabelText('Position b2');
+      fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+      fireEvent.pointerMove(handle, {
+        clientX: 61.44,
+        clientY: 0,
+        pointerId: 1,
+        altKey: true,
+      });
+      expect(
+        container.ownerDocument.querySelector('[data-emiljs-snap-gap]'),
+      ).toBeNull();
+      fireEvent.pointerUp(handle, {
+        clientX: 61.44,
+        clientY: 0,
+        pointerId: 1,
+        altKey: true,
+      });
+      const source = onChange.mock.calls[0]![0].slides[0].source as string;
+      expect(source).toMatch(/left=34\.8(?![\d])/);
+    });
+  });
+});
