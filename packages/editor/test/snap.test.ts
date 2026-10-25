@@ -6,6 +6,7 @@ import { rotatedBounds, type Box } from '../src/geometry.js';
 import {
   buildSnapLines,
   gridLines,
+  guideLines,
   snapMove,
   snapResizeBox,
   snapThreshold,
@@ -89,6 +90,40 @@ describe('buildSnapLines', () => {
     expect(
       buildSnapLines({ grid: { step: 128, canvas: CANVAS } }).length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe('guideLines', () => {
+  test('converts canvas units to slide percent on each axis', () => {
+    expect(
+      guideLines(
+        [
+          { axis: 'x', at: 640 },
+          { axis: 'y', at: 180 },
+        ],
+        CANVAS,
+      ),
+    ).toEqual([
+      { axis: 'x', at: 50, source: 'guide' },
+      { axis: 'y', at: 25, source: 'guide' },
+    ]);
+  });
+
+  test('an empty canvas yields none', () => {
+    expect(guideLines([{ axis: 'x', at: 5 }], { w: 0, h: 0 })).toEqual([]);
+  });
+
+  test('buildSnapLines adds guides to the grid, and works with guides alone', () => {
+    const guides = { items: [{ axis: 'x' as const, at: 640 }], canvas: CANVAS };
+    expect(buildSnapLines({ guides })).toEqual([
+      { axis: 'x', at: 50, source: 'guide' },
+    ]);
+    const both = buildSnapLines({
+      grid: { step: 128, canvas: CANVAS },
+      guides,
+    });
+    expect(both.filter((l) => l.source === 'guide')).toHaveLength(1);
+    expect(both.filter((l) => l.source === 'grid').length).toBeGreaterThan(0);
   });
 });
 

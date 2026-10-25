@@ -103,9 +103,11 @@ import {
   readImageBlock,
   writeImageBlock,
 } from './imageBlock.js';
-import { usePref } from './appPrefs.js';
+import { CanvasGuides, useGuideDrag } from './CanvasGuides.js';
 import { GRID_STEPS, GridOverlay, Rulers } from './GridAndRulers.js';
 import { useImagePicker } from './ImagePicker.js';
+import { useGuides } from './storage/guides.js';
+import { useViewSettings } from './storage/viewSettings.js';
 import { useSlideRect } from './useSlideRect.js';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
@@ -120,6 +122,9 @@ const PASTE_OFFSET_PERCENT = 3;
 /** Arrow-key nudge distance (percent of the slide); Shift uses the larger one. */
 const NUDGE_PERCENT = 0.5;
 const NUDGE_PERCENT_LARGE = 5;
+
+const NO_RECT = { left: 0, top: 0, width: 0, height: 0 };
+const STOCK_CANVAS = { w: 1280, h: 720 };
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
@@ -178,17 +183,32 @@ export function EditorCanvas({
     removeBlock,
     rootEl,
   } = useEmilDeck();
-  // Issue #147: rulers, the grid overlay and snap-to-grid are each opt-in and
-  // remembered across launches (`usePref`); the grid's step is in canvas units.
-  const [showRulers, setShowRulers] = usePref('view-rulers', false);
-  const [showGrid, setShowGrid] = usePref('view-grid', false);
-  const [snapToGrid, setSnapToGrid] = usePref('view-snap-to-grid', false);
-  const [gridStep, setGridStep] = usePref('view-grid-step', GRID_STEPS[2]!);
+  // Issue #147: rulers, the grid overlay and snap-to-grid are each opt-in; the
+  // grid's step is in canvas units. Saved per deck folder in `editor.json` when
+  // one is open, and in the app preferences otherwise (`useViewSettings`).
+  const [view, updateView] = useViewSettings(adapter);
+  const {
+    rulers: showRulers,
+    grid: showGrid,
+    snapToGrid,
+    guides: showGuides,
+    gridStep,
+  } = view;
+  // Issue #170: custom guides, dragged out of the rulers. Shown and snapped to
+  // by default (there are none until you add one), kept per deck folder.
+  const [guides, setGuides] = useGuides(adapter);
+  const guidesActive = showGuides && guides.length > 0;
   const slideGeometry = useSlideRect(
     rootEl,
     deck.slides[index]?.id,
-    showRulers || showGrid || snapToGrid,
+    showRulers || showGrid || snapToGrid || guidesActive,
   );
+  const guideDrag = useGuideDrag({
+    rect: slideGeometry?.rect ?? NO_RECT,
+    canvas: slideGeometry?.canvas ?? STOCK_CANVAS,
+    guides,
+    onChange: setGuides,
+  });
   // Issue #138: anchors selected alongside the primary `selected` one. Any
   // single-anchor selection change (the sidebar's, a plain click, Escape)
   // collapses the group back to just that anchor.
@@ -1145,12 +1165,12 @@ export function EditorCanvas({
                 </button>
               </>
             )}
-            <span role="group" aria-label="Grid and rulers">
+            <span role="group" aria-label="Grid, rulers and guides">
               <label>
                 <input
                   type="checkbox"
                   checked={showRulers}
-                  onChange={(e) => setShowRulers(e.target.checked)}
+                  onChange={(e) => updateView({ rulers: e.target.checked })}
                 />
                 Rulers
               </label>
@@ -1158,7 +1178,7 @@ export function EditorCanvas({
                 <input
                   type="checkbox"
                   checked={showGrid}
-                  onChange={(e) => setShowGrid(e.target.checked)}
+                  onChange={(e) => updateView({ grid: e.target.checked })}
                 />
                 Grid
               </label>
@@ -1166,15 +1186,32 @@ export function EditorCanvas({
                 <input
                   type="checkbox"
                   checked={snapToGrid}
-                  onChange={(e) => setSnapToGrid(e.target.checked)}
+                  onChange={(e) => updateView({ snapToGrid: e.target.checked })}
                 />
                 Snap to grid
               </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={showGuides}
+                  onChange={(e) => updateView({ guides: e.target.checked })}
+                />
+                Guides
+              </label>
+              <button
+                type="button"
+                onClick={() => setGuides([])}
+                disabled={guides.length === 0}
+              >
+                Clear guides
+              </button>
               {(showGrid || snapToGrid) && (
                 <select
                   aria-label="Grid step"
                   value={gridStep}
-                  onChange={(e) => setGridStep(Number(e.target.value))}
+                  onChange={(e) =>
+                    updateView({ gridStep: Number(e.target.value) })
+                  }
                 >
                   {GRID_STEPS.map((step) => (
                     <option key={step} value={step}>
@@ -1196,12 +1233,23 @@ export function EditorCanvas({
         />
       )}
       {slideGeometry && showRulers && (
-        <Rulers rect={slideGeometry.rect} canvas={slideGeometry.canvas} />
+        <Rulers
+          rect={slideGeometry.rect}
+          canvas={slideGeometry.canvas}
+          guideDrag={showGuides ? guideDrag : undefined}
+        />
       )}
       <DragResizeOverlay
         snap={
-          snapToGrid && slideGeometry
-            ? { grid: { step: gridStep, canvas: slideGeometry.canvas } }
+          slideGeometry && (snapToGrid || guidesActive)
+            ? {
+                grid: snapToGrid
+                  ? { step: gridStep, canvas: slideGeometry.canvas }
+                  : undefined,
+                guides: guidesActive
+                  ? { items: guides, canvas: slideGeometry.canvas }
+                  : undefined,
+              }
             : undefined
         }
         index={index}
@@ -1240,6 +1288,15 @@ export function EditorCanvas({
         }}
         editingAnchor={editing || cropping ? selected : null}
       />
+      {slideGeometry && showGuides && (
+        <CanvasGuides
+          rect={slideGeometry.rect}
+          canvas={slideGeometry.canvas}
+          guides={guides}
+          controller={guideDrag}
+          onChange={setGuides}
+        />
+      )}
 
       {selected != null && selectedChild != null && !editing && (
         <>

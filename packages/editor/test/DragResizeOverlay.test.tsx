@@ -884,6 +884,44 @@ describe('DragResizeOverlay snapping (#147)', () => {
     expect(positionAttr(source, 'left')).toBeCloseTo((133 / 1280) * 100, 1);
   });
 
+  test('a move snaps onto the nearer of a custom guide and a grid line', () => {
+    const { onChange } = renderSnapping({
+      snap: {
+        ...GRID_SNAP,
+        guides: {
+          items: [{ axis: 'x', at: 131 }],
+          canvas: { w: 1280, h: 720 },
+        },
+      },
+    });
+    const handle = screen.getByLabelText('Position b0');
+    // 130px is 10.16% across: 0.16% from the grid's 10% line, 0.08% from the guide's 10.23%.
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 130, clientY: 130, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'left')).toBeCloseTo((131 / 1280) * 100, 1);
+  });
+
+  test('guides alone snap a move, with no grid at all', () => {
+    const { onChange } = renderSnapping({
+      snap: {
+        guides: {
+          items: [{ axis: 'x', at: 128 }],
+          canvas: { w: 1280, h: 720 },
+        },
+      },
+    });
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 130, clientY: 40, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 130, clientY: 40, pointerId: 1 });
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(positionAttr(source, 'left')).toBeCloseTo(10, 1);
+    // y has no guide, so it stays where the pointer put it.
+    expect(positionAttr(source, 'top')).toBeCloseTo((40 / 720) * 100, 1);
+  });
+
   test('a corner resize snaps the dragged edge', () => {
     const { onChange } = renderSnapping({ selected: 'b0', onSelect: vi.fn() });
     const handle = screen.getByLabelText('Resize b0 se');

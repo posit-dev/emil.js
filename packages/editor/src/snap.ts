@@ -91,18 +91,46 @@ export function gridLines(step: number, canvas: CanvasUnits): SnapLine[] {
   return lines;
 }
 
+/**
+ * A custom guide line (issue #170): a user-placed snap line at an arbitrary
+ * position. `at` is in canvas units, like the grid step, so a guide keeps its
+ * place if the slide's basis changes; `axis` is the axis it fixes, so `'x'` is
+ * a vertical line at that x.
+ */
+export interface Guide {
+  axis: 'x' | 'y';
+  at: number;
+}
+
+/** Snap lines for custom `guides`, converting their canvas units to slide percent. */
+export function guideLines(guides: Guide[], canvas: CanvasUnits): SnapLine[] {
+  if (!(canvas.w > 0) || !(canvas.h > 0)) return [];
+  return guides.map((g) => ({
+    axis: g.axis,
+    at: (g.at / (g.axis === 'x' ? canvas.w : canvas.h)) * 100,
+    source: 'guide' as const,
+  }));
+}
+
 /** What `DragResizeOverlay` snaps to; omitted (or empty) means no snapping at all. */
 export interface SnapOptions {
   /** Snap to a grid every `step` canvas units. */
   grid?: { step: number; canvas: CanvasUnits };
+  /** Snap to the user's custom guides (issue #170). */
+  guides?: { items: Guide[]; canvas: CanvasUnits };
   /** Tolerance in screen px; defaults to `DEFAULT_SNAP_THRESHOLD_PX`. */
   thresholdPx?: number;
 }
 
 /** Every line `options` asks for, built once per gesture (they don't move mid-drag). */
 export function buildSnapLines(options: SnapOptions | undefined): SnapLine[] {
-  if (!options?.grid) return [];
-  return gridLines(options.grid.step, options.grid.canvas);
+  if (!options) return [];
+  return [
+    ...(options.grid ? gridLines(options.grid.step, options.grid.canvas) : []),
+    ...(options.guides
+      ? guideLines(options.guides.items, options.guides.canvas)
+      : []),
+  ];
 }
 
 /**
