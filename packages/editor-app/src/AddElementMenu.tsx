@@ -33,13 +33,21 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { findSlideEl, isSlideLocked } from '@emiljs/editor';
+import {
+  findSlideEl,
+  insertIntoChild,
+  isSlideLocked,
+  structuralChildren,
+} from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
 import { OPEN_ADD_ELEMENT_EVENT } from './CanvasContextMenu.js';
 import { readAsDataUrl } from './imageBlock.js';
 import { useImagePicker } from './ImagePicker.js';
 import type { StorageAdapter } from './storage/adapter.js';
 import { importImageFile } from './storage/tauriAdapter.js';
+
+/** Marks the menu's container so `EditorCanvas`'s click-outside handler leaves the selection alone (issue #369). */
+export const ADD_ELEMENT_MENU_ATTR = 'data-add-element-menu';
 
 interface ElementTemplate {
   label: string;
@@ -174,14 +182,19 @@ export function AddElementMenu({
   menuEl,
   onSelectChange,
   adapter,
+  selected = null,
+  selectedChild = null,
 }: {
   /** Portal target in the menu bar's rightmost slot (`MenuBar`'s `endRef`). */
   menuEl: HTMLDivElement | null;
   onSelectChange: (anchor: string | null) => void;
   /** The open deck folder's storage adapter, if any -- somewhere to copy a picked image file into (mirrors `EditorCanvas`'s drag/drop/paste import; falls back to a `data:` URL without one). */
   adapter?: StorageAdapter | null;
+  /** Issue #369: with a `.column`/`.row` child selected (`selected` wrapper anchor + `selectedChild` index), inserts land inside it instead of at the end of the slide. */
+  selected?: string | null;
+  selectedChild?: number | null;
 }): React.JSX.Element | null {
-  const { deck, index, rootEl, insertBlock } = useEmilDeck();
+  const { deck, index, rootEl, insertBlock, editSlide } = useEmilDeck();
   const [open, setOpen] = useState(false);
   const [expandedSplit, setExpandedSplit] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -244,8 +257,34 @@ export function AddElementMenu({
 
   const slide = deck.slides[index];
 
+  const targetBlock =
+    slide && selected != null && selectedChild != null
+      ? slide.blocks.find((b) => b.anchor === selected)
+      : undefined;
+  const targetChild = targetBlock
+    ? structuralChildren(slide!.source, targetBlock)[selectedChild!]
+    : undefined;
+
+  // `.rows` is sized to the full slide height (`100cqh`), so nesting it (or a
+  // grid, which is rows) inside a column/row would overflow it; only Columns
+  // is offered inside a child.
+  const availableSplits = targetChild
+    ? SPLITS.filter((s) => s.label === 'Columns')
+    : SPLITS;
+
   function handleInsert(markdown: string): void {
     if (!slide) return;
+    if (targetBlock && targetChild) {
+      // Inside an existing column/row: the wrapper stays selected, and the
+      // child with it, so the author can keep adding.
+      editSlide(
+        index,
+        insertIntoChild(slide.source, targetBlock, targetChild, markdown),
+      );
+      setOpen(false);
+      setExpandedSplit(null);
+      return;
+    }
     const anchor = `b${slide.blocks.length}`;
     insertBlock(index, markdown);
     onSelectChange(anchor);
@@ -275,7 +314,11 @@ export function AddElementMenu({
   }
 
   return createPortal(
-    <div ref={containerRef} style={{ position: 'relative' }}>
+    <div
+      ref={containerRef}
+      {...{ [ADD_ELEMENT_MENU_ATTR]: '' }}
+      style={{ position: 'relative' }}
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -320,7 +363,7 @@ export function AddElementMenu({
               <span style={{ fontSize: '0.75rem' }}>{template.label}</span>
             </button>
           ))}
-          {SPLITS.map((split) => (
+          {availableSplits.map((split) => (
             <button
               key={split.label}
               type="button"
@@ -340,31 +383,33 @@ export function AddElementMenu({
               <span style={{ fontSize: '0.75rem' }}>{split.label}</span>
             </button>
           ))}
-          {SPLITS.filter((s) => s.label === expandedSplit).map((split) => (
-            <div
-              key={split.label}
-              role="group"
-              aria-label={`${split.label} size`}
-              style={{
-                gridColumn: '1 / -1',
-                display: 'flex',
-                gap: '0.25rem',
-                justifyContent: 'center',
-              }}
-            >
-              {split.options.map((option) => (
-                <button
-                  key={option.label}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handleInsert(option.markdown)}
-                  style={{ ...ITEM_STYLE, fontSize: '0.75rem' }}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          ))}
+          {availableSplits
+            .filter((s) => s.label === expandedSplit)
+            .map((split) => (
+              <div
+                key={split.label}
+                role="group"
+                aria-label={`${split.label} size`}
+                style={{
+                  gridColumn: '1 / -1',
+                  display: 'flex',
+                  gap: '0.25rem',
+                  justifyContent: 'center',
+                }}
+              >
+                {split.options.map((option) => (
+                  <button
+                    key={option.label}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleInsert(option.markdown)}
+                    style={{ ...ITEM_STYLE, fontSize: '0.75rem' }}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            ))}
           <button
             type="button"
             role="menuitem"

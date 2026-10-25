@@ -1231,6 +1231,8 @@ export function App(): React.JSX.Element {
                       menuEl={menuEndEl}
                       onSelectChange={setSelected}
                       adapter={adapter}
+                      selected={selected}
+                      selectedChild={selectedChild}
                     />
                     <UndoRedoControls historyEl={historyEl} />
                     <NotesPane notesEl={notesEl} />
