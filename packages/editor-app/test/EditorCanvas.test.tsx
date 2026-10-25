@@ -1267,3 +1267,55 @@ describe('EditorCanvas view toggles are saved per deck folder', () => {
     );
   });
 });
+
+describe('EditorCanvas smart guides (#137)', () => {
+  afterEach(() => localStorage.clear());
+
+  const smartBox = (): HTMLInputElement =>
+    screen.getByLabelText('Smart guides') as HTMLInputElement;
+
+  // All blocks measure the same stubbed 1280x720 rect here, so the slide's own
+  // 50% line is the one a 355px drag (49.3%) lands near.
+  function dragDown(): void {
+    const handle = screen.getByLabelText('Position b0');
+    fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 0, clientY: 355, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 0, clientY: 355, pointerId: 1 });
+  }
+
+  test('is on by default, with no other snapping turned on', async () => {
+    const onChange = vi.fn();
+    render(<Harness source={SRC} onChange={onChange} />);
+    expect(smartBox().checked).toBe(true);
+    await waitFor(() => expect(smartBox().checked).toBe(true));
+
+    dragDown();
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(Number(source.match(/top=([-\d.]+)/)![1])).toBeCloseTo(50, 1);
+  });
+
+  test('turning it off stops the snapping', () => {
+    const onChange = vi.fn();
+    render(<Harness source={SRC} onChange={onChange} />);
+    fireEvent.click(smartBox());
+    expect(smartBox().checked).toBe(false);
+
+    dragDown();
+    const source = onChange.mock.calls[0]![0].slides[0].source as string;
+    expect(Number(source.match(/top=([-\d.]+)/)![1])).toBeCloseTo(
+      (355 / 720) * 100,
+      1,
+    );
+  });
+
+  test('with a folder open the choice is saved for that folder', async () => {
+    const adapter = new MemoryStorageAdapter();
+    render(<Harness source={SRC} adapter={adapter} />);
+    fireEvent.click(smartBox());
+    await waitFor(async () =>
+      expect(await loadEditorConfig(adapter)).toEqual({
+        view: { smartGuides: false },
+      }),
+    );
+  });
+});

@@ -1,6 +1,6 @@
 /**
- * The canvas view toggles (issues #147, #170): rulers, grid, snap to grid, the
- * grid step and showing guides. Two layers, the second over the first:
+ * The canvas view toggles (issues #147, #170, #137): rulers, grid, snap to grid,
+ * the grid step, showing guides and smart guides. Two layers, the second over the first:
  *
  * - App preferences (`appPrefs.ts`: localStorage in a browser tab, the app's
  *   own store on the desktop) are the editor-wide default, and the only place
@@ -21,16 +21,22 @@ export interface ViewSettings {
   snapToGrid: boolean;
   /** Show custom guides and snap to them. */
   guides: boolean;
+  /** Snap to the slide's and other blocks' edges and centers, and to equal spacing. */
+  smartGuides: boolean;
   /** Grid spacing, in canvas units. */
   gridStep: number;
 }
 
-/** Rulers, grid and snapping are opt-in; guides are on since there are none until you add one. */
+/**
+ * Rulers, grid and snapping are opt-in. Guides are on since there are none
+ * until you add one, and smart guides are on since they need no setup.
+ */
 export const DEFAULT_VIEW_SETTINGS: ViewSettings = {
   rulers: false,
   grid: false,
   snapToGrid: false,
   guides: true,
+  smartGuides: true,
   gridStep: 80,
 };
 
@@ -44,7 +50,13 @@ export function parseViewSettings(value: unknown): Partial<ViewSettings> {
   }
   const v = value as Record<string, unknown>;
   const out: Partial<ViewSettings> = {};
-  for (const key of ['rulers', 'grid', 'snapToGrid', 'guides'] as const) {
+  for (const key of [
+    'rulers',
+    'grid',
+    'snapToGrid',
+    'guides',
+    'smartGuides',
+  ] as const) {
     if (typeof v[key] === 'boolean') out[key] = v[key];
   }
   if (
@@ -77,6 +89,10 @@ export function useViewSettings(
   const [guides, setGuides] = usePref(
     'view-guides',
     DEFAULT_VIEW_SETTINGS.guides,
+  );
+  const [smartGuides, setSmartGuides] = usePref(
+    'view-smart-guides',
+    DEFAULT_VIEW_SETTINGS.smartGuides,
   );
   const [gridStep, setGridStep] = usePref(
     'view-grid-step',
@@ -117,10 +133,22 @@ export function useViewSettings(
       if (patch.grid !== undefined) setGrid(patch.grid);
       if (patch.snapToGrid !== undefined) setSnapToGrid(patch.snapToGrid);
       if (patch.guides !== undefined) setGuides(patch.guides);
+      if (patch.smartGuides !== undefined) setSmartGuides(patch.smartGuides);
       if (patch.gridStep !== undefined) setGridStep(patch.gridStep);
     },
-    [adapter, setRulers, setGrid, setSnapToGrid, setGuides, setGridStep],
+    [
+      adapter,
+      setRulers,
+      setGrid,
+      setSnapToGrid,
+      setGuides,
+      setSmartGuides,
+      setGridStep,
+    ],
   );
 
-  return [{ rulers, grid, snapToGrid, guides, gridStep, ...overrides }, update];
+  return [
+    { rulers, grid, snapToGrid, guides, smartGuides, gridStep, ...overrides },
+    update,
+  ];
 }

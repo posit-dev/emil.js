@@ -35,6 +35,7 @@ describe('parseViewSettings', () => {
         grid: true,
         snapToGrid: false,
         guides: false,
+        smartGuides: false,
         gridStep: 40,
       }),
     ).toEqual({
@@ -42,6 +43,7 @@ describe('parseViewSettings', () => {
       grid: true,
       snapToGrid: false,
       guides: false,
+      smartGuides: false,
       gridStep: 40,
     });
   });
@@ -69,7 +71,7 @@ describe('parseViewSettings', () => {
 });
 
 describe('useViewSettings without a folder', () => {
-  test('starts at the defaults: everything off except guides', () => {
+  test('starts at the defaults: everything off except guides and smart guides', () => {
     const { result } = renderHook(() => useViewSettings(null));
     expect(result.current[0]).toEqual(DEFAULT_VIEW_SETTINGS);
     expect(result.current[0]).toMatchObject({
@@ -77,6 +79,7 @@ describe('useViewSettings without a folder', () => {
       grid: false,
       snapToGrid: false,
       guides: true,
+      smartGuides: true,
       gridStep: 80,
     });
   });
