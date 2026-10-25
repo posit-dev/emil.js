@@ -35,6 +35,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { findSlideEl, isSlideLocked } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
+import { OPEN_ADD_ELEMENT_EVENT } from './CanvasContextMenu.js';
 import { readAsDataUrl } from './imageBlock.js';
 import { useImagePicker } from './ImagePicker.js';
 import type { StorageAdapter } from './storage/adapter.js';
@@ -189,6 +190,13 @@ export function AddElementMenu({
   const videoFileInputRef = useRef<HTMLInputElement | null>(null);
   const { dialog: imageLibraryDialog, request: requestImage } =
     useImagePicker(adapter);
+
+  // Issue #371: the canvas context menu's "Add element" item.
+  useEffect(() => {
+    const onOpen = (): void => setOpen(true);
+    window.addEventListener(OPEN_ADD_ELEMENT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_ADD_ELEMENT_EVENT, onOpen);
+  }, []);
 
   useEffect(() => {
     if (!open) return;

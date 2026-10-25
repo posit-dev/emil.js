@@ -751,6 +751,97 @@ describe('EditorCanvas', () => {
     });
   });
 
+  // Issue #371: right-click menu on a block.
+  describe('canvas context menu (#371)', () => {
+    const lastSource = (onChange: ReturnType<typeof vi.fn>): string =>
+      (onChange.mock.calls.at(-1)![0] as DeckModel).slides[0]!.source;
+    function rightClick(anchor: string): void {
+      const handle = screen.getByLabelText(`Position ${anchor}`);
+      fireEvent.pointerDown(handle, {
+        button: 2,
+        clientX: 0,
+        clientY: 0,
+        pointerId: 1,
+      });
+      fireEvent.contextMenu(handle, { clientX: 5, clientY: 5 });
+    }
+
+    test('selects the block and offers its actions', () => {
+      render(<Harness source={SRC} />);
+      rightClick('b1');
+      const menu = screen.getByRole('menu', { name: 'Block actions' });
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((el) => el.textContent),
+      ).toEqual(['Duplicate', 'Reset position', 'Delete']);
+      expect(screen.queryByLabelText('Resize b1 se')).not.toBeNull();
+    });
+
+    test('Delete removes the block and closes the menu', () => {
+      const onChange = vi.fn();
+      render(<Harness source={SRC} onChange={onChange} />);
+      rightClick('b1');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+      expect(lastSource(onChange)).toBe('# One');
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    test('Duplicate copies the block', () => {
+      const onChange = vi.fn();
+      render(<Harness source={POSITIONED_SRC} onChange={onChange} />);
+      rightClick('b0');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+      expect(lastSource(onChange)).toContain('left=13 top=8');
+    });
+
+    test('Reset position clears the block position', () => {
+      const onChange = vi.fn();
+      render(<Harness source={POSITIONED_SRC} onChange={onChange} />);
+      rightClick('b0');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Reset position' }));
+      expect(lastSource(onChange)).not.toContain('left=10');
+    });
+
+    test('an image block adds Crop and Replace image', () => {
+      render(<Harness source={'![alt](a.png)\n'} />);
+      rightClick('b0');
+      const labels = screen
+        .getAllByRole('menuitem')
+        .map((el) => el.textContent);
+      expect(labels.slice(0, 2)).toEqual(['Crop', 'Replace image']);
+    });
+
+    test('a table offers Edit table, which enters grid-edit mode', () => {
+      render(<Harness source={'| a | b |\n| - | - |\n| 1 | 2 |\n'} />);
+      rightClick('b0');
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Edit table' }));
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(screen.queryByLabelText('Resize b0 se')).toBeNull();
+    });
+
+    test('Escape closes the menu', () => {
+      render(<Harness source={SRC} />);
+      rightClick('b1');
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    test('an editable target keeps the native menu', () => {
+      render(
+        <>
+          <input aria-label="field" />
+          <Harness source={SRC} />
+        </>,
+      );
+      const notPrevented = fireEvent.contextMenu(
+        screen.getByLabelText('field'),
+      );
+      expect(notPrevented).toBe(true);
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+  });
+
   // Issue #162: the same placeholder-fill gesture offers the deck folder's
   // existing image assets first, when there are any, instead of always
   // re-opening the native file dialog.

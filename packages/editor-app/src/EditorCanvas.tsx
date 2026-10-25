@@ -82,6 +82,12 @@ import {
   setPositionAttrs,
   structuralChildEls,
 } from '@emiljs/editor';
+import {
+  CANVAS_CONTEXT_MENU_CLASS,
+  CanvasContextMenu,
+  OPEN_ADD_ELEMENT_EVENT,
+  type CanvasMenuItem,
+} from './CanvasContextMenu.js';
 import { ChildSelectionOutline } from './ChildSelection.js';
 import { arrangeTarget, type ArrangeAction } from './ElementList.js';
 import {
@@ -179,6 +185,14 @@ export function EditorCanvas({
     null,
   );
   const pendingScrollAnchorRef = useRef<string | null>(null);
+  // Issue #371: the right-click menu's position and target (`anchor` is null
+  // for the slide background).
+  const [canvasMenu, setCanvasMenu] = useState<{
+    x: number;
+    y: number;
+    anchor: string | null;
+  } | null>(null);
+  const closeCanvasMenu = useCallback(() => setCanvasMenu(null), []);
   // Issue #318: which anchor a placeholder-fill file picker was opened for,
   // so the hidden input's `onChange` (fired asynchronously, after the native
   // dialog closes) knows which block to write the picked file into.
@@ -719,22 +733,26 @@ export function EditorCanvas({
     const block = slide?.blocks.find((b) => b.anchor === anchor);
     if (!slide || !block) return;
     const { wrapped, parsed } = readImageBlock(slide.source, block);
-    if (parsed?.src !== '') return;
+    if (!parsed) return;
     const src = adapter
       ? await importImageFile(adapter, file, file.type)
       : await readAsDataUrl(file);
-    const next = writeImageBlock(slide.source, block, wrapped, '', src);
+    // A placeholder's prompt-labeled `alt` isn't a real choice; a genuine
+    // replace (issue #371's context menu) keeps the image's own.
+    const alt = parsed.src === '' ? '' : parsed.alt;
+    const next = writeImageBlock(slide.source, block, wrapped, alt, src);
     if (next !== slide.source) editSlide(index, next);
   }
 
-  /** Issue #162: fills a placeholder with an asset already in the folder, so (unlike `fillPlaceholderFile`) there's no import step -- `path` is already relative to the folder root. */
+  /** Issue #162: fills a placeholder with an asset already in the folder, so (unlike `fillPlaceholderFile`) there's no import step -- `path` is already relative to the folder root. Also the "Replace image" write (issue #371). */
   function fillPlaceholderWithPath(anchor: string, path: string): void {
     const slide = deck.slides[index];
     const block = slide?.blocks.find((b) => b.anchor === anchor);
     if (!slide || !block) return;
     const { wrapped, parsed } = readImageBlock(slide.source, block);
-    if (parsed?.src !== '') return;
-    const next = writeImageBlock(slide.source, block, wrapped, '', path);
+    if (!parsed) return;
+    const alt = parsed.src === '' ? '' : parsed.alt;
+    const next = writeImageBlock(slide.source, block, wrapped, alt, path);
     if (next !== slide.source) editSlide(index, next);
   }
 
@@ -803,6 +821,9 @@ export function EditorCanvas({
       if (navBarEl && target && navBarEl.contains(target)) return;
       if (contextEl && target && contextEl.contains(target)) return;
       if (target?.closest('[aria-label^="Position "]')) return;
+      // The right-click menu is a portal outside every region above; a press
+      // on one of its items must not clear the selection it acts on.
+      if (target?.closest(`.${CANVAS_CONTEXT_MENU_CLASS}`)) return;
       if (editing && selected != null) {
         if (target?.closest(`[data-emiljs-anchor="${selected}"]`)) return;
       }
@@ -835,6 +856,133 @@ export function EditorCanvas({
     const next = resetPositionAttrs(slide.source, block);
     if (next !== slide.source) editSlide(index, next);
   };
+
+  // Issue #371: right-click on a block or the slide background opens
+  // `CanvasContextMenu`. Native menus stay for editable targets (copy, paste
+  // and spellcheck), and for anything that already handled the event itself
+  // (a filmstrip thumbnail). Everywhere else the webview's own Reload/Inspect
+  // menu is suppressed in production builds.
+  useEffect(() => {
+    function onContextMenu(e: MouseEvent): void {
+      if (e.defaultPrevented) return;
+      const target = e.target as Element | null;
+      if (isEditableTarget(target)) return;
+      const suppressNative = (): void => {
+        if (import.meta.env.PROD) e.preventDefault();
+      };
+      if (editing || cropping) return suppressNative();
+      const paneEl = rootEl?.closest('.deck-fit')?.parentElement;
+      const label = target
+        ?.closest('[aria-label^="Position "]')
+        ?.getAttribute('aria-label');
+      const anchor = label ? label.slice('Position '.length) : null;
+      const group = !!target?.closest('[aria-label="Group selection"]');
+      if (
+        anchor == null &&
+        !group &&
+        !(paneEl && target && paneEl.contains(target))
+      ) {
+        return suppressNative();
+      }
+      e.preventDefault();
+      const menuAnchor = group ? selected : anchor;
+      // A block outside the current selection becomes the selection; one
+      // inside it keeps the group, so the actions apply to all of it.
+      if (
+        menuAnchor != null &&
+        menuAnchor !== selected &&
+        !extraSelected.includes(menuAnchor)
+      ) {
+        onSelectChange(menuAnchor);
+      }
+      setCanvasMenu({ x: e.clientX, y: e.clientY, anchor: menuAnchor });
+    }
+    window.addEventListener('contextmenu', onContextMenu);
+    return () => window.removeEventListener('contextmenu', onContextMenu);
+  }, [editing, cropping, rootEl, selected, extraSelected, onSelectChange]);
+
+  function canvasMenuItems(anchor: string | null): CanvasMenuItem[] {
+    const slide = deck.slides[index];
+    if (!slide) return [];
+    const slideLocked = isSlideLocked(slide);
+    if (anchor == null) {
+      return [
+        {
+          label: 'Paste',
+          disabled: slideLocked || blockClipboardRef.current === null,
+          onSelect: () => void pasteBlocks(),
+        },
+        {
+          label: 'Add element',
+          disabled: slideLocked,
+          onSelect: () =>
+            window.dispatchEvent(new CustomEvent(OPEN_ADD_ELEMENT_EVENT)),
+        },
+      ];
+    }
+    const block = slide.blocks.find((b) => b.anchor === anchor);
+    if (!block) return [];
+    const single = extraSelected.length === 0;
+    const unlocked = !slideLocked && !isBlockLocked(slide, block);
+    const items: CanvasMenuItem[] = [];
+    const parsed = single ? readImageBlock(slide.source, block).parsed : null;
+    if (parsed?.src === '') {
+      items.push({
+        label: 'Choose image',
+        disabled: !unlocked,
+        onSelect: () => openPlaceholderFilePicker(anchor),
+      });
+    } else if (parsed) {
+      items.push(
+        {
+          label: 'Crop',
+          disabled: !unlocked,
+          onSelect: () => onCroppingChange(true),
+        },
+        {
+          label: 'Replace image',
+          disabled: !unlocked,
+          onSelect: () => openPlaceholderFilePicker(anchor),
+        },
+      );
+    }
+    // A table's row/column commands live in the Table toolbar and need a
+    // focused grid cell, so the menu offers the way into grid-edit mode.
+    const blockEl = findSlideEl(rootEl, slide.id)?.querySelector(
+      `[data-emiljs-anchor="${anchor}"]`,
+    );
+    if (single && blockEl?.tagName === 'TABLE') {
+      items.push({
+        label: 'Edit table',
+        disabled: !unlocked,
+        onSelect: () => {
+          onEditingChange(true);
+          setEditPoint(null);
+        },
+      });
+    }
+    items.push(
+      {
+        label: 'Duplicate',
+        disabled: slideLocked,
+        onSelect: () => void duplicateSelectedBlocks(),
+      },
+      {
+        label: 'Reset position',
+        disabled: !unlocked || !single,
+        onSelect: resetPosition,
+      },
+      {
+        label: 'Delete',
+        disabled: selectedUnlockedIndexes().length === 0,
+        onSelect: () => {
+          onSelectChange(null);
+          removeBlock(index, selectedUnlockedIndexes());
+        },
+      },
+    );
+    return items;
+  }
 
   // Desktop: Slide > Previous/Next, Edit > Deselect/Reset Position. The
   // toolbar has no slide navigation (the filmstrip owns it in a browser tab),
@@ -975,6 +1123,16 @@ export function EditorCanvas({
         }}
       />
       {imageLibraryDialog}
+
+      {canvasMenu && (
+        <CanvasContextMenu
+          x={canvasMenu.x}
+          y={canvasMenu.y}
+          label={canvasMenu.anchor == null ? 'Slide actions' : 'Block actions'}
+          items={canvasMenuItems(canvasMenu.anchor)}
+          onClose={closeCanvasMenu}
+        />
+      )}
     </>
   );
 }
