@@ -15,7 +15,11 @@
  * command ever ran. Formatting commands themselves (Bold/Italic/
  * Strikethrough/Link) use `document.execCommand`, matching the project's
  * plan decision; inline code has no native command, so it directly
- * wraps/unwraps the current `Range` in a `<code>` element. Alignment is not a
+ * wraps/unwraps the current `Range` in a `<code>` element. Underline, text
+ * color and highlight are styled `<span>`s (`inlineStyle.ts`) rather than
+ * `execCommand('underline'/'foreColor'/'hiliteColor')`, whose markup differs
+ * per engine (`<u>`, `<font color>`, ...); a span is what the Markdown side
+ * (`[text]{style="..."}`, SPEC A43) means. Alignment is not a
  * `execCommand('justify…')` call at all -- since each editable block here is
  * always a single element, setting `style.textAlign` directly on it (read
  * back out by `elementToMarkdown`'s `markdown-it-attrs` marker, see
@@ -24,6 +28,7 @@
  */
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { isAlignableElement } from '@emiljs/editor';
+import { applyInlineStyle, inlineStyleAt } from './inlineStyle.js';
 import { activateOn } from './toolbarActivation.js';
 
 type Align = 'left' | 'center' | 'right';
@@ -104,6 +109,93 @@ function toggleLink(): void {
   const url = window.prompt('Link URL');
   if (!url) return;
   runCommand('createLink', url);
+}
+
+/** The live selection's range, when it is inside `root`. */
+function selectionRangeIn(root: HTMLElement): Range | null {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return null;
+  const range = selection.getRangeAt(0);
+  return root.contains(range.commonAncestorContainer) ? range : null;
+}
+
+function selectRange(range: Range): void {
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+}
+
+/** Set (or, with `null`, remove) an inline style on the selection; see `applyInlineStyle`. */
+function styleSelection(property: string, value: string | null): void {
+  const el = activeEditable();
+  const range = el && selectionRangeIn(el);
+  if (!el || !range) return;
+  const next = applyInlineStyle(el, range, property, value);
+  if (next) selectRange(next);
+}
+
+function isUnderlineActive(root: HTMLElement | null): boolean {
+  const node = window.getSelection()?.anchorNode ?? null;
+  return (
+    root != null &&
+    inlineStyleAt(root, node, 'text-decoration').includes('underline')
+  );
+}
+
+function clearTextStyle(): void {
+  for (const property of ['color', 'background-color', 'text-decoration']) {
+    styleSelection(property, null);
+  }
+}
+
+/**
+ * A color box for an inline text style (`color`, or `background-color` for the
+ * highlight). Like `FontSizeInput` it is a real `<input>`, so it takes focus
+ * from the block (`data-emiljs-keep-editing`) and with it the document
+ * selection: the range is saved as the box is pressed or focused and the pick
+ * is applied to that range, not to whatever is selected by then. Any CSS color
+ * works in the Markdown; the box only offers what a `type="color"` input can
+ * produce, until the shared color tools (issue #472) land.
+ */
+function ColorInput({
+  label,
+  property,
+  initial,
+  target,
+}: {
+  label: string;
+  property: string;
+  initial: string;
+  target: HTMLElement | null;
+}): React.JSX.Element {
+  const saved = useRef<Range | null>(null);
+
+  function remember(): void {
+    const range = target && selectionRangeIn(target);
+    if (range) saved.current = range.cloneRange();
+  }
+
+  return (
+    <input
+      type="color"
+      aria-label={label}
+      data-emiljs-keep-editing=""
+      defaultValue={initial}
+      disabled={target == null}
+      onMouseDown={remember}
+      onFocus={remember}
+      onChange={(e) => {
+        if (!target || !saved.current) return;
+        const next = applyInlineStyle(
+          target,
+          saved.current,
+          property,
+          e.target.value,
+        );
+        if (next) saved.current = next;
+      }}
+    />
+  );
 }
 
 function toggleAlign(align: Align): void {
@@ -258,6 +350,38 @@ export function TextFormatToolbar({
         {...run(() => runCommand('strikeThrough'))}
       >
         <s>S</s>
+      </button>
+      <button
+        type="button"
+        aria-label="Underline"
+        aria-pressed={isUnderlineActive(editable)}
+        {...run(() =>
+          styleSelection(
+            'text-decoration',
+            isUnderlineActive(activeEditable()) ? null : 'underline',
+          ),
+        )}
+      >
+        <u>U</u>
+      </button>
+      <ColorInput
+        label="Text color"
+        property="color"
+        initial="#d62728"
+        target={editable}
+      />
+      <ColorInput
+        label="Highlight color"
+        property="background-color"
+        initial="#ffff00"
+        target={editable}
+      />
+      <button
+        type="button"
+        aria-label="Clear text styling"
+        {...run(clearTextStyle)}
+      >
+        ⌫
       </button>
       <button
         type="button"

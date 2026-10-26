@@ -145,6 +145,14 @@ This is ~~wrong~~ correct. Water is H~2~O and E = mc^2^.
 
 ***
 
+## Underline, color and highlight
+
+Markdown has no syntax for these, so they are bracketed spans (SPEC A43) with a `style`: [underlined]{style="text-decoration: underline"}, [colored]{style="color: #c0392b"} and [highlighted]{style="background-color: #fff3a3"} text, or [all three at once]{style="text-decoration: underline; color: #c0392b; background-color: #fff3a3"}.
+
+Any CSS property works, such as [wide letter spacing]{style="letter-spacing: 0.2em"}. The text toolbar writes these for you.
+
+***
+
 ## Lists
 
 - [x] Ship tables, strikethrough, and typographer

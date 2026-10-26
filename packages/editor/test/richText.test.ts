@@ -46,6 +46,47 @@ describe('elementToMarkdown', () => {
     expect(elementToMarkdown(el)).toBe('E = mc^2^');
   });
 
+  test('a styled <span> round-trips to a bracketed span (SPEC A43, issue #214)', () => {
+    const el = elFromHtml(
+      '<p>a <span style="color: red;">red</span> and <span style="background-color: yellow">marked</span> word</p>',
+    );
+    expect(elementToMarkdown(el)).toBe(
+      'a [red]{style="color: red;"} and [marked]{style="background-color: yellow"} word',
+    );
+  });
+
+  test('a <u> (Cmd+U in a contentEditable) becomes an underline style span', () => {
+    const el = elFromHtml('<p>an <u>underlined</u> word</p>');
+    expect(elementToMarkdown(el)).toBe(
+      'an [underlined]{style="text-decoration: underline"} word',
+    );
+  });
+
+  test('a span keeps its id and classes, and inline markup inside it', () => {
+    const el = elFromHtml(
+      '<p><span id="a" class="b c" style="color: blue"><strong>x</strong></span></p>',
+    );
+    expect(elementToMarkdown(el)).toBe('[**x**]{#a .b .c style="color: blue"}');
+  });
+
+  test('double quotes in a style value are written as single quotes', () => {
+    const el = elFromHtml(
+      `<p><span style='font-family: "Fira Code"'>x</span></p>`,
+    );
+    expect(elementToMarkdown(el)).toBe(`[x]{style="font-family: 'Fira Code'"}`);
+  });
+
+  test('a <span> with no attributes, or no content, adds no markup', () => {
+    expect(elementToMarkdown(elFromHtml('<p>a <span>b</span></p>'))).toBe(
+      'a b',
+    );
+    expect(
+      elementToMarkdown(
+        elFromHtml('<p>a<span style="color: red"></span>b</p>'),
+      ),
+    ).toBe('ab');
+  });
+
   test('a paragraph with an inline text-align style gets a trailing markdown-it-attrs marker (contextual toolbar alignment)', () => {
     const el = elFromHtml('<p style="text-align: center;">centered text</p>');
     expect(elementToMarkdown(el)).toBe(

@@ -359,7 +359,7 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     expect(html).toContain('class="language-js"');
   });
 
-  test('--sanitize strips the inline colors (trusted-mode only)', async () => {
+  test("--sanitize keeps the token span colors but strips the <pre>'s own style (SPEC A20, A43)", async () => {
     const { input, out } = deck('title: T');
     const highlighter = await loadHighlighter(
       { shiki: true },
@@ -370,7 +370,8 @@ describe.skipIf(!ready)('build with a highlighter', () => {
       build(input, { out, highlighter, sanitize: true }),
       'utf8',
     );
-    expect(html).not.toContain('color:#');
+    expect(html).toContain('<span style="color:#');
+    expect(html).not.toMatch(/<pre[^>]* style=/);
   });
 
   test('a grammar from the deck folder highlights its fences, and warnings reach the sink', async () => {

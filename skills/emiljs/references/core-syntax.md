@@ -121,6 +121,20 @@ Say this first. **Pause** here.
 | Definition list | `Term` then `: Definition` on the next line |
 | Superscript, subscript | `x^2^` and `H~2~O` |
 | Smart punctuation | `"quotes"`, `--`, `...` |
+| Underline, color, highlight | `[text]{style="text-decoration: underline"}`, `[text]{style="color: red"}`, `[text]{style="background-color: yellow"}` (bracketed span) |
+
+### Styled text (bracketed spans)
+
+Markdown has no underline, color or highlight, so inline text styling is Pandoc's bracketed span: `[text]{...}` becomes a `<span>` with those attributes. Combine properties in one `style`, add `.class` or `#id`, and nest spans or other inline Markdown inside.
+
+```md
+An [underlined]{style="text-decoration: underline"} word, some [red]{style="color: #c0392b"} text, and [both]{.note style="color: red; background-color: #fff3a3"}.
+```
+
+- Any CSS property works in a span's `style`, with any value, including on the sanitizing path. Other elements keep their narrow `style` allow-list.
+- Do not write `<u>`, `<mark>` or `<font color>`: they are not in the sanitizer's allow-list, so they are dropped. Use the span.
+- The brackets need the `{...}` directly after them. `[text]` alone is plain text and `[text](url)` is a link.
+- The editor's text toolbar has Underline, Text color and Highlight buttons and writes these spans.
 
 ## Fragments (stepped reveal)
 

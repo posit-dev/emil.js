@@ -90,6 +90,45 @@ turndown.addRule('superscript', {
   },
 });
 
+// Inline text styling (underline, color, highlight; SPEC A43, issue #214) is a
+// styled `<span>`, written back as Pandoc's bracketed span
+// `[text]{style="..."}`. `class` and `id` go along so a span authored with
+// them survives an edit. A span carrying none of the three is plain text.
+turndown.addRule('styledSpan', {
+  filter(node) {
+    return node.nodeName === 'SPAN' && spanAttributes(node).length > 0;
+  },
+  replacement(content, node) {
+    if (content.trim() === '') return content;
+    return `[${content}]{${spanAttributes(node as HTMLElement).join(' ')}}`;
+  },
+});
+
+// Browsers' own Cmd+U in a contentEditable produces `<u>`, which the render
+// side has no tag for: it is the same thing as the underline style span.
+turndown.addRule('underline', {
+  filter: 'u',
+  replacement(content) {
+    return content.trim() === ''
+      ? content
+      : `[${content}]{style="text-decoration: underline"}`;
+  },
+});
+
+/** The `{...}` attribute tokens for a span: `#id`, `.class`es, then `style="..."`. */
+function spanAttributes(node: HTMLElement): string[] {
+  const attributes: string[] = [];
+  const id = node.getAttribute('id')?.trim();
+  if (id && !/\s/.test(id)) attributes.push(`#${id}`);
+  for (const name of node.getAttribute('class')?.split(/\s+/) ?? []) {
+    if (name) attributes.push(`.${name}`);
+  }
+  // Double quotes would end the attribute value; CSS reads `'` the same.
+  const style = node.getAttribute('style')?.trim().replace(/"/g, "'");
+  if (style) attributes.push(`style="${style}"`);
+  return attributes;
+}
+
 /** A trailing `{...}` Markdown attribute block on a line, captured without the braces (mirrors `blocks.ts`'s identical regex). */
 const ATTR_BLOCK = /\{([^{}]*)\}\s*$/;
 
