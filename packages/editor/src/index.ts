@@ -125,6 +125,14 @@ export {
   placeholderEditTarget,
   placeholdersInSlide,
 } from './placeholderNav.js';
+export {
+  BLOCK_TYPE_ATTR,
+  BLOCK_TYPE_EVENT,
+  BLOCK_TYPES,
+  blockTypeOfTag,
+  convertBlockType,
+} from './blockType.js';
+export type { BlockType } from './blockType.js';
 export { getElementKind, isImageElement } from './elementKind.js';
 export type { ElementKind } from './elementKind.js';
 export { getActiveTableGrid } from './tableGrid.js';

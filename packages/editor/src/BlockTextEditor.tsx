@@ -44,7 +44,7 @@
  * `caretRangeFromPoint`/`caretPositionFromPoint`) instead of always
  * jumping to the end of the text.
  */
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { nestedTextRegions, type BlockAnchor } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
 import {
@@ -53,6 +53,12 @@ import {
   replaceBlockText,
   wrapBlockText,
 } from './blocks.js';
+import {
+  BLOCK_TYPE_ATTR,
+  BLOCK_TYPE_EVENT,
+  convertBlockType,
+  type BlockType,
+} from './blockType.js';
 import { getElementKind } from './elementKind.js';
 import { findSlideEl } from './useBlockBoxes.js';
 import { elementToMarkdown } from './richText.js';
@@ -230,6 +236,8 @@ export function BlockTextEditor({
     throw new Error(`BlockTextEditor: no slide at index ${activeIndex}`);
   }
   const slide = maybeSlide;
+  // Bumped after a block-type change to re-resolve the edit target (see `onBlockType`).
+  const [retarget, setRetarget] = useState(0);
 
   useLayoutEffect(() => {
     if (anchor == null) return;
@@ -583,9 +591,12 @@ export function BlockTextEditor({
     // The editable root's own `style` is part of the snapshot: the toolbar's
     // alignment and font-size buttons change only that, never `innerHTML`, and
     // `elementToMarkdown` is what carries them into the source.
+    //
+    // So is a pending block-type change (`BLOCK_TYPE_ATTR`, issue #215), which
+    // is applied to the Markdown below rather than to this DOM node.
     const snapshot = (): string | null =>
       rich
-        ? `${editEl.getAttribute('style') ?? ''}|${editEl.innerHTML}`
+        ? `${editEl.getAttribute('style') ?? ''}|${editEl.getAttribute(BLOCK_TYPE_ATTR) ?? ''}|${editEl.innerHTML}`
         : editEl.textContent;
     const initialContent = snapshot();
 
@@ -603,12 +614,20 @@ export function BlockTextEditor({
       // Compared before the outline below is removed: the initial snapshot was
       // taken with it set, and it's part of `style`.
       const unchanged = snapshot() === initialContent;
+      const pendingType = editEl.getAttribute(
+        BLOCK_TYPE_ATTR,
+      ) as BlockType | null;
       editEl.removeAttribute('contenteditable');
+      editEl.removeAttribute(BLOCK_TYPE_ATTR);
       editEl.style.removeProperty('outline');
       if (unchanged) return;
-      const nextInner = rich
+      const markdown = rich
         ? elementToMarkdown(editEl)
         : (editEl.textContent ?? '');
+      const nextInner =
+        rich && pendingType
+          ? convertBlockType(markdown, pendingType)
+          : markdown;
       const nextBlockText = wrapped
         ? wrapBlockText(slide.source, target.block, nextInner)
         : nextInner;
@@ -680,7 +699,18 @@ export function BlockTextEditor({
     editEl.addEventListener('paste', onPaste);
     editEl.addEventListener('input', onInput);
 
+    // A block-type change (issue #215) from the toolbar: commit it now, then
+    // bump `retarget` so this effect re-runs against the rewritten block and
+    // focuses it, rather than leaving edit mode (which would unmount the
+    // toolbar and flicker).
+    function onBlockType(): void {
+      commit();
+      setRetarget((n) => n + 1);
+    }
+    editEl.addEventListener(BLOCK_TYPE_EVENT, onBlockType);
+
     return () => {
+      editEl.removeEventListener(BLOCK_TYPE_EVENT, onBlockType);
       editEl.removeEventListener('blur', onBlur);
       editEl.removeEventListener('keydown', onKeyDown);
       editEl.removeEventListener('paste', onPaste);
@@ -697,7 +727,15 @@ export function BlockTextEditor({
     // placeholders sharing one `.columns` anchor) -- Tab-navigating between
     // them (issue #275) keeps `anchor` unchanged, so without these in the
     // dependency list this effect wouldn't re-run to resolve the new target.
-  }, [anchor, rootEl, slide.id, activeIndex, caretPoint?.x, caretPoint?.y]);
+  }, [
+    anchor,
+    rootEl,
+    slide.id,
+    activeIndex,
+    caretPoint?.x,
+    caretPoint?.y,
+    retarget,
+  ]);
 
   if (anchor != null) return null;
 

@@ -27,7 +27,14 @@
  * relying on `execCommand`'s DOM output for justify commands.
  */
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { isAlignableElement } from '@emiljs/editor';
+import {
+  BLOCK_TYPE_ATTR,
+  BLOCK_TYPE_EVENT,
+  BLOCK_TYPES,
+  blockTypeOfTag,
+  isAlignableElement,
+  type BlockType,
+} from '@emiljs/editor';
 import { applyInlineStyle, inlineStyleAt } from './inlineStyle.js';
 import { activateOn } from './toolbarActivation.js';
 
@@ -264,6 +271,53 @@ function FontSizeInput({
   );
 }
 
+const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
+  paragraph: 'Paragraph',
+  h1: 'Heading 1',
+  h2: 'Heading 2',
+  h3: 'Heading 3',
+  h4: 'Heading 4',
+  h5: 'Heading 5',
+  h6: 'Heading 6',
+  blockquote: 'Quote',
+};
+
+/**
+ * The block-type dropdown (issue #215). Choosing a type marks the block with
+ * `BLOCK_TYPE_ATTR` and signals it (`BLOCK_TYPE_EVENT`): `BlockTextEditor`
+ * commits the block rewritten as the new type (one undo step) and keeps
+ * editing it, so the toolbar stays mounted and focus returns to the block.
+ * Like the font-size box it is a real form control that takes focus, hence
+ * `data-emiljs-keep-editing`. Lists, code and tables are not offered.
+ */
+function BlockTypeSelect({
+  target,
+}: {
+  target: HTMLElement | null;
+}): React.JSX.Element {
+  const current = target ? blockTypeOfTag(target.tagName) : null;
+  return (
+    <select
+      aria-label="Block type"
+      data-emiljs-keep-editing=""
+      disabled={target == null || current == null}
+      value={current ?? 'paragraph'}
+      onChange={(e) => {
+        const type = e.target.value as BlockType;
+        if (!target || type === current) return;
+        target.setAttribute(BLOCK_TYPE_ATTR, type);
+        target.dispatchEvent(new Event(BLOCK_TYPE_EVENT));
+      }}
+    >
+      {BLOCK_TYPES.map((type) => (
+        <option key={type} value={type}>
+          {BLOCK_TYPE_LABELS[type]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function TextFormatToolbar({
   anchor,
 }: {
@@ -327,6 +381,7 @@ export function TextFormatToolbar({
       data-anchor={anchor}
       style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}
     >
+      <BlockTypeSelect target={editable} />
       <button
         type="button"
         aria-label="Bold"

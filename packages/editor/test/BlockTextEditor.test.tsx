@@ -62,6 +62,24 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(next.slides[1].source).toBe(parse(SRC).slides[1]!.source);
   });
 
+  test('a pending block-type change rewrites the block as that type on commit (#215)', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b1" />
+      </Deck>,
+    );
+
+    const el = blockEl('b1');
+    el.setAttribute('data-emiljs-block-type', 'h2');
+    fireEvent.blur(el);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[0].source).toBe('# One\n\n## text one');
+    expect(el.hasAttribute('data-emiljs-block-type')).toBe(false);
+  });
+
   // Not covered anywhere else: typing/pasting an image directly into a
   // block's contentEditable content (as opposed to typing Markdown into the
   // View Source modal, or the editor-app's drop/paste import at

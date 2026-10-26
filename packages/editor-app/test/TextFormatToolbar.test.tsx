@@ -67,6 +67,34 @@ describe('TextFormatToolbar', () => {
     }
   });
 
+  test('the Block type dropdown shows the block, is off for a list, and commits the change and keeps editing the block (#215)', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <BlockTextEditor index={0} anchor="b0" />
+        <TextFormatToolbar anchor="b0" />
+      </Deck>,
+    );
+    const select = screen.getByRole<HTMLSelectElement>('combobox', {
+      name: 'Block type',
+    });
+    expect(select.value).toBe('h1');
+    fireEvent.change(select, { target: { value: 'blockquote' } });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]![0].slides[0].source).toContain('> One');
+    // Still editing, on the rewritten block, with the toolbar still mounted.
+    expect(blockEl('b0').tagName).toBe('BLOCKQUOTE');
+    expect(blockEl('b0').isContentEditable).toBe(true);
+    expect(screen.getByRole('toolbar')).not.toBeNull();
+
+    cleanup();
+    render(<Harness anchor="b2" />);
+    expect(
+      screen.getByRole<HTMLSelectElement>('combobox', { name: 'Block type' })
+        .disabled,
+    ).toBe(true);
+  });
+
   test('clicking a button keeps focus on the editable block, not the button (mousedown is prevented)', () => {
     render(<Harness anchor="b0" />);
     const el = blockEl('b0');
