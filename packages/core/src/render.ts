@@ -31,6 +31,7 @@ import type { Options } from 'markdown-it';
 import type { RenderRule } from 'markdown-it/lib/renderer.mjs';
 import Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
+import { markdownItBracketedSpan } from './bracketed-span.js';
 import { assertSafeToken, assertSafeValue } from './css-safety.js';
 import { markdownItMath, type MathEnv, type RenderMath } from './math.js';
 import type { Deck, ElementPosition, Slide } from './types.js';
@@ -53,6 +54,9 @@ md.use(markdownItSup);
 md.use(markdownItSub);
 // `$...$` / `$$...$$` (SPEC A36): detection only, rendering is the `renderMath` hook.
 md.use(markdownItMath);
+// `[text]{style="color: red"}` (SPEC A43): the `[text]` half; the `{...}` is
+// read onto the span by `markdown-it-attrs` below.
+md.use(markdownItBracketedSpan);
 // Unrestricted config, matching the only real-world precedent found (Quarto's
 // `apps/vscode-markdownit` registers it the same way): `markdown-it-attrs` is
 // not the attribute-key trust boundary, `sanitize()` below is. The one
@@ -236,8 +240,8 @@ export interface MarkdownHooks {
    * as its source text, so a deck with no math renderer reads as it always did.
    *
    * Like `highlightCode`, the output is **not** exempt from sanitizing: it must
-   * be MathML (SPEC A35) to survive the untrusted path, which strips the inline
-   * styles of an HTML-span renderer.
+   * be MathML (SPEC A35) to survive the untrusted path, which drops the tags and
+   * attributes of an HTML-span renderer (a span's own `style` is kept, A43).
    */
   renderMath?: RenderMath;
 }
@@ -283,8 +287,24 @@ function sanitize(html: string): string {
       'sanitize-html',
     ) as SanitizeFn;
   }
-  return _sanitize(html, SANITIZE_OPTIONS);
+  return _sanitize(html, SANITIZE_OPTIONS).replace(
+    SPAN_STYLE_STASH_RESTORE,
+    '<span$1 style="',
+  );
 }
+
+// A `<span>`'s `style` is not filtered at all (SPEC A43, issue #214): authors
+// style inline text with `[text]{style="..."}`, any property. sanitize-html can
+// only filter a `style` per named property, with no "any property" form, so the
+// span's value is moved to this attribute before sanitizing (it is allowed on
+// `span` alone) and moved back after. The tag in the pattern is real markup:
+// sanitize-html escapes `<` in text and `>` in attribute values, so neither can
+// forge a match.
+const SPAN_STYLE_STASH = 'data-emiljs-span-style';
+const SPAN_STYLE_STASH_RESTORE = new RegExp(
+  `<span\\b([^>]*?) ${SPAN_STYLE_STASH}="`,
+  'g',
+);
 
 /** The inline styles the contextual text toolbar may set on a text block (alignment, and the size scale as a single-digit `em` multiple). */
 const TEXT_BLOCK_STYLES = {
@@ -467,6 +487,7 @@ const SANITIZE_OPTIONS: IOptions = {
     // string (`allow="camera; microphone; geolocation *"`) is real attack
     // surface with no forced-safe-default equivalent to `sandbox`'s.
     iframe: ['src', 'width', 'height', 'title', 'allowfullscreen', 'sandbox'],
+    span: [SPAN_STYLE_STASH],
   },
   // `iframe` embeds an arbitrary third-party origin (issue #187 tracks the
   // background-video/-iframe variant of this same policy): restrict its `src`
@@ -477,6 +498,13 @@ const SANITIZE_OPTIONS: IOptions = {
   // from an embedded origin) and get no equivalent scheme restriction.
   allowedSchemesByTag: { iframe: ['https'] },
   transformTags: {
+    span: (tagName, attribs) => {
+      const { style, ...rest } = attribs;
+      return {
+        tagName,
+        attribs: style ? { ...rest, [SPAN_STYLE_STASH]: style } : rest,
+      };
+    },
     iframe: (tagName, attribs) => ({
       tagName,
       attribs: {

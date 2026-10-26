@@ -14,8 +14,9 @@
  * embedded build.
  *
  * Output is Shiki's own `<pre class="shiki ..." style="..."><code>` with
- * inline colors, so it is trusted-mode only: the untrusted (`sanitize`) path
- * strips the inline styles and leaves plain text in `<span>`s.
+ * inline colors. On the untrusted (`sanitize`) path the token `<span>` colors
+ * survive (a span's `style` is not filtered, SPEC A43) and the `<pre>`'s own
+ * `style` (background and base color) is stripped.
  */
 import {
   createHighlighter,

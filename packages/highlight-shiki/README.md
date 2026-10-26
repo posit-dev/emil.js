@@ -43,5 +43,5 @@ Both entries also take `customTheme`, a VS Code color theme object with a `name`
 
 ## Notes
 
-- Output carries inline `style="color:..."`, so it is trusted-mode only: the untrusted (`sanitize`) path strips the colors.
+- Output carries inline `style="color:..."`. On the untrusted (`sanitize`) path the token colors survive (a span's `style` is not filtered, SPEC A43), but the `<pre>`'s own `style` (background and base color) is stripped.
 - `css` makes the inner `code` transparent so emil.js's code background does not paint over Shiki's own `<pre>` background.
