@@ -33,6 +33,7 @@ import { Deck, useEmilDeck } from '@emiljs/react';
 import './deck-embed.css';
 import './sidebar-tabs.css';
 import './notes-pane.css';
+import './find-panel.css';
 import { AddElementMenu } from './AddElementMenu.js';
 import { CanvasViewport } from './CanvasViewport.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
@@ -41,6 +42,7 @@ import { useDevIntrospection } from './devIntrospection.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
+import { FindPanel, type FindRequest } from './FindPanel.js';
 import { useImagePicker } from './ImagePicker.js';
 import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
@@ -190,6 +192,11 @@ export function App(): React.JSX.Element {
   const [notesEl, setNotesEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   const [showSource, setShowSource] = useState(false);
+  // Issue #143: deck-wide find and replace. `null` is closed.
+  const [findRequest, setFindRequest] = useState<FindRequest | null>(null);
+  const openFind = useCallback((replace: boolean): void => {
+    setFindRequest((prev) => ({ replace, nonce: (prev?.nonce ?? 0) + 1 }));
+  }, []);
   const [presentMode, setPresentMode] = useState(false);
   // Issue #131: canvas zoom/pan, reset to 100% centered by the Reset view button.
   const [viewport, setViewport] = useState<Viewport>(DEFAULT_VIEWPORT);
@@ -341,6 +348,19 @@ export function App(): React.JSX.Element {
     setPresentMode(false);
     void setAppFullscreen(false);
   }, [deck]);
+
+  // Cmd/Ctrl+F in a plain browser tab, which has no native menu to carry the
+  // accelerator (in the Tauri app the Edit menu item delivers it instead).
+  useEffect(() => {
+    if (isTauriRuntime() || presentMode) return;
+    function onKeyDown(e: KeyboardEvent): void {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'f') return;
+      e.preventDefault();
+      openFind(e.altKey || e.shiftKey);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [presentMode, openFind]);
 
   // Escape is the only way out once the menu bar is hidden (issue #134's exit
   // affordance requirement) -- no separate visible exit button, same as any
@@ -1010,6 +1030,12 @@ export function App(): React.JSX.Element {
     },
     'editor-autosave': () => setAutosaveChoice(!autosaveChoice),
     'editor-view-source': () => setShowSource((open) => !open),
+    'editor-find': () => {
+      if (!presentMode) openFind(false);
+    },
+    'editor-find-replace': () => {
+      if (!presentMode) openFind(true);
+    },
     'editor-present': () => {
       if (!presentMode) enterPresentMode();
     },
@@ -1231,6 +1257,11 @@ export function App(): React.JSX.Element {
                       onAdjustingBackgroundChange={setAdjustingBackground}
                       onIndexChange={setCurrentIndex}
                       adapter={adapter}
+                    />
+                    <FindPanel
+                      request={findRequest}
+                      onClose={() => setFindRequest(null)}
+                      onSelectChange={setSelected}
                     />
                     <FilmStrip
                       sidebarEl={sidebarView === 'slides' ? sidebarEl : null}

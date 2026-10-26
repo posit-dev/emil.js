@@ -1,0 +1,109 @@
+/*
+ * The deck-wide find and replace panel (issue #143): a small card floating over
+ * the top right of the editor, above the canvas but clear of the menu bar.
+ */
+.find-panel {
+  position: fixed;
+  top: 3.5rem;
+  right: 1rem;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 22rem;
+  max-height: calc(100vh - 5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  color: #222;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.find-panel__row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.find-panel__row > input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.find-panel__row > input[aria-invalid='true'] {
+  border-color: #c0392b;
+}
+
+.find-panel button {
+  padding: 0.2rem 0.45rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #f6f6f6;
+  font: inherit;
+  cursor: pointer;
+}
+
+.find-panel button[aria-pressed='true'] {
+  border-color: #3b82f6;
+  background: #dbeafe;
+}
+
+.find-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.find-panel__status {
+  min-width: 4.5rem;
+  color: #666;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.find-panel__results {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.find-panel__results button {
+  display: flex;
+  width: 100%;
+  gap: 0.5rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.find-panel__results button[aria-current='true'] {
+  background: #dbeafe;
+}
+
+.find-panel__slide {
+  flex: none;
+  min-width: 1.5rem;
+  color: #666;
+}
+
+.find-panel__results mark {
+  background: #fde68a;
+  color: inherit;
+}
+
+/* The current match on the canvas (CSS Custom Highlight API). */
+::highlight(find-match) {
+  background-color: #fde68a;
+  color: #111;
+}

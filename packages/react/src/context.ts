@@ -54,6 +54,12 @@ export interface EmilDeckContext {
     options?: { coalesceKey?: string },
   ): void;
   /**
+   * Replace the Markdown body of several slides in one commit, so the whole
+   * batch is a single undo step (e.g. a deck-wide replace-all). Entries whose
+   * source is unchanged or whose index is out of range are skipped.
+   */
+  editSlides(edits: ReadonlyArray<{ index: number; source: string }>): void;
+  /**
    * Merge a patch into one slide's authored frontmatter (`class`/`variant`/
    * `background`/`style`) and re-resolve the whole deck through
    * `serialize`/`parse`. A key set to `undefined` removes it.
