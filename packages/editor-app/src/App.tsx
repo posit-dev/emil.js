@@ -89,6 +89,7 @@ import { useDiscardGuard } from './useDiscardGuard.js';
 import type { DiscardContext } from './useDiscardGuard.js';
 import { ConflictDialog } from './ConflictDialog.js';
 import { getAppPrefs, usePref } from './appPrefs.js';
+import { SourceDock, SourcePane } from './SourcePane.js';
 import { LaunchScreen } from './LaunchScreen.js';
 import { useRecents } from './useRecents.js';
 import { useDocumentPersistence } from './useDocumentPersistence.js';
@@ -191,7 +192,9 @@ export function App(): React.JSX.Element {
   const [menuEndEl, setMenuEndEl] = useState<HTMLDivElement | null>(null);
   const [notesEl, setNotesEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
+  // Issue #165: the source editor docked beside the canvas.
   const [showSource, setShowSource] = useState(false);
+  const [sourceEl, setSourceEl] = useState<HTMLDivElement | null>(null);
   // Issue #143: deck-wide find and replace. `null` is closed.
   const [findRequest, setFindRequest] = useState<FindRequest | null>(null);
   const openFind = useCallback((replace: boolean): void => {
@@ -216,7 +219,6 @@ export function App(): React.JSX.Element {
   const [cropping, setCropping] = useState(false);
   const [adjustingBackground, setAdjustingBackground] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const currentLineRef = useRef<HTMLSpanElement | null>(null);
   const devDeckSetupRef = useRef(false);
   const statusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -375,10 +377,6 @@ export function App(): React.JSX.Element {
   }, [presentMode, exitPresentMode]);
 
   const sourceMarkdown = useMemo(() => serialize(deck), [deck]);
-  const sourceLines = useMemo(
-    () => sourceMarkdown.split('\n'),
-    [sourceMarkdown],
-  );
   // Autosave (issue #145) is on by default and remembered across launches. It
   // waits for the stored choice to load so a user who turned it off is never
   // autosaved in the meantime, and holds off in present mode (the deck is
@@ -413,11 +411,6 @@ export function App(): React.JSX.Element {
     );
   }, [currentFile, folderRoot, persistence.isDirty]);
 
-  const currentLine = useMemo(() => {
-    const offset = getSlideSourceOffsets(deck)[currentIndex] ?? 0;
-    return sourceMarkdown.slice(0, offset).split('\n').length - 1;
-  }, [sourceMarkdown, deck, currentIndex]);
-
   const currentSlideMarkdown = useMemo(() => {
     const offsets = getSlideSourceOffsets(deck);
     const start = offsets[currentIndex] ?? 0;
@@ -443,15 +436,7 @@ export function App(): React.JSX.Element {
     saveState: persistence.saveState,
   });
 
-  // Scrolling only works once the modal's `<pre>` is mounted, so it has to
-  // run after `showSource` flips true, not when `currentIndex` changes.
-  useEffect(() => {
-    if (showSource) {
-      currentLineRef.current?.scrollIntoView({ block: 'center' });
-    }
-  }, [showSource]);
-
-  // Escape closes the source dialog (issue #474). Capture phase and
+  // Escape closes the source pane (issue #474). Capture phase and
   // `stopPropagation` so the canvas's own window-level Escape handler
   // (EditorCanvas.tsx) doesn't also deselect the block the user had selected.
   // Focus is never moved into the dialog, so closing leaves it where it was.
@@ -1102,7 +1087,11 @@ export function App(): React.JSX.Element {
           {/* The desktop app has these in its native menus (View > ..., File > ...); only the browser, which has no menu, gets buttons. */}
           {!isTauriRuntime() && (
             <>
-              <button type="button" onClick={() => setShowSource(true)}>
+              <button
+                type="button"
+                aria-pressed={showSource}
+                onClick={() => setShowSource((open) => !open)}
+              >
                 View source
               </button>
               <button type="button" onClick={enterPresentMode}>
@@ -1283,6 +1272,7 @@ export function App(): React.JSX.Element {
                     />
                     <UndoRedoControls historyEl={historyEl} />
                     <NotesPane notesEl={notesEl} />
+                    {showSource && <SourcePane sourceEl={sourceEl} />}
                     <ContextualToolbar
                       contextEl={contextEl}
                       selected={selected}
@@ -1317,75 +1307,9 @@ export function App(): React.JSX.Element {
           </CanvasViewport>
           {!presentMode && <div ref={setNotesEl} />}
         </div>
-      </div>
 
-      {showSource && (
-        <div
-          role="dialog"
-          aria-label="Deck source"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onClick={() => setShowSource(false)}
-        >
-          <div
-            style={{
-              background: '#fff',
-              borderRadius: '8px',
-              padding: '1.5rem',
-              width: 'min(720px, 90vw)',
-              maxHeight: '80vh',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.75rem',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <h2 style={{ fontSize: '1rem', margin: 0 }}>Deck source</h2>
-              <button type="button" onClick={() => setShowSource(false)}>
-                Close
-              </button>
-            </div>
-            <pre
-              style={{
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-                background: '#f5f5f5',
-                padding: '1rem',
-                borderRadius: '8px',
-                fontSize: '0.8rem',
-                margin: 0,
-                overflow: 'auto',
-              }}
-            >
-              {sourceLines.map((line, i) => (
-                <span
-                  key={i}
-                  ref={i === currentLine ? currentLineRef : undefined}
-                  style={{
-                    display: 'block',
-                    background: i === currentLine ? '#fff3b0' : undefined,
-                  }}
-                >
-                  {line || ' '}
-                </span>
-              ))}
-            </pre>
-          </div>
-        </div>
-      )}
+        {!presentMode && showSource && <SourceDock elRef={setSourceEl} />}
+      </div>
 
       {launch !== 'hidden' && (
         <LaunchScreen

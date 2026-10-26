@@ -1,0 +1,192 @@
+/**
+ * The split-view source pane (issue #165): the deck's raw Markdown, read-only,
+ * docked beside the canvas, replacing the old modal "Deck source" dialog. It
+ * always shows what the deck serializes to, so canvas edits and undo show up
+ * as they happen. The text is selectable and copyable but not editable.
+ *
+ * Navigation follows both ways: the slide under the caret becomes the current
+ * slide, and moving to another slide scrolls the pane to its first line.
+ */
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { getSlideSourceOffsets, serialize } from '@emiljs/core';
+import { useEmilDeck } from '@emiljs/react';
+import { usePref } from './appPrefs.js';
+
+const LINE_HEIGHT_PX = 20;
+const MIN_WIDTH = 240;
+const DEFAULT_WIDTH = 420;
+
+/** The slide whose source starts at or before `caret`. */
+export function slideAtOffset(
+  offsets: readonly number[],
+  caret: number,
+): number {
+  let found = 0;
+  for (let i = 0; i < offsets.length; i++) {
+    if (offsets[i]! <= caret) found = i;
+  }
+  return found;
+}
+
+/**
+ * How tall `text` renders in `el`'s own box: with soft wrapping a line can take
+ * several rows, so the top of a slide cannot be found by counting lines. Laid
+ * out in a hidden copy of the textarea's width and font.
+ */
+function heightBefore(el: HTMLTextAreaElement, text: string): number {
+  const style = getComputedStyle(el);
+  const mirror = document.createElement('div');
+  mirror.style.cssText = `position:absolute;visibility:hidden;left:-9999px;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;width:${el.clientWidth}px;padding:${style.padding};font:${style.font};line-height:${style.lineHeight}`;
+  // A trailing newline adds no row to a block, but does in a textarea.
+  mirror.textContent = text + '\u200b';
+  document.body.appendChild(mirror);
+  const height = mirror.offsetHeight - parseFloat(style.paddingBottom || '0');
+  mirror.remove();
+  return Math.max(0, height - LINE_HEIGHT_PX);
+}
+
+/**
+ * The docked container, with a drag handle on its left edge to resize it. The
+ * width is remembered across launches. `elRef` hands the content node to
+ * `SourcePane`, which portals into it.
+ */
+export function SourceDock({
+  elRef,
+}: {
+  elRef: (el: HTMLDivElement | null) => void;
+}): React.JSX.Element {
+  const [stored, setStored] = usePref<number>(
+    'source-pane-width',
+    DEFAULT_WIDTH,
+  );
+  const [drag, setDrag] = useState<number | null>(null);
+  const width = drag ?? stored;
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = width;
+    let latest = startWidth;
+    const clamp = (value: number): number =>
+      Math.max(MIN_WIDTH, Math.min(value, window.innerWidth * 0.8));
+    const onMove = (ev: PointerEvent): void => {
+      latest = clamp(startWidth + (startX - ev.clientX));
+      setDrag(latest);
+    };
+    const onUp = (): void => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      setStored(latest);
+      setDrag(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  return (
+    <div
+      role="region"
+      aria-label="Deck source"
+      style={{
+        display: 'flex',
+        flexShrink: 0,
+        width,
+        minHeight: 0,
+        borderLeft: '1px solid #ddd',
+        position: 'relative',
+      }}
+    >
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize source pane"
+        onPointerDown={onPointerDown}
+        style={{
+          position: 'absolute',
+          left: -3,
+          top: 0,
+          bottom: 0,
+          width: 6,
+          cursor: 'col-resize',
+          zIndex: 1,
+        }}
+      />
+      <div ref={elRef} style={{ display: 'flex', flex: 1, minWidth: 0 }} />
+    </div>
+  );
+}
+
+export function SourcePane({
+  sourceEl,
+}: {
+  /** Portal target inside the dock. */
+  sourceEl: HTMLDivElement | null;
+}): React.JSX.Element | null {
+  const { deck, index, go } = useEmilDeck();
+  const serialized = useMemo(() => serialize(deck), [deck]);
+  const offsets = useMemo(() => getSlideSourceOffsets(deck), [deck]);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  // The slide index the pane itself just selected, so following it does not
+  // scroll the pane away from the caret.
+  const fromCaretRef = useRef<number | null>(null);
+
+  // Moving to another slide (filmstrip, keys) scrolls the pane to its first
+  // line.
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    if (fromCaretRef.current === index) {
+      fromCaretRef.current = null;
+      return;
+    }
+    const offset = offsets[index] ?? 0;
+    el.scrollTop = Math.max(
+      0,
+      heightBefore(el, serialized.slice(0, offset)) - LINE_HEIGHT_PX * 2,
+    );
+    // Only a change of slide moves the view, not each canvas edit.
+  }, [index, sourceEl]);
+
+  const followCaret = (): void => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const slide = slideAtOffset(offsets, el.selectionStart);
+    if (slide === index) return;
+    fromCaretRef.current = slide;
+    go(slide);
+  };
+
+  if (!sourceEl) return null;
+
+  return createPortal(
+    <textarea
+      ref={textareaRef}
+      aria-label="Deck source"
+      readOnly
+      spellCheck={false}
+      wrap="soft"
+      value={serialized}
+      onKeyUp={followCaret}
+      onClick={followCaret}
+      style={{
+        flex: 1,
+        minWidth: 0,
+        minHeight: 0,
+        resize: 'none',
+        border: 'none',
+        outline: 'none',
+        padding: '0.75rem',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        fontSize: '0.8rem',
+        lineHeight: `${LINE_HEIGHT_PX}px`,
+        whiteSpace: 'pre-wrap',
+        overflowWrap: 'break-word',
+        overflow: 'auto',
+        background: '#fafafa',
+      }}
+    />,
+    sourceEl,
+  );
+}

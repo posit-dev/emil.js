@@ -291,7 +291,7 @@ describe('App', () => {
     expect(zoom()).toBe('100%');
 
     menu('editor-view-source');
-    expect(screen.getByRole('dialog')).not.toBeNull();
+    expect(screen.getByRole('region', { name: 'Deck source' })).not.toBeNull();
   });
 
   test('the sidebar tab toggle switches between the filmstrip and the element list (#132)', () => {
@@ -1653,13 +1653,13 @@ describe('App', () => {
     });
   });
 
-  // Issue #474: the source dialog opens with View Source (Cmd/Ctrl+U) and the
-  // same shortcut, or Escape, closes it again.
+  // Issues #474, #165: the source pane docks beside the canvas with View Source
+  // (Cmd/Ctrl+U), and the same shortcut, or Escape, closes it again.
   describe('source view', () => {
     const sourceDialog = (): HTMLElement | null =>
-      screen.queryByRole('dialog', { name: 'Deck source' });
+      screen.queryByRole('region', { name: 'Deck source' });
 
-    test('View Source toggles the dialog', () => {
+    test('View Source toggles the pane', () => {
       render(<App />);
 
       menu('editor-view-source');
@@ -1672,7 +1672,7 @@ describe('App', () => {
       expect(sourceDialog()).not.toBeNull();
     });
 
-    test('Escape closes the dialog', () => {
+    test('Escape closes the pane', () => {
       render(<App />);
 
       menu('editor-view-source');
@@ -1681,7 +1681,7 @@ describe('App', () => {
       expect(sourceDialog()).toBeNull();
     });
 
-    test('other keys leave the dialog open', () => {
+    test('other keys leave the pane open', () => {
       render(<App />);
 
       menu('editor-view-source');
@@ -1700,7 +1700,7 @@ describe('App', () => {
         fireEvent.keyDown(document.body, { key: 'Escape' });
         expect(seen).not.toHaveBeenCalled();
 
-        // With the dialog gone, Escape is the canvas's again.
+        // With the pane gone, Escape is the canvas's again.
         fireEvent.keyDown(document.body, { key: 'Escape' });
         expect(seen).toHaveBeenCalledTimes(1);
       } finally {
@@ -1708,13 +1708,15 @@ describe('App', () => {
       }
     });
 
-    test('the Close button still closes it', () => {
+    test('the pane sits beside the canvas, which stays visible', () => {
       render(<App />);
 
       menu('editor-view-source');
-      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
-      expect(sourceDialog()).toBeNull();
+      expect(
+        screen.getByRole('textbox', { name: 'Deck source' }),
+      ).not.toBeNull();
+      expect(screen.getByRole('slider', { name: 'Zoom level' })).not.toBeNull();
     });
   });
 });
