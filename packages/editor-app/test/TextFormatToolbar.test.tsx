@@ -47,6 +47,8 @@ describe('TextFormatToolbar', () => {
       'Bold',
       'Italic',
       'Strikethrough',
+      'Underline',
+      'Clear text styling',
       'Inline code',
       'Link',
       'Align left',
@@ -60,6 +62,9 @@ describe('TextFormatToolbar', () => {
     expect(
       screen.getByRole('spinbutton', { name: 'Font size' }),
     ).not.toBeNull();
+    for (const label of ['Text color', 'Highlight color']) {
+      expect(screen.getByLabelText(label)).not.toBeNull();
+    }
   });
 
   test('clicking a button keeps focus on the editable block, not the button (mousedown is prevented)', () => {
@@ -181,6 +186,71 @@ describe('TextFormatToolbar', () => {
     fireEvent.click(button);
 
     expect(el.querySelector('code')?.textContent).toBe('One');
+  });
+
+  function select(textNode: Node, start: number, end: number): void {
+    const range = document.createRange();
+    range.setStart(textNode, start);
+    range.setEnd(textNode, end);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  test('Underline wraps the selection in a styled span, and a second click unwraps it', () => {
+    render(<Harness anchor="b0" />);
+    const el = blockEl('b0');
+    select(el.firstChild!, 0, 3); // "One"
+
+    const button = screen.getByRole('button', { name: 'Underline' });
+    fireEvent.mouseDown(button);
+    const span = el.querySelector('span')!;
+    expect(span.textContent).toBe('One');
+    expect(span.style.getPropertyValue('text-decoration')).toContain(
+      'underline',
+    );
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.mouseDown(button);
+    expect(el.querySelector('span')).toBeNull();
+    expect(el.textContent).toBe('One');
+  });
+
+  test('Text and highlight color apply to the range saved when the box was pressed', () => {
+    render(<Harness anchor="b0" />);
+    const el = blockEl('b0');
+    select(el.firstChild!, 0, 3);
+
+    const color = screen.getByLabelText<HTMLInputElement>('Text color');
+    fireEvent.mouseDown(color);
+    // The box took focus, and the document selection with it.
+    window.getSelection()!.removeAllRanges();
+    fireEvent.change(color, { target: { value: '#112233' } });
+
+    const span = el.querySelector('span')!;
+    expect(span.textContent).toBe('One');
+    // A browser normalizes the hex to `rgb(...)`, happy-dom keeps it as typed.
+    expect(span.style.color).toMatch(/^(#112233|rgb\(17, 34, 51\))$/);
+
+    // A second pick edits the same span instead of nesting another.
+    fireEvent.change(color, { target: { value: '#445566' } });
+    expect(el.querySelectorAll('span')).toHaveLength(1);
+    expect(el.querySelector('span')!.style.color).toMatch(
+      /^(#445566|rgb\(68, 85, 102\))$/,
+    );
+  });
+
+  test('Clear text styling removes the span', () => {
+    render(<Harness anchor="b0" />);
+    const el = blockEl('b0');
+    select(el.firstChild!, 0, 3);
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Underline' }));
+    expect(el.querySelector('span')).not.toBeNull();
+
+    fireEvent.mouseDown(
+      screen.getByRole('button', { name: 'Clear text styling' }),
+    );
+    expect(el.querySelector('span')).toBeNull();
   });
 
   test('clicking execCommand-backed buttons does not throw even where execCommand is unimplemented', () => {
