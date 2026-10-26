@@ -31,8 +31,10 @@ import {
   BLOCK_TYPE_ATTR,
   BLOCK_TYPE_EVENT,
   BLOCK_TYPES,
+  ColorPicker,
   blockTypeOfTag,
   isAlignableElement,
+  useThemeSwatches,
   type BlockType,
 } from '@emiljs/editor';
 import { applyInlineStyle, inlineStyleAt } from './inlineStyle.js';
@@ -161,8 +163,8 @@ function clearTextStyle(): void {
  * from the block (`data-emiljs-keep-editing`) and with it the document
  * selection: the range is saved as the box is pressed or focused and the pick
  * is applied to that range, not to whatever is selected by then. Any CSS color
- * works in the Markdown; the box only offers what a `type="color"` input can
- * produce, until the shared color tools (issue #472) land.
+ * works in the Markdown; the box is the shared `ColorPicker` (issue #472),
+ * which writes `#rrggbb`.
  */
 function ColorInput({
   label,
@@ -176,6 +178,8 @@ function ColorInput({
   target: HTMLElement | null;
 }): React.JSX.Element {
   const saved = useRef<Range | null>(null);
+  const [color, setColor] = useState(initial);
+  const swatches = useThemeSwatches(() => target, [target]);
 
   function remember(): void {
     const range = target && selectionRangeIn(target);
@@ -183,22 +187,17 @@ function ColorInput({
   }
 
   return (
-    <input
-      type="color"
-      aria-label={label}
-      data-emiljs-keep-editing=""
-      defaultValue={initial}
+    <ColorPicker
+      label={label}
+      value={color}
+      swatches={swatches}
+      keepEditing
       disabled={target == null}
-      onMouseDown={remember}
-      onFocus={remember}
-      onChange={(e) => {
+      onTriggerPress={remember}
+      onChange={(hex) => {
+        setColor(hex);
         if (!target || !saved.current) return;
-        const next = applyInlineStyle(
-          target,
-          saved.current,
-          property,
-          e.target.value,
-        );
+        const next = applyInlineStyle(target, saved.current, property, hex);
         if (next) saved.current = next;
       }}
     />

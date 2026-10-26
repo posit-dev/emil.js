@@ -15,6 +15,7 @@
  * `SlidePropertyEditor`'s `bg`-token commit).
  */
 import { TOKEN_DEFS, type TokenDef } from '@emiljs/themes';
+import { ColorPicker } from './ColorPicker.js';
 import {
   formatNumericToken,
   NUMERIC_TOKEN_RANGES,
@@ -158,36 +159,12 @@ function TokenField({
           )}
         </span>
         <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
-          <input
-            type="color"
-            aria-label={def.name}
-            value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'}
-            onChange={(e) => onChange(e.target.value)}
+          <ColorPicker
+            label={def.name}
+            value={value || undefined}
+            swatches={swatches}
+            onChange={onChange}
           />
-          <div style={{ display: 'flex', gap: '0.2rem' }}>
-            {swatches.map((c, i) => (
-              <button
-                // Index, not the color itself: distinct color tokens (e.g.
-                // `accent`/`link`) routinely resolve to the *same* swatch
-                // value, and a duplicate `key` breaks React's list
-                // reconciliation — old nodes it can no longer uniquely match
-                // stick around instead of being removed, so the swatch row
-                // visibly accumulates extra squares across re-renders.
-                key={i}
-                type="button"
-                aria-label={`${def.name} swatch ${c}`}
-                onClick={() => onChange(c)}
-                style={{
-                  width: '1rem',
-                  height: '1rem',
-                  padding: 0,
-                  border: '1px solid #ccc',
-                  background: c,
-                  cursor: 'pointer',
-                }}
-              />
-            ))}
-          </div>
         </div>
       </div>
     );

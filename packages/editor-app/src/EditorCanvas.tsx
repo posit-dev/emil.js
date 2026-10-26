@@ -967,6 +967,9 @@ export function EditorCanvas({
       // Issue #369: "Add element" lives in the menu bar's end slot, outside
       // the regions above, and acts on the selection (a column/row child).
       if (target?.closest(`[${ADD_ELEMENT_MENU_ATTR}]`)) return;
+      // Portaled toolbar popovers (the shared color picker) opt in with the
+      // same attribute that keeps `BlockTextEditor` from ending on blur.
+      if (target?.closest('[data-emiljs-keep-editing]')) return;
       if (editing && selected != null) {
         if (target?.closest(`[data-emiljs-anchor="${selected}"]`)) return;
       }

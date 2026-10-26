@@ -23,6 +23,7 @@ import {
 } from './background.js';
 import { LogoField, type LogoCommit } from './LogoField.js';
 import { TokenFieldGrid } from './TokenFieldGrid.js';
+import { ColorPicker } from './ColorPicker.js';
 import { useThemeSwatches } from './themeSwatches.js';
 import {
   CLASS_GROUPS,
@@ -294,36 +295,14 @@ function BackgroundField({
 
         {kind === 'color' && (
           <div style={fieldStyle}>
-            <input
-              type="color"
-              aria-label="Background color"
-              value={
-                /^#[0-9a-f]{6}$/i.test(bgToken ?? '') ? bgToken! : '#ffffff'
-              }
-              onChange={(e) =>
-                onCommit({ background: undefined, bgToken: e.target.value })
+            <ColorPicker
+              label="Background color"
+              value={bgToken}
+              swatches={swatches}
+              onChange={(hex) =>
+                onCommit({ background: undefined, bgToken: hex })
               }
             />
-            <div style={{ display: 'flex', gap: '0.25rem' }}>
-              {swatches.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={`Swatch ${c}`}
-                  onClick={() =>
-                    onCommit({ background: undefined, bgToken: c })
-                  }
-                  style={{
-                    width: '1.2rem',
-                    height: '1.2rem',
-                    padding: 0,
-                    border: '1px solid #ccc',
-                    background: c,
-                    cursor: 'pointer',
-                  }}
-                />
-              ))}
-            </div>
           </div>
         )}
 
@@ -368,11 +347,11 @@ function BackgroundField({
                   alignItems: 'center',
                 }}
               >
-                <input
-                  type="color"
-                  aria-label={`Stop ${i + 1} color`}
+                <ColorPicker
+                  label={`Stop ${i + 1} color`}
                   value={stop.color}
-                  onChange={(e) => commitStop(i, { color: e.target.value })}
+                  swatches={swatches}
+                  onChange={(hex) => commitStop(i, { color: hex })}
                 />
                 <input
                   type="number"

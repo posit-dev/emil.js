@@ -4,6 +4,7 @@
  * source diff.
  */
 import { parse, serialize } from '@emiljs/core';
+import { pickHex } from './colorPickerHelpers.js';
 import { Deck } from '@emiljs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -201,14 +202,15 @@ describe('SlidePropertyEditor', () => {
     );
 
     openBackgroundDropdown();
-    const swatch = screen.getAllByRole('button', { name: /^Swatch / })[0]!;
+    fireEvent.click(screen.getByRole('button', { name: 'Background color' }));
+    const swatch = screen.getAllByRole('button', { name: /^Flexoki / })[0]!;
     fireEvent.click(swatch);
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[0].config.background).toBeUndefined();
     expect(next.slides[0].config.style?.bg).toBe(
-      swatch.getAttribute('aria-label')!.replace('Swatch ', ''),
+      swatch.getAttribute('aria-label')!.match(/#[0-9a-f]{6}$/)![0],
     );
   });
 
@@ -224,12 +226,8 @@ describe('SlidePropertyEditor', () => {
     fireEvent.change(screen.getByLabelText('Background kind'), {
       target: { value: 'gradient' },
     });
-    fireEvent.change(screen.getByLabelText('Stop 1 color'), {
-      target: { value: '#ff0000' },
-    });
-    fireEvent.change(screen.getByLabelText('Stop 2 color'), {
-      target: { value: '#0000ff' },
-    });
+    pickHex('Stop 1 color', '#ff0000');
+    pickHex('Stop 2 color', '#0000ff');
 
     const last = onChange.mock.calls[onChange.mock.calls.length - 1]![0];
     expect(last.slides[0].config.background).toBe(
@@ -357,9 +355,7 @@ describe('SlidePropertyEditor', () => {
     );
 
     openStyleDropdown();
-    fireEvent.change(screen.getByLabelText('header-color'), {
-      target: { value: '#123456' },
-    });
+    pickHex('header-color', '#123456');
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
@@ -376,9 +372,7 @@ describe('SlidePropertyEditor', () => {
     );
 
     openStyleDropdown();
-    fireEvent.change(screen.getByLabelText('fg'), {
-      target: { value: '#eeeeee' },
-    });
+    pickHex('fg', '#eeeeee');
 
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[1].config.style?.bg).toBe('#111111');

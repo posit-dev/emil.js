@@ -249,11 +249,13 @@ describe('TextFormatToolbar', () => {
     const el = blockEl('b0');
     select(el.firstChild!, 0, 3);
 
-    const color = screen.getByLabelText<HTMLInputElement>('Text color');
+    const color = screen.getByRole('button', { name: 'Text color' });
     fireEvent.mouseDown(color);
     // The box took focus, and the document selection with it.
     window.getSelection()!.removeAllRanges();
-    fireEvent.change(color, { target: { value: '#112233' } });
+    fireEvent.click(color);
+    const hex = screen.getByLabelText('Text color hex');
+    fireEvent.change(hex, { target: { value: '#112233' } });
 
     const span = el.querySelector('span')!;
     expect(span.textContent).toBe('One');
@@ -261,7 +263,7 @@ describe('TextFormatToolbar', () => {
     expect(span.style.color).toMatch(/^(#112233|rgb\(17, 34, 51\))$/);
 
     // A second pick edits the same span instead of nesting another.
-    fireEvent.change(color, { target: { value: '#445566' } });
+    fireEvent.change(hex, { target: { value: '#445566' } });
     expect(el.querySelectorAll('span')).toHaveLength(1);
     expect(el.querySelector('span')!.style.color).toMatch(
       /^(#445566|rgb\(68, 85, 102\))$/,

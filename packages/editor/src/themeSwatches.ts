@@ -10,14 +10,19 @@
 import { useEffect, useState } from 'react';
 import { TOKEN_DEFS } from '@emiljs/themes';
 
-/** Fallback swatches when the active theme's CSS isn't loaded (e.g. under jsdom). */
+/** Fallback swatches when the active theme's CSS isn't loaded (e.g. under jsdom): the Flexoki palette (issue #383). */
 export const FALLBACK_SWATCHES = [
-  '#000000',
-  '#ffffff',
-  '#6b7280',
-  '#ef4444',
-  '#3b82f6',
-  '#22c55e',
+  '#100f0f', // black
+  '#fffcf0', // paper
+  '#878580', // base 500
+  '#d14d41', // red
+  '#da702c', // orange
+  '#d0a215', // yellow
+  '#879a39', // green
+  '#3aa99f', // cyan
+  '#4385be', // blue
+  '#8b7ec8', // purple
+  '#ce5d97', // magenta
 ];
 
 /** The `color`-group, `stable`-tier tokens whose *computed* `--emiljs-<name>` value (once the theme's CSS loads) makes a sensible swatch. */
