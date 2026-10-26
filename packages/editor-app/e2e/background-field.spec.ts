@@ -22,6 +22,8 @@ test('color panel offers real theme swatches and writes one back to the slide', 
   const kindSelect = page.getByLabel('Background kind');
   await expect(kindSelect).toHaveValue('color');
 
+  await page.getByRole('button', { name: 'Background color' }).click();
+
   // Deduped (issue #223 follow-up): the default theme reuses `accent`'s
   // color for `link` and `fg`'s for `header-color`, so of the 6 stable
   // color tokens only 4 are visually distinct.
@@ -63,8 +65,10 @@ test('gradient panel builds a linear-gradient() and writes it to --slide-bg', as
   await backgroundSummary(page).click();
   await page.getByLabel('Background kind').selectOption('gradient');
 
-  await page.getByLabel('Stop 1 color').fill('#ff0000');
-  await page.getByLabel('Stop 2 color').fill('#0000ff');
+  await page.getByRole('button', { name: 'Stop 1 color' }).click();
+  await page.getByLabel('Stop 1 color hex').fill('#ff0000');
+  await page.getByRole('button', { name: 'Stop 2 color' }).click();
+  await page.getByLabel('Stop 2 color hex').fill('#0000ff');
 
   const slide = page.locator('section.slide').first();
   await expect(slide).toHaveAttribute(

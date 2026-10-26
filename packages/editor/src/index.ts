@@ -22,6 +22,7 @@ export {
 } from './tokenFields.js';
 export type { NumericTokenRange, ParsedNumericToken } from './tokenFields.js';
 export { useThemeSwatches } from './themeSwatches.js';
+export { ColorPicker, type ColorPickerProps } from './ColorPicker.js';
 export { formatTokenField, parseTokenField } from './tokens.js';
 export {
   formatGradient,

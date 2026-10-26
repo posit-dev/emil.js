@@ -4,6 +4,7 @@
  * (which reads `deck.frontmatter.style` on the `.emiljs` container, SPEC A3).
  */
 import { parse, serialize } from '@emiljs/core';
+import { pickHex } from './colorPickerHelpers.js';
 import { Deck } from '@emiljs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -45,9 +46,7 @@ describe('DocumentThemeEditor', () => {
     );
 
     openThemePopover();
-    fireEvent.change(screen.getByLabelText('accent'), {
-      target: { value: '#ff00ff' },
-    });
+    pickHex('accent', '#ff00ff');
 
     const next = onChange.mock.calls[0]![0];
     expect(next.frontmatter.style?.accent).toBe('#ff00ff');

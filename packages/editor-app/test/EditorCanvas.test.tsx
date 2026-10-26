@@ -204,6 +204,31 @@ describe('EditorCanvas', () => {
     expect(el.contentEditable).toBe('true');
   });
 
+  // The shared color picker's popover is portaled to <body>, outside every
+  // toolbar region, and opts in with `data-emiljs-keep-editing`.
+  test('a pointerdown in a keep-editing popover does not exit edit mode', () => {
+    render(<Harness source={SRC} />);
+
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+    fireEvent.doubleClick(screen.getByLabelText('Position b0'));
+
+    const el = document.querySelector<HTMLElement>(
+      '[data-emiljs-anchor="b0"]',
+    )!;
+    const popover = document.createElement('div');
+    popover.setAttribute('data-emiljs-keep-editing', '');
+    document.body.append(popover);
+
+    fireEvent.pointerDown(popover);
+
+    expect(el.contentEditable).toBe('true');
+    popover.remove();
+  });
+
   test('navigating to the next slide drops the current selection', () => {
     render(<Harness source={SRC} />);
 
