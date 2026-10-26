@@ -61,6 +61,14 @@ export {
 } from './blocks.js';
 export type { FlipValue } from './blocks.js';
 export {
+  DEFAULT_FIND_OPTIONS,
+  compileQuery,
+  findInDeck,
+  findInSlide,
+  replaceMatches,
+} from './search.js';
+export type { FindMatch, FindOptions, SearchableSlide } from './search.js';
+export {
   insertIntoChild,
   readChildAttrs,
   setChildAttrs,
