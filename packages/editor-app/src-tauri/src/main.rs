@@ -191,6 +191,14 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
         true,
         Some("CmdOrCtrl+U"),
     )?;
+    let find = MenuItem::with_id(app, "editor-find", "Find...", true, Some("CmdOrCtrl+F"))?;
+    let find_replace = MenuItem::with_id(
+        app,
+        "editor-find-replace",
+        "Find and Replace...",
+        true,
+        Some("CmdOrCtrl+Alt+F"),
+    )?;
     let present = MenuItem::with_id(
         app,
         "editor-present",
@@ -323,6 +331,9 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
             &PredefinedMenuItem::copy(app, None)?,
             &PredefinedMenuItem::paste(app, None)?,
             &PredefinedMenuItem::select_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &find,
+            &find_replace,
             &PredefinedMenuItem::separator(app)?,
             &deselect,
             &reset_position,
