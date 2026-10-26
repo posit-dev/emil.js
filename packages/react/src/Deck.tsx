@@ -241,6 +241,21 @@ export function Deck({
     [deck, commit],
   );
 
+  const editSlides = useCallback(
+    (edits: ReadonlyArray<{ index: number; source: string }>) => {
+      const slides = deck.slides.slice();
+      let changed = false;
+      for (const { index, source } of edits) {
+        const slide = slides[index];
+        if (!slide || slide.source === source) continue;
+        slides[index] = { ...slide, source, blocks: blockAnchors(source) };
+        changed = true;
+      }
+      if (changed) commit({ ...deck, slides });
+    },
+    [deck, commit],
+  );
+
   const editSlideConfig = useCallback(
     (index: number, patch: Partial<SlideConfig>) => {
       const slide = deck.slides[index];
@@ -479,6 +494,7 @@ export function Deck({
     prevStep: controller.prevStep,
     openPresenter: controller.openPresenter,
     editSlide,
+    editSlides,
     editSlideConfig,
     editDocConfig,
     moveSlide,
