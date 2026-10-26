@@ -431,6 +431,22 @@ export function App(): React.JSX.Element {
     }
   }, [showSource]);
 
+  // Escape closes the source dialog (issue #474). Capture phase and
+  // `stopPropagation` so the canvas's own window-level Escape handler
+  // (EditorCanvas.tsx) doesn't also deselect the block the user had selected.
+  // Focus is never moved into the dialog, so closing leaves it where it was.
+  useEffect(() => {
+    if (!showSource) return;
+    function onKeyDown(e: KeyboardEvent): void {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      setShowSource(false);
+    }
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [showSource]);
+
   // Dev-only (see module doc comment): empty and re-seed the scratch deck
   // folder, then adopt it, exactly once. No dependency array (this effect
   // runs every render like several in EditorCanvas.tsx) -- `devDeckSetupRef`
@@ -993,7 +1009,7 @@ export function App(): React.JSX.Element {
       if (file) void handleSwitchDeck(file);
     },
     'editor-autosave': () => setAutosaveChoice(!autosaveChoice),
-    'editor-view-source': () => setShowSource(true),
+    'editor-view-source': () => setShowSource((open) => !open),
     'editor-present': () => {
       if (!presentMode) enterPresentMode();
     },
