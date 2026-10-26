@@ -98,6 +98,7 @@ variant: section
 |---------|-------|-----------|
 | Code highlighting | fenced blocks, `shiki-style`, `shiki-langs` | [code-highlighting](references/code-highlighting.md) |
 | Math | `$x^2$` and `$$ ... $$` (KaTeX, MathML) | [core-syntax](references/core-syntax.md) |
+| Underline, color, highlight | `[text]{style="color: red"}` bracketed span, any CSS property | [core-syntax](references/core-syntax.md) |
 | Fragments | `{.fragment}` stepped reveal in deck mode | [core-syntax](references/core-syntax.md) |
 | Image captions | image paragraph, then a `{.caption}` paragraph | [core-syntax](references/core-syntax.md) |
 | Raw HTML | a fence with the info string `{=html}` | [core-syntax](references/core-syntax.md) |
