@@ -314,6 +314,26 @@ describe('App', () => {
     expect(screen.queryByRole('list', { name: 'Elements' })).toBeNull();
   });
 
+  test('the sidebar can be collapsed and brought back, and has a resize handle (#127)', () => {
+    render(<App />);
+    const thumbs = (): number =>
+      screen.queryAllByLabelText(/^Slide \d+$/).length;
+
+    expect(thumbs()).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('separator', { name: 'Resize sidebar' }),
+    ).not.toBeNull();
+
+    menu('editor-toggle-sidebar');
+    expect(thumbs()).toBe(0);
+    expect(
+      screen.queryByRole('separator', { name: 'Resize sidebar' }),
+    ).toBeNull();
+
+    menu('editor-toggle-sidebar');
+    expect(thumbs()).toBeGreaterThan(0);
+  });
+
   // A folder with a single deck.md opens directly, matching the app's
   // pre-#226 behaviour.
   test('opening a folder with a single deck loads it without a prompt', async () => {

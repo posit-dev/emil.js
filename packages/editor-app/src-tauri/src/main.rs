@@ -220,6 +220,13 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
         true,
         Some("CmdOrCtrl+2"),
     )?;
+    let toggle_sidebar = MenuItem::with_id(
+        app,
+        "editor-toggle-sidebar",
+        "Toggle Sidebar",
+        true,
+        Some("CmdOrCtrl+\\"),
+    )?;
     let autosave =
         CheckMenuItem::with_id(app, "editor-autosave", "Autosave", true, true, None::<&str>)?;
     let deck_menu = Submenu::with_id(app, "editor-deck-menu", "Switch Deck", true)?;
@@ -351,6 +358,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
             &PredefinedMenuItem::separator(app)?,
             &show_slides,
             &show_elements,
+            &toggle_sidebar,
             &PredefinedMenuItem::separator(app)?,
             &view_source,
             &present,
