@@ -89,6 +89,7 @@ import { useDiscardGuard } from './useDiscardGuard.js';
 import type { DiscardContext } from './useDiscardGuard.js';
 import { ConflictDialog } from './ConflictDialog.js';
 import { getAppPrefs, usePref } from './appPrefs.js';
+import { SidebarDock } from './SidebarDock.js';
 import { SourceDock, SourcePane } from './SourcePane.js';
 import { LaunchScreen } from './LaunchScreen.js';
 import { useRecents } from './useRecents.js';
@@ -193,6 +194,7 @@ export function App(): React.JSX.Element {
   const [notesEl, setNotesEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   // Issue #165: the source editor docked beside the canvas.
+  const [showSidebar, setShowSidebar] = usePref('sidebar-open', true);
   const [showSource, setShowSource] = useState(false);
   const [sourceEl, setSourceEl] = useState<HTMLDivElement | null>(null);
   // Issue #143: deck-wide find and replace. `null` is closed.
@@ -1024,8 +1026,15 @@ export function App(): React.JSX.Element {
     'editor-present': () => {
       if (!presentMode) enterPresentMode();
     },
-    'editor-sidebar-slides': () => setSidebarView('slides'),
-    'editor-sidebar-elements': () => setSidebarView('elements'),
+    'editor-sidebar-slides': () => {
+      setSidebarView('slides');
+      setShowSidebar(true);
+    },
+    'editor-sidebar-elements': () => {
+      setSidebarView('elements');
+      setShowSidebar(true);
+    },
+    'editor-toggle-sidebar': () => setShowSidebar(!showSidebar),
   });
   const hasFolder = adapter !== null;
   useMenuEnabled(
@@ -1089,6 +1098,13 @@ export function App(): React.JSX.Element {
             <>
               <button
                 type="button"
+                aria-pressed={showSidebar}
+                onClick={() => setShowSidebar(!showSidebar)}
+              >
+                Sidebar
+              </button>
+              <button
+                type="button"
                 aria-pressed={showSource}
                 onClick={() => setShowSource((open) => !open)}
               >
@@ -1120,15 +1136,8 @@ export function App(): React.JSX.Element {
       )}
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        {!presentMode && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              width: '160px',
-              borderRight: '1px solid #ddd',
-            }}
-          >
+        {!presentMode && showSidebar && (
+          <SidebarDock>
             <div
               role="tablist"
               aria-label="Sidebar view"
@@ -1164,7 +1173,7 @@ export function App(): React.JSX.Element {
                 overflowY: 'auto',
               }}
             />
-          </div>
+          </SidebarDock>
         )}
 
         <div
