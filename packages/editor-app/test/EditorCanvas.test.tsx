@@ -86,10 +86,16 @@ function Harness({
 // `dataTransfer`/`clipboardData` from their init dict, so both are attached
 // after construction and dispatched directly rather than through
 // `fireEvent.drop`/`fireEvent.paste`'s plain-object event init.
-function dispatchDrop(target: Element, files: File[]): void {
+function dispatchDrop(
+  target: Element,
+  files: File[],
+  point: { x: number; y: number } = { x: 0, y: 0 },
+): void {
   const dataTransfer = new DataTransfer();
   for (const file of files) dataTransfer.items.add(file);
   const event = new DragEvent('drop', { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'clientX', { value: point.x });
+  Object.defineProperty(event, 'clientY', { value: point.y });
   Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
   target.dispatchEvent(event);
 }
@@ -365,6 +371,43 @@ describe('EditorCanvas', () => {
       await waitFor(() => expect(onChange).toHaveBeenCalled());
       const next = onChange.mock.calls.at(-1)![0] as DeckModel;
       expect(next.slides[0]!.source).toContain('![](<data:image/png;base64,');
+    });
+
+    // Issue #151: the drop point (viewport px, against the 1280x720 stub
+    // rect) becomes the new block's `left`/`top` as slide percentages.
+    test('dropping inside the slide positions the image at the drop point', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const file = new File(['x'], 'photo.png', { type: 'image/png' });
+      dispatchDrop(document.querySelector('.emiljs')!, [file], {
+        x: 640,
+        y: 360,
+      });
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      const source = next.slides[0]!.source;
+      expect(source).toContain('![](<assets/photo.png>)');
+      expect(source).toMatch(/::: \{[^}]*left=\d/);
+      expect(source).toMatch(/top=\d/);
+    });
+
+    test('dropping outside the slide appends the image in flow', async () => {
+      const onChange = vi.fn();
+      const adapter = new MemoryStorageAdapter();
+      render(<Harness source={SRC} onChange={onChange} adapter={adapter} />);
+
+      const file = new File(['x'], 'photo.png', { type: 'image/png' });
+      dispatchDrop(document.querySelector('.emiljs')!, [file], {
+        x: 5000,
+        y: 5000,
+      });
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      const next = onChange.mock.calls.at(-1)![0] as DeckModel;
+      expect(next.slides[0]!.source).not.toMatch(/left=/);
     });
 
     test('a non-image file dropped is ignored', async () => {

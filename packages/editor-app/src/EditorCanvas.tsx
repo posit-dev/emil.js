@@ -103,6 +103,7 @@ import {
   readImageBlock,
   writeImageBlock,
 } from './imageBlock.js';
+import { dropBox, imageAspect, pointInRect } from './dropPlacement.js';
 import { CanvasGuides, useGuideDrag } from './CanvasGuides.js';
 import { CanvasViewMenu } from './CanvasViewMenu.js';
 import { GridOverlay, Rulers } from './GridAndRulers.js';
@@ -696,7 +697,10 @@ export function EditorCanvas({
   // unfilled image placeholder(s) already on the slide with them first
   // (issue #318), and appends the rest as new blocks -- see the module doc
   // comment for the full rationale.
-  async function insertImages(files: File[]): Promise<void> {
+  async function insertImages(
+    files: File[],
+    dropPoint?: { x: number; y: number },
+  ): Promise<void> {
     if (files.length === 0) return;
     const slide = deck.slides[index];
     if (!slide || isSlideLocked(slide)) return;
@@ -708,6 +712,18 @@ export function EditorCanvas({
           : await readAsDataUrl(file),
       );
     }
+    // Issue #151: a drop inside the slide places what's left after the
+    // placeholders are filled at the drop point; a drop in the letterboxing
+    // around the slide, or a paste, has no point and appends in flow.
+    const slideEl = findSlideEl(rootEl, slide.id);
+    const slideRect = slideEl?.getBoundingClientRect();
+    const dropAt =
+      dropPoint && slideRect && pointInRect(slideRect, dropPoint.x, dropPoint.y)
+        ? dropPoint
+        : null;
+    const aspects = dropAt
+      ? await Promise.all(files.map((file) => imageAspect(file)))
+      : [];
 
     // Issue #318: fill existing unfilled image placeholders first, in
     // document order, before appending anything new. `placeholderEditTarget`
@@ -745,7 +761,20 @@ export function EditorCanvas({
       // bare, unwrapped destination can't contain a space, so a filename
       // like "Screenshot 2026-09-25 at 12.43.49 PM.png" would otherwise fail
       // to parse as an image at all and render as literal text instead.
-      const markdown = remaining.map((path) => `![](<${path}>)`).join('\n\n');
+      const markdown = remaining
+        .map((path, n) => {
+          const image = `![](<${path}>)`;
+          if (!dropAt || !slideRect) return image;
+          const box = dropBox(
+            slideRect,
+            dropAt.x,
+            dropAt.y,
+            aspects[fileIndex + n] ?? null,
+            n,
+          );
+          return setPositionAttrs(image, box);
+        })
+        .join('\n\n');
       // Filling a placeholder in place never changes the slide's block
       // count, so `slide.blocks` (the pre-edit anchor list) still correctly
       // numbers the newly appended block(s), same as the no-placeholder case.
@@ -884,7 +913,7 @@ export function EditorCanvas({
       e.preventDefault();
       const files = imageFilesFrom(e.dataTransfer?.files ?? null);
       if (files.length === 0) return;
-      void insertImages(files);
+      void insertImages(files, { x: e.clientX, y: e.clientY });
     }
     window.addEventListener('dragover', onDragOver);
     window.addEventListener('drop', onDrop);
