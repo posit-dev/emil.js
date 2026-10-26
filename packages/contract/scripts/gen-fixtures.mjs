@@ -810,6 +810,14 @@ $$</p>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  '53-bracketed-span': {
+    input: `# Spans\n\nAn [underlined]{style="text-decoration: underline"}, [red]{style="color: red"} and [highlighted]{.hl style="background-color: yellow"} word.\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Spans</h1>
+<p data-emiljs-anchor="b1">An <span style="text-decoration: underline">underlined</span>, <span style="color: red">red</span> and <span class="hl" style="background-color: yellow">highlighted</span> word.</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**

@@ -56,6 +56,7 @@ describe('fixtures are consumable by an external runner', () => {
       '50-speaker-notes',
       '51-speaker-notes-shown',
       '52-speaker-notes-stripped',
+      '53-bracketed-span',
     ]);
   });
 
