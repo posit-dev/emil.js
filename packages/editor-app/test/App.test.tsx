@@ -1652,4 +1652,69 @@ describe('App', () => {
       expect(screen.getByText('emil.js editor')).not.toBeNull();
     });
   });
+
+  // Issue #474: the source dialog opens with View Source (Cmd/Ctrl+U) and the
+  // same shortcut, or Escape, closes it again.
+  describe('source view', () => {
+    const sourceDialog = (): HTMLElement | null =>
+      screen.queryByRole('dialog', { name: 'Deck source' });
+
+    test('View Source toggles the dialog', () => {
+      render(<App />);
+
+      menu('editor-view-source');
+      expect(sourceDialog()).not.toBeNull();
+
+      menu('editor-view-source');
+      expect(sourceDialog()).toBeNull();
+
+      menu('editor-view-source');
+      expect(sourceDialog()).not.toBeNull();
+    });
+
+    test('Escape closes the dialog', () => {
+      render(<App />);
+
+      menu('editor-view-source');
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+
+      expect(sourceDialog()).toBeNull();
+    });
+
+    test('other keys leave the dialog open', () => {
+      render(<App />);
+
+      menu('editor-view-source');
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+
+      expect(sourceDialog()).not.toBeNull();
+    });
+
+    test('the Escape that closes it does not reach the canvas, which would deselect the block', () => {
+      render(<App />);
+      const seen = vi.fn();
+      window.addEventListener('keydown', seen);
+
+      try {
+        menu('editor-view-source');
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(seen).not.toHaveBeenCalled();
+
+        // With the dialog gone, Escape is the canvas's again.
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(seen).toHaveBeenCalledTimes(1);
+      } finally {
+        window.removeEventListener('keydown', seen);
+      }
+    });
+
+    test('the Close button still closes it', () => {
+      render(<App />);
+
+      menu('editor-view-source');
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+      expect(sourceDialog()).toBeNull();
+    });
+  });
 });
