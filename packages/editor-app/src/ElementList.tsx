@@ -67,6 +67,10 @@ import {
   structuralChildEls,
 } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
+import {
+  ELEMENT_ROW_SELECTOR,
+  useCommandHandlers,
+} from './shortcuts/dispatcher.js';
 import './element-list.css';
 
 const PREVIEW_LENGTH = 40;
@@ -261,6 +265,14 @@ export function ElementList({
     rows?.[i]?.focus();
   });
 
+  useCommandHandlers({
+    listBackward: (e) => arrangeRow(e, 'backward'),
+    listForward: (e) => arrangeRow(e, 'forward'),
+    listToBack: (e) => arrangeRow(e, 'back'),
+    listToFront: (e) => arrangeRow(e, 'front'),
+    listDelete: deleteRow,
+  });
+
   if (!sidebarEl) return null;
 
   const slide = deck.slides[index];
@@ -389,27 +401,28 @@ export function ElementList({
 
   const selectedIndex = slide.blocks.findIndex((b) => b.anchor === selected);
 
-  function onKeyDown(
-    e: React.KeyboardEvent<HTMLButtonElement>,
-    i: number,
-  ): void {
-    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-      e.preventDefault();
-      // Alt+Shift jumps to the very back (Up) / front (Down).
-      const action: ArrangeAction = e.shiftKey
-        ? e.key === 'ArrowUp'
-          ? 'back'
-          : 'front'
-        : e.key === 'ArrowUp'
-          ? 'backward'
-          : 'forward';
-      arrange(i, action);
-      return;
-    }
-    if (e.key === 'Delete' || e.key === 'Backspace') {
-      e.preventDefault();
-      commitDelete(i);
-    }
+  // Row shortcuts (issue #373): the dispatcher only offers these keys while a
+  // row has focus (`shortcuts/registry.ts`, scope `elementList`).
+  function rowIndex(e: KeyboardEvent): number | null {
+    const row = (e.target as Element | null)?.closest<HTMLElement>(
+      ELEMENT_ROW_SELECTOR,
+    );
+    const i = Number(row?.dataset.elementIndex);
+    return row && Number.isInteger(i) ? i : null;
+  }
+
+  function arrangeRow(e: KeyboardEvent, action: ArrangeAction): boolean {
+    const i = rowIndex(e);
+    if (i === null) return false;
+    arrange(i, action);
+    return true;
+  }
+
+  function deleteRow(e: KeyboardEvent): boolean {
+    const i = rowIndex(e);
+    if (i === null) return false;
+    commitDelete(i);
+    return true;
   }
 
   return createPortal(
@@ -489,7 +502,7 @@ export function ElementList({
                   onPointerDown={(e) => beginDrag(e, i)}
                   onPointerMove={onPointerMove}
                   onPointerUp={endDrag}
-                  onKeyDown={(e) => onKeyDown(e, i)}
+                  data-element-index={i}
                   onClick={() => {
                     if (suppressClickRef.current) {
                       suppressClickRef.current = false;

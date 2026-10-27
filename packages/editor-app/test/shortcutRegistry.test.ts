@@ -18,11 +18,7 @@ function key(init: KeyboardEventInit & { code?: string }): KeyboardEvent {
 /** Every concrete binding a spec like `Shift?+ArrowUp` stands for. */
 function expand(binding: string): string[] {
   const parsed = parseBinding(binding);
-  const base = [
-    parsed.mod ? 'Mod' : '',
-    parsed.alt ? 'Alt' : '',
-    parsed.key,
-  ];
+  const base = [parsed.mod ? 'Mod' : '', parsed.alt ? 'Alt' : '', parsed.key];
   if (parsed.shift === 'any') {
     return [
       base.filter(Boolean).join('+'),
@@ -81,10 +77,7 @@ describe('matchesBinding', () => {
     );
     expect(matchesBinding(key({ key: 'z' }), 'Mod+Z')).toBe(false);
     expect(
-      matchesBinding(
-        key({ key: 'Z', ctrlKey: true, shiftKey: true }),
-        'Mod+Z',
-      ),
+      matchesBinding(key({ key: 'Z', ctrlKey: true, shiftKey: true }), 'Mod+Z'),
     ).toBe(false);
     expect(
       matchesBinding(
@@ -146,9 +139,7 @@ describe('display', () => {
   });
 
   it('spells aria-keyshortcuts the way ARIA does', () => {
-    expect(ariaKeyShortcuts('redo', { platform: 'mac' })).toBe(
-      'Meta+Shift+Z',
-    );
+    expect(ariaKeyShortcuts('redo', { platform: 'mac' })).toBe('Meta+Shift+Z');
     expect(ariaKeyShortcuts('redo', { platform: 'other' })).toBe(
       'Control+Shift+Z',
     );

@@ -16,9 +16,10 @@
  *
  * A handler returns `false` to decline (nothing selected, wrong mode), and the
  * key moves on to the next handler or command; anything else means it handled
- * the key, and the dispatcher calls `preventDefault`. Commands carried by the
- * desktop app's native menu are not dispatched under Tauri (the menu delivers
- * them as `editor-*` events), and in a browser only if they set `web`.
+ * the key, and the dispatcher calls `preventDefault`. A command carried by the
+ * desktop app's native menu has its menu key delivered by the menu under Tauri
+ * (as an `editor-*` event), and is dispatched in a browser only if it sets
+ * `web`.
  */
 import { useEffect, useRef } from 'react';
 import { isEditableTarget } from '@emiljs/runtime';
@@ -52,10 +53,18 @@ function inRegion(command: Command, target: Element | null): boolean {
   return true;
 }
 
-function isDispatched(command: Command, tauri: boolean): boolean {
-  if (command.external) return false;
-  if (!command.native) return true;
-  return !tauri && command.web === true;
+/**
+ * The bindings the dispatcher answers to. A command with a native menu item
+ * has its menu key delivered by the menu under Tauri (as an `editor-*` event),
+ * so only its other keys (`?` for the cheat sheet) are dispatched there; in a
+ * browser tab, with no menu, it is dispatched only if it sets `web`.
+ */
+function dispatchedKeys(command: Command, tauri: boolean): readonly string[] {
+  if (command.external) return [];
+  if (!command.native) return command.keys;
+  if (!tauri) return command.web ? command.keys : [];
+  const menuKey = command.native.key ?? command.keys[0];
+  return command.keys.filter((k) => k !== menuKey);
 }
 
 export function dispatchKey(e: KeyboardEvent): void {
@@ -65,8 +74,9 @@ export function dispatchKey(e: KeyboardEvent): void {
   for (const command of COMMANDS as readonly Command[]) {
     const registered = handlers.get(command.id as CommandId);
     if (!registered || registered.size === 0) continue;
-    if (!isDispatched(command, tauri)) continue;
-    if (!command.keys.some((k) => matchesBinding(e, k))) continue;
+    if (!dispatchedKeys(command, tauri).some((k) => matchesBinding(e, k))) {
+      continue;
+    }
     if (!inRegion(command, target)) continue;
     if (!command.inEditable && isEditableTarget(target)) continue;
     if (!command.inDialog && dialogOpen()) continue;
@@ -110,14 +120,12 @@ export function useCommandHandlers(
   const ids = Object.keys(map).sort().join('\n');
   useEffect(() => {
     if (!enabled || ids === '') return;
-    const unregister = ids
-      .split('\n')
-      .map((id) =>
-        register(id as CommandId, (e) => {
-          const handler = latest.current[id as CommandId];
-          return handler ? handler(e) : false;
-        }),
-      );
+    const unregister = ids.split('\n').map((id) =>
+      register(id as CommandId, (e) => {
+        const handler = latest.current[id as CommandId];
+        return handler ? handler(e) : false;
+      }),
+    );
     return () => {
       for (const off of unregister) off();
     };

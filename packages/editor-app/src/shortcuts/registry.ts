@@ -25,11 +25,7 @@
  *   the cheat sheet is complete, but handled by that overlay itself.
  */
 export type Scope =
-  | 'global'
-  | 'canvas'
-  | 'filmstrip'
-  | 'elementList'
-  | 'overlay';
+  'global' | 'canvas' | 'filmstrip' | 'elementList' | 'overlay';
 
 export type Group = 'General' | 'Slides' | 'Elements' | 'View';
 
@@ -200,79 +196,6 @@ export const COMMANDS = [
     keys: ['Mod+Alt+ArrowRight'],
     native: { id: 'editor-next-slide' },
   },
-  {
-    id: 'filmstripPrev',
-    label: 'Previous slide',
-    group: 'Slides',
-    scope: 'filmstrip',
-    keys: ['ArrowUp'],
-    note: 'filmstrip',
-  },
-  {
-    id: 'filmstripNext',
-    label: 'Next slide',
-    group: 'Slides',
-    scope: 'filmstrip',
-    keys: ['ArrowDown'],
-    note: 'filmstrip',
-  },
-  {
-    id: 'filmstripMoveUp',
-    label: 'Move slide up',
-    group: 'Slides',
-    scope: 'filmstrip',
-    keys: ['Alt+ArrowUp'],
-    note: 'filmstrip',
-  },
-  {
-    id: 'filmstripMoveDown',
-    label: 'Move slide down',
-    group: 'Slides',
-    scope: 'filmstrip',
-    keys: ['Alt+ArrowDown'],
-    note: 'filmstrip',
-  },
-  {
-    id: 'filmstripCopy',
-    label: 'Copy slide',
-    group: 'Slides',
-    scope: 'filmstrip',
-    keys: ['Mod+C'],
-    note: 'filmstrip',
-  },
-  {
-    id: 'filmstripCut',
-    label: 'Cut slide',
-    group: 'Slides',
-    scope: 'filmstrip',
-    keys: ['Mod+X'],
-    note: 'filmstrip',
-  },
-  {
-    id: 'filmstripPaste',
-    label: 'Paste slide',
-    group: 'Slides',
-    scope: 'filmstrip',
-    keys: ['Mod+V'],
-    note: 'filmstrip',
-  },
-  {
-    id: 'filmstripDuplicate',
-    label: 'Duplicate slide',
-    group: 'Slides',
-    scope: 'filmstrip',
-    keys: ['Mod+D'],
-    note: 'filmstrip',
-  },
-  {
-    id: 'filmstripDelete',
-    label: 'Delete slide',
-    group: 'Slides',
-    scope: 'filmstrip',
-    keys: ['Delete', 'Backspace'],
-    note: 'filmstrip',
-  },
-
   // Elements (canvas)
   {
     id: 'selectAll',
@@ -468,6 +391,81 @@ export const COMMANDS = [
     scope: 'elementList',
     keys: ['Delete', 'Backspace'],
     note: 'element list',
+  },
+
+  // Slides (filmstrip). After the canvas block on purpose: a selected block's
+  // Delete is offered the key before the focused thumbnail's slide Delete.
+  {
+    id: 'filmstripPrev',
+    label: 'Previous slide',
+    group: 'Slides',
+    scope: 'filmstrip',
+    keys: ['ArrowUp'],
+    note: 'filmstrip',
+  },
+  {
+    id: 'filmstripNext',
+    label: 'Next slide',
+    group: 'Slides',
+    scope: 'filmstrip',
+    keys: ['ArrowDown'],
+    note: 'filmstrip',
+  },
+  {
+    id: 'filmstripMoveUp',
+    label: 'Move slide up',
+    group: 'Slides',
+    scope: 'filmstrip',
+    keys: ['Alt+ArrowUp'],
+    note: 'filmstrip',
+  },
+  {
+    id: 'filmstripMoveDown',
+    label: 'Move slide down',
+    group: 'Slides',
+    scope: 'filmstrip',
+    keys: ['Alt+ArrowDown'],
+    note: 'filmstrip',
+  },
+  {
+    id: 'filmstripCopy',
+    label: 'Copy slide',
+    group: 'Slides',
+    scope: 'filmstrip',
+    keys: ['Mod+C'],
+    note: 'filmstrip',
+  },
+  {
+    id: 'filmstripCut',
+    label: 'Cut slide',
+    group: 'Slides',
+    scope: 'filmstrip',
+    keys: ['Mod+X'],
+    note: 'filmstrip',
+  },
+  {
+    id: 'filmstripPaste',
+    label: 'Paste slide',
+    group: 'Slides',
+    scope: 'filmstrip',
+    keys: ['Mod+V'],
+    note: 'filmstrip',
+  },
+  {
+    id: 'filmstripDuplicate',
+    label: 'Duplicate slide',
+    group: 'Slides',
+    scope: 'filmstrip',
+    keys: ['Mod+D'],
+    note: 'filmstrip',
+  },
+  {
+    id: 'filmstripDelete',
+    label: 'Delete slide',
+    group: 'Slides',
+    scope: 'filmstrip',
+    keys: ['Delete', 'Backspace'],
+    note: 'filmstrip',
   },
 
   // View
@@ -687,7 +685,8 @@ export function ariaKeyShortcuts(
 ): string | undefined {
   const command = getCommand(id);
   if (!isBindable(command, options.tauri ?? false)) return undefined;
-  const mod = (options.platform ?? detectPlatform()) === 'mac' ? 'Meta' : 'Control';
+  const mod =
+    (options.platform ?? detectPlatform()) === 'mac' ? 'Meta' : 'Control';
   return command.keys
     .map((binding) => {
       const parsed = parseBinding(binding);

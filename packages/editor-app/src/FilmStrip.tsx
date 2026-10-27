@@ -123,6 +123,10 @@ import {
 import { isSlideHidden, isSlideLocked } from '@emiljs/editor';
 import { Slide, useEmilDeck } from '@emiljs/react';
 import { applyFragmentStep, fragmentCount, getSlides } from '@emiljs/runtime';
+import {
+  FILMSTRIP_THUMB_SELECTOR,
+  useCommandHandlers,
+} from './shortcuts/dispatcher.js';
 import './filmstrip.css';
 
 const REF_WIDTH = 640;
@@ -248,7 +252,6 @@ interface StepThumbProps {
   hasNotes?: boolean;
   style?: React.CSSProperties;
   onClick: () => void;
-  onKeyDown?: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
   onPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerMove?: (e: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerUp?: (e: React.PointerEvent<HTMLButtonElement>) => void;
@@ -281,7 +284,6 @@ function StepThumb({
   hasNotes,
   style,
   onClick,
-  onKeyDown,
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -310,7 +312,6 @@ function StepThumb({
       data-emiljs-slide-hidden={slideHidden ? 'true' : undefined}
       data-emiljs-has-notes={hasNotes ? 'true' : undefined}
       data-emiljs-slide-index={slideIndex}
-      onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -492,6 +493,18 @@ export function FilmStrip({
     };
   }, [menuOpen]);
 
+  useCommandHandlers({
+    filmstripPrev: (e) => stepThumb(e, -1),
+    filmstripNext: (e) => stepThumb(e, 1),
+    filmstripMoveUp: (e) => moveThumb(e, -1),
+    filmstripMoveDown: (e) => moveThumb(e, 1),
+    filmstripCopy: (e) => copyThumb(e, false),
+    filmstripCut: (e) => copyThumb(e, true),
+    filmstripPaste: pasteThumb,
+    filmstripDuplicate: duplicateThumb,
+    filmstripDelete: deleteThumb,
+  });
+
   if (!sidebarEl) return null;
 
   const aspect = deck.frontmatter.aspect ?? 1.7778;
@@ -621,65 +634,76 @@ export function FilmStrip({
    * uses, so each action is one undo step. Modified keys the filmstrip doesn't
    * own are left alone so browser/app shortcuts still work.
    */
-  function onThumbKeyDown(
-    e: React.KeyboardEvent<HTMLButtonElement>,
-    i: number,
-  ): void {
-    const count = deck.slides.length;
-    const mod = e.metaKey || e.ctrlKey;
-    const key = e.key.toLowerCase();
+  /** The slide index of the thumbnail a key was aimed at. */
+  function thumbIndex(e: KeyboardEvent): number | null {
+    const thumb = (e.target as Element | null)?.closest<HTMLElement>(
+      FILMSTRIP_THUMB_SELECTOR,
+    );
+    const i = Number(thumb?.dataset.emiljsSlideIndex);
+    return thumb && Number.isInteger(i) ? i : null;
+  }
 
-    if (
-      !mod &&
-      !e.shiftKey &&
-      e.altKey &&
-      (key === 'arrowup' || key === 'arrowdown')
-    ) {
-      e.preventDefault();
-      const to = key === 'arrowup' ? i - 1 : i + 1;
-      if (to < 0 || to >= count) return;
+  // Thumbnail shortcuts (issue #373): the dispatcher only offers these keys
+  // while a thumbnail has focus (`shortcuts/registry.ts`, scope `filmstrip`).
+
+  function stepThumb(e: KeyboardEvent, dir: -1 | 1): boolean {
+    const i = thumbIndex(e);
+    if (i === null) return false;
+    const to = nextVisibleIndex(i, dir);
+    if (to !== null) {
+      focusThumb(to);
+      goToStep(to, 0);
+    }
+    return true;
+  }
+
+  function moveThumb(e: KeyboardEvent, dir: -1 | 1): boolean {
+    const i = thumbIndex(e);
+    if (i === null) return false;
+    const to = i + dir;
+    if (to >= 0 && to < deck.slides.length) {
       pendingFocusRef.current = to;
       moveSlide(i, to);
-      return;
     }
-    if (e.altKey || e.shiftKey) return;
+    return true;
+  }
 
-    if (!mod) {
-      if (key === 'arrowup' || key === 'arrowdown') {
-        e.preventDefault();
-        const to = nextVisibleIndex(i, key === 'arrowup' ? -1 : 1);
-        if (to === null) return;
-        focusThumb(to);
-        goToStep(to, 0);
-      } else if (key === 'delete' || key === 'backspace') {
-        e.preventDefault();
-        deleteSlide(i);
-      }
-      return;
-    }
+  function copyThumb(e: KeyboardEvent, cut: boolean): boolean {
+    const i = thumbIndex(e);
+    const slide = i === null ? undefined : deck.slides[i];
+    if (i === null || !slide) return false;
+    if (cut && !canDelete(i)) return false;
+    slideClipboardRef.current = {
+      frontmatter: slide.frontmatter ? { ...slide.frontmatter } : null,
+      source: slide.source,
+    };
+    if (cut) deleteSlide(i);
+    return true;
+  }
 
-    if (key === 'c' || key === 'x') {
-      const slide = deck.slides[i];
-      if (!slide) return;
-      if (key === 'x' && !canDelete(i)) return;
-      e.preventDefault();
-      slideClipboardRef.current = {
-        frontmatter: slide.frontmatter ? { ...slide.frontmatter } : null,
-        source: slide.source,
-      };
-      if (key === 'x') deleteSlide(i);
-    } else if (key === 'v') {
-      const clip = slideClipboardRef.current;
-      if (!clip) return;
-      e.preventDefault();
-      pendingFocusRef.current = i + 1;
-      insertSlideAfter(i, clip.frontmatter, clip.source);
-    } else if (key === 'd') {
-      // Cmd/Ctrl+D is the browser's bookmark shortcut.
-      e.preventDefault();
-      pendingFocusRef.current = i + 1;
-      duplicateSlide(i);
-    }
+  function pasteThumb(e: KeyboardEvent): boolean {
+    const i = thumbIndex(e);
+    const clip = slideClipboardRef.current;
+    if (i === null || !clip) return false;
+    pendingFocusRef.current = i + 1;
+    insertSlideAfter(i, clip.frontmatter, clip.source);
+    return true;
+  }
+
+  /** Cmd/Ctrl+D is the browser's bookmark shortcut, which handling it here suppresses. */
+  function duplicateThumb(e: KeyboardEvent): boolean {
+    const i = thumbIndex(e);
+    if (i === null) return false;
+    pendingFocusRef.current = i + 1;
+    duplicateSlide(i);
+    return true;
+  }
+
+  function deleteThumb(e: KeyboardEvent): boolean {
+    const i = thumbIndex(e);
+    if (i === null) return false;
+    deleteSlide(i);
+    return true;
   }
 
   /** A locked slide (issue #172, SPEC A32) can't be deleted. */
@@ -841,7 +865,6 @@ export function FilmStrip({
                     zIndex: dragging ? 1 : undefined,
                   }}
                   grabbed={dragging}
-                  onKeyDown={(e) => onThumbKeyDown(e, i)}
                   onPointerDown={(e) => beginDrag(e, i)}
                   onPointerMove={onPointerMove}
                   onPointerUp={endDrag}
