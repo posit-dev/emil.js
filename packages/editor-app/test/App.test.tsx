@@ -17,6 +17,7 @@ import {
 } from '@testing-library/react';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { ChoiceItem } from '../src/nativeMenu.js';
 
 const {
   pickFolderMock,
@@ -221,6 +222,17 @@ function menuEnabled(item: string): boolean | undefined {
   ];
 }
 const saveEnabled = (): boolean | undefined => menuEnabled('editor-save');
+/** The entries the app last pushed to the native choice submenu `name` (undefined if it never said). */
+function choiceMenu(name: string): ChoiceItem[] | undefined {
+  const call = [...invokeMock.mock.calls]
+    .reverse()
+    .find(
+      ([command, args]) =>
+        command === 'set_choice_menu' &&
+        (args as { name: string }).name === name,
+    );
+  return (call?.[1] as { items: ChoiceItem[] } | undefined)?.items;
+}
 /** Whether the app last told the shell to check File > Autosave. */
 function autosaveChecked(): boolean | undefined {
   const call = [...invokeMock.mock.calls]
@@ -775,8 +787,9 @@ describe('App', () => {
           { path: '/talks/intro', file: 'deck.md', label: 'intro' },
         ]);
       });
-      expect(invokeMock).toHaveBeenCalledWith('set_recent_menu', {
-        labels: ['intro'],
+      expect(invokeMock).toHaveBeenCalledWith('set_choice_menu', {
+        name: 'recent',
+        items: [{ label: 'intro' }],
       });
     });
 
@@ -949,9 +962,10 @@ describe('App', () => {
       ]);
       render(<App />);
       await waitFor(() => {
-        expect(invokeMock).toHaveBeenCalledWith('set_recent_menu', {
-          labels: ['intro', 'intro / talk.md'],
-        });
+        expect(choiceMenu('recent')).toEqual([
+          { label: 'intro' },
+          { label: 'intro / talk.md' },
+        ]);
       });
       const handlerFor = (event: string): ((e: unknown) => void) => {
         const call = [...listenMock.mock.calls]
@@ -965,11 +979,8 @@ describe('App', () => {
       await screen.findByText('Opened deck.md in /talks/intro');
 
       menu('editor-clear-recents');
-      await waitFor(() => {
-        expect(invokeMock).toHaveBeenLastCalledWith('set_recent_menu', {
-          labels: [],
-        });
-      });
+      // An empty list is how the shell is told to show "No Recent Decks".
+      await waitFor(() => expect(choiceMenu('recent')).toEqual([]));
       expect(storedRecents()).toEqual([]);
     });
 
@@ -1072,11 +1083,13 @@ describe('App', () => {
   // Issue #351: Save As, New deck and switching decks inside the open folder.
   describe('Save As, New deck and the deck switcher', () => {
     /** The File > Switch Deck submenu as last pushed to the shell. */
-    const deckMenu = (): { files: string[]; current: string } => {
-      const call = [...invokeMock.mock.calls]
-        .reverse()
-        .find(([command]) => command === 'set_deck_menu');
-      return call?.[1] as { files: string[]; current: string };
+    const deckMenu = (): { files: string[]; current: string | undefined } => {
+      const items = choiceMenu('decks');
+      if (!items) throw new Error('the deck menu was never pushed');
+      return {
+        files: items.map((item) => item.label),
+        current: items.find((item) => item.checked)?.label,
+      };
     };
 
     test('Save as copies the whole project into a new folder and carries on there', async () => {
@@ -1174,8 +1187,9 @@ describe('App', () => {
     test('the switcher lists sibling decks and opens the chosen one', async () => {
       render(<App />);
       await openFolder({ 'deck.md': '# First' });
-      // One deck: nothing to switch between (the native submenu shows it disabled).
-      await waitFor(() => expect(deckMenu().files).toEqual(['deck.md']));
+      // One deck: nothing to switch between, so the submenu gets no entries
+      // and shows its disabled "No Other Decks" placeholder.
+      await waitFor(() => expect(deckMenu().files).toEqual([]));
 
       cleanup();
       render(<App />);

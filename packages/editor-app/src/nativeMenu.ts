@@ -38,6 +38,37 @@ export function useMenuEvents(
   }, [names]);
 }
 
+/** An entry in a native choice submenu. `checked` makes it a checkmark item (the current choice). */
+export interface ChoiceItem {
+  label: string;
+  checked?: boolean;
+}
+
+/** The choice submenus the shell builds (`ChoiceMenuSpec`s in `src-tauri/src/main.rs`), by name. */
+export type ChoiceMenuName = 'recent' | 'decks';
+
+/**
+ * Keep a native choice submenu (issue #362) in step with `items`: the shell
+ * rebuilds it whenever they change, showing its disabled placeholder while the
+ * list is empty. A click comes back as the menu's own `editor-*` event carrying
+ * the entry's index into this same list. Pass `null` while the list is not
+ * known yet, so a stale default never replaces the real one. A no-op outside
+ * Tauri.
+ */
+export function useChoiceMenu(
+  name: ChoiceMenuName,
+  items: readonly ChoiceItem[] | null,
+): void {
+  // Compared by content: callers build a fresh array every render.
+  const key = items && JSON.stringify(items);
+  useEffect(() => {
+    if (!isTauriRuntime() || key === null) return;
+    void invoke('set_choice_menu', { name, items: JSON.parse(key) }).catch(
+      () => {},
+    );
+  }, [name, key]);
+}
+
 /** Push whether the native menu item `name` (its `editor-*` id) is enabled. A no-op outside Tauri. */
 export function useMenuEnabled(name: string, enabled: boolean): void {
   useEffect(() => {

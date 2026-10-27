@@ -29,103 +29,143 @@ use accelerators::accelerator;
 // actions as buttons that disabled themselves; the native items can't react to
 // React state, so the frontend pushes it here instead: `set_menu_enabled`
 // (name -> enabled), `set_autosave_checked` (File > Autosave) and
-// `set_deck_menu` (File > Switch Deck). Clicks come back as `editor-*` events,
-// named after the item ids below.
+// `set_choice_menu` (the choice submenus below). Clicks come back as `editor-*`
+// events, named after the item ids below.
 struct NativeMenu {
-    recent: Submenu<tauri::Wry>,
-    decks: Submenu<tauri::Wry>,
+    choices: HashMap<&'static str, ChoiceMenu>,
     autosave: CheckMenuItem<tauri::Wry>,
     toggles: HashMap<&'static str, MenuItem<tauri::Wry>>,
 }
 
-// File > Open Recent (issues #167, #352): the list lives in the frontend's
-// prefs, so the frontend pushes it here (`set_recent_menu`) whenever it
-// changes and the submenu is rebuilt. Clicking an entry emits its index back
-// as `editor-open-recent`; "Clear Recents" emits `editor-clear-recents`.
+// Choice submenus (issues #362, #167, #352): a submenu that is a pick among a
+// small, dynamic set of options. The options live in the frontend, so it pushes
+// them here (`set_choice_menu`, by the spec's `name`) whenever they change and
+// the submenu is rebuilt. Clicking an entry emits the spec's `event` with the
+// entry's index, so the frontend resolves the index against the list it pushed.
+// Adding a menu is one `ChoiceMenuSpec` below plus a `choice_menu` call in
+// `build_menu`; the rebuild, the empty placeholder and the click routing are
+// shared.
+struct ChoiceMenuSpec {
+    /// What the frontend calls it in `set_choice_menu`.
+    name: &'static str,
+    title: &'static str,
+    /// The app event a click emits, with the entry's index as the payload.
+    event: &'static str,
+    /// The disabled entry shown while there are no options.
+    placeholder: &'static str,
+    /// Fixed `(id, label)` items under a separator, shown only while there are
+    /// options. The id is the app event a click emits, and picks up the
+    /// registry's accelerator for it like any other item.
+    footer: &'static [(&'static str, &'static str)],
+}
 
-fn rebuild_recent_menu(
+// File > Open Recent: the recent decks. "Clear Recents" is the footer.
+const RECENT_MENU: ChoiceMenuSpec = ChoiceMenuSpec {
+    name: "recent",
+    title: "Open Recent",
+    event: "editor-open-recent",
+    placeholder: "No Recent Decks",
+    footer: &[("editor-clear-recents", "Clear Recents")],
+};
+
+// File > Switch Deck: the other `.md` files in the open folder, the current one
+// checked (the frontend sends nothing while the folder holds a single deck).
+const DECKS_MENU: ChoiceMenuSpec = ChoiceMenuSpec {
+    name: "decks",
+    title: "Switch Deck",
+    event: "editor-switch-deck",
+    placeholder: "No Other Decks",
+    footer: &[],
+};
+
+struct ChoiceMenu {
+    spec: &'static ChoiceMenuSpec,
+    submenu: Submenu<tauri::Wry>,
+}
+
+// One entry as the frontend sends it. `checked` makes it a checkmark item
+// (the current choice); leave it out for a plain item.
+#[derive(serde::Deserialize)]
+struct ChoiceItem {
+    label: String,
+    checked: Option<bool>,
+}
+
+// The id of an entry: the app event, then its index. `on_menu_event` splits it
+// back apart; the placeholder uses `none` so it never parses as an index.
+fn choice_item_id(spec: &ChoiceMenuSpec, index: impl std::fmt::Display) -> String {
+    format!("{}#{index}", spec.event)
+}
+
+fn rebuild_choice_menu(
     app: &tauri::AppHandle,
-    submenu: &Submenu<tauri::Wry>,
-    labels: &[String],
+    menu: &ChoiceMenu,
+    items: &[ChoiceItem],
 ) -> tauri::Result<()> {
+    let ChoiceMenu { spec, submenu } = menu;
     for item in submenu.items()? {
         submenu.remove(&item)?;
     }
-    if labels.is_empty() {
+    if items.is_empty() {
         submenu.append(&MenuItem::with_id(
             app,
-            "editor-recent-none",
-            "No Recent Decks",
+            choice_item_id(spec, "none"),
+            spec.placeholder,
             false,
             None::<&str>,
         )?)?;
         return Ok(());
     }
-    for (i, label) in labels.iter().enumerate() {
-        submenu.append(&MenuItem::with_id(
-            app,
-            format!("editor-recent-{i}"),
-            label,
-            true,
-            None::<&str>,
-        )?)?;
+    for (i, item) in items.iter().enumerate() {
+        let id = choice_item_id(spec, i);
+        match item.checked {
+            Some(checked) => submenu.append(&CheckMenuItem::with_id(
+                app,
+                id,
+                &item.label,
+                true,
+                checked,
+                None::<&str>,
+            )?)?,
+            None => submenu.append(&MenuItem::with_id(
+                app,
+                id,
+                &item.label,
+                true,
+                None::<&str>,
+            )?)?,
+        }
     }
-    submenu.append(&PredefinedMenuItem::separator(app)?)?;
-    submenu.append(&MenuItem::with_id(
-        app,
-        "editor-clear-recents",
-        "Clear Recents",
-        true,
-        None::<&str>,
-    )?)?;
+    if !spec.footer.is_empty() {
+        submenu.append(&PredefinedMenuItem::separator(app)?)?;
+        for (id, label) in spec.footer {
+            submenu.append(&menu_item(app, id, label)?)?;
+        }
+    }
     Ok(())
 }
 
-#[tauri::command]
-fn set_recent_menu(
-    app: tauri::AppHandle,
-    menu: tauri::State<NativeMenu>,
-    labels: Vec<String>,
-) -> Result<(), String> {
-    rebuild_recent_menu(&app, &menu.recent, &labels).map_err(|e| e.to_string())
+fn choice_menu(app: &tauri::AppHandle, spec: &'static ChoiceMenuSpec) -> tauri::Result<ChoiceMenu> {
+    let menu = ChoiceMenu {
+        spec,
+        submenu: Submenu::with_id(app, format!("{}-menu", spec.event), spec.title, true)?,
+    };
+    rebuild_choice_menu(app, &menu, &[])?;
+    Ok(menu)
 }
 
-// File > Switch Deck: the `.md` files in the open folder, the current one
-// checked. Clicking one emits its index as `editor-switch-deck`.
 #[tauri::command]
-fn set_deck_menu(
+fn set_choice_menu(
     app: tauri::AppHandle,
     menu: tauri::State<NativeMenu>,
-    files: Vec<String>,
-    current: String,
+    name: String,
+    items: Vec<ChoiceItem>,
 ) -> Result<(), String> {
-    (|| -> tauri::Result<()> {
-        for item in menu.decks.items()? {
-            menu.decks.remove(&item)?;
-        }
-        if files.len() < 2 {
-            menu.decks.append(&MenuItem::with_id(
-                &app,
-                "editor-deck-none",
-                "No Other Decks",
-                false,
-                None::<&str>,
-            )?)?;
-            return Ok(());
-        }
-        for (i, file) in files.iter().enumerate() {
-            menu.decks.append(&CheckMenuItem::with_id(
-                &app,
-                format!("editor-deck-{i}"),
-                file,
-                true,
-                *file == current,
-                None::<&str>,
-            )?)?;
-        }
-        Ok(())
-    })()
-    .map_err(|e| e.to_string())
+    let choice = menu
+        .choices
+        .get(name.as_str())
+        .ok_or_else(|| format!("no choice menu named {name}"))?;
+    rebuild_choice_menu(&app, choice, &items).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -191,14 +231,8 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
     let toggle_sidebar = menu_item(app, "editor-toggle-sidebar", "Toggle Sidebar")?;
     let autosave =
         CheckMenuItem::with_id(app, "editor-autosave", "Autosave", true, true, None::<&str>)?;
-    let deck_menu = Submenu::with_id(app, "editor-deck-menu", "Switch Deck", true)?;
-    deck_menu.append(&MenuItem::with_id(
-        app,
-        "editor-deck-none",
-        "No Other Decks",
-        false,
-        None::<&str>,
-    )?)?;
+    let recent_menu = choice_menu(app, &RECENT_MENU)?;
+    let deck_menu = choice_menu(app, &DECKS_MENU)?;
 
     // File > New Deck / Open Folder / Save / Save As (issues #352, #351): like undo/redo above, clicks are
     // forwarded to the frontend as app events (`App.tsx` listens for them),
@@ -235,9 +269,6 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
         ],
     )?;
 
-    let recent_menu = Submenu::with_id(app, "editor-recent-menu", "Open Recent", true)?;
-    rebuild_recent_menu(app, &recent_menu, &[])?;
-
     // File > Export Zip / Import Zip (issue #114).
     let import_zip = MenuItem::with_id(
         app,
@@ -254,8 +285,8 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
         &[
             &new_deck,
             &open_folder,
-            &recent_menu,
-            &deck_menu,
+            &recent_menu.submenu,
+            &deck_menu.submenu,
             &PredefinedMenuItem::separator(app)?,
             &save,
             &save_as,
@@ -337,8 +368,10 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
     Ok((
         menu,
         NativeMenu {
-            recent: recent_menu,
-            decks: deck_menu,
+            choices: HashMap::from([
+                (RECENT_MENU.name, recent_menu),
+                (DECKS_MENU.name, deck_menu),
+            ]),
             autosave,
             toggles,
         },
@@ -387,8 +420,7 @@ fn main() {
 
     #[cfg(debug_assertions)]
     let builder = builder.invoke_handler(tauri::generate_handler![
-        set_recent_menu,
-        set_deck_menu,
+        set_choice_menu,
         set_menu_enabled,
         set_autosave_checked,
         take_pending_open,
@@ -397,8 +429,7 @@ fn main() {
     ]);
     #[cfg(not(debug_assertions))]
     let builder = builder.invoke_handler(tauri::generate_handler![
-        set_recent_menu,
-        set_deck_menu,
+        set_choice_menu,
         set_menu_enabled,
         set_autosave_checked,
         take_pending_open
@@ -424,16 +455,12 @@ fn main() {
         })
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();
-            if let Some(index) = id
-                .strip_prefix("editor-recent-")
-                .and_then(|n| n.parse::<usize>().ok())
-            {
-                let _ = app.emit("editor-open-recent", index);
-            } else if let Some(index) = id
-                .strip_prefix("editor-deck-")
-                .and_then(|n| n.parse::<usize>().ok())
-            {
-                let _ = app.emit("editor-switch-deck", index);
+            if let Some((event, index)) = id.split_once('#') {
+                // A choice menu entry (`choice_item_id`): the event it belongs
+                // to, with its index. The disabled placeholder has none.
+                if let Ok(index) = index.parse::<usize>() {
+                    let _ = app.emit(event, index);
+                }
             } else if id == "editor-quit" {
                 // Raises a close request the frontend can veto; with no
                 // window left to ask, just exit.
