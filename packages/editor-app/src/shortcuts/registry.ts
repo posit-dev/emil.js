@@ -196,6 +196,14 @@ export const COMMANDS = [
     keys: ['Mod+Alt+ArrowRight'],
     native: { id: 'editor-next-slide' },
   },
+  {
+    id: 'goToSlide',
+    label: 'Go to slide',
+    group: 'Slides',
+    scope: 'global',
+    keys: ['Mod+K'],
+    inEditable: true,
+  },
   // Elements (canvas)
   {
     id: 'selectAll',

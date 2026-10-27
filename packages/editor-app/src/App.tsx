@@ -94,6 +94,7 @@ import { getAppPrefs, usePref } from './appPrefs.js';
 import { SidebarDock } from './SidebarDock.js';
 import { SourceDock, SourcePane } from './SourcePane.js';
 import { ShortcutsDialog } from './ShortcutsDialog.js';
+import { SlidePalette } from './SlidePalette.js';
 import { LaunchScreen } from './LaunchScreen.js';
 import { useRecents } from './useRecents.js';
 import { useDocumentPersistence } from './useDocumentPersistence.js';
@@ -200,6 +201,8 @@ export function App(): React.JSX.Element {
   const [showSidebar, setShowSidebar] = usePref('sidebar-open', true);
   const [showSource, setShowSource] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  // Issue #155: the Cmd/Ctrl+K go-to-slide palette.
+  const [showPalette, setShowPalette] = useState(false);
   const [sourceEl, setSourceEl] = useState<HTMLDivElement | null>(null);
   // Issue #143: deck-wide find and replace. `null` is closed.
   const [findRequest, setFindRequest] = useState<FindRequest | null>(null);
@@ -373,6 +376,10 @@ export function App(): React.JSX.Element {
     shortcuts: () => {
       if (presentMode) return false;
       setShowShortcuts(true);
+    },
+    goToSlide: () => {
+      if (presentMode) return false;
+      setShowPalette(true);
     },
   });
 
@@ -1278,6 +1285,10 @@ export function App(): React.JSX.Element {
                       request={findRequest}
                       onClose={() => setFindRequest(null)}
                       onSelectChange={setSelected}
+                    />
+                    <SlidePalette
+                      open={showPalette}
+                      onClose={() => setShowPalette(false)}
                     />
                     <FilmStrip
                       sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
