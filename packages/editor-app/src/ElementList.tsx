@@ -67,6 +67,12 @@ import {
   structuralChildEls,
 } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
+import {
+  ELEMENT_ROW_SELECTOR,
+  useCommandHandlers,
+} from './shortcuts/dispatcher.js';
+import type { CommandId } from './shortcuts/registry.js';
+import { Tooltip } from './shortcuts/Tooltip.js';
 import './element-list.css';
 
 const PREVIEW_LENGTH = 40;
@@ -165,11 +171,28 @@ const ARRANGE_ACTIONS: {
   action: ArrangeAction;
   label: string;
   glyph: string;
+  /** The canvas shortcut for the same action, shown in the button's hint. */
+  command: CommandId;
 }[] = [
-  { action: 'front', label: 'Bring to front', glyph: '⤒' },
-  { action: 'forward', label: 'Bring forward', glyph: '↑' },
-  { action: 'backward', label: 'Send backward', glyph: '↓' },
-  { action: 'back', label: 'Send to back', glyph: '⤓' },
+  {
+    action: 'front',
+    label: 'Bring to front',
+    glyph: '⤒',
+    command: 'bringToFront',
+  },
+  {
+    action: 'forward',
+    label: 'Bring forward',
+    glyph: '↑',
+    command: 'bringForward',
+  },
+  {
+    action: 'backward',
+    label: 'Send backward',
+    glyph: '↓',
+    command: 'sendBackward',
+  },
+  { action: 'back', label: 'Send to back', glyph: '⤓', command: 'sendToBack' },
 ];
 
 /** The `moveBlock` target slot for a layer action: later blocks paint on top, so "forward" is toward the end of source order. */
@@ -259,6 +282,14 @@ export function ElementList({
     const rows =
       listRef.current?.querySelectorAll<HTMLButtonElement>('.element-list-row');
     rows?.[i]?.focus();
+  });
+
+  useCommandHandlers({
+    listBackward: (e) => arrangeRow(e, 'backward'),
+    listForward: (e) => arrangeRow(e, 'forward'),
+    listToBack: (e) => arrangeRow(e, 'back'),
+    listToFront: (e) => arrangeRow(e, 'front'),
+    listDelete: deleteRow,
   });
 
   if (!sidebarEl) return null;
@@ -389,27 +420,28 @@ export function ElementList({
 
   const selectedIndex = slide.blocks.findIndex((b) => b.anchor === selected);
 
-  function onKeyDown(
-    e: React.KeyboardEvent<HTMLButtonElement>,
-    i: number,
-  ): void {
-    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-      e.preventDefault();
-      // Alt+Shift jumps to the very back (Up) / front (Down).
-      const action: ArrangeAction = e.shiftKey
-        ? e.key === 'ArrowUp'
-          ? 'back'
-          : 'front'
-        : e.key === 'ArrowUp'
-          ? 'backward'
-          : 'forward';
-      arrange(i, action);
-      return;
-    }
-    if (e.key === 'Delete' || e.key === 'Backspace') {
-      e.preventDefault();
-      commitDelete(i);
-    }
+  // Row shortcuts (issue #373): the dispatcher only offers these keys while a
+  // row has focus (`shortcuts/registry.ts`, scope `elementList`).
+  function rowIndex(e: KeyboardEvent): number | null {
+    const row = (e.target as Element | null)?.closest<HTMLElement>(
+      ELEMENT_ROW_SELECTOR,
+    );
+    const i = Number(row?.dataset.elementIndex);
+    return row && Number.isInteger(i) ? i : null;
+  }
+
+  function arrangeRow(e: KeyboardEvent, action: ArrangeAction): boolean {
+    const i = rowIndex(e);
+    if (i === null) return false;
+    arrange(i, action);
+    return true;
+  }
+
+  function deleteRow(e: KeyboardEvent): boolean {
+    const i = rowIndex(e);
+    if (i === null) return false;
+    commitDelete(i);
+    return true;
   }
 
   return createPortal(
@@ -424,20 +456,20 @@ export function ElementList({
       </div>
       {selectedIndex >= 0 && (
         <div role="group" aria-label="Arrange" className="element-list-arrange">
-          {ARRANGE_ACTIONS.map(({ action, label, glyph }) => (
-            <button
-              key={action}
-              type="button"
-              className="element-list-arrange-button"
-              aria-label={label}
-              title={label}
-              disabled={
-                arrangeTarget(selectedIndex, total, action) === selectedIndex
-              }
-              onClick={() => arrange(selectedIndex, action)}
-            >
-              <span aria-hidden="true">{glyph}</span>
-            </button>
+          {ARRANGE_ACTIONS.map(({ action, label, glyph, command }) => (
+            <Tooltip key={action} label={label} command={command}>
+              <button
+                type="button"
+                className="element-list-arrange-button"
+                aria-label={label}
+                disabled={
+                  arrangeTarget(selectedIndex, total, action) === selectedIndex
+                }
+                onClick={() => arrange(selectedIndex, action)}
+              >
+                <span aria-hidden="true">{glyph}</span>
+              </button>
+            </Tooltip>
           ))}
         </div>
       )}
@@ -489,7 +521,7 @@ export function ElementList({
                   onPointerDown={(e) => beginDrag(e, i)}
                   onPointerMove={onPointerMove}
                   onPointerUp={endDrag}
-                  onKeyDown={(e) => onKeyDown(e, i)}
+                  data-element-index={i}
                   onClick={() => {
                     if (suppressClickRef.current) {
                       suppressClickRef.current = false;

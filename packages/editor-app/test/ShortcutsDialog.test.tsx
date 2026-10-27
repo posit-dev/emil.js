@@ -1,34 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { ShortcutsDialog, isShortcutsKey } from '../src/ShortcutsDialog.js';
-
-function key(init: KeyboardEventInit, target?: Element): KeyboardEvent {
-  const e = new KeyboardEvent('keydown', { bubbles: true, ...init });
-  if (target) Object.defineProperty(e, 'target', { value: target });
-  return e;
-}
-
-describe('isShortcutsKey', () => {
-  it('accepts ? and Mod+/', () => {
-    expect(isShortcutsKey(key({ key: '?' }))).toBe(true);
-    expect(isShortcutsKey(key({ key: '/', ctrlKey: true }))).toBe(true);
-    expect(isShortcutsKey(key({ key: '/', metaKey: true }))).toBe(true);
-  });
-
-  it('ignores other keys and a bare /', () => {
-    expect(isShortcutsKey(key({ key: 'a' }))).toBe(false);
-    expect(isShortcutsKey(key({ key: '/' }))).toBe(false);
-  });
-
-  it('ignores typing in a text field', () => {
-    const input = document.createElement('input');
-    document.body.append(input);
-    expect(isShortcutsKey(key({ key: '?' }, input))).toBe(false);
-    input.remove();
-  });
-});
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { ShortcutsDialog } from '../src/ShortcutsDialog.js';
+import { COMMANDS, type Command } from '../src/shortcuts/registry.js';
 
 describe('ShortcutsDialog', () => {
+  afterEach(cleanup);
+
   it('lists shortcuts and closes on Escape and the Close button', () => {
     const onClose = vi.fn();
     render(<ShortcutsDialog onClose={onClose} />);
@@ -44,5 +21,16 @@ describe('ShortcutsDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(3);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(4);
+  });
+
+  it('is rendered from the registry: one row per command that works in a browser tab', () => {
+    render(<ShortcutsDialog onClose={() => {}} />);
+    const bindable = (COMMANDS as readonly Command[]).filter(
+      (c) => c.keys.length > 0 && (!c.native || c.web || c.external),
+    );
+    expect(document.querySelectorAll('dt')).toHaveLength(bindable.length);
+    // Menu-only commands (Save, Zoom in, ...) do not work outside the desktop app.
+    expect(screen.queryByText('Zoom in')).toBeNull();
+    expect(screen.getByText('Find')).toBeTruthy();
   });
 });

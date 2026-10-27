@@ -48,6 +48,8 @@ import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
 import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
 import { NotesPane } from './NotesPane.js';
+import { useCommandHandlers } from './shortcuts/dispatcher.js';
+import { Tooltip } from './shortcuts/Tooltip.js';
 import { setAppFullscreen } from './presentMode.js';
 import { applyDeckFonts } from './storage/deckFonts.js';
 import type { AssetAudit } from './storage/deckFolder.js';
@@ -91,7 +93,7 @@ import { ConflictDialog } from './ConflictDialog.js';
 import { getAppPrefs, usePref } from './appPrefs.js';
 import { SidebarDock } from './SidebarDock.js';
 import { SourceDock, SourcePane } from './SourcePane.js';
-import { ShortcutsDialog, isShortcutsKey } from './ShortcutsDialog.js';
+import { ShortcutsDialog } from './ShortcutsDialog.js';
 import { LaunchScreen } from './LaunchScreen.js';
 import { useRecents } from './useRecents.js';
 import { useDocumentPersistence } from './useDocumentPersistence.js';
@@ -356,29 +358,23 @@ export function App(): React.JSX.Element {
   }, [deck]);
 
   // Cmd/Ctrl+F in a plain browser tab, which has no native menu to carry the
-  // accelerator (in the Tauri app the Edit menu item delivers it instead).
-  useEffect(() => {
-    if (isTauriRuntime() || presentMode) return;
-    function onKeyDown(e: KeyboardEvent): void {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'f') return;
-      e.preventDefault();
-      openFind(e.altKey || e.shiftKey);
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [presentMode, openFind]);
-
-  // `?` opens the keyboard shortcuts cheat sheet (issue #144).
-  useEffect(() => {
-    if (presentMode) return;
-    function onKeyDown(e: KeyboardEvent): void {
-      if (!isShortcutsKey(e)) return;
-      e.preventDefault();
+  // accelerator (in the Tauri app the Edit menu item delivers it instead), and
+  // `?` for the keyboard shortcuts cheat sheet (issue #144). The dispatcher
+  // (`shortcuts/dispatcher.ts`) already skips the Tauri case.
+  useCommandHandlers({
+    find: () => {
+      if (presentMode) return false;
+      openFind(false);
+    },
+    findReplace: () => {
+      if (presentMode) return false;
+      openFind(true);
+    },
+    shortcuts: () => {
+      if (presentMode) return false;
       setShowShortcuts(true);
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [presentMode]);
+    },
+  });
 
   // Escape is the only way out once the menu bar is hidden (issue #134's exit
   // affordance requirement) -- no separate visible exit button, same as any
@@ -1130,9 +1126,11 @@ export function App(): React.JSX.Element {
               <button type="button" onClick={enterPresentMode}>
                 Present
               </button>
-              <button type="button" onClick={() => setShowShortcuts(true)}>
-                Shortcuts
-              </button>
+              <Tooltip label="Keyboard shortcuts" command="shortcuts">
+                <button type="button" onClick={() => setShowShortcuts(true)}>
+                  Shortcuts
+                </button>
+              </Tooltip>
             </>
           )}
 

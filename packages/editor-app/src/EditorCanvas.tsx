@@ -115,6 +115,10 @@ import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js'
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
 import { resolveFolderImages } from './storage/resolveFolderImages.js';
 import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import {
+  FILMSTRIP_THUMB_SELECTOR,
+  useCommandHandlers,
+} from './shortcuts/dispatcher.js';
 import { importImageFile, isTauriRuntime } from './storage/tauriAdapter.js';
 import type { StorageAdapter } from './storage/adapter.js';
 
@@ -506,163 +510,124 @@ export function EditorCanvas({
     return target === document.body || !!(target && rootEl?.contains(target));
   }
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent): void {
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        !e.altKey &&
-        !e.shiftKey &&
-        (e.key === 'c' || e.key === 'v') &&
-        !e.defaultPrevented &&
-        !editing &&
-        !cropping &&
-        !isEditableTarget(e.target) &&
-        !(e.target as Element | null)?.closest?.('.filmstrip-thumb')
-      ) {
-        const handled = e.key === 'c' ? copySelectedBlocks() : pasteBlocks();
-        if (handled) e.preventDefault();
-        return;
-      }
-      if (isCanvasKey(e) && selected != null) {
-        const mod = e.metaKey || e.ctrlKey;
-        const key = e.key.toLowerCase();
-        let handled = false;
-        if (mod && !e.altKey) {
-          if (key === 'd' && !e.shiftKey) handled = duplicateSelectedBlocks();
-          else if (key === 'x' && !e.shiftKey) handled = cutSelectedBlocks();
-          else if (e.code === 'BracketRight')
-            handled = arrangeSelectedBlock(e.shiftKey ? 'front' : 'forward');
-          else if (e.code === 'BracketLeft')
-            handled = arrangeSelectedBlock(e.shiftKey ? 'back' : 'backward');
-        } else if (!mod && !e.altKey) {
-          const step = e.shiftKey ? NUDGE_PERCENT_LARGE : NUDGE_PERCENT;
-          if (e.key === 'ArrowLeft') handled = nudgeSelectedBlocks(-step, 0);
-          else if (e.key === 'ArrowRight')
-            handled = nudgeSelectedBlocks(step, 0);
-          else if (e.key === 'ArrowUp') handled = nudgeSelectedBlocks(0, -step);
-          else if (e.key === 'ArrowDown')
-            handled = nudgeSelectedBlocks(0, step);
-          else if ((e.key === 'Enter' || e.key === 'F2') && !e.shiftKey)
-            handled = editSelectedBlock();
-        }
-        if (handled) {
-          e.preventDefault();
-          return;
-        }
-      }
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        !e.altKey &&
-        !e.shiftKey &&
-        e.key.toLowerCase() === 'a' &&
-        isCanvasKey(e) &&
-        selectAllBlocks()
-      ) {
-        e.preventDefault();
-        return;
-      }
-      if (e.key === 'Escape') {
-        // `CropOverlay` owns Escape while it's mounted (cancels the pending
-        // crop, then calls `onCroppingChange(false)` itself) -- this handler
-        // only needs to stay out of its way, not duplicate the exit.
-        if (cropping) return;
-        onSelectChange(null);
-        onEditingChange(false);
-        setEditPoint(null);
-        return;
-      }
-      if (e.key === 'Tab') {
-        // Don't hijack Tab out of an unrelated input elsewhere in the app
-        // (a sidebar field, a toolbar text box) -- only within the slide
-        // canvas itself (an editing block, or nothing focused there yet).
-        const target = e.target as Element | null;
-        if (
-          isEditableTarget(target) &&
-          !target?.closest('[data-emiljs-anchor]')
-        ) {
-          return;
-        }
-        const slide = deck.slides[index];
-        if (!slide) return;
-        const sectionEl = findSlideEl(rootEl, slide.id);
-        if (!sectionEl || placeholdersInSlide(sectionEl).length === 0) return;
-        e.preventDefault();
-        // If a block is actively being edited, force its commit to happen
-        // *now*, synchronously, by blurring it, rather than letting
-        // `goToPlaceholder`'s `selected`/`editing` state change trigger it
-        // indirectly (via `BlockTextEditor`'s own cleanup effect when its
-        // `anchor` prop changes). That indirect path runs the next
-        // placeholder's own edit-mode effect in an *earlier* React render
-        // pass than the one that commits the just-typed text and
-        // regenerates the whole slide's DOM (`dangerouslySetInnerHTML`) --
-        // so the next placeholder would get focused, then have its own DOM
-        // node immediately replaced out from under it, leaving it
-        // unresponsive to typing. Blurring here instead commits inline, in
-        // the same synchronous call stack as this keydown handler, so both
-        // state changes land in one React batch together, same as the
-        // Enter-to-advance path (`onAdvance`) already does via its own
-        // `editEl.blur()` call.
-        if (target instanceof HTMLElement && target.isContentEditable) {
-          target.blur();
-        }
-        goToPlaceholder(e.shiftKey ? -1 : 1);
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    onSelectChange,
-    onEditingChange,
-    editing,
-    cropping,
-    selected,
-    extraSelected,
-    deck,
-    index,
-    rootEl,
-  ]);
+  /** Copy and paste work from any non-editable focus on the canvas side of the app (the element list included), not just the canvas itself. */
+  function isCopyPasteKey(e: KeyboardEvent): boolean {
+    return (
+      !editing &&
+      !cropping &&
+      !(e.target as Element | null)?.closest?.(FILMSTRIP_THUMB_SELECTOR)
+    );
+  }
 
-  // Issue #368: Delete/Backspace with a block selected removes the selected
-  // block(s), not the slide. Runs in the capture phase and stops propagation
-  // so a filmstrip thumbnail that still holds focus (a canvas click doesn't
-  // always move it) never sees the key and deletes the slide.
-  useEffect(() => {
-    function onDeleteKey(e: KeyboardEvent): void {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-      if (selected == null || editing || cropping) return;
-      const target = e.target as Element | null;
-      if (isEditableTarget(target)) return;
-      const inThumb = !!target?.closest?.('.filmstrip-thumb');
-      const inCanvas = !!target && !!rootEl?.contains(target);
-      if (target !== document.body && !inThumb && !inCanvas) return;
-      const slide = deck.slides[index];
-      if (!slide || isSlideLocked(slide)) return;
-      const anchors = new Set([selected, ...extraSelected]);
-      const indexes = slide.blocks
-        .map((b, i) =>
-          anchors.has(b.anchor) && !isBlockLocked(slide, b) ? i : -1,
-        )
-        .filter((i) => i >= 0);
-      if (indexes.length === 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      onSelectChange(null);
-      removeBlock(index, indexes);
+  /** Delete/Backspace is also claimed from a filmstrip thumbnail that still holds focus, since a canvas click doesn't always move it (issue #368). */
+  function isDeleteKey(e: KeyboardEvent): boolean {
+    if (selected == null || editing || cropping) return false;
+    const target = e.target as Element | null;
+    const inThumb = !!target?.closest?.(FILMSTRIP_THUMB_SELECTOR);
+    const inCanvas = !!target && !!rootEl?.contains(target);
+    return target === document.body || inThumb || inCanvas;
+  }
+
+  function deleteSelectedBlocks(): boolean {
+    const slide = deck.slides[index];
+    if (!slide || selected == null || isSlideLocked(slide)) return false;
+    const anchors = new Set([selected, ...extraSelected]);
+    const indexes = slide.blocks
+      .map((b, i) =>
+        anchors.has(b.anchor) && !isBlockLocked(slide, b) ? i : -1,
+      )
+      .filter((i) => i >= 0);
+    if (indexes.length === 0) return false;
+    onSelectChange(null);
+    removeBlock(index, indexes);
+    return true;
+  }
+
+  /** Tab / Shift+Tab: step through the slide's placeholders. */
+  function stepPlaceholder(e: KeyboardEvent, direction: 1 | -1): boolean {
+    // Don't hijack Tab out of an unrelated input elsewhere in the app
+    // (a sidebar field, a toolbar text box) -- only within the slide
+    // canvas itself (an editing block, or nothing focused there yet).
+    const target = e.target as Element | null;
+    if (isEditableTarget(target) && !target?.closest('[data-emiljs-anchor]')) {
+      return false;
     }
-    window.addEventListener('keydown', onDeleteKey, true);
-    return () => window.removeEventListener('keydown', onDeleteKey, true);
-  }, [
-    selected,
-    extraSelected,
-    editing,
-    cropping,
-    deck,
-    index,
-    rootEl,
-    removeBlock,
-    onSelectChange,
-  ]);
+    const slide = deck.slides[index];
+    if (!slide) return false;
+    const sectionEl = findSlideEl(rootEl, slide.id);
+    if (!sectionEl || placeholdersInSlide(sectionEl).length === 0) return false;
+    // If a block is actively being edited, force its commit to happen
+    // *now*, synchronously, by blurring it, rather than letting
+    // `goToPlaceholder`'s `selected`/`editing` state change trigger it
+    // indirectly (via `BlockTextEditor`'s own cleanup effect when its
+    // `anchor` prop changes). That indirect path runs the next
+    // placeholder's own edit-mode effect in an *earlier* React render
+    // pass than the one that commits the just-typed text and
+    // regenerates the whole slide's DOM (`dangerouslySetInnerHTML`) --
+    // so the next placeholder would get focused, then have its own DOM
+    // node immediately replaced out from under it, leaving it
+    // unresponsive to typing. Blurring here instead commits inline, in
+    // the same synchronous call stack as this keydown handler, so both
+    // state changes land in one React batch together, same as the
+    // Enter-to-advance path (`onAdvance`) already does via its own
+    // `editEl.blur()` call.
+    if (target instanceof HTMLElement && target.isContentEditable) {
+      target.blur();
+    }
+    goToPlaceholder(direction);
+    return true;
+  }
+
+  // Keyboard shortcuts (issue #373): the bindings live in the registry
+  // (`shortcuts/registry.ts`) and one dispatcher routes the keys; a handler
+  // returns false to decline a key that doesn't apply right now.
+  const nudgeStep = (e: KeyboardEvent): number =>
+    e.shiftKey ? NUDGE_PERCENT_LARGE : NUDGE_PERCENT;
+  useCommandHandlers({
+    copyBlock: (e) => isCopyPasteKey(e) && copySelectedBlocks(),
+    pasteBlock: (e) => isCopyPasteKey(e) && pasteBlocks(),
+    cutBlock: (e) => isCanvasKey(e) && selected != null && cutSelectedBlocks(),
+    duplicateBlock: (e) =>
+      isCanvasKey(e) && selected != null && duplicateSelectedBlocks(),
+    bringForward: (e) =>
+      isCanvasKey(e) && selected != null && arrangeSelectedBlock('forward'),
+    sendBackward: (e) =>
+      isCanvasKey(e) && selected != null && arrangeSelectedBlock('backward'),
+    bringToFront: (e) =>
+      isCanvasKey(e) && selected != null && arrangeSelectedBlock('front'),
+    sendToBack: (e) =>
+      isCanvasKey(e) && selected != null && arrangeSelectedBlock('back'),
+    nudgeLeft: (e) =>
+      isCanvasKey(e) &&
+      selected != null &&
+      nudgeSelectedBlocks(-nudgeStep(e), 0),
+    nudgeRight: (e) =>
+      isCanvasKey(e) &&
+      selected != null &&
+      nudgeSelectedBlocks(nudgeStep(e), 0),
+    nudgeUp: (e) =>
+      isCanvasKey(e) &&
+      selected != null &&
+      nudgeSelectedBlocks(0, -nudgeStep(e)),
+    nudgeDown: (e) =>
+      isCanvasKey(e) &&
+      selected != null &&
+      nudgeSelectedBlocks(0, nudgeStep(e)),
+    editBlock: (e) => isCanvasKey(e) && selected != null && editSelectedBlock(),
+    selectAll: (e) => isCanvasKey(e) && selectAllBlocks(),
+    deleteBlock: (e) => isDeleteKey(e) && deleteSelectedBlocks(),
+    deselect: () => {
+      // `CropOverlay` owns Escape while it's mounted (cancels the pending
+      // crop, then calls `onCroppingChange(false)` itself) -- this only needs
+      // to stay out of its way, not duplicate the exit.
+      if (cropping) return false;
+      onSelectChange(null);
+      onEditingChange(false);
+      setEditPoint(null);
+    },
+    nextPlaceholder: (e) => stepPlaceholder(e, 1),
+    prevPlaceholder: (e) => stepPlaceholder(e, -1),
+  });
 
   // Scrolls a just-inserted image block into view once its DOM node exists,
   // same pattern (and same reasoning for running as a dep-less effect) as
@@ -1055,6 +1020,7 @@ export function EditorCanvas({
       return [
         {
           label: 'Paste',
+          command: 'pasteBlock',
           disabled: slideLocked || blockClipboardRef.current === null,
           onSelect: () => void pasteBlocks(),
         },
@@ -1140,6 +1106,7 @@ export function EditorCanvas({
     items.push(
       {
         label: 'Duplicate',
+        command: 'duplicateBlock',
         disabled: slideLocked,
         onSelect: () => void duplicateSelectedBlocks(),
       },
@@ -1150,6 +1117,7 @@ export function EditorCanvas({
       },
       {
         label: 'Delete',
+        command: 'deleteBlock',
         disabled: selectedUnlockedIndexes().length === 0,
         onSelect: () => {
           onSelectChange(null);

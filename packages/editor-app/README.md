@@ -26,6 +26,12 @@ A deck shows highlighted code (on by default, `shiki: false` opts out) in the ca
 
 The storage adapter (`src/storage/`) is a small interface (`listFiles`/`readFile`/`writeFile`) implemented today by `TauriStorageAdapter` (native fs via `@tauri-apps/plugin-fs`/`@tauri-apps/plugin-dialog`, no bespoke Rust commands needed) and, for tests, an in-memory double — a browser-storage adapter (OPFS/File System Access API) is later-phase work per the architecture plan.
 
+## Keyboard shortcuts (issue #373)
+
+Every shortcut is one entry in `src/shortcuts/registry.ts`: its label, scope, bindings (`Mod+Shift+Z`, where `Mod` is Cmd on macOS and Ctrl elsewhere) and the native menu item that carries it. That table drives everything that mentions a shortcut: the single `keydown` dispatcher (`src/shortcuts/dispatcher.ts`), the hover and focus hints and `aria-keyshortcuts` (`Tooltip`), the bindings shown right-aligned in the context menus, the cheat sheet (`ShortcutsDialog`, opened with `?`), and the desktop menu's accelerators (`src-tauri/src/accelerators.rs`, generated).
+
+To add a shortcut: add a command to `COMMANDS`, register its handler with `useCommandHandlers({ <id>: (e) => ... })` in the component that owns it (return `false` to decline a key that does not apply right now), and, if it has a menu item, regenerate the Rust table with `UPDATE_ACCELERATORS=1 pnpm --filter @emiljs/editor-app exec vitest run test/nativeAccelerators.test.ts` and look the accelerator up in `main.rs` with `menu_item`. The registry test fails if two commands in the same scope share a binding.
+
 ## Dev-mode introspection (issue #253)
 
 An AI agent driving `tauri dev` has no way to see what's on screen short of the human relaying it by hand. Set `EMILJS_EDITOR_INTROSPECT` to start a small local HTTP server alongside the app:

@@ -17,6 +17,7 @@
 import { createPortal } from 'react-dom';
 import { useEmilDeck } from '@emiljs/react';
 import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import { Tooltip } from './shortcuts/Tooltip.js';
 import { isTauriRuntime } from './storage/tauriAdapter.js';
 
 export function UndoRedoControls({
@@ -39,12 +40,16 @@ export function UndoRedoControls({
 
   return createPortal(
     <>
-      <button type="button" onClick={undo} disabled={!canUndo}>
-        Undo
-      </button>
-      <button type="button" onClick={redo} disabled={!canRedo}>
-        Redo
-      </button>
+      <Tooltip label="Undo" command="undo">
+        <button type="button" onClick={undo} disabled={!canUndo}>
+          Undo
+        </button>
+      </Tooltip>
+      <Tooltip label="Redo" command="redo">
+        <button type="button" onClick={redo} disabled={!canRedo}>
+          Redo
+        </button>
+      </Tooltip>
     </>,
     historyEl,
   );

@@ -14,6 +14,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isEditableTarget } from '@emiljs/runtime';
+import { Tooltip } from './shortcuts/Tooltip.js';
 import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
 import {
   DEFAULT_VIEWPORT,
@@ -222,13 +223,15 @@ export function CanvasViewport({
           <span style={{ minWidth: '4ch', fontSize: '0.85rem' }}>
             {Math.round(view.zoom * 100)}%
           </span>
-          <button
-            type="button"
-            onClick={() => onChange(DEFAULT_VIEWPORT)}
-            disabled={isDefaultViewport(view)}
-          >
-            Reset view
-          </button>
+          <Tooltip label="Reset view" command="zoomReset">
+            <button
+              type="button"
+              onClick={() => onChange(DEFAULT_VIEWPORT)}
+              disabled={isDefaultViewport(view)}
+            >
+              Reset view
+            </button>
+          </Tooltip>
         </div>
       )}
     </div>
