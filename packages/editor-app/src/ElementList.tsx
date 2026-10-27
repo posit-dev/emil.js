@@ -71,6 +71,8 @@ import {
   ELEMENT_ROW_SELECTOR,
   useCommandHandlers,
 } from './shortcuts/dispatcher.js';
+import type { CommandId } from './shortcuts/registry.js';
+import { Tooltip } from './shortcuts/Tooltip.js';
 import './element-list.css';
 
 const PREVIEW_LENGTH = 40;
@@ -169,11 +171,28 @@ const ARRANGE_ACTIONS: {
   action: ArrangeAction;
   label: string;
   glyph: string;
+  /** The canvas shortcut for the same action, shown in the button's hint. */
+  command: CommandId;
 }[] = [
-  { action: 'front', label: 'Bring to front', glyph: '⤒' },
-  { action: 'forward', label: 'Bring forward', glyph: '↑' },
-  { action: 'backward', label: 'Send backward', glyph: '↓' },
-  { action: 'back', label: 'Send to back', glyph: '⤓' },
+  {
+    action: 'front',
+    label: 'Bring to front',
+    glyph: '⤒',
+    command: 'bringToFront',
+  },
+  {
+    action: 'forward',
+    label: 'Bring forward',
+    glyph: '↑',
+    command: 'bringForward',
+  },
+  {
+    action: 'backward',
+    label: 'Send backward',
+    glyph: '↓',
+    command: 'sendBackward',
+  },
+  { action: 'back', label: 'Send to back', glyph: '⤓', command: 'sendToBack' },
 ];
 
 /** The `moveBlock` target slot for a layer action: later blocks paint on top, so "forward" is toward the end of source order. */
@@ -437,20 +456,20 @@ export function ElementList({
       </div>
       {selectedIndex >= 0 && (
         <div role="group" aria-label="Arrange" className="element-list-arrange">
-          {ARRANGE_ACTIONS.map(({ action, label, glyph }) => (
-            <button
-              key={action}
-              type="button"
-              className="element-list-arrange-button"
-              aria-label={label}
-              title={label}
-              disabled={
-                arrangeTarget(selectedIndex, total, action) === selectedIndex
-              }
-              onClick={() => arrange(selectedIndex, action)}
-            >
-              <span aria-hidden="true">{glyph}</span>
-            </button>
+          {ARRANGE_ACTIONS.map(({ action, label, glyph, command }) => (
+            <Tooltip key={action} label={label} command={command}>
+              <button
+                type="button"
+                className="element-list-arrange-button"
+                aria-label={label}
+                disabled={
+                  arrangeTarget(selectedIndex, total, action) === selectedIndex
+                }
+                onClick={() => arrange(selectedIndex, action)}
+              >
+                <span aria-hidden="true">{glyph}</span>
+              </button>
+            </Tooltip>
           ))}
         </div>
       )}

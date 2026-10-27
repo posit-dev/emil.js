@@ -7,9 +7,13 @@
  */
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { MenuShortcut, menuItemProps } from './shortcuts/MenuShortcut.js';
+import type { CommandId } from './shortcuts/registry.js';
 
 export interface CanvasMenuItem {
   label: string;
+  /** The command whose shortcut the item shows, right-aligned (issue #373). */
+  command?: CommandId;
   onSelect: () => void;
   disabled?: boolean;
 }
@@ -88,8 +92,10 @@ export function CanvasContextMenu({
             onClose();
             item.onSelect();
           }}
+          {...menuItemProps(item.command)}
         >
           {item.label}
+          <MenuShortcut command={item.command} />
         </button>
       ))}
     </div>,

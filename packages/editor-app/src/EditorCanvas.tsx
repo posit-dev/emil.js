@@ -1020,6 +1020,7 @@ export function EditorCanvas({
       return [
         {
           label: 'Paste',
+          command: 'pasteBlock',
           disabled: slideLocked || blockClipboardRef.current === null,
           onSelect: () => void pasteBlocks(),
         },
@@ -1105,6 +1106,7 @@ export function EditorCanvas({
     items.push(
       {
         label: 'Duplicate',
+        command: 'duplicateBlock',
         disabled: slideLocked,
         onSelect: () => void duplicateSelectedBlocks(),
       },
@@ -1115,6 +1117,7 @@ export function EditorCanvas({
       },
       {
         label: 'Delete',
+        command: 'deleteBlock',
         disabled: selectedUnlockedIndexes().length === 0,
         onSelect: () => {
           onSelectChange(null);

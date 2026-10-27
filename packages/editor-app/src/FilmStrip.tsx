@@ -127,6 +127,8 @@ import {
   FILMSTRIP_THUMB_SELECTOR,
   useCommandHandlers,
 } from './shortcuts/dispatcher.js';
+import { MenuShortcut, menuItemProps } from './shortcuts/MenuShortcut.js';
+import { Tooltip } from './shortcuts/Tooltip.js';
 import './filmstrip.css';
 
 const REF_WIDTH = 640;
@@ -778,23 +780,27 @@ export function FilmStrip({
         >
           Add
         </button>
-        <button
-          type="button"
-          onClick={() => duplicateSlide(index)}
-          aria-label="Duplicate slide"
-          style={{ flex: 1 }}
-        >
-          Copy
-        </button>
-        <button
-          type="button"
-          onClick={() => removeSlide(index)}
-          aria-label="Delete slide"
-          disabled={!canDelete(index)}
-          style={{ flex: 1 }}
-        >
-          Delete
-        </button>
+        <Tooltip label="Duplicate slide" command="filmstripDuplicate">
+          <button
+            type="button"
+            onClick={() => duplicateSlide(index)}
+            aria-label="Duplicate slide"
+            style={{ flex: 1 }}
+          >
+            Copy
+          </button>
+        </Tooltip>
+        <Tooltip label="Delete slide" command="filmstripDelete">
+          <button
+            type="button"
+            onClick={() => removeSlide(index)}
+            aria-label="Delete slide"
+            disabled={!canDelete(index)}
+            style={{ flex: 1 }}
+          >
+            Delete
+          </button>
+        </Tooltip>
       </div>
       <div
         ref={listRef}
@@ -942,8 +948,10 @@ export function FilmStrip({
               duplicateSlide(contextMenu.slide);
               setContextMenu(null);
             }}
+            {...menuItemProps('filmstripDuplicate')}
           >
             Duplicate
+            <MenuShortcut command="filmstripDuplicate" />
           </button>
           <button
             type="button"
@@ -993,8 +1001,10 @@ export function FilmStrip({
               removeSlide(contextMenu.slide);
               setContextMenu(null);
             }}
+            {...menuItemProps('filmstripDelete')}
           >
             Delete
+            <MenuShortcut command="filmstripDelete" />
           </button>
         </div>
       )}

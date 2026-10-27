@@ -842,10 +842,11 @@ describe('EditorCanvas', () => {
       render(<Harness source={SRC} />);
       rightClick('b1');
       const menu = screen.getByRole('menu', { name: 'Block actions' });
+      // The accessible name, which leaves out the right-aligned shortcut hint.
       expect(
         within(menu)
           .getAllByRole('menuitem')
-          .map((el) => el.textContent),
+          .map((el) => el.firstChild?.textContent),
       ).toEqual([
         'Align left',
         'Align center',
@@ -858,6 +859,18 @@ describe('EditorCanvas', () => {
         'Delete',
       ]);
       expect(screen.queryByLabelText('Resize b1 se')).not.toBeNull();
+    });
+
+    test("shows each item's shortcut right-aligned and exposes it to assistive tech (#373)", () => {
+      render(<Harness source={SRC} />);
+      rightClick('b1');
+      const duplicate = screen.getByRole('menuitem', { name: 'Duplicate' });
+      expect(duplicate.getAttribute('aria-keyshortcuts')).toMatch(/\+D$/);
+      expect(
+        duplicate.querySelector('[aria-hidden="true"]')?.textContent,
+      ).toMatch(/^(⌘D|Ctrl\+D)$/);
+      const reset = screen.getByRole('menuitem', { name: 'Reset position' });
+      expect(reset.hasAttribute('aria-keyshortcuts')).toBe(false);
     });
 
     test('Align left moves a positioned block to the slide edge (#372)', () => {

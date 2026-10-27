@@ -49,6 +49,7 @@ import { MenuBar } from './MenuBar.js';
 import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
 import { NotesPane } from './NotesPane.js';
 import { useCommandHandlers } from './shortcuts/dispatcher.js';
+import { Tooltip } from './shortcuts/Tooltip.js';
 import { setAppFullscreen } from './presentMode.js';
 import { applyDeckFonts } from './storage/deckFonts.js';
 import type { AssetAudit } from './storage/deckFolder.js';
@@ -1125,9 +1126,11 @@ export function App(): React.JSX.Element {
               <button type="button" onClick={enterPresentMode}>
                 Present
               </button>
-              <button type="button" onClick={() => setShowShortcuts(true)}>
-                Shortcuts
-              </button>
+              <Tooltip label="Keyboard shortcuts" command="shortcuts">
+                <button type="button" onClick={() => setShowShortcuts(true)}>
+                  Shortcuts
+                </button>
+              </Tooltip>
             </>
           )}
 
