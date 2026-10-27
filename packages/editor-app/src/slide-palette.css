@@ -1,0 +1,96 @@
+/*
+ * The go-to-slide palette (issue #155): a centered card near the top of the
+ * window, over a transparent backdrop that catches outside clicks.
+ */
+.slide-palette__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+}
+
+.slide-palette {
+  display: flex;
+  flex-direction: column;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: 60vh;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: #222;
+  font-size: 0.9rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.slide-palette > input {
+  padding: 0.65rem 0.85rem;
+  border: 0;
+  border-bottom: 1px solid #ddd;
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+
+.slide-palette > ul {
+  flex: 1;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.slide-palette li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.slide-palette li[aria-selected='true'] {
+  background: #dbeafe;
+}
+
+.slide-palette__number {
+  flex: none;
+  min-width: 1.75rem;
+  color: #666;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.slide-palette__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.slide-palette__title,
+.slide-palette__snippet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slide-palette__snippet {
+  color: #666;
+  font-size: 0.8rem;
+}
+
+.slide-palette mark {
+  background: #fde68a;
+  color: inherit;
+}
+
+.slide-palette__status {
+  padding: 0.3rem 0.85rem;
+  border-top: 1px solid #ddd;
+  color: #666;
+  font-size: 0.75rem;
+}
