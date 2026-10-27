@@ -46,7 +46,7 @@ import { FindPanel, type FindRequest } from './FindPanel.js';
 import { useImagePicker } from './ImagePicker.js';
 import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
-import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import { useChoiceMenu, useMenuEnabled, useMenuEvents } from './nativeMenu.js';
 import { NotesPane } from './NotesPane.js';
 import { useCommandHandlers } from './shortcuts/dispatcher.js';
 import { Tooltip } from './shortcuts/Tooltip.js';
@@ -1069,25 +1069,30 @@ export function App(): React.JSX.Element {
       () => {},
     );
   }, [autosaveChoice]);
-  useEffect(() => {
-    if (!isTauriRuntime()) return;
-    void invoke('set_deck_menu', {
-      files: deckFiles,
-      current: currentFile,
-    }).catch(() => {});
-  }, [deckFiles, currentFile]);
-  // File > Open Recent (issue #167) is built natively, so the list is pushed to
-  // the Rust side whenever it changes (and once loaded, so a stale default
-  // never replaces it).
-  useEffect(() => {
-    if (!isTauriRuntime() || !recentDecks.loaded) return;
-    const labels = recentDecks.recents.map((entry) =>
-      entry.file === DECK_FILENAME
-        ? entry.label
-        : `${entry.label} / ${entry.file}`,
-    );
-    void invoke('set_recent_menu', { labels }).catch(() => {});
-  }, [recentDecks.recents, recentDecks.loaded]);
+  // File > Switch Deck: the decks in the open folder, the current one checked.
+  // With a single deck there is nothing to switch to, so the list is empty and
+  // the submenu shows its placeholder.
+  useChoiceMenu(
+    'decks',
+    deckFiles.length < 2
+      ? []
+      : deckFiles.map((file) => ({
+          label: file,
+          checked: file === currentFile,
+        })),
+  );
+  // File > Open Recent (issue #167), once the list has loaded.
+  useChoiceMenu(
+    'recent',
+    recentDecks.loaded
+      ? recentDecks.recents.map((entry) => ({
+          label:
+            entry.file === DECK_FILENAME
+              ? entry.label
+              : `${entry.label} / ${entry.file}`,
+        }))
+      : null,
+  );
 
   /** Issue #176: diff the deck's asset references against the open folder's actual files, surfaced as a dialog. */
   async function handleCheckAssets(): Promise<void> {
