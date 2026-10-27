@@ -19,8 +19,11 @@ use std::collections::HashMap;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{Emitter, Manager};
 
+mod accelerators;
 #[cfg(debug_assertions)]
 mod introspection;
+
+use accelerators::accelerator;
 
 // Menu items the frontend owns the state of. The toolbar used to carry these
 // actions as buttons that disabled themselves; the native items can't react to
@@ -145,95 +148,47 @@ fn set_autosave_checked(menu: tauri::State<NativeMenu>, checked: bool) -> Result
         .map_err(|e| e.to_string())
 }
 
+// An enabled menu item whose accelerator comes from the editor's shortcut
+// registry (issue #373, `accelerators.rs`, generated from
+// `src/shortcuts/registry.ts`), so the menu and the frontend cannot disagree.
+fn menu_item(
+    app: &tauri::AppHandle,
+    id: &str,
+    label: impl AsRef<str>,
+) -> tauri::Result<MenuItem<tauri::Wry>> {
+    MenuItem::with_id(app, id, label, true, accelerator(id))
+}
+
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, NativeMenu)> {
     // Items whose enabled state the frontend drives (`set_menu_enabled`).
     let mut toggles: HashMap<&'static str, MenuItem<tauri::Wry>> = HashMap::new();
-    let mut toggle = |id: &'static str,
-                      label: &str,
-                      accelerator: Option<&str>|
-     -> tauri::Result<MenuItem<tauri::Wry>> {
-        let item = MenuItem::with_id(app, id, label, true, accelerator)?;
+    let mut toggle = |id: &'static str, label: &str| -> tauri::Result<MenuItem<tauri::Wry>> {
+        let item = menu_item(app, id, label)?;
         toggles.insert(id, item.clone());
         Ok(item)
     };
 
-    let undo = toggle("editor-undo", "Undo", Some("CmdOrCtrl+Z"))?;
-    let redo = toggle("editor-redo", "Redo", Some("CmdOrCtrl+Shift+Z"))?;
-    let deselect = toggle("editor-deselect", "Deselect", Some("CmdOrCtrl+Shift+A"))?;
-    let reset_position = toggle("editor-reset-position", "Reset Position", None)?;
-    let zoom_in = toggle("editor-zoom-in", "Zoom In", Some("CmdOrCtrl+="))?;
-    let zoom_out = toggle("editor-zoom-out", "Zoom Out", Some("CmdOrCtrl+-"))?;
-    let prev_slide = toggle(
-        "editor-prev-slide",
-        "Previous Slide",
-        Some("CmdOrCtrl+Alt+Left"),
-    )?;
-    let next_slide = toggle(
-        "editor-next-slide",
-        "Next Slide",
-        Some("CmdOrCtrl+Alt+Right"),
-    )?;
-    let save = toggle("editor-save", "Save", Some("CmdOrCtrl+S"))?;
-    let export_zip = toggle("editor-export-zip", "Export Zip...", None)?;
-    let check_assets = toggle("editor-check-assets", "Check Assets...", None)?;
+    let undo = toggle("editor-undo", "Undo")?;
+    let redo = toggle("editor-redo", "Redo")?;
+    let deselect = toggle("editor-deselect", "Deselect")?;
+    let reset_position = toggle("editor-reset-position", "Reset Position")?;
+    let zoom_in = toggle("editor-zoom-in", "Zoom In")?;
+    let zoom_out = toggle("editor-zoom-out", "Zoom Out")?;
+    let prev_slide = toggle("editor-prev-slide", "Previous Slide")?;
+    let next_slide = toggle("editor-next-slide", "Next Slide")?;
+    let save = toggle("editor-save", "Save")?;
+    let export_zip = toggle("editor-export-zip", "Export Zip...")?;
+    let check_assets = toggle("editor-check-assets", "Check Assets...")?;
 
-    let zoom_reset = MenuItem::with_id(
-        app,
-        "editor-zoom-reset",
-        "Actual Size",
-        true,
-        Some("CmdOrCtrl+0"),
-    )?;
-    let view_source = MenuItem::with_id(
-        app,
-        "editor-view-source",
-        "View Source",
-        true,
-        Some("CmdOrCtrl+U"),
-    )?;
-    let shortcuts = MenuItem::with_id(
-        app,
-        "editor-shortcuts",
-        "Keyboard Shortcuts",
-        true,
-        Some("CmdOrCtrl+/"),
-    )?;
-    let find = MenuItem::with_id(app, "editor-find", "Find...", true, Some("CmdOrCtrl+F"))?;
-    let find_replace = MenuItem::with_id(
-        app,
-        "editor-find-replace",
-        "Find and Replace...",
-        true,
-        Some("CmdOrCtrl+Alt+F"),
-    )?;
-    let present = MenuItem::with_id(
-        app,
-        "editor-present",
-        "Present",
-        true,
-        Some("CmdOrCtrl+Shift+Enter"),
-    )?;
-    let show_slides = MenuItem::with_id(
-        app,
-        "editor-sidebar-slides",
-        "Show Slides",
-        true,
-        Some("CmdOrCtrl+1"),
-    )?;
-    let show_elements = MenuItem::with_id(
-        app,
-        "editor-sidebar-elements",
-        "Show Elements",
-        true,
-        Some("CmdOrCtrl+2"),
-    )?;
-    let toggle_sidebar = MenuItem::with_id(
-        app,
-        "editor-toggle-sidebar",
-        "Toggle Sidebar",
-        true,
-        Some("CmdOrCtrl+\\"),
-    )?;
+    let zoom_reset = menu_item(app, "editor-zoom-reset", "Actual Size")?;
+    let view_source = menu_item(app, "editor-view-source", "View Source")?;
+    let shortcuts = menu_item(app, "editor-shortcuts", "Keyboard Shortcuts")?;
+    let find = menu_item(app, "editor-find", "Find...")?;
+    let find_replace = menu_item(app, "editor-find-replace", "Find and Replace...")?;
+    let present = menu_item(app, "editor-present", "Present")?;
+    let show_slides = menu_item(app, "editor-sidebar-slides", "Show Slides")?;
+    let show_elements = menu_item(app, "editor-sidebar-elements", "Show Elements")?;
+    let toggle_sidebar = menu_item(app, "editor-toggle-sidebar", "Toggle Sidebar")?;
     let autosave =
         CheckMenuItem::with_id(app, "editor-autosave", "Autosave", true, true, None::<&str>)?;
     let deck_menu = Submenu::with_id(app, "editor-deck-menu", "Switch Deck", true)?;
@@ -248,39 +203,19 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
     // File > New Deck / Open Folder / Save / Save As (issues #352, #351): like undo/redo above, clicks are
     // forwarded to the frontend as app events (`App.tsx` listens for them),
     // which also makes Cmd/Ctrl+O and Cmd/Ctrl+S work on desktop.
-    let open_folder = MenuItem::with_id(
-        app,
-        "editor-open-folder",
-        "Open Folder...",
-        true,
-        Some("CmdOrCtrl+O"),
-    )?;
-    let save_as = MenuItem::with_id(
-        app,
-        "editor-save-as",
-        "Save As...",
-        true,
-        Some("CmdOrCtrl+Shift+S"),
-    )?;
-    let new_deck = MenuItem::with_id(
-        app,
-        "editor-new-deck",
-        "New Deck...",
-        true,
-        Some("CmdOrCtrl+N"),
-    )?;
+    let open_folder = menu_item(app, "editor-open-folder", "Open Folder...")?;
+    let save_as = menu_item(app, "editor-save-as", "Save As...")?;
+    let new_deck = menu_item(app, "editor-new-deck", "New Deck...")?;
 
     // Quit (issue #322): the predefined item exits the process directly, which
     // never raises a window close request, so the frontend's unsaved-changes
     // guard (`closeGuard.ts`) would be skipped. This replacement closes the
     // main window instead (see `on_menu_event`), which does raise one; closing
     // the last window then ends the app as usual.
-    let quit = MenuItem::with_id(
+    let quit = menu_item(
         app,
         "editor-quit",
         format!("Quit {}", app.package_info().name),
-        true,
-        Some("CmdOrCtrl+Q"),
     )?;
 
     let app_menu = Submenu::with_items(
