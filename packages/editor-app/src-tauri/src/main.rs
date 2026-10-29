@@ -409,8 +409,44 @@ fn take_pending_open(requests: tauri::State<OpenRequests>) -> Option<String> {
     state.pending.take()
 }
 
+// The file or folder a launch's command line asks to open (Windows and Linux):
+// the first argument that is not a flag and exists. `args` is the whole argv,
+// program name first. `cwd` is the working directory of the launching process,
+// which relative paths resolve against; a second launch (issue #364) runs
+// somewhere other than the instance that receives its arguments.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn path_from_args(args: &[String], cwd: Option<&std::path::Path>) -> Option<String> {
+    args.iter()
+        .skip(1)
+        .filter(|arg| !arg.starts_with('-'))
+        .find_map(|arg| {
+            let path = match cwd {
+                Some(cwd) => cwd.join(arg),
+                None => std::path::PathBuf::from(arg),
+            };
+            path.exists().then(|| path.to_string_lossy().into_owned())
+        })
+}
+
 fn main() {
-    let builder = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    // Windows and Linux start a new process for every Open With, so a second
+    // launch hands its arguments to the running window and exits (issue #364).
+    // macOS routes this through `RunEvent::Opened` instead. The plugin has to
+    // be registered before the others.
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+        if let Some(path) = path_from_args(&args, Some(std::path::Path::new(&cwd))) {
+            request_open(app, path);
+        }
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+    }));
+
+    let builder = builder
         .manage(OpenRequests::default())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
@@ -443,10 +479,7 @@ fn main() {
             // Windows and Linux pass the file or folder to open as an argument
             // (the file manager's Open With, or `emil-js-editor path/to/deck`).
             #[cfg(not(target_os = "macos"))]
-            if let Some(path) = std::env::args()
-                .skip(1)
-                .find(|arg| !arg.starts_with('-') && std::path::Path::new(arg).exists())
-            {
+            if let Some(path) = path_from_args(&std::env::args().collect::<Vec<_>>(), None) {
                 request_open(app.handle(), path);
             }
             #[cfg(debug_assertions)]
@@ -489,4 +522,79 @@ fn main() {
             #[cfg(not(any(target_os = "macos", target_os = "ios")))]
             let _ = (app, event);
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    fn argv(args: &[&str]) -> Vec<String> {
+        args.iter().map(|arg| arg.to_string()).collect()
+    }
+
+    // A scratch folder holding `deck/deck.md`, removed when dropped.
+    struct Scratch(std::path::PathBuf);
+
+    impl Scratch {
+        fn new(name: &str) -> Self {
+            let root = std::env::temp_dir().join(format!("emiljs-{name}-{}", std::process::id()));
+            std::fs::create_dir_all(root.join("deck")).unwrap();
+            std::fs::write(root.join("deck").join("deck.md"), "# Title").unwrap();
+            Scratch(root)
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn path_from_args_takes_the_first_existing_non_flag_argument() {
+        let scratch = Scratch::new("args-first");
+        let deck = scratch.0.join("deck").join("deck.md");
+        let deck = deck.to_string_lossy();
+        let args = argv(&["editor", "--flag", "/no/such/path", &deck, "/"]);
+        assert_eq!(path_from_args(&args, None), Some(deck.into_owned()));
+    }
+
+    #[test]
+    fn path_from_args_skips_the_program_name() {
+        let scratch = Scratch::new("args-program");
+        let folder = scratch.0.join("deck").to_string_lossy().into_owned();
+        // argv[0] exists too, but it is the program, not a deck to open.
+        assert_eq!(path_from_args(&argv(&[&folder]), None), None);
+    }
+
+    #[test]
+    fn path_from_args_is_none_without_a_usable_argument() {
+        assert_eq!(path_from_args(&argv(&["editor"]), None), None);
+        assert_eq!(
+            path_from_args(&argv(&["editor", "--verbose", "/no/such/path"]), None),
+            None
+        );
+    }
+
+    #[test]
+    fn path_from_args_resolves_relative_paths_against_the_launch_directory() {
+        let scratch = Scratch::new("args-relative");
+        let expected = scratch.0.join("deck").to_string_lossy().into_owned();
+        let args = argv(&["editor", "deck"]);
+        assert_eq!(path_from_args(&args, Some(&scratch.0)), Some(expected));
+        // Without the launch directory the same argument does not exist here.
+        assert_eq!(path_from_args(&args, Some(Path::new("/no/such/dir"))), None);
+    }
+
+    #[test]
+    fn path_from_args_keeps_absolute_paths_whatever_the_launch_directory() {
+        let scratch = Scratch::new("args-absolute");
+        let deck = scratch.0.join("deck").to_string_lossy().into_owned();
+        let args = argv(&["editor", &deck]);
+        assert_eq!(
+            path_from_args(&args, Some(Path::new("/elsewhere"))),
+            Some(deck)
+        );
+    }
 }
