@@ -52,6 +52,7 @@ import {
 } from '@emiljs/runtime';
 import { DeckContext, type EmilDeckContext } from './context.js';
 import {
+  BUNDLED_THEME_CSS,
   CORE_BASE_CSS,
   THEMES_DEFAULT_CSS,
   THEMES_RULES_CSS,
@@ -80,14 +81,23 @@ const COALESCE_WINDOW_MS = 1000;
  * Mirrors `@emiljs/cli`'s `alwaysLoadedCss()` (packages/cli/src/theme.ts,
  * issue #74): `base.css`, then the shared theme rules + default token
  * values, then the bundled class vocabulary unless `vocabulary: false`
- * opts it out. A `theme:` override, unlike the CLI, stays the consumer's own
- * concern (react/README.md's CSS section) -- resolving a local `.css` path or
- * an npm package specifier needs a filesystem/module read the CLI does at
- * build time in Node, which a browser bundle can't do.
+ * opts it out. A `theme:` naming a bundled theme (`dark`, `editorial`, ...) is
+ * layered on top in the order listed, last wins, as the CLI does, from CSS
+ * embedded at build time. A local `.css` path or an npm package specifier stays
+ * the consumer's own concern (react/README.md's CSS section): resolving one
+ * needs a filesystem/module read the CLI does at build time in Node, which a
+ * browser bundle can't do, so those names are skipped here.
  */
-function alwaysLoadedCss(vocabulary: boolean): string {
+function alwaysLoadedCss(
+  vocabulary: boolean,
+  themes: readonly string[],
+): string {
   const layers = [CORE_BASE_CSS, THEMES_RULES_CSS, THEMES_DEFAULT_CSS];
   if (vocabulary) layers.push(VOCABULARY_CSS);
+  for (const name of themes) {
+    const css = BUNDLED_THEME_CSS[name];
+    if (css !== undefined) layers.push(css);
+  }
   return layers.join('\n');
 }
 
@@ -101,7 +111,7 @@ function alwaysLoadedCss(vocabulary: boolean): string {
  * (DESIGN 5.2). Left in place on unmount: harmless to leave styled, and
  * avoids a flash-of-unstyled-content if another `<Deck>` mounts next.
  */
-function injectThemeCss(vocabulary: boolean): void {
+function injectThemeCss(vocabulary: boolean, themes: readonly string[]): void {
   let style = document.getElementById(
     THEME_STYLE_ID,
   ) as HTMLStyleElement | null;
@@ -110,7 +120,7 @@ function injectThemeCss(vocabulary: boolean): void {
     style.id = THEME_STYLE_ID;
     document.head.appendChild(style);
   }
-  style.textContent = alwaysLoadedCss(vocabulary);
+  style.textContent = alwaysLoadedCss(vocabulary, themes);
 }
 
 export interface DeckProps {
@@ -349,9 +359,12 @@ export function Deck({
   const total = deck.slides.length;
 
   const vocabulary = deck.frontmatter.vocabulary ?? true;
+  // `theme` is a name or a layered list; keyed by its joined value so an
+  // unchanged list (a new array each parse) does not re-inject.
+  const themeKey = [deck.frontmatter.theme ?? []].flat().join('\n');
   useEffect(() => {
-    injectThemeCss(vocabulary);
-  }, [vocabulary]);
+    injectThemeCss(vocabulary, themeKey === '' ? [] : themeKey.split('\n'));
+  }, [vocabulary, themeKey]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   // `rootRef.current` alone wouldn't reliably reach `ctx` below: it's a plain
