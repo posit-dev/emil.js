@@ -70,6 +70,33 @@ To see what changed since the last sync:
 git diff ad0b4c0..HEAD -- packages/contract packages/themes/src packages/cli/README.md
 ```
 
+## The `emiljs-from-quarto` pack
+
+A second, separate skill (`skills/emiljs-from-quarto/`, issue #500) for converting a Quarto revealjs `.qmd` into an emil.js deck. It has a different trigger from authoring, so it is its own folder, and it links into `skills/emiljs/references/` for target syntax instead of repeating it.
+
+**Written against commit:** `01d64a2` (main, 2026-10-30). Quarto behavior was verified by rendering probe decks with the quarto-cli dev binary (`package/dist/bin/quarto`), not read from docs alone.
+
+```
+skills/emiljs-from-quarto/
+├── README.md, SKILL.md
+├── references/   # convert-workflow, convert-structure, convert-content, convert-unsupported
+└── examples/     # basics/ and workshop/, each a before.qmd and the after.md it converts to
+```
+
+The references are hand written. What is checked, by `packages/cli/test/skill-from-quarto.test.ts` (in `pnpm -r test`; the build half runs once `dist` exists, in the `gates` job):
+
+- `SKILL.md` has `name` and `description`, and every relative link resolves
+- every UPPER_SNAKE todo kind used in the pack or an example is a row in the todo table of `convert-unsupported.md`
+- each `after.md` parses to the promised slide count, has no Quarto-only syntax left outside code and comments, has well-formed `TODO(convert)` markers, and builds with zero warnings
+
+Update it when:
+
+- an emil.js construct lands that a mapping row handled by approximation or a todo (footnotes, `.incremental`, line highlighting, auto-animate, a `. . .` syntax, a position attribute on a bare image, ...): move the row, update the references and the examples, and keep the test passing
+- Quarto changes a default (the 1050 x 700 canvas) or a slide rule: re-probe with the dev binary
+- a rule is moved into code (an `@emiljs/convert` Quarto adapter): keep the todo kinds as its diagnostic codes
+
+A construct's mapping that needs a new example goes in the smallest example that shows it. Keep both examples small: they are the one place the skill shows exact output.
+
 ## Style
 
 - Practical and concise; no design rationale (that lives in `DESIGN-emil-js.md` and `SPEC.md`)
@@ -82,3 +109,4 @@ git diff ad0b4c0..HEAD -- packages/contract packages/themes/src packages/cli/REA
 | Date | Commit | Changes |
 |------|--------|---------|
 | 2026-10-15 | ad0b4c0 | Initial pack (issue #435) |
+| 2026-10-30 | 01d64a2 | Added the `emiljs-from-quarto` pack (issue #500) |

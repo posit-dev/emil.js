@@ -28,3 +28,5 @@ The skill loads when you ask for work on an emil.js deck.
 - `references/theme-vocabulary.md`: every class, variant and token, generated from the source. Do not edit by hand
 
 See `../GENERATION.md` for how the pack is kept in sync.
+
+To convert a Quarto revealjs deck, also install [`emiljs-from-quarto`](../emiljs-from-quarto/README.md).

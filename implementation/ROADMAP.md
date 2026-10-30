@@ -111,6 +111,7 @@ Update: the design changed from an extension (Lua plus a Pandoc template) to a b
 Package: `@emiljs/convert`.
 Deliverable: best-effort reveal/Slidev/Marp → `emil.js` source, unmapped features emitted as flagged TODOs.
 Gate: a representative deck from each source converts to human-editable, conformant `emil.js` source.
+Note: Quarto revealjs `.qmd` conversion started as an agent skill (`skills/emiljs-from-quarto`, #500), not as a converter. A deterministic Quarto adapter in `@emiljs/convert` is still open and would implement that skill's mapping; #53 (reveal.js HTML) is a different input.
 
 ### Stage 7 — Direct manipulation (next up, pulled forward)
 Package: `@emiljs/editor`.
@@ -122,7 +123,7 @@ Sequencing note: per the dependency graph (§3), `@emiljs/editor` depends only o
 Package: `@emiljs/ai`.
 Deliverable: discrete skills (draft-from-outline, restyle, a11y-repair, translate, convert, tighten-overflow) over the parser + vocabulary.
 Gate: each skill emits structured edits via the parser, producing clean diffs; a11y-repair and translate skills demonstrably exercise the wedge.
-Also: an agent skill pack, `skills/emiljs` (done, #435), which teaches coding agents the Markdown directly and needs no package.
+Also: an agent skill pack, `skills/emiljs` (done, #435), which teaches coding agents the Markdown directly and needs no package. A second pack, `skills/emiljs-from-quarto` (done, #500), teaches an agent to convert a Quarto revealjs `.qmd` by hand; it is the first conversion path and the specification a Stage 6 Quarto adapter would implement.
 
 ## 5. Monorepo layout and conventions
 
