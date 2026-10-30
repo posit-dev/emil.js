@@ -56,7 +56,12 @@ build(join(root, 'deck.md'), { out: dist });
 // declared inline by their spec instead (e2e/fixture.ts); the other
 // `deck-*.md` files are the docs site's example decks and the CLI export
 // test's fixture, and get no e2e build here.
-const referenceDecks = ['content-types', 'grammar', 'writing-mode'];
+const referenceDecks = [
+  'content-types',
+  'grammar',
+  'theme-lab',
+  'writing-mode',
+];
 for (const name of referenceDecks) {
   build(join(root, `deck-${name}.md`), { out: join(root, `dist-${name}`) });
 }

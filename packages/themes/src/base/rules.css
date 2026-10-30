@@ -101,7 +101,9 @@
 }
 
 .emiljs .slide [data-role='attribution'] {
-  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  /* Anchored to the body size, not the parent's `em`: on a statement slide the
+   * attribution sits inside the 100px hero quote and would inherit 80px. */
+  font-size: calc(var(--emiljs-font-size) * pow(var(--emiljs-scale-ratio), -1));
   color: var(--emiljs-attribution-color, var(--emiljs-muted));
 }
 
@@ -109,12 +111,26 @@
  * only, mirroring the content-role rules above — placement is core's
  * (base.css's `.emiljs-footer` structural rule); a bundled theme's own
  * palette values live in its `themes/<name>.css` file, deferred to a
- * follow-up pass. */
+ * follow-up pass.
+ *
+ * The footer is a child of `.slide` (16px), not of the 41px surface, so a size
+ * in `em` would resolve against 16px and land at 12.8px, below the 24px floor.
+ * It is sized off the basis instead (24.3px at 1280), which also keeps a
+ * `style: { font-size }` override from shrinking chrome. The inline padding
+ * lines the text up with the content edge, the bottom padding keeps it inside
+ * the surface's bottom band, and the slide number sits at the end. */
 .emiljs-footer {
   display: flex;
   gap: 1em;
-  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  box-sizing: border-box;
+  font-size: calc(var(--emiljs-basis) * 0.019);
+  padding: 0 var(--emiljs-padding) calc(var(--emiljs-basis) * 0.022);
   color: var(--emiljs-footer-color, var(--emiljs-muted));
+}
+
+.emiljs-footer .emiljs-slide-number {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Logo chrome (issue #189, SPEC A30): size wiring only, mirroring the footer
@@ -151,6 +167,9 @@
 .emiljs .slide[data-variant~='statement'] > .emiljs-surface {
   display: grid;
   place-items: center;
+  /* `place-items` only centers within each row; without this the implicit rows
+   * stretch to fill the surface and push the subtitle far from the title. */
+  align-content: center;
   text-align: center;
 }
 
@@ -164,6 +183,16 @@
 
 .emiljs .slide a {
   color: var(--emiljs-link, var(--emiljs-fg));
+}
+
+/* Keyboard focus (WCAG 2.4.7, 2.4.13): a 3px accent `outline` (not a
+ * `box-shadow`, which forced-colors removes). Scoped to the interactive
+ * elements, not `.slide` itself, since the runtime may focus the slide
+ * programmatically. The tabs' own, more specific rule in `vocabulary.css`
+ * still wins for `[role='tab']`. */
+.emiljs .slide :is(a, summary, button, [role='tab']):focus-visible {
+  outline: 3px solid var(--emiljs-accent);
+  outline-offset: 2px;
 }
 
 .emiljs .slide :is(code, pre, kbd, samp) {

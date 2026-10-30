@@ -37,6 +37,12 @@ export function grammarUrl(): string {
   return pathToFileURL(join(distDir, '..', 'dist-grammar', 'index.html')).href;
 }
 
+/** The CLI-built default-theme review fixture (the 11-slide theme lab deck). */
+export function themeLabUrl(): string {
+  return pathToFileURL(join(distDir, '..', 'dist-theme-lab', 'index.html'))
+    .href;
+}
+
 /** The CLI-built writing-mode reference deck (issue #81). */
 export function writingModeUrl(): string {
   return pathToFileURL(join(distDir, '..', 'dist-writing-mode', 'index.html'))

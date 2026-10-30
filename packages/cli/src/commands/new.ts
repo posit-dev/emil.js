@@ -41,13 +41,16 @@ export interface NewThemeOptions {
 const STARTER_VALUES: Record<string, string> = {
   bg: '#ffffff',
   fg: '#111111',
-  accent: '#2563eb',
-  muted: '#6b7280',
-  link: '#2563eb',
+  accent: '#536e56',
+  muted: '#515b52',
+  link: '#536e56',
   'header-color': '#111111',
-  'font-family': 'system-ui, sans-serif',
-  'header-font-family': 'system-ui, sans-serif',
-  'mono-font-family': 'ui-monospace, monospace',
+  'font-family':
+    "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif",
+  'header-font-family':
+    "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif",
+  'mono-font-family':
+    "ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace",
   'font-size': 'calc(var(--emiljs-basis) * 0.032)',
   'line-height': '1.4',
   padding: 'calc(var(--emiljs-basis) * 0.05)',

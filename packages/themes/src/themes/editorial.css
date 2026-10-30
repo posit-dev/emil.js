@@ -19,3 +19,9 @@
   --emiljs-header-font-family: 'Fraunces', Georgia, serif;
   --emiljs-scale-ratio: 1.333;
 }
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}

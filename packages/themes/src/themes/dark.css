@@ -6,12 +6,20 @@
  * (typography, spacing, code, ...) falls through from the default theme.
  */
 .emiljs {
+  color-scheme: dark;
+
   --emiljs-bg: #14161a;
   --emiljs-fg: #f2f2f2;
-  --emiljs-accent: #60a5fa;
+  --emiljs-accent: #8da98f;
   --emiljs-muted: #9ca3af;
-  --emiljs-link: #60a5fa;
+  --emiljs-link: #8da98f;
   --emiljs-header-color: #f8fafc;
   --emiljs-code-bg: #1f2530;
   --emiljs-margin-bg: #000000;
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
 }

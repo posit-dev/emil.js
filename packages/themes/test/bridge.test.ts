@@ -55,8 +55,15 @@ describe('CSS token bridge', () => {
       const assigned = [...css.matchAll(/--emiljs-([\w-]+)\s*:/g)].map(
         (m) => m[1]!,
       );
-      expect(new Set(assigned).size).toBe(assigned.length); // no duplicates
       for (const stem of assigned) expect(registry.has(stem)).toBe(true);
+      // No duplicates, except inside an `@media` block: a preference query
+      // (`prefers-contrast`) legitimately re-assigns a token the file set above.
+      const unconditional = [
+        ...css
+          .replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+          .matchAll(/--emiljs-([\w-]+)\s*:/g),
+      ].map((m) => m[1]!);
+      expect(new Set(unconditional).size).toBe(unconditional.length);
     },
   );
 
