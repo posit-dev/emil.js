@@ -47,6 +47,7 @@ The divergence lint (`test/bridge.test.ts`) reads a bundled theme's plain-CSS so
 - **Blockquote:** an accent rule on the inline-start edge, none on a `statement` slide. Attribution is sized off the body size, not its parent.
 - **Tables:** booktabs, sized to content: a 2px rule under the header, hairlines between rows, tabular numerals, no fills or vertical rules. A column's Markdown alignment still wins.
 - **Code:** a code block is set at 0.7em (about 68 columns across the content width); inline `code` and `kbd` at 0.85em, `kbd` with a hairline border and a thicker bottom edge; `mark` is a fixed dark-on-yellow pair that reads on every theme.
+- **Cover and section slides:** left-aligned (`text-align: start`, so it follows the writing direction) with a short accent bar above the title, drawn as a border so it survives `forced-colors`. A `statement` slide stays centered.
 - **Footer:** 24.3px, inset to the content padding, slide number at the end.
 - **Headings:** weight from `header-weight` (600 by default), `text-wrap: balance` on headings, subtitle and quote, `pretty` on body text.
 
