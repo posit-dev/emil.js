@@ -12,11 +12,28 @@
 // Re-run by this package's own `test`/`build`/`typecheck` scripts, so it's
 // always current; also checked in (like `packages/contract/fixtures`) so the
 // generated module exists without having to run this first.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const read = (relPath) =>
   readFileSync(fileURLToPath(new URL(relPath, import.meta.url)), 'utf8');
+
+// Every bundled theme file (`themes/<name>.css`), keyed by its name, so a
+// `theme: dark` in the frontmatter can be applied in the browser, where the
+// CLI's filesystem read is not available. Derived from the directory rather
+// than a fixed list, so a newly bundled theme is picked up automatically.
+const themesDir = fileURLToPath(
+  new URL('../../themes/src/themes/', import.meta.url),
+);
+const bundledThemes = Object.fromEntries(
+  readdirSync(themesDir)
+    .filter((file) => file.endsWith('.css'))
+    .sort()
+    .map((file) => [
+      file.slice(0, -'.css'.length),
+      readFileSync(`${themesDir}${file}`, 'utf8'),
+    ]),
+);
 
 const coreBaseCss = read('../../core/src/base.css');
 const themesRulesCss = read('../../themes/src/base/rules.css');
@@ -36,6 +53,9 @@ const body = [
   ['VOCABULARY_CSS', vocabularyCss],
 ]
   .map(([name, css]) => `export const ${name} = ${JSON.stringify(css)};`)
+  .concat(
+    `export const BUNDLED_THEME_CSS: Record<string, string> = ${JSON.stringify(bundledThemes)};`,
+  )
   .join('\n');
 
 const outDir = fileURLToPath(new URL('../src/generated', import.meta.url));

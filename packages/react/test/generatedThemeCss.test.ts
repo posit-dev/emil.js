@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import {
+  BUNDLED_THEME_CSS,
   CORE_BASE_CSS,
   THEMES_DEFAULT_CSS,
   THEMES_RULES_CSS,
@@ -30,6 +31,15 @@ describe('generated theme CSS matches its sources', () => {
   ])('%s', (_name, embedded, source) => {
     expect(embedded).toBe(read(source));
   });
+
+  test.each(['default', 'dark', 'editorial'])(
+    'BUNDLED_THEME_CSS embeds the %s theme file',
+    (name) => {
+      expect(BUNDLED_THEME_CSS[name]).toBe(
+        read(`../../themes/src/themes/${name}.css`),
+      );
+    },
+  );
 
   test('base CSS paints the bg-image token and the per-slide background', () => {
     expect(CORE_BASE_CSS).toContain('background-image: var(--emiljs-bg-image)');

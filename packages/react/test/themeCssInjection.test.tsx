@@ -33,6 +33,10 @@ const BASE_MARKER = '--emiljs-aspect: 1.7778';
 const RULES_MARKER = '.emiljs .slide .emiljs-surface {';
 const DEFAULT_MARKER = '--emiljs-accent: #536e56';
 const VOCABULARY_MARKER = '.emiljs .slide.top-left';
+// Accent tokens only the named bundled theme file assigns (a background marker
+// would also match base.css's own `prefers-color-scheme: dark` block).
+const DARK_MARKER = '--emiljs-accent: #8da98f';
+const EDITORIAL_MARKER = '--emiljs-accent: #b45309';
 
 let ctx: ReturnType<typeof useEmilDeck> | null = null;
 function Capture(): null {
@@ -96,6 +100,57 @@ describe('theme CSS injection', () => {
     expect(document.getElementById('emiljs-theme-css')!.textContent).toContain(
       VOCABULARY_MARKER,
     );
+  });
+
+  // A bundled `theme:` name is applied in the browser too (the editor's Global
+  // style picker writes one): its tokens layer on top of the default ones.
+  test('a bundled theme in the frontmatter is layered after the default tokens', () => {
+    render(<Deck source={'---\ntheme: dark\n---\n\n# One\n'} />);
+
+    const css = document.getElementById('emiljs-theme-css')!.textContent!;
+    expect(css).toContain(DARK_MARKER);
+    expect(css.lastIndexOf(DEFAULT_MARKER)).toBeLessThan(
+      css.indexOf(DARK_MARKER),
+    );
+  });
+
+  test('choosing a theme after mount swaps it, and going back to default removes it', () => {
+    render(
+      <Deck source={SRC}>
+        <Capture />
+      </Deck>,
+    );
+    const css = () => document.getElementById('emiljs-theme-css')!.textContent!;
+    expect(css()).not.toContain(DARK_MARKER);
+
+    act(() => ctx!.editDocConfig({ theme: 'dark' }));
+    expect(css()).toContain(DARK_MARKER);
+
+    act(() => ctx!.editDocConfig({ theme: 'editorial' }));
+    expect(css()).not.toContain(DARK_MARKER);
+    expect(css()).toContain(EDITORIAL_MARKER);
+
+    act(() => ctx!.editDocConfig({ theme: 'default' }));
+    expect(css()).not.toContain(EDITORIAL_MARKER);
+  });
+
+  test('a layered theme list applies each bundled name in order, last wins', () => {
+    render(<Deck source={'---\ntheme: [dark, editorial]\n---\n\n# One\n'} />);
+
+    const css = document.getElementById('emiljs-theme-css')!.textContent!;
+    expect(css.indexOf(DARK_MARKER)).toBeGreaterThan(-1);
+    expect(css.indexOf(EDITORIAL_MARKER)).toBeGreaterThan(
+      css.indexOf(DARK_MARKER),
+    );
+  });
+
+  test('a local path or package name is skipped (still the consumer to supply)', () => {
+    render(<Deck source={'---\ntheme: ./brand.css\n---\n\n# One\n'} />);
+
+    const css = document.getElementById('emiljs-theme-css')!.textContent!;
+    expect(css).toContain(DEFAULT_MARKER);
+    expect(css).not.toContain(DARK_MARKER);
+    expect(css).not.toContain(EDITORIAL_MARKER);
   });
 
   test('two mounted Decks share one style tag rather than duplicating it', () => {
