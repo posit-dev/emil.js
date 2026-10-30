@@ -105,6 +105,11 @@ const panel = (): HTMLElement =>
 const more = (): HTMLButtonElement =>
   document.querySelector<HTMLButtonElement>('.ed-ovf-more')!;
 
+/** Open or close the menu the way a mouse does: on `mousedown`, like every toolbar button. */
+const toggleMenu = (button: HTMLElement = more()): void => {
+  fireEvent.mouseDown(button);
+};
+
 function three(): React.JSX.Element {
   return (
     <OverflowBar moreLabel="More options">
@@ -153,7 +158,7 @@ describe('OverflowBar children', () => {
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(panel().hidden).toBe(true);
 
-    fireEvent.click(button);
+    toggleMenu(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(panel().hidden).toBe(false);
     expect(within(panel()).getByText('c')).not.toBeNull();
@@ -171,7 +176,7 @@ describe('OverflowBar children', () => {
         <p>elsewhere</p>
       </>,
     );
-    fireEvent.click(more());
+    toggleMenu();
     fireEvent.pointerDown(within(panel()).getByText('c'));
     expect(panel().hidden).toBe(false);
     fireEvent.pointerDown(screen.getByText('elsewhere'));
@@ -181,10 +186,30 @@ describe('OverflowBar children', () => {
   test('the menu closes by itself once nothing overflows', () => {
     room = 250;
     render(three());
-    fireEvent.click(more());
+    toggleMenu();
     expect(panel().hidden).toBe(false);
     resizeTo(1000);
     expect(panel().hidden).toBe(true);
+  });
+
+  test('the menu button does not take focus from the block being edited, and opens from the keyboard too', () => {
+    room = 250;
+    render(three());
+    // `mousedown`'s default is what moves focus: it must be prevented.
+    const down = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      more().dispatchEvent(down);
+    });
+    expect(down.defaultPrevented).toBe(true);
+    expect(panel().hidden).toBe(false);
+
+    fireEvent.keyDown(more(), { key: 'Enter' });
+    expect(panel().hidden).toBe(true);
+    fireEvent.keyDown(more(), { key: ' ' });
+    expect(panel().hidden).toBe(false);
   });
 
   test('an item moved into the menu stays mounted: its state and DOM node survive', () => {
@@ -205,7 +230,7 @@ describe('OverflowBar children', () => {
       </OverflowBar>,
     );
     // The counter is last, so it is in the menu.
-    fireEvent.click(more());
+    toggleMenu();
     const counter = within(panel()).getByText('count 0');
     fireEvent.click(counter);
     expect(within(panel()).getByText('count 1')).toBe(counter);
@@ -229,7 +254,7 @@ describe('OverflowBar children', () => {
     );
     // The label overflowed (last). Focus its input inside the open menu, then
     // let the section grow: the bar would move it, but must not while focused.
-    fireEvent.click(more());
+    toggleMenu();
     const input = within(panel()).getByLabelText('Note');
     act(() => input.focus());
     resizeTo(1000);

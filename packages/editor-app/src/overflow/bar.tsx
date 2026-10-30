@@ -34,6 +34,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreIcon } from '../icons.js';
+import { activateOn } from '../toolbarActivation.js';
 import { computeOverflow } from './fit.js';
 
 /** The "..." button's width in px (fixed in `editor.css`), which the fit leaves room for. */
@@ -322,7 +323,9 @@ export function OverflowBar({
         aria-expanded={isOpen}
         aria-controls={panelId}
         hidden={overflowCount === 0}
-        onClick={() => setOpen((was) => !was)}
+        // Like every toolbar button: opening the menu must not take focus from
+        // the block being edited, or editing ends and the toolbar disappears.
+        {...activateOn(() => setOpen((was) => !was))}
       >
         <MoreIcon />
       </button>
