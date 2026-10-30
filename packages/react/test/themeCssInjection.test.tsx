@@ -31,7 +31,7 @@ const SRC = '# One\n';
 // default.css-only.
 const BASE_MARKER = '--emiljs-aspect: 1.7778';
 const RULES_MARKER = '.emiljs .slide .emiljs-surface {';
-const DEFAULT_MARKER = '--emiljs-accent: #2563eb';
+const DEFAULT_MARKER = '--emiljs-accent: #536e56';
 const VOCABULARY_MARKER = '.emiljs .slide.top-left';
 
 let ctx: ReturnType<typeof useEmilDeck> | null = null;

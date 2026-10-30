@@ -439,24 +439,29 @@
  * block (not `style:` tokens), mixed into the slide's own `bg`/`fg` so the tint
  * adapts to light and dark themes. The icon and the collapse chevron are
  * CSS-masked inline SVGs, so they follow the type color and add no markup. */
+/* The type colors clear 3:1 (WCAG 1.4.11, rule and icon) on both a white and a
+ * dark slide (3.5:1 on `#14161a`), so one value per type serves every bundled
+ * theme. `note` is a fixed blue, not the theme accent, so it stays distinct
+ * from `tip` under a green accent; every callout also keeps its icon and title
+ * word, so color is never the only cue (WCAG 1.4.1). */
 .emiljs .slide .callout-note {
-  --emiljs-callout-color: #0d6efd;
+  --emiljs-callout-color: #2563eb;
   --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 100 20 10 10 0 000-20zm-1 5h2v2h-2V7zm0 4h2v6h-2v-6z'/%3E%3C/svg%3E");
 }
 .emiljs .slide .callout-tip {
-  --emiljs-callout-color: #198754;
+  --emiljs-callout-color: #15803d;
   --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 00-4 12.7V17a1 1 0 001 1h6a1 1 0 001-1v-2.3A7 7 0 0012 2zM9 20h6v1a1 1 0 01-1 1h-4a1 1 0 01-1-1v-1z'/%3E%3C/svg%3E");
 }
 .emiljs .slide .callout-warning {
-  --emiljs-callout-color: #d49f00;
+  --emiljs-callout-color: #b45309;
   --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2L1 21h22L12 2zm-1 7h2v6h-2V9zm0 8h2v2h-2v-2z'/%3E%3C/svg%3E");
 }
 .emiljs .slide .callout-caution {
-  --emiljs-callout-color: #fd7e14;
+  --emiljs-callout-color: #c2410c;
   --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8 2h8l6 6v8l-6 6H8l-6-6V8l6-6zm3 5h2v6h-2V7zm0 8h2v2h-2v-2z'/%3E%3C/svg%3E");
 }
 .emiljs .slide .callout-important {
-  --emiljs-callout-color: #dc3545;
+  --emiljs-callout-color: #dc2626;
   --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 100 20 10 10 0 000-20zm-1 5h2v7h-2V7zm0 9h2v2h-2v-2z'/%3E%3C/svg%3E");
 }
 
