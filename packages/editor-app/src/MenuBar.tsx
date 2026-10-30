@@ -15,39 +15,13 @@ export function MenuBar({
   children?: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.75rem',
-        padding: '0.5rem 1rem',
-        borderBottom: '1px solid #ddd',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      }}
-    >
-      <h1 style={{ fontSize: '1.1rem', margin: 0 }}>emil.js editor</h1>
-      <div
-        ref={historyRef}
-        style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
-      />
-      <div
-        ref={navBarRef}
-        style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
-      />
-      <div
-        ref={contextRef}
-        style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
-      />
+    <div className="ed-menubar">
+      <h1 className="ed-menubar-title">emil.js editor</h1>
+      <div ref={historyRef} className="ed-menubar-group" />
+      <div ref={navBarRef} className="ed-menubar-group" />
+      <div ref={contextRef} className="ed-menubar-group" />
       {children}
-      <div
-        ref={endRef}
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          alignItems: 'center',
-          marginLeft: 'auto',
-        }}
-      />
+      <div ref={endRef} className="ed-menubar-group ed-menubar-end" />
     </div>
   );
 }

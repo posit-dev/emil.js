@@ -1,0 +1,150 @@
+/*
+ * Editor chrome design tokens and base chrome styles.
+ *
+ * Everything here is prefixed `--ed-` / `.ed-` so it never collides with the
+ * deck's own `--emiljs-*` token cascade or the slide content rendered in the
+ * canvas. Button and control styling is scoped under `.ed-chrome` for the same
+ * reason: slide content must not pick up editor-chrome look and feel.
+ *
+ * Light only for now; the tokens are the single place a dark set would go.
+ */
+:root {
+  --ed-font:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --ed-font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --ed-text: #1f2328;
+  --ed-text-muted: #636c76;
+  --ed-surface: #fff;
+  --ed-surface-sunken: #f6f7f9;
+  --ed-surface-hover: #eceef1;
+  --ed-surface-active: #e2e5e9;
+  --ed-border: #dfe2e6;
+  --ed-border-strong: #c6cbd1;
+
+  --ed-accent: #2563eb;
+  --ed-accent-soft: #e8effd;
+  --ed-focus-ring: 0 0 0 2px var(--ed-surface), 0 0 0 4px var(--ed-accent);
+
+  --ed-radius-sm: 4px;
+  --ed-radius-md: 6px;
+  --ed-space-1: 0.25rem;
+  --ed-space-2: 0.5rem;
+  --ed-space-3: 0.75rem;
+  --ed-text-sm: 0.8125rem;
+  --ed-text-md: 0.875rem;
+  --ed-shadow-popover: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 10%);
+  --ed-transition: 120ms ease-out;
+}
+
+.ed-chrome {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ed-surface);
+  color: var(--ed-text);
+  font-family: var(--ed-font);
+  font-size: var(--ed-text-md);
+}
+
+/* Menu bar */
+.ed-menubar {
+  display: flex;
+  align-items: center;
+  gap: var(--ed-space-3);
+  padding: var(--ed-space-2) var(--ed-space-3);
+  border-bottom: 1px solid var(--ed-border);
+  background: var(--ed-surface-sunken);
+}
+
+.ed-menubar-title {
+  margin: 0;
+  font-size: var(--ed-text-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.ed-menubar-group {
+  display: flex;
+  gap: var(--ed-space-1);
+  align-items: center;
+}
+
+.ed-menubar-end {
+  margin-left: auto;
+}
+
+/* Chrome controls */
+.ed-menubar :where(button, select) {
+  font: inherit;
+  font-size: var(--ed-text-sm);
+  color: inherit;
+  min-height: 1.75rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--ed-border);
+  border-radius: var(--ed-radius-md);
+  background: var(--ed-surface);
+  cursor: pointer;
+  transition:
+    background var(--ed-transition),
+    border-color var(--ed-transition);
+}
+
+.ed-menubar :where(button, select):hover:not(:disabled) {
+  border-color: var(--ed-border-strong);
+  background: var(--ed-surface-hover);
+}
+
+.ed-menubar :where(button, select):active:not(:disabled) {
+  background: var(--ed-surface-active);
+}
+
+.ed-menubar button[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--ed-accent-soft);
+  color: var(--ed-accent);
+}
+
+.ed-menubar :where(button, select):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ed-menubar :where(button, select):focus-visible,
+.ed-sidebar :where([role='tab'], [role='separator']):focus-visible {
+  outline: none;
+  box-shadow: var(--ed-focus-ring);
+}
+
+/* Sidebar */
+.ed-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: relative;
+  border-right: 1px solid var(--ed-border);
+  background: var(--ed-surface-sunken);
+}
+
+.ed-sidebar-handle {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  z-index: 1;
+  width: 6px;
+  cursor: col-resize;
+  transition: background var(--ed-transition);
+}
+
+.ed-sidebar-handle:hover {
+  background: var(--ed-accent-soft);
+}
+
+.ed-sidebar-body {
+  flex: 1;
+  padding: var(--ed-space-2);
+  overflow-y: auto;
+}

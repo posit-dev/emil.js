@@ -45,32 +45,14 @@ export function SidebarDock({
   };
 
   return (
-    <div
-      data-sidebar-dock=""
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flexShrink: 0,
-        width,
-        borderRight: '1px solid #ddd',
-        position: 'relative',
-      }}
-    >
+    <div data-sidebar-dock="" className="ed-sidebar" style={{ width }}>
       {children}
       <div
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize sidebar"
         onPointerDown={onPointerDown}
-        style={{
-          position: 'absolute',
-          right: -3,
-          top: 0,
-          bottom: 0,
-          width: 6,
-          cursor: 'col-resize',
-          zIndex: 1,
-        }}
+        className="ed-sidebar-handle"
       />
     </div>
   );

@@ -30,6 +30,7 @@ import {
 } from '@emiljs/core';
 import { DocumentThemeEditor, SlidePropertyEditor } from '@emiljs/editor';
 import { Deck, useEmilDeck } from '@emiljs/react';
+import './editor.css';
 import './deck-embed.css';
 import './sidebar-tabs.css';
 import './notes-pane.css';
@@ -1102,15 +1103,7 @@ export function App(): React.JSX.Element {
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100vh',
-        overflow: 'hidden',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      }}
-    >
+    <div className="ed-chrome">
       {!presentMode && (
         <MenuBar
           navBarRef={setNavBarEl}
@@ -1172,7 +1165,6 @@ export function App(): React.JSX.Element {
               role="tablist"
               aria-label="Sidebar view"
               className="sidebar-tablist"
-              style={{ display: 'flex', borderBottom: '1px solid #ddd' }}
             >
               <button
                 type="button"
@@ -1180,7 +1172,6 @@ export function App(): React.JSX.Element {
                 aria-selected={sidebarView === 'slides'}
                 onClick={() => setSidebarView('slides')}
                 className="sidebar-tab"
-                style={{ flex: 1, padding: '0.4rem' }}
               >
                 Slides
               </button>
@@ -1190,19 +1181,11 @@ export function App(): React.JSX.Element {
                 aria-selected={sidebarView === 'elements'}
                 onClick={() => setSidebarView('elements')}
                 className="sidebar-tab"
-                style={{ flex: 1, padding: '0.4rem' }}
               >
                 Elements
               </button>
             </div>
-            <div
-              ref={setSidebarEl}
-              style={{
-                flex: 1,
-                padding: '0.5rem',
-                overflowY: 'auto',
-              }}
-            />
+            <div ref={setSidebarEl} className="ed-sidebar-body" />
           </SidebarDock>
         )}
 
