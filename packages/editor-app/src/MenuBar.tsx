@@ -1,52 +1,55 @@
+/**
+ * The top bar: three fixed sections so that selecting an element never moves
+ * anything. The left section holds the styling controls, the middle one is
+ * reserved for the contextual toolbar (empty, with a hint, when nothing is
+ * selected), and the right one holds history, actions and the add menus. The
+ * outer sections cannot grow into the middle one (see `.ed-menubar` in
+ * `editor.css`), and when a section's items stop fitting the least important
+ * ones move into its "..." menu (`overflow/bar.tsx`), so the bar works at any
+ * window width.
+ *
+ * `leftRef` and `rightRef` give the sections' row elements: the portal targets
+ * components join with `BarItem`. `contextRef` is where the contextual toolbar
+ * portals, and that toolbar overflows on its own.
+ */
+import { BAR_ROWS, OverflowBar } from './overflow/bar.js';
+
 export function MenuBar({
-  navBarRef,
-  historyRef,
+  leftRef,
   contextRef,
-  endRef,
-  children,
+  rightRef,
 }: {
-  navBarRef: React.Ref<HTMLDivElement>;
-  /** Portal target for undo/redo controls (issue #130), rendered before `navBarRef`. */
-  historyRef?: React.Ref<HTMLDivElement>;
-  /** Portal target for the contextual formatting toolbar (text/table/image controls), rendered after `navBarRef` and before `children`. */
+  /** Row of the left section (global and slide style). */
+  leftRef: React.Ref<HTMLDivElement>;
+  /** Portal target for the contextual formatting toolbar (text/table/image controls). */
   contextRef?: React.Ref<HTMLDivElement>;
-  /** Portal target for controls that belong at the far right of the bar (e.g. the "Add element" menu), rendered after `children`. */
-  endRef?: React.Ref<HTMLDivElement>;
-  children?: React.ReactNode;
+  /** Row of the right section (history, actions, view buttons, the add menus). */
+  rightRef: React.Ref<HTMLDivElement>;
 }): React.JSX.Element {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.75rem',
-        padding: '0.5rem 1rem',
-        borderBottom: '1px solid #ddd',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      }}
-    >
-      <h1 style={{ fontSize: '1.1rem', margin: 0 }}>emil.js editor</h1>
-      <div
-        ref={historyRef}
-        style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
-      />
-      <div
-        ref={navBarRef}
-        style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
+    <div role="group" aria-label="Editor toolbar" className="ed-menubar">
+      <OverflowBar
+        className="ed-menubar-section ed-menubar-left"
+        role="group"
+        aria-label="Style"
+        moreLabel="More style options"
+        align="start"
+        rows={BAR_ROWS}
+        rowRef={leftRef as (el: HTMLDivElement | null) => void}
       />
       <div
         ref={contextRef}
-        style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
+        className="ed-menubar-section ed-menubar-context"
+        data-hint="Select an element to format it"
       />
-      {children}
-      <div
-        ref={endRef}
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          alignItems: 'center',
-          marginLeft: 'auto',
-        }}
+      <OverflowBar
+        className="ed-menubar-section ed-menubar-right"
+        role="group"
+        aria-label="Actions"
+        moreLabel="More actions"
+        align="end"
+        rows={BAR_ROWS}
+        rowRef={rightRef as (el: HTMLDivElement | null) => void}
       />
     </div>
   );

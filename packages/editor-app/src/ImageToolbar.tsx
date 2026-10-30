@@ -87,6 +87,7 @@ import {
   writeImageBlock,
 } from './imageBlock.js';
 import { useImagePicker } from './ImagePicker.js';
+import { BAR_ROWS, OverflowBar } from './overflow/bar.js';
 import type { StorageAdapter } from './storage/adapter.js';
 import { importImageFile } from './storage/tauriAdapter.js';
 
@@ -191,15 +192,76 @@ export function ImageToolbar({
   }
 
   return (
-    <div
-      role="toolbar"
-      aria-label="Image formatting"
-      data-anchor={anchor}
-      style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}
-    >
-      <button type="button" disabled={!parsed} onClick={openFilePicker}>
-        {isPlaceholder ? 'Add image' : 'Replace image'}
-      </button>
+    <>
+      <OverflowBar
+        role="toolbar"
+        aria-label="Image formatting"
+        data-anchor={anchor}
+        moreLabel="More image formatting"
+        rows={BAR_ROWS}
+      >
+        <button type="button" disabled={!parsed} onClick={openFilePicker}>
+          {isPlaceholder ? 'Add image' : 'Replace image'}
+        </button>
+        <label
+          style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+        >
+          Alt text
+          <input
+            key={anchor}
+            ref={altInputRef}
+            type="text"
+            aria-label="Alt text"
+            disabled={!parsed || isPlaceholder}
+            defaultValue={parsed?.alt ?? ''}
+            onBlur={(e) => {
+              if (!parsed) return;
+              commit(e.target.value, parsed.src);
+            }}
+          />
+        </label>
+        <label
+          style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+        >
+          Opacity
+          <input
+            key={anchor}
+            type="range"
+            aria-label="Opacity"
+            min={0}
+            max={1}
+            step={0.05}
+            disabled={!parsed || isPlaceholder}
+            defaultValue={opacity}
+            onChange={(e) => commitOpacity(Number(e.target.value))}
+          />
+        </label>
+        <button
+          type="button"
+          aria-pressed={flippedX}
+          disabled={!parsed || isPlaceholder}
+          onClick={() => commitFlip(!flippedX, flippedY)}
+        >
+          Flip horizontal
+        </button>
+        <button
+          type="button"
+          aria-pressed={flippedY}
+          disabled={!parsed || isPlaceholder}
+          onClick={() => commitFlip(flippedX, !flippedY)}
+        >
+          Flip vertical
+        </button>
+        <button
+          type="button"
+          aria-pressed={cropping}
+          disabled={!parsed || isPlaceholder}
+          onClick={() => onCroppingChange(!cropping)}
+        >
+          Crop
+        </button>
+      </OverflowBar>
+      {/* Not controls: the picker's hidden input and its dialog stay out of the overflowing row. */}
       <input
         ref={fileInputRef}
         type="file"
@@ -211,60 +273,7 @@ export function ImageToolbar({
           if (file) void replaceImage(file);
         }}
       />
-      <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-        Alt text
-        <input
-          key={anchor}
-          ref={altInputRef}
-          type="text"
-          aria-label="Alt text"
-          disabled={!parsed || isPlaceholder}
-          defaultValue={parsed?.alt ?? ''}
-          onBlur={(e) => {
-            if (!parsed) return;
-            commit(e.target.value, parsed.src);
-          }}
-        />
-      </label>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-        Opacity
-        <input
-          key={anchor}
-          type="range"
-          aria-label="Opacity"
-          min={0}
-          max={1}
-          step={0.05}
-          disabled={!parsed || isPlaceholder}
-          defaultValue={opacity}
-          onChange={(e) => commitOpacity(Number(e.target.value))}
-        />
-      </label>
-      <button
-        type="button"
-        aria-pressed={flippedX}
-        disabled={!parsed || isPlaceholder}
-        onClick={() => commitFlip(!flippedX, flippedY)}
-      >
-        Flip horizontal
-      </button>
-      <button
-        type="button"
-        aria-pressed={flippedY}
-        disabled={!parsed || isPlaceholder}
-        onClick={() => commitFlip(flippedX, !flippedY)}
-      >
-        Flip vertical
-      </button>
-      <button
-        type="button"
-        aria-pressed={cropping}
-        disabled={!parsed || isPlaceholder}
-        onClick={() => onCroppingChange(!cropping)}
-      >
-        Crop
-      </button>
       {imageLibraryDialog}
-    </div>
+    </>
   );
 }

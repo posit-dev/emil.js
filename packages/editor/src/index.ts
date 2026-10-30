@@ -10,7 +10,10 @@ import { CONTRACT_VERSION } from '@emiljs/contract';
 export const SUPPORTED_CONTRACT_VERSION = CONTRACT_VERSION;
 
 export { SlidePropertyEditor } from './SlidePropertyEditor.js';
-export type { SlidePropertyEditorProps } from './SlidePropertyEditor.js';
+export type {
+  FieldWrapper,
+  SlidePropertyEditorProps,
+} from './SlidePropertyEditor.js';
 export { DocumentThemeEditor } from './DocumentThemeEditor.js';
 export type { DocumentThemeEditorProps } from './DocumentThemeEditor.js';
 export { TokenFieldGrid } from './TokenFieldGrid.js';

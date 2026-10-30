@@ -10,7 +10,9 @@
  *   only on hover, which a native `title` cannot do. It goes away on blur, on
  *   mouse leave, on any press and on Escape, so it never traps the user.
  * - A command with no working binding in this runtime (a menu-only command in a
- *   browser tab) gets no hint, and the control is passed through untouched.
+ *   browser tab) gets no hint, and the control is passed through untouched,
+ *   unless `showLabel` is set: an icon-only control has no visible name, so it
+ *   shows just its label then.
  */
 import { cloneElement, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -25,22 +27,27 @@ type Child = React.ReactElement<React.HTMLAttributes<HTMLElement>>;
 export function hintText(
   label: string,
   command: CommandId,
+  showLabel = false,
 ): string | undefined {
   const shortcut = shortcutLabel(command, { tauri: isTauriRuntime() });
-  return shortcut ? `${label} (${shortcut})` : undefined;
+  if (shortcut) return `${label} (${shortcut})`;
+  return showLabel ? label : undefined;
 }
 
 export function Tooltip({
   label,
   command,
+  showLabel = false,
   children,
 }: {
   /** The control's name, shown before the binding. */
   label: string;
   command: CommandId;
+  /** Show the label alone when the command has no binding here (for a control with no visible text). */
+  showLabel?: boolean;
   children: Child;
 }): React.JSX.Element {
-  const text = hintText(label, command);
+  const text = hintText(label, command, showLabel);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -113,6 +120,8 @@ export function Tooltip({
               borderRadius: '4px',
               background: '#222',
               color: '#fff',
+              // Portaled to `body`, outside the chrome, so it sets its own font.
+              fontFamily: 'var(--ed-font)',
               fontSize: '0.75rem',
               whiteSpace: 'nowrap',
               pointerEvents: 'none',

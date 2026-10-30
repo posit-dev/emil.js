@@ -37,7 +37,6 @@
  * apart.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { Deck as DeckModel, Slide as SlideModel } from '@emiljs/core';
 import {
   containerStyleEntries,
@@ -48,6 +47,7 @@ import { Slide, useEmilDeck } from '@emiljs/react';
 import DEFAULT_TEMPLATE_SOURCE from '@emiljs/themes/themes/default.template.md?raw';
 import SHARED_TEMPLATE_SOURCE from '@emiljs/themes/shared.template.md?raw';
 import { nextGridIndex, type GridKey } from './gridNav.js';
+import { BarItem } from './overflow/bar.js';
 
 const REF_WIDTH = 640;
 const COLUMNS = 4;
@@ -161,102 +161,103 @@ export function LayoutPicker({
     setOpen(false);
   }
 
-  return createPortal(
-    <div ref={containerRef} style={{ position: 'relative' }}>
-      <button type="button" onClick={() => setOpen((v) => !v)}>
-        Add layout
-      </button>
-      {open && (
-        <div
-          role="grid"
-          aria-label="Add layout"
-          style={{
-            position: 'absolute',
-            top: '100%',
-            right: 0,
-            marginTop: '0.25rem',
-            display: 'grid',
-            gridTemplateColumns: `repeat(${COLUMNS}, 7rem)`,
-            gap: '0.5rem',
-            padding: '0.5rem',
-            background: '#fff',
-            border: '1px solid #ddd',
-            borderRadius: '8px',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-            zIndex: 10,
-            maxHeight: '70vh',
-            overflowY: 'auto',
-          }}
-        >
-          {chunk(layouts, COLUMNS).map((row, rowIndex) => (
-            // A plain `display: contents` row wrapper keeps the ARIA grid's
-            // required row/gridcell nesting without the row itself
-            // participating in the CSS grid track layout above.
-            <div role="row" style={{ display: 'contents' }} key={rowIndex}>
-              {row.map(({ name, slide }, columnIndex) => {
-                const tileIndex = rowIndex * COLUMNS + columnIndex;
-                return (
-                  <button
-                    key={name}
-                    ref={(el) => {
-                      tileRefs.current[tileIndex] = el;
-                    }}
-                    type="button"
-                    role="gridcell"
-                    tabIndex={tileIndex === activeIndex ? 0 : -1}
-                    aria-label={name}
-                    onFocus={() => setActiveIndex(tileIndex)}
-                    onClick={() => handleInsert(slide)}
-                    className="filmstrip-thumb"
-                    style={{
-                      aspectRatio: String(aspect),
-                      border: '1px solid #ddd',
-                      borderRadius: '4px',
-                    }}
-                  >
-                    <div
-                      className="filmstrip-thumb-scaler"
-                      style={{ width: REF_WIDTH, height: REF_WIDTH / aspect }}
-                    >
-                      <div className="filmstrip-thumb-ref">
-                        <div
-                          className="emiljs"
-                          data-mode="scroll"
-                          style={cStyle}
-                        >
-                          <Slide
-                            slide={slide}
-                            index={0}
-                            total={1}
-                            deckLang={deck.frontmatter.lang ?? 'en'}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    <span
+  return (
+    <BarItem id="add-layout" order={50} keep={50} target={menuEl}>
+      <div ref={containerRef} style={{ position: 'relative' }}>
+        <button type="button" onClick={() => setOpen((v) => !v)}>
+          Add layout
+        </button>
+        {open && (
+          <div
+            role="grid"
+            aria-label="Add layout"
+            style={{
+              position: 'absolute',
+              top: '100%',
+              right: 0,
+              marginTop: '0.25rem',
+              display: 'grid',
+              gridTemplateColumns: `repeat(${COLUMNS}, 7rem)`,
+              gap: '0.5rem',
+              padding: '0.5rem',
+              background: '#fff',
+              border: '1px solid #ddd',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+              zIndex: 10,
+              maxHeight: '70vh',
+              overflowY: 'auto',
+            }}
+          >
+            {chunk(layouts, COLUMNS).map((row, rowIndex) => (
+              // A plain `display: contents` row wrapper keeps the ARIA grid's
+              // required row/gridcell nesting without the row itself
+              // participating in the CSS grid track layout above.
+              <div role="row" style={{ display: 'contents' }} key={rowIndex}>
+                {row.map(({ name, slide }, columnIndex) => {
+                  const tileIndex = rowIndex * COLUMNS + columnIndex;
+                  return (
+                    <button
+                      key={name}
+                      ref={(el) => {
+                        tileRefs.current[tileIndex] = el;
+                      }}
+                      type="button"
+                      role="gridcell"
+                      tabIndex={tileIndex === activeIndex ? 0 : -1}
+                      aria-label={name}
+                      onFocus={() => setActiveIndex(tileIndex)}
+                      onClick={() => handleInsert(slide)}
+                      className="filmstrip-thumb"
                       style={{
-                        position: 'absolute',
-                        insetInline: 0,
-                        bottom: 0,
-                        padding: '0.1rem 0.25rem',
-                        background: 'rgb(255 255 255 / 85%)',
-                        fontSize: '0.7rem',
-                        textAlign: 'center',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        aspectRatio: String(aspect),
+                        border: '1px solid #ddd',
+                        borderRadius: '4px',
                       }}
                     >
-                      {name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>,
-    menuEl,
+                      <div
+                        className="filmstrip-thumb-scaler"
+                        style={{ width: REF_WIDTH, height: REF_WIDTH / aspect }}
+                      >
+                        <div className="filmstrip-thumb-ref">
+                          <div
+                            className="emiljs"
+                            data-mode="scroll"
+                            style={cStyle}
+                          >
+                            <Slide
+                              slide={slide}
+                              index={0}
+                              total={1}
+                              deckLang={deck.frontmatter.lang ?? 'en'}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        style={{
+                          position: 'absolute',
+                          insetInline: 0,
+                          bottom: 0,
+                          padding: '0.1rem 0.25rem',
+                          background: 'rgb(255 255 255 / 85%)',
+                          fontSize: '0.7rem',
+                          textAlign: 'center',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </BarItem>
   );
 }

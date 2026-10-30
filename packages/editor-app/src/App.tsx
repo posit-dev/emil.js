@@ -18,7 +18,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
 import { mkdir, remove } from '@tauri-apps/plugin-fs';
 import type { Deck as DeckModel } from '@emiljs/core';
@@ -30,6 +29,7 @@ import {
 } from '@emiljs/core';
 import { DocumentThemeEditor, SlidePropertyEditor } from '@emiljs/editor';
 import { Deck, useEmilDeck } from '@emiljs/react';
+import './editor.css';
 import './deck-embed.css';
 import './sidebar-tabs.css';
 import './notes-pane.css';
@@ -46,6 +46,8 @@ import { FindPanel, type FindRequest } from './FindPanel.js';
 import { useImagePicker } from './ImagePicker.js';
 import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
+import { BarItem, BarTargetContext } from './overflow/bar.js';
+import { SlideFieldItem } from './overflow/SlideFieldItem.js';
 import { useChoiceMenu, useMenuEnabled, useMenuEvents } from './nativeMenu.js';
 import { NotesPane } from './NotesPane.js';
 import { useCommandHandlers } from './shortcuts/dispatcher.js';
@@ -191,10 +193,13 @@ export function App(): React.JSX.Element {
   const [deckEpoch, setDeckEpoch] = useState(0);
   const [assetAudit, setAssetAudit] = useState<AssetAudit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  // The bar's rows: the left section's (styling controls; `EditorCanvas` still
+  // calls it `navBarEl`), the middle section's (the contextual toolbar) and the
+  // right section's (history, actions, view buttons, the add menus). Components
+  // join a section's row with `BarItem`.
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
-  const [historyEl, setHistoryEl] = useState<HTMLDivElement | null>(null);
   const [contextEl, setContextEl] = useState<HTMLDivElement | null>(null);
-  const [menuEndEl, setMenuEndEl] = useState<HTMLDivElement | null>(null);
+  const [rightEl, setRightEl] = useState<HTMLDivElement | null>(null);
   const [notesEl, setNotesEl] = useState<HTMLDivElement | null>(null);
   const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
   // Issue #165: the source editor docked beside the canvas.
@@ -1102,54 +1107,54 @@ export function App(): React.JSX.Element {
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100vh',
-        overflow: 'hidden',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      }}
-    >
+    <div className="ed-chrome">
       {!presentMode && (
         <MenuBar
-          navBarRef={setNavBarEl}
-          historyRef={setHistoryEl}
+          leftRef={setNavBarEl}
           contextRef={setContextEl}
-          endRef={setMenuEndEl}
-        >
-          {/* The desktop app has these in its native menus (View > ..., File > ...); only the browser, which has no menu, gets buttons. */}
+          rightRef={setRightEl}
+        />
+      )}
+      {!presentMode && rightEl && (
+        <>
+          {/* The desktop app has these in its native menus (View > ..., File > ...); only the browser, which has no menu, gets buttons. They are the first things to go into the right section's "..." menu. */}
           {!isTauriRuntime() && (
             <>
-              <button
-                type="button"
-                aria-pressed={showSidebar}
-                onClick={() => setShowSidebar(!showSidebar)}
-              >
-                Sidebar
-              </button>
-              <button
-                type="button"
-                aria-pressed={showSource}
-                onClick={() => setShowSource((open) => !open)}
-              >
-                View source
-              </button>
-              <button type="button" onClick={enterPresentMode}>
-                Present
-              </button>
-              <Tooltip label="Keyboard shortcuts" command="shortcuts">
-                <button type="button" onClick={() => setShowShortcuts(true)}>
-                  Shortcuts
+              <BarItem id="sidebar" order={31} keep={14} target={rightEl}>
+                <button
+                  type="button"
+                  aria-pressed={showSidebar}
+                  onClick={() => setShowSidebar(!showSidebar)}
+                >
+                  Sidebar
                 </button>
-              </Tooltip>
+              </BarItem>
+              <BarItem id="view-source" order={32} keep={13} target={rightEl}>
+                <button
+                  type="button"
+                  aria-pressed={showSource}
+                  onClick={() => setShowSource((open) => !open)}
+                >
+                  View source
+                </button>
+              </BarItem>
+              <BarItem id="present" order={33} keep={12} target={rightEl}>
+                <button type="button" onClick={enterPresentMode}>
+                  Present
+                </button>
+              </BarItem>
+              <BarItem id="shortcuts" order={34} keep={11} target={rightEl}>
+                <Tooltip label="Keyboard shortcuts" command="shortcuts">
+                  <button type="button" onClick={() => setShowShortcuts(true)}>
+                    Shortcuts
+                  </button>
+                </Tooltip>
+              </BarItem>
             </>
           )}
 
           {isTauriRuntime() && (
-            <div
-              style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
-            >
+            <BarItem id="save-state" order={30} keep={40} target={rightEl}>
               <span
                 role="status"
                 data-save-state={persistence.saveState}
@@ -1160,9 +1165,9 @@ export function App(): React.JSX.Element {
                 </span>{' '}
                 {SAVE_STATE_LABELS[persistence.saveState]}
               </span>
-            </div>
+            </BarItem>
           )}
-        </MenuBar>
+        </>
       )}
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
@@ -1172,7 +1177,6 @@ export function App(): React.JSX.Element {
               role="tablist"
               aria-label="Sidebar view"
               className="sidebar-tablist"
-              style={{ display: 'flex', borderBottom: '1px solid #ddd' }}
             >
               <button
                 type="button"
@@ -1180,7 +1184,6 @@ export function App(): React.JSX.Element {
                 aria-selected={sidebarView === 'slides'}
                 onClick={() => setSidebarView('slides')}
                 className="sidebar-tab"
-                style={{ flex: 1, padding: '0.4rem' }}
               >
                 Slides
               </button>
@@ -1190,19 +1193,11 @@ export function App(): React.JSX.Element {
                 aria-selected={sidebarView === 'elements'}
                 onClick={() => setSidebarView('elements')}
                 className="sidebar-tab"
-                style={{ flex: 1, padding: '0.4rem' }}
               >
                 Elements
               </button>
             </div>
-            <div
-              ref={setSidebarEl}
-              style={{
-                flex: 1,
-                padding: '0.5rem',
-                overflowY: 'auto',
-              }}
-            />
+            <div ref={setSidebarEl} className="ed-sidebar-body" />
           </SidebarDock>
         )}
 
@@ -1272,6 +1267,7 @@ export function App(): React.JSX.Element {
                   <>
                     <EditorCanvas
                       navBarEl={navBarEl}
+                      actionsEl={rightEl}
                       contextEl={contextEl}
                       selected={selected}
                       onSelectChange={setSelected}
@@ -1305,15 +1301,15 @@ export function App(): React.JSX.Element {
                       selectedChild={selectedChild}
                       onSelectedChildChange={setSelectedChild}
                     />
-                    <LayoutPicker menuEl={menuEndEl} />
+                    <LayoutPicker menuEl={rightEl} />
                     <AddElementMenu
-                      menuEl={menuEndEl}
+                      menuEl={rightEl}
                       onSelectChange={setSelected}
                       adapter={adapter}
                       selected={selected}
                       selectedChild={selectedChild}
                     />
-                    <UndoRedoControls historyEl={historyEl} />
+                    <UndoRedoControls historyEl={rightEl} />
                     <NotesPane notesEl={notesEl} />
                     {showSource && <SourcePane sourceEl={sourceEl} />}
                     <ContextualToolbar
@@ -1325,12 +1321,16 @@ export function App(): React.JSX.Element {
                       onCroppingChange={setCropping}
                       adapter={adapter}
                     />
-                    {navBarEl &&
-                      createPortal(
-                        <>
+                    {navBarEl && (
+                      <BarTargetContext.Provider value={navBarEl}>
+                        <BarItem id="global-style" order={0} keep={60}>
                           <DocumentThemeEditor onPickLogo={pickLogo} />
+                        </BarItem>
+                        {/* The slide's fields are placed into the bar one by one (`SlideFieldItem`), so the form they leave behind has nothing to show. */}
+                        <div hidden>
                           <SlidePropertyEditor
                             showSlidePicker={false}
+                            fieldWrapper={SlideFieldItem}
                             onPickLogo={pickLogo}
                             adjustingBackground={adjustingBackground}
                             onAdjustingBackgroundChange={setAdjustingBackground}
@@ -1340,9 +1340,9 @@ export function App(): React.JSX.Element {
                                 : undefined
                             }
                           />
-                        </>,
-                        navBarEl,
-                      )}
+                        </div>
+                      </BarTargetContext.Provider>
+                    )}
                   </>
                 )}
               </Deck>

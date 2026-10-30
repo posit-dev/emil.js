@@ -1,24 +1,35 @@
 /*
- * The Slides/Elements tab control (issue #264) had `aria-selected` wired up
- * for semantics but no visual rule reading it, so both tabs rendered
- * identically regardless of which sidebar view was active.
+ * The Slides/Elements tab control (issue #264): `aria-selected` drives the
+ * active look, so both tabs never render identically.
  */
+.sidebar-tablist {
+  display: flex;
+  border-bottom: 1px solid var(--ed-border);
+}
+
 .sidebar-tab {
+  flex: 1;
+  padding: 0.45rem;
   border: none;
   border-bottom: 2px solid transparent;
   background: none;
-  color: #555;
+  color: var(--ed-text-muted);
   font: inherit;
+  font-size: var(--ed-text-sm);
   cursor: pointer;
+  transition:
+    background var(--ed-transition),
+    color var(--ed-transition);
 }
 
 .sidebar-tab:hover {
-  background: #f5f5f5;
+  background: var(--ed-surface-hover);
+  color: var(--ed-text);
 }
 
 .sidebar-tab[aria-selected='true'] {
-  border-bottom-color: #3b82f6;
-  color: #111;
+  border-bottom-color: var(--ed-accent);
+  color: var(--ed-text);
   font-weight: 600;
-  background: #eef4ff;
+  background: var(--ed-surface);
 }

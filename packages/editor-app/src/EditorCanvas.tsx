@@ -58,7 +58,6 @@
  * choose from (no adapter, or no assets yet).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { insertBlock as insertBlockInSource } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
 import { isEditableTarget } from '@emiljs/runtime';
@@ -105,8 +104,9 @@ import {
 } from './imageBlock.js';
 import { dropBox, imageAspect, pointInRect } from './dropPlacement.js';
 import { CanvasGuides, useGuideDrag } from './CanvasGuides.js';
-import { CanvasViewMenu } from './CanvasViewMenu.js';
-import { GridOverlay, Rulers } from './GridAndRulers.js';
+import { GRID_STEPS, GridOverlay, Rulers } from './GridAndRulers.js';
+import { DeselectIcon, ResetPositionIcon } from './icons.js';
+import { BarItem } from './overflow/bar.js';
 import { useImagePicker } from './ImagePicker.js';
 import { useGuides } from './storage/guides.js';
 import { useViewSettings } from './storage/viewSettings.js';
@@ -114,11 +114,17 @@ import { useSlideRect } from './useSlideRect.js';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
 import { resolveFolderImages } from './storage/resolveFolderImages.js';
-import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import {
+  useChoiceMenu,
+  useMenuChecked,
+  useMenuEnabled,
+  useMenuEvents,
+} from './nativeMenu.js';
 import {
   FILMSTRIP_THUMB_SELECTOR,
   useCommandHandlers,
 } from './shortcuts/dispatcher.js';
+import { Tooltip } from './shortcuts/Tooltip.js';
 import { importImageFile, isTauriRuntime } from './storage/tauriAdapter.js';
 import type { StorageAdapter } from './storage/adapter.js';
 
@@ -141,6 +147,7 @@ function imageFilesFrom(list: FileList | null): File[] {
 
 export function EditorCanvas({
   navBarEl,
+  actionsEl = null,
   contextEl,
   selected,
   onSelectChange: onSelectChangeProp,
@@ -156,6 +163,8 @@ export function EditorCanvas({
   adapter,
 }: {
   navBarEl: HTMLDivElement | null;
+  /** Portal target for the browser's Deselect/Reset position buttons (the bar's right section); falls back to `navBarEl` when not given. A click inside it does not count as "outside" either. */
+  actionsEl?: HTMLDivElement | null;
   /** The contextual formatting toolbar's portal target (`ContextualToolbar`'s `contextEl`) -- a click inside it must not count as "outside," the same as `navBarEl`, or every toolbar button would exit edit mode on `pointerdown` before its own click handler ever ran. */
   contextEl?: HTMLDivElement | null;
   /** Controlled selected block anchor, shared with the sidebar's element list. */
@@ -924,6 +933,9 @@ export function EditorCanvas({
       if (cropping) return;
       const target = e.target as Element | null;
       if (navBarEl && target && navBarEl.contains(target)) return;
+      if (actionsEl && target && actionsEl.contains(target)) return;
+      // Controls moved into a bar section's "..." menu are outside those rows.
+      if (target?.closest('.ed-ovf-panel')) return;
       if (contextEl && target && contextEl.contains(target)) return;
       if (target?.closest('[aria-label^="Position "]')) return;
       // The right-click menu is a portal outside every region above; a press
@@ -949,6 +961,7 @@ export function EditorCanvas({
     cropping,
     selected,
     navBarEl,
+    actionsEl,
     contextEl,
     onSelectChange,
     onEditingChange,
@@ -1146,38 +1159,87 @@ export function EditorCanvas({
   useMenuEnabled('editor-deselect', selected != null);
   useMenuEnabled('editor-reset-position', selected != null);
 
+  // The canvas view toggles (rulers, grid, snapping, guides, smart guides) are
+  // View menu items on desktop, with the grid step as a submenu and the
+  // checkmarks pushed back from the real setting. A browser tab has no menu or
+  // bar entry for them: their keyboard shortcuts are the way in there.
+  const toggleView = (
+    key: 'rulers' | 'grid' | 'snapToGrid' | 'guides' | 'smartGuides',
+  ): void => updateView({ [key]: !view[key] });
+  const clearGuides = (): boolean => {
+    if (guides.length === 0) return false;
+    setGuides([]);
+    return true;
+  };
+  useCommandHandlers({
+    toggleRulers: () => toggleView('rulers'),
+    toggleGrid: () => toggleView('grid'),
+    toggleSnapToGrid: () => toggleView('snapToGrid'),
+    toggleGuides: () => toggleView('guides'),
+    toggleSmartGuides: () => toggleView('smartGuides'),
+    clearGuides,
+  });
+  useMenuEvents({
+    'editor-view-rulers': () => toggleView('rulers'),
+    'editor-view-grid': () => toggleView('grid'),
+    'editor-view-snap-to-grid': () => toggleView('snapToGrid'),
+    'editor-view-guides': () => toggleView('guides'),
+    'editor-view-smart-guides': () => toggleView('smartGuides'),
+    'editor-view-clear-guides': clearGuides,
+    'editor-grid-step': (index) => {
+      const step = GRID_STEPS[index as number];
+      if (step !== undefined) updateView({ gridStep: step });
+    },
+  });
+  useMenuChecked('editor-view-rulers', showRulers);
+  useMenuChecked('editor-view-grid', showGrid);
+  useMenuChecked('editor-view-snap-to-grid', snapToGrid);
+  useMenuChecked('editor-view-guides', showGuides);
+  useMenuChecked('editor-view-smart-guides', smartGuides);
+  useMenuEnabled('editor-view-clear-guides', guides.length > 0);
+  useChoiceMenu(
+    'grid-step',
+    GRID_STEPS.map((step) => ({
+      label: `${step} units`,
+      checked: step === gridStep,
+    })),
+  );
+
   return (
     <>
-      {navBarEl &&
-        createPortal(
+      {(actionsEl ?? navBarEl) && !isTauriRuntime() && (
+        <BarItem
+          id="actions"
+          order={20}
+          keep={30}
+          target={(actionsEl ?? navBarEl)!}
+        >
           <>
-            {!isTauriRuntime() && (
-              <>
-                <button
-                  type="button"
-                  onClick={deselect}
-                  disabled={selected == null}
-                >
-                  Deselect
-                </button>
-                <button
-                  type="button"
-                  onClick={resetPosition}
-                  disabled={selected == null}
-                >
-                  Reset position
-                </button>
-              </>
-            )}
-            <CanvasViewMenu
-              view={view}
-              onChange={updateView}
-              guideCount={guides.length}
-              onClearGuides={() => setGuides([])}
-            />
-          </>,
-          navBarEl,
-        )}
+            <Tooltip label="Deselect" command="deselectAll" showLabel>
+              <button
+                type="button"
+                className="ed-icon-button"
+                aria-label="Deselect"
+                onClick={deselect}
+                disabled={selected == null}
+              >
+                <DeselectIcon />
+              </button>
+            </Tooltip>
+            <Tooltip label="Reset position" command="resetPosition" showLabel>
+              <button
+                type="button"
+                className="ed-icon-button"
+                aria-label="Reset position"
+                onClick={resetPosition}
+                disabled={selected == null}
+              >
+                <ResetPositionIcon />
+              </button>
+            </Tooltip>
+          </>
+        </BarItem>
+      )}
 
       {slideGeometry && showGrid && (
         <GridOverlay

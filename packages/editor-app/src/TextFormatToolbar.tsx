@@ -38,6 +38,7 @@ import {
   type BlockType,
 } from '@emiljs/editor';
 import { applyInlineStyle, inlineStyleAt } from './inlineStyle.js';
+import { BAR_ROWS, OverflowBar } from './overflow/bar.js';
 import { activateOn } from './toolbarActivation.js';
 
 type Align = 'left' | 'center' | 'right';
@@ -374,11 +375,12 @@ export function TextFormatToolbar({
   const isList = editable?.tagName === 'UL' || editable?.tagName === 'OL';
 
   return (
-    <div
+    <OverflowBar
       role="toolbar"
       aria-label="Text formatting"
       data-anchor={anchor}
-      style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}
+      moreLabel="More text formatting"
+      rows={BAR_ROWS}
     >
       <BlockTypeSelect target={editable} />
       <button
@@ -497,6 +499,6 @@ export function TextFormatToolbar({
       >
         ⇲
       </button>
-    </div>
+    </OverflowBar>
   );
 }

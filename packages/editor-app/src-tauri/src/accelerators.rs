@@ -27,6 +27,12 @@ pub fn accelerator(id: &str) -> Option<&'static str> {
         "editor-sidebar-slides" => "CmdOrCtrl+1",
         "editor-sidebar-elements" => "CmdOrCtrl+2",
         "editor-toggle-sidebar" => "CmdOrCtrl+\\",
+        "editor-view-rulers" => "CmdOrCtrl+.",
+        "editor-view-grid" => "CmdOrCtrl+'",
+        "editor-view-snap-to-grid" => "CmdOrCtrl+Shift+'",
+        "editor-view-guides" => "CmdOrCtrl+;",
+        "editor-view-smart-guides" => "CmdOrCtrl+Shift+;",
+        "editor-view-clear-guides" => "CmdOrCtrl+Shift+.",
         _ => return None,
     })
 }

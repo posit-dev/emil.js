@@ -29,12 +29,14 @@ use accelerators::accelerator;
 // actions as buttons that disabled themselves; the native items can't react to
 // React state, so the frontend pushes it here instead: `set_menu_enabled`
 // (name -> enabled), `set_autosave_checked` (File > Autosave) and
-// `set_choice_menu` (the choice submenus below). Clicks come back as `editor-*`
-// events, named after the item ids below.
+// `set_choice_menu` (the choice submenus below) and `set_menu_checked` (the
+// View > canvas toggles). Clicks come back as `editor-*` events, named after
+// the item ids below.
 struct NativeMenu {
     choices: HashMap<&'static str, ChoiceMenu>,
     autosave: CheckMenuItem<tauri::Wry>,
     toggles: HashMap<&'static str, MenuItem<tauri::Wry>>,
+    checks: HashMap<&'static str, CheckMenuItem<tauri::Wry>>,
 }
 
 // Choice submenus (issues #362, #167, #352): a submenu that is a pick among a
@@ -75,6 +77,15 @@ const DECKS_MENU: ChoiceMenuSpec = ChoiceMenuSpec {
     title: "Switch Deck",
     event: "editor-switch-deck",
     placeholder: "No Other Decks",
+    footer: &[],
+};
+
+// View > Grid Step: the grid spacings, the current one checked.
+const GRID_STEP_MENU: ChoiceMenuSpec = ChoiceMenuSpec {
+    name: "grid-step",
+    title: "Grid Step",
+    event: "editor-grid-step",
+    placeholder: "No Grid Steps",
     footer: &[],
 };
 
@@ -181,6 +192,22 @@ fn set_menu_enabled(
     Ok(())
 }
 
+// Push the checkmark of the View > canvas toggles (name -> checked). Clicking a
+// check item flips it natively, but the frontend owns the setting, so it sends
+// the real state back after every change (and on startup, for the saved one).
+#[tauri::command]
+fn set_menu_checked(
+    menu: tauri::State<NativeMenu>,
+    items: HashMap<String, bool>,
+) -> Result<(), String> {
+    for (name, checked) in items {
+        if let Some(item) = menu.checks.get(name.as_str()) {
+            item.set_checked(checked).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn set_autosave_checked(menu: tauri::State<NativeMenu>, checked: bool) -> Result<(), String> {
     menu.autosave
@@ -208,6 +235,19 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
         Ok(item)
     };
 
+    // Checkmark items whose state the frontend drives (`set_menu_checked`). The
+    // initial state matches `DEFAULT_VIEW_SETTINGS`; the frontend pushes the
+    // saved one on startup.
+    let mut checks: HashMap<&'static str, CheckMenuItem<tauri::Wry>> = HashMap::new();
+    let mut check = |id: &'static str,
+                     label: &str,
+                     checked: bool|
+     -> tauri::Result<CheckMenuItem<tauri::Wry>> {
+        let item = CheckMenuItem::with_id(app, id, label, true, checked, accelerator(id))?;
+        checks.insert(id, item.clone());
+        Ok(item)
+    };
+
     let undo = toggle("editor-undo", "Undo")?;
     let redo = toggle("editor-redo", "Redo")?;
     let deselect = toggle("editor-deselect", "Deselect")?;
@@ -219,6 +259,13 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
     let save = toggle("editor-save", "Save")?;
     let export_zip = toggle("editor-export-zip", "Export Zip...")?;
     let check_assets = toggle("editor-check-assets", "Check Assets...")?;
+    let clear_guides = toggle("editor-view-clear-guides", "Clear Guides")?;
+
+    let show_rulers = check("editor-view-rulers", "Show Rulers", false)?;
+    let show_grid = check("editor-view-grid", "Show Grid", false)?;
+    let snap_to_grid = check("editor-view-snap-to-grid", "Snap to Grid", false)?;
+    let show_guides = check("editor-view-guides", "Show Guides", true)?;
+    let smart_guides = check("editor-view-smart-guides", "Smart Guides", true)?;
 
     let zoom_reset = menu_item(app, "editor-zoom-reset", "Actual Size")?;
     let view_source = menu_item(app, "editor-view-source", "View Source")?;
@@ -233,6 +280,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
         CheckMenuItem::with_id(app, "editor-autosave", "Autosave", true, true, None::<&str>)?;
     let recent_menu = choice_menu(app, &RECENT_MENU)?;
     let deck_menu = choice_menu(app, &DECKS_MENU)?;
+    let grid_step_menu = choice_menu(app, &GRID_STEP_MENU)?;
 
     // File > New Deck / Open Folder / Save / Save As (issues #352, #351): like undo/redo above, clicks are
     // forwarded to the frontend as app events (`App.tsx` listens for them),
@@ -333,6 +381,14 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
             &show_elements,
             &toggle_sidebar,
             &PredefinedMenuItem::separator(app)?,
+            &show_rulers,
+            &show_grid,
+            &snap_to_grid,
+            &grid_step_menu.submenu,
+            &show_guides,
+            &smart_guides,
+            &clear_guides,
+            &PredefinedMenuItem::separator(app)?,
             &view_source,
             &present,
             &PredefinedMenuItem::separator(app)?,
@@ -371,9 +427,11 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
             choices: HashMap::from([
                 (RECENT_MENU.name, recent_menu),
                 (DECKS_MENU.name, deck_menu),
+                (GRID_STEP_MENU.name, grid_step_menu),
             ]),
             autosave,
             toggles,
+            checks,
         },
     ))
 }
@@ -458,6 +516,7 @@ fn main() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         set_choice_menu,
         set_menu_enabled,
+        set_menu_checked,
         set_autosave_checked,
         take_pending_open,
         introspection::report_state,
@@ -467,6 +526,7 @@ fn main() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         set_choice_menu,
         set_menu_enabled,
+        set_menu_checked,
         set_autosave_checked,
         take_pending_open
     ]);

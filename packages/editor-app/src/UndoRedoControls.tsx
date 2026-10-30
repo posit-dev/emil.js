@@ -14,16 +14,17 @@
  * here) native edit/undo manager; this listens for them and forwards to the
  * same `undo`/`redo` the button clicks and keyboard shortcut already call.
  */
-import { createPortal } from 'react-dom';
 import { useEmilDeck } from '@emiljs/react';
+import { RedoIcon, UndoIcon } from './icons.js';
 import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import { BarItem } from './overflow/bar.js';
 import { Tooltip } from './shortcuts/Tooltip.js';
 import { isTauriRuntime } from './storage/tauriAdapter.js';
 
 export function UndoRedoControls({
   historyEl,
 }: {
-  /** Portal target in the menu bar (`MenuBar`'s `historyRef`). */
+  /** Portal target in the menu bar (the right section's row, `MenuBar`'s `rightRef`). */
   historyEl: HTMLDivElement | null;
 }): React.JSX.Element | null {
   const { undo, redo, canUndo, canRedo } = useEmilDeck();
@@ -38,19 +39,30 @@ export function UndoRedoControls({
   // The desktop app has the Edit menu instead; the buttons are the browser's.
   if (isTauriRuntime() || !historyEl) return null;
 
-  return createPortal(
-    <>
-      <Tooltip label="Undo" command="undo">
-        <button type="button" onClick={undo} disabled={!canUndo}>
-          Undo
+  return (
+    <BarItem id="history" order={10} keep={100} target={historyEl}>
+      <Tooltip label="Undo" command="undo" showLabel>
+        <button
+          type="button"
+          className="ed-icon-button"
+          aria-label="Undo"
+          onClick={undo}
+          disabled={!canUndo}
+        >
+          <UndoIcon />
         </button>
       </Tooltip>
-      <Tooltip label="Redo" command="redo">
-        <button type="button" onClick={redo} disabled={!canRedo}>
-          Redo
+      <Tooltip label="Redo" command="redo" showLabel>
+        <button
+          type="button"
+          className="ed-icon-button"
+          aria-label="Redo"
+          onClick={redo}
+          disabled={!canRedo}
+        >
+          <RedoIcon />
         </button>
       </Tooltip>
-    </>,
-    historyEl,
+    </BarItem>
   );
 }

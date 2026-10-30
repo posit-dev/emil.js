@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForDeckReady } from './ready.js';
 
 // Issue #136: the Background field's color/gradient panels, driven against a
 // real browser rather than jsdom (`@emiljs/editor`'s vitest suite already
@@ -8,10 +9,26 @@ import { expect, test } from '@playwright/test';
 // verification (see the plan doc / STATUS.md).
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await waitForDeckReady(page);
 });
 
+/**
+ * The Background dropdown's summary. On a narrower window the top bar moves it
+ * into the left section's "..." menu, so open that first when it is not in the
+ * row (the dropdown then opens in place, inside the menu).
+ */
 function backgroundSummary(page: import('@playwright/test').Page) {
-  return page.getByText('Background', { exact: false }).first();
+  const summary = page
+    .locator('.ed-menubar-left summary', { hasText: 'Background' })
+    .first();
+  return {
+    async click() {
+      if (!(await summary.isVisible())) {
+        await page.getByRole('button', { name: 'More style options' }).click();
+      }
+      await summary.click();
+    },
+  };
 }
 
 test('color panel offers real theme swatches and writes one back to the slide', async ({

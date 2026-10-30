@@ -65,6 +65,24 @@ describe('UndoRedoControls', () => {
     ).toBe(true);
   });
 
+  test('the buttons are icon-only: named by aria-label, no visible text, decorative icon, tooltip on focus', () => {
+    render(<Harness source={SRC} />);
+    for (const name of ['Undo', 'Redo']) {
+      const button = screen.getByRole('button', { name });
+      expect(button.textContent).toBe('');
+      expect(button.getAttribute('aria-label')).toBe(name);
+      expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
+    }
+    // Disabled buttons do not take focus; edit first so Undo can show its hint.
+    act(() => ctx!.editSlide(0, '# Edited\n\nfirst paragraph'));
+    act(() => screen.getByRole('button', { name: 'Undo' }).focus());
+    expect(screen.getByRole('tooltip').textContent).toMatch(
+      /^Undo \((⌘Z|Ctrl\+Z)\)$/,
+    );
+  });
+
   test('clicking Undo/Redo drives the same history as the keyboard shortcut', () => {
     const onChange = vi.fn<(d: DeckModel) => void>();
     render(<Harness source={SRC} onChange={onChange} />);
