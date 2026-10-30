@@ -11,6 +11,7 @@
  */
 import { useRef, useState } from 'react';
 import { useEmilDeck } from '@emiljs/react';
+import { LAYOUT_VARIANTS } from '@emiljs/themes';
 import { isSlideLocked } from './blocks.js';
 import {
   formatGradient,
@@ -178,6 +179,74 @@ function ClassField({
         </label>
       </div>
     </details>
+  );
+}
+
+const CUSTOM_VARIANT = '__custom__';
+
+/**
+ * The `variant` field as a dropdown of the bundled layout variants
+ * (`LAYOUT_VARIANTS`: title, section, content, ...), "None" to clear it, and
+ * "Custom..." for anything else, which reveals the free-text field this
+ * replaced. A variant is a token list that a theme may give its own words to,
+ * and a slide may carry several, so the dropdown only stands in for the common
+ * case (exactly one bundled name or nothing): anything else shows as Custom
+ * with its tokens in the text field, and is never rewritten just by looking at
+ * it. Keyed by `slide.id` from the parent so switching slides resets the
+ * Custom choice, same as `ClassField`.
+ */
+function VariantField({
+  value,
+  onCommit,
+}: {
+  value: string[] | undefined;
+  onCommit: (variant: string[] | undefined) => void;
+}): React.JSX.Element {
+  const tokens = value ?? [];
+  const bundled = (LAYOUT_VARIANTS as readonly string[]).includes(
+    tokens[0] ?? '',
+  );
+  const [custom, setCustom] = useState(false);
+  // Derived, not only stored: an undo that restores custom tokens must show them.
+  const showCustom =
+    custom || (tokens.length > 0 && !(tokens.length === 1 && bundled));
+
+  return (
+    <>
+      <label style={fieldStyle}>
+        Variant
+        <select
+          value={showCustom ? CUSTOM_VARIANT : (tokens[0] ?? '')}
+          onChange={(e) => {
+            if (e.target.value === CUSTOM_VARIANT) {
+              setCustom(true);
+              return;
+            }
+            setCustom(false);
+            onCommit(e.target.value ? [e.target.value] : undefined);
+          }}
+        >
+          <option value="">None</option>
+          {LAYOUT_VARIANTS.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+          <option value={CUSTOM_VARIANT}>Custom…</option>
+        </select>
+      </label>
+      {showCustom && (
+        <input
+          // Remount on an external change (undo) so it shows the current
+          // tokens; uncontrolled, committed on blur like the field it replaced.
+          key={tokens.join(',')}
+          type="text"
+          aria-label="Custom variant"
+          defaultValue={formatTokenField(tokens)}
+          onBlur={(e) => onCommit(parseTokenField(e.target.value))}
+        />
+      )}
+    </>
   );
 }
 
@@ -639,19 +708,11 @@ export function SlidePropertyEditor({
 
         {wrap(
           'variant',
-          <label style={fieldStyle}>
-            Variant
-            <input
-              type="text"
-              defaultValue={formatTokenField(slide.config.variant)}
-              key={`variant-${slide.id}`}
-              onBlur={(e) =>
-                editSlideConfig(activeIndex, {
-                  variant: parseTokenField(e.target.value),
-                })
-              }
-            />
-          </label>,
+          <VariantField
+            key={`variant-${slide.id}`}
+            value={slide.config.variant}
+            onCommit={(variant) => editSlideConfig(activeIndex, { variant })}
+          />,
         )}
 
         {wrap(

@@ -161,3 +161,33 @@ test('a slide field moved into the menu still works there', async ({
   // Its dropdown opens in place, inside the menu.
   await expect(panel.getByText('bg-image', { exact: true })).toBeVisible();
 });
+
+test('the Variant dropdown sets a layout variant on the current slide, and Custom keeps your own words', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.waitForSelector('.filmstrip-thumb');
+
+  // By role: a select's label also contains its option texts, and the "Custom
+  // variant" text field that appears below would match a plain label lookup.
+  const variant = page
+    .locator('.ed-menubar')
+    .getByRole('combobox', { name: /^Variant/ });
+  // On a narrower window the field may have moved into the left menu.
+  if (!(await variant.isVisible())) {
+    await page.getByRole('button', { name: 'More style options' }).click();
+  }
+  const current = page.locator('.slide[data-emiljs-current]').first();
+
+  await variant.selectOption('statement');
+  await expect(current).toHaveAttribute('data-variant', 'statement');
+
+  await variant.selectOption('__custom__');
+  await page.getByLabel('Custom variant').fill('brand wide');
+  await page.getByLabel('Custom variant').blur();
+  await expect(current).toHaveAttribute('data-variant', 'brand wide');
+
+  await variant.selectOption('');
+  await expect(current).not.toHaveAttribute('data-variant', /.+/);
+});

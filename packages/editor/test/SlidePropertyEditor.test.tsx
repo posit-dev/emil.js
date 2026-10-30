@@ -55,6 +55,176 @@ describe('SlidePropertyEditor slide lock (#172)', () => {
   });
 });
 
+describe('SlidePropertyEditor variant dropdown', () => {
+  const variantSelect = (): HTMLSelectElement =>
+    screen.getByLabelText('Variant') as HTMLSelectElement;
+
+  test('offers None, every bundled layout variant and Custom', () => {
+    render(
+      <Deck source={SRC}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+    expect(
+      Array.from(variantSelect().options, (option) => option.value),
+    ).toEqual([
+      '',
+      'title',
+      'section',
+      'content',
+      'statement',
+      'media',
+      '__custom__',
+    ]);
+    expect(variantSelect().value).toBe('');
+    expect(screen.queryByLabelText('Custom variant')).toBeNull();
+  });
+
+  test('picking a bundled variant writes exactly that one token and the slide renders it', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    fireEvent.change(variantSelect(), { target: { value: 'section' } });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]![0].slides[1].config.variant).toEqual([
+      'section',
+    ]);
+    expect(
+      document
+        .querySelectorAll('section.slide')[1]!
+        .getAttribute('data-variant'),
+    ).toBe('section');
+    expect(variantSelect().value).toBe('section');
+  });
+
+  test('None removes the variant', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck
+        source={`# One\n\n***\n\n---\nvariant: title\n---\n\n# Two\n`}
+        onChange={onChange}
+      >
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+    expect(variantSelect().value).toBe('title');
+
+    fireEvent.change(variantSelect(), { target: { value: '' } });
+
+    const next = onChange.mock.calls[0]![0];
+    expect(next.slides[1].config.variant).toEqual([]);
+    // The key leaves the slide's frontmatter rather than becoming `variant: []`.
+    expect(serialize(next)).not.toContain('variant');
+    expect(
+      document
+        .querySelectorAll('section.slide')[1]!
+        .hasAttribute('data-variant'),
+    ).toBe(false);
+  });
+
+  test('a slide with a bundled variant shows it selected, with no custom field', () => {
+    render(
+      <Deck source={`# One\n\n***\n\n---\nvariant: statement\n---\n\n# Two\n`}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+    expect(variantSelect().value).toBe('statement');
+    expect(screen.queryByLabelText('Custom variant')).toBeNull();
+  });
+
+  test('custom or multiple tokens show as Custom with their text, and are not rewritten by looking at them', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck
+        source={`# One\n\n***\n\n---\nvariant: [focus, wide]\n---\n\n# Two\n`}
+        onChange={onChange}
+      >
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+    expect(variantSelect().value).toBe('__custom__');
+    expect(
+      (screen.getByLabelText('Custom variant') as HTMLInputElement).value,
+    ).toBe('focus, wide');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('two bundled tokens count as custom too, so neither is dropped', () => {
+    render(
+      <Deck
+        source={`# One\n\n***\n\n---\nvariant: [title, media]\n---\n\n# Two\n`}
+      >
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+    expect(variantSelect().value).toBe('__custom__');
+    expect(
+      (screen.getByLabelText('Custom variant') as HTMLInputElement).value,
+    ).toBe('title, media');
+  });
+
+  test('choosing Custom only reveals the field; nothing is written until it is filled in', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck source={SRC} onChange={onChange}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    fireEvent.change(variantSelect(), { target: { value: '__custom__' } });
+    expect(screen.getByLabelText('Custom variant')).not.toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Custom variant'), {
+      target: { value: 'brand, wide' },
+    });
+    fireEvent.blur(screen.getByLabelText('Custom variant'));
+    expect(onChange.mock.calls[0]![0].slides[1].config.variant).toEqual([
+      'brand',
+      'wide',
+    ]);
+  });
+
+  test('picking a bundled variant over custom tokens replaces them', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck
+        source={`# One\n\n***\n\n---\nvariant: [focus, wide]\n---\n\n# Two\n`}
+        onChange={onChange}
+      >
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+
+    fireEvent.change(variantSelect(), { target: { value: 'media' } });
+
+    expect(onChange.mock.calls[0]![0].slides[1].config.variant).toEqual([
+      'media',
+    ]);
+    expect(screen.queryByLabelText('Custom variant')).toBeNull();
+  });
+
+  test('switching slides resets the Custom choice', () => {
+    render(
+      <Deck source={`# One\n\n***\n\n# Two\n`}>
+        <SlidePropertyEditor />
+      </Deck>,
+    );
+    fireEvent.change(variantSelect(), { target: { value: '__custom__' } });
+    expect(screen.getByLabelText('Custom variant')).not.toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Slide'), {
+      target: { value: '1' },
+    });
+    expect(screen.queryByLabelText('Custom variant')).toBeNull();
+  });
+});
+
 describe('SlidePropertyEditor', () => {
   test('checking a bundled class writes back via editSlideConfig and re-renders', () => {
     const onChange = vi.fn();
@@ -143,10 +313,14 @@ describe('SlidePropertyEditor', () => {
       </Deck>,
     );
 
+    // `focus` is no bundled variant, so it goes through Custom.
     fireEvent.change(screen.getByLabelText('Variant'), {
+      target: { value: '__custom__' },
+    });
+    fireEvent.change(screen.getByLabelText('Custom variant'), {
       target: { value: 'focus' },
     });
-    fireEvent.blur(screen.getByLabelText('Variant'));
+    fireEvent.blur(screen.getByLabelText('Custom variant'));
 
     const text = serialize(latest);
     expect(text).toMatch(/variant:\n\s*-\s*focus/);
