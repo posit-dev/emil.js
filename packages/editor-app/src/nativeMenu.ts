@@ -45,7 +45,7 @@ export interface ChoiceItem {
 }
 
 /** The choice submenus the shell builds (`ChoiceMenuSpec`s in `src-tauri/src/main.rs`), by name. */
-export type ChoiceMenuName = 'recent' | 'decks';
+export type ChoiceMenuName = 'recent' | 'decks' | 'grid-step';
 
 /**
  * Keep a native choice submenu (issue #362) in step with `items`: the shell
@@ -77,4 +77,19 @@ export function useMenuEnabled(name: string, enabled: boolean): void {
       () => {},
     );
   }, [name, enabled]);
+}
+
+/**
+ * Push whether the native checkmark item `name` (its `editor-*` id, one of the
+ * View > canvas toggles) is checked. Clicking such an item flips it natively,
+ * so this also puts it back in step with the real setting, which the frontend
+ * owns. A no-op outside Tauri.
+ */
+export function useMenuChecked(name: string, checked: boolean): void {
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    void invoke('set_menu_checked', { items: { [name]: checked } }).catch(
+      () => {},
+    );
+  }, [name, checked]);
 }

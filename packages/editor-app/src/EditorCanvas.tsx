@@ -105,8 +105,7 @@ import {
 } from './imageBlock.js';
 import { dropBox, imageAspect, pointInRect } from './dropPlacement.js';
 import { CanvasGuides, useGuideDrag } from './CanvasGuides.js';
-import { CanvasViewMenu } from './CanvasViewMenu.js';
-import { GridOverlay, Rulers } from './GridAndRulers.js';
+import { GRID_STEPS, GridOverlay, Rulers } from './GridAndRulers.js';
 import { useImagePicker } from './ImagePicker.js';
 import { useGuides } from './storage/guides.js';
 import { useViewSettings } from './storage/viewSettings.js';
@@ -114,7 +113,12 @@ import { useSlideRect } from './useSlideRect.js';
 import { resolveFolderBackgrounds } from './storage/resolveFolderBackgrounds.js';
 import { resolveFolderEmbeds } from './storage/resolveFolderEmbeds.js';
 import { resolveFolderImages } from './storage/resolveFolderImages.js';
-import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import {
+  useChoiceMenu,
+  useMenuChecked,
+  useMenuEnabled,
+  useMenuEvents,
+} from './nativeMenu.js';
 import {
   FILMSTRIP_THUMB_SELECTOR,
   useCommandHandlers,
@@ -1151,6 +1155,52 @@ export function EditorCanvas({
   useMenuEnabled('editor-deselect', selected != null);
   useMenuEnabled('editor-reset-position', selected != null);
 
+  // The canvas view toggles (rulers, grid, snapping, guides, smart guides) are
+  // View menu items on desktop, with the grid step as a submenu and the
+  // checkmarks pushed back from the real setting. A browser tab has no menu or
+  // bar entry for them: their keyboard shortcuts are the way in there.
+  const toggleView = (
+    key: 'rulers' | 'grid' | 'snapToGrid' | 'guides' | 'smartGuides',
+  ): void => updateView({ [key]: !view[key] });
+  const clearGuides = (): boolean => {
+    if (guides.length === 0) return false;
+    setGuides([]);
+    return true;
+  };
+  useCommandHandlers({
+    toggleRulers: () => toggleView('rulers'),
+    toggleGrid: () => toggleView('grid'),
+    toggleSnapToGrid: () => toggleView('snapToGrid'),
+    toggleGuides: () => toggleView('guides'),
+    toggleSmartGuides: () => toggleView('smartGuides'),
+    clearGuides,
+  });
+  useMenuEvents({
+    'editor-view-rulers': () => toggleView('rulers'),
+    'editor-view-grid': () => toggleView('grid'),
+    'editor-view-snap-to-grid': () => toggleView('snapToGrid'),
+    'editor-view-guides': () => toggleView('guides'),
+    'editor-view-smart-guides': () => toggleView('smartGuides'),
+    'editor-view-clear-guides': clearGuides,
+    'editor-grid-step': (index) => {
+      const step = GRID_STEPS[index as number];
+      if (step !== undefined) updateView({ gridStep: step });
+    },
+  });
+  useMenuChecked('editor-view-rulers', showRulers);
+  useMenuChecked('editor-view-grid', showGrid);
+  useMenuChecked('editor-view-snap-to-grid', snapToGrid);
+  useMenuChecked('editor-view-guides', showGuides);
+  useMenuChecked('editor-view-smart-guides', smartGuides);
+  useMenuEnabled('editor-view-clear-guides', guides.length > 0);
+  useChoiceMenu(
+    'grid-step',
+    GRID_STEPS.map((step) => ({
+      label: `${step} units`,
+      checked: step === gridStep,
+    })),
+  );
+
   return (
     <>
       {(actionsEl ?? navBarEl) &&
@@ -1173,16 +1223,6 @@ export function EditorCanvas({
             </button>
           </>,
           (actionsEl ?? navBarEl)!,
-        )}
-      {navBarEl &&
-        createPortal(
-          <CanvasViewMenu
-            view={view}
-            onChange={updateView}
-            guideCount={guides.length}
-            onClearGuides={() => setGuides([])}
-          />,
-          navBarEl,
         )}
 
       {slideGeometry && showGrid && (

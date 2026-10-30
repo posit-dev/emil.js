@@ -1054,28 +1054,48 @@ describe('EditorCanvas', () => {
   });
 });
 
+/**
+ * The canvas view toggles have no control in a browser tab (the desktop app
+ * has them in the View menu), so tests flip them with their keyboard shortcuts
+ * (`shortcuts/registry.ts`). Punctuation keys match `e.code`.
+ */
+const VIEW_KEYS = {
+  rulers: { key: '.', code: 'Period' },
+  grid: { key: "'", code: 'Quote' },
+  snapToGrid: { key: '"', code: 'Quote', shiftKey: true },
+  guides: { key: ';', code: 'Semicolon' },
+  smartGuides: { key: ':', code: 'Semicolon', shiftKey: true },
+  clearGuides: { key: '>', code: 'Period', shiftKey: true },
+} as const;
+
+function pressView(name: keyof typeof VIEW_KEYS): void {
+  fireEvent.keyDown(window, { ...VIEW_KEYS[name], ctrlKey: true });
+}
+
+/** The grid overlay's cell size in px (the slide is stubbed as 1280x720, so one canvas unit is one px). */
+const gridCell = (): string | undefined =>
+  document.querySelector<HTMLElement>('[data-emiljs-grid]')?.style
+    .backgroundSize;
+
 describe('EditorCanvas grid, rulers and snap-to-grid (#147)', () => {
   afterEach(() => localStorage.clear());
 
-  test('rulers, grid and snapping are all off by default', () => {
+  test('rulers and the grid are off by default', () => {
     render(<Harness source={SRC} />);
-    expect((screen.getByLabelText('Rulers') as HTMLInputElement).checked).toBe(
-      false,
-    );
-    expect((screen.getByLabelText('Grid') as HTMLInputElement).checked).toBe(
-      false,
-    );
-    expect(
-      (screen.getByLabelText('Snap to grid') as HTMLInputElement).checked,
-    ).toBe(false);
     expect(document.querySelector('[data-emiljs-ruler]')).toBeNull();
     expect(document.querySelector('[data-emiljs-grid]')).toBeNull();
+  });
+
+  test('the bar has no grid or guides controls (the desktop View menu and the keyboard own them)', () => {
+    render(<Harness source={SRC} />);
+    expect(screen.queryByText('Grid & guides')).toBeNull();
+    expect(screen.queryByLabelText('Rulers')).toBeNull();
     expect(screen.queryByLabelText('Grid step')).toBeNull();
   });
 
-  test('the Rulers toggle shows a ruler along the top and left, and is remembered', async () => {
+  test('the Rulers shortcut shows a ruler along the top and left, and is remembered', async () => {
     const first = render(<Harness source={SRC} />);
-    fireEvent.click(screen.getByLabelText('Rulers'));
+    pressView('rulers');
     await waitFor(() =>
       expect(document.querySelectorAll('[data-emiljs-ruler]')).toHaveLength(2),
     );
@@ -1085,33 +1105,54 @@ describe('EditorCanvas grid, rulers and snap-to-grid (#147)', () => {
     first.unmount();
     render(<Harness source={SRC} />);
     await waitFor(() =>
-      expect(
-        (screen.getByLabelText('Rulers') as HTMLInputElement).checked,
-      ).toBe(true),
+      expect(document.querySelectorAll('[data-emiljs-ruler]')).toHaveLength(2),
     );
   });
 
-  test('the Grid toggle shows the overlay and a step choice', async () => {
+  test('pressing the Rulers shortcut again hides them', async () => {
     render(<Harness source={SRC} />);
-    fireEvent.click(screen.getByLabelText('Grid'));
+    pressView('rulers');
+    await waitFor(() =>
+      expect(document.querySelectorAll('[data-emiljs-ruler]')).toHaveLength(2),
+    );
+    pressView('rulers');
+    await waitFor(() =>
+      expect(document.querySelector('[data-emiljs-ruler]')).toBeNull(),
+    );
+  });
+
+  test('the Grid shortcut shows the overlay at the default step', async () => {
+    render(<Harness source={SRC} />);
+    pressView('grid');
     await waitFor(() =>
       expect(document.querySelector('[data-emiljs-grid]')).not.toBeNull(),
     );
-    const step = screen.getByLabelText('Grid step') as HTMLSelectElement;
-    expect(step.value).toBe('80');
-    fireEvent.change(step, { target: { value: '40' } });
-    expect(step.value).toBe('40');
+    expect(gridCell()).toBe('80px 80px');
+  });
+
+  test('a view shortcut aimed at a text field is left alone', () => {
+    render(
+      <>
+        <input aria-label="Notes" />
+        <Harness source={SRC} />
+      </>,
+    );
+    fireEvent.keyDown(screen.getByLabelText('Notes'), {
+      ...VIEW_KEYS.grid,
+      ctrlKey: true,
+    });
+    expect(document.querySelector('[data-emiljs-grid]')).toBeNull();
   });
 
   test('with Snap to grid on, a drag lands on a grid line; with it off it does not', async () => {
     const onChange = vi.fn();
     render(<Harness source={SRC} onChange={onChange} />);
-    fireEvent.click(screen.getByLabelText('Snap to grid'));
+    pressView('snapToGrid');
     // Snapping needs the slide measured, which follows the toggle.
     await waitFor(() =>
-      expect(
-        (screen.getByLabelText('Snap to grid') as HTMLInputElement).checked,
-      ).toBe(true),
+      expect(localStorage.getItem('emiljs-editor:view-snap-to-grid')).toBe(
+        'true',
+      ),
     );
 
     const handle = screen.getByLabelText('Position b0');
@@ -1129,7 +1170,7 @@ describe('EditorCanvas grid, rulers and snap-to-grid (#147)', () => {
   test('a drag is not snapped when Snap to grid is off, even with the grid shown', async () => {
     const onChange = vi.fn();
     render(<Harness source={SRC} onChange={onChange} />);
-    fireEvent.click(screen.getByLabelText('Grid'));
+    pressView('grid');
     await waitFor(() =>
       expect(document.querySelector('[data-emiljs-grid]')).not.toBeNull(),
     );
@@ -1155,34 +1196,25 @@ describe('EditorCanvas custom guides (#170)', () => {
       [EDITOR_CONFIG_FILENAME]: JSON.stringify({ guides }),
     });
 
-  test('Guides is on by default and Clear guides is off until there is one', () => {
-    render(<Harness source={SRC} />);
-    expect((screen.getByLabelText('Guides') as HTMLInputElement).checked).toBe(
-      true,
-    );
-    expect(
-      (
-        screen.getByRole('button', {
-          name: 'Clear guides',
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
-  });
-
-  test("the folder's saved guides are shown", async () => {
+  test("the folder's saved guides are shown (Guides is on by default)", async () => {
     render(
       <Harness source={SRC} adapter={withGuides({ axis: 'x', at: 128 })} />,
     );
     expect(
       await screen.findByLabelText('Vertical guide at 128'),
     ).not.toBeNull();
-    expect(
-      (
-        screen.getByRole('button', {
-          name: 'Clear guides',
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(false);
+  });
+
+  test('the Clear guides shortcut does nothing, and leaves the key alone, while there are no guides', () => {
+    render(<Harness source={SRC} />);
+    const event = new KeyboardEvent('keydown', {
+      ...VIEW_KEYS.clearGuides,
+      ctrlKey: true,
+      cancelable: true,
+      bubbles: true,
+    });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   test('a drag snaps onto a guide, with no grid or snap-to-grid on', async () => {
@@ -1215,7 +1247,7 @@ describe('EditorCanvas custom guides (#170)', () => {
       />,
     );
     await screen.findByLabelText('Vertical guide at 128');
-    fireEvent.click(screen.getByLabelText('Guides'));
+    pressView('guides');
     expect(screen.queryByLabelText('Vertical guide at 128')).toBeNull();
 
     const handle = screen.getByLabelText('Position b0');
@@ -1233,7 +1265,7 @@ describe('EditorCanvas custom guides (#170)', () => {
   test('dragging out of a ruler adds a guide and saves it to editor.json', async () => {
     const adapter = new MemoryStorageAdapter();
     render(<Harness source={SRC} adapter={adapter} />);
-    fireEvent.click(screen.getByLabelText('Rulers'));
+    pressView('rulers');
     await waitFor(() =>
       expect(document.querySelector('[data-emiljs-ruler="y"]')).not.toBeNull(),
     );
@@ -1265,7 +1297,7 @@ describe('EditorCanvas custom guides (#170)', () => {
     const adapter = withGuides({ axis: 'x', at: 128 }, { axis: 'y', at: 90 });
     render(<Harness source={SRC} adapter={adapter} />);
     await screen.findByLabelText('Vertical guide at 128');
-    fireEvent.click(screen.getByRole('button', { name: 'Clear guides' }));
+    pressView('clearGuides');
     expect(screen.queryByRole('separator')).toBeNull();
     await waitFor(async () =>
       expect(await loadEditorConfig(adapter)).toEqual({}),
@@ -1300,14 +1332,11 @@ describe('EditorCanvas view toggles are saved per deck folder', () => {
   test('with a folder open, a toggle goes to editor.json and not to the app preferences', async () => {
     const adapter = new MemoryStorageAdapter();
     render(<Harness source={SRC} adapter={adapter} />);
-    fireEvent.click(screen.getByLabelText('Grid'));
-    fireEvent.click(screen.getByLabelText('Snap to grid'));
-    fireEvent.change(screen.getByLabelText('Grid step'), {
-      target: { value: '160' },
-    });
+    pressView('grid');
+    pressView('snapToGrid');
     await waitFor(async () =>
       expect(await loadEditorConfig(adapter)).toEqual({
-        view: { grid: true, snapToGrid: true, gridStep: 160 },
+        view: { grid: true, snapToGrid: true },
       }),
     );
     expect(localStorage.getItem('emiljs-editor:view-grid')).toBeNull();
@@ -1317,43 +1346,32 @@ describe('EditorCanvas view toggles are saved per deck folder', () => {
     const adapter = new MemoryStorageAdapter({
       [EDITOR_CONFIG_FILENAME]: JSON.stringify({
         view: { rulers: true, grid: true, gridStep: 40, guides: false },
+        guides: [{ axis: 'x', at: 128 }],
       }),
     });
     render(<Harness source={SRC} adapter={adapter} />);
     await waitFor(() =>
-      expect(
-        (screen.getByLabelText('Rulers') as HTMLInputElement).checked,
-      ).toBe(true),
+      expect(document.querySelectorAll('[data-emiljs-ruler]')).toHaveLength(2),
     );
-    expect((screen.getByLabelText('Grid') as HTMLInputElement).checked).toBe(
-      true,
-    );
-    expect((screen.getByLabelText('Guides') as HTMLInputElement).checked).toBe(
-      false,
-    );
-    expect(
-      (screen.getByLabelText('Grid step') as HTMLSelectElement).value,
-    ).toBe('40');
+    expect(document.querySelector('[data-emiljs-grid]')).not.toBeNull();
+    expect(gridCell()).toBe('40px 40px');
+    // Guides is saved off, so the folder's guide is not drawn.
+    expect(screen.queryByLabelText('Vertical guide at 128')).toBeNull();
   });
 
   test('with no folder open, toggles still persist through the app preferences', async () => {
     const first = render(<Harness source={SRC} />);
-    fireEvent.click(screen.getByLabelText('Grid'));
+    pressView('grid');
     first.unmount();
     render(<Harness source={SRC} />);
     await waitFor(() =>
-      expect((screen.getByLabelText('Grid') as HTMLInputElement).checked).toBe(
-        true,
-      ),
+      expect(document.querySelector('[data-emiljs-grid]')).not.toBeNull(),
     );
   });
 });
 
 describe('EditorCanvas smart guides (#137)', () => {
   afterEach(() => localStorage.clear());
-
-  const smartBox = (): HTMLInputElement =>
-    screen.getByLabelText('Smart guides') as HTMLInputElement;
 
   // All blocks measure the same stubbed 1280x720 rect here, so the slide's own
   // 50% line is the one a 355px drag (49.3%) lands near.
@@ -1364,11 +1382,9 @@ describe('EditorCanvas smart guides (#137)', () => {
     fireEvent.pointerUp(handle, { clientX: 0, clientY: 355, pointerId: 1 });
   }
 
-  test('is on by default, with no other snapping turned on', async () => {
+  test('is on by default, with no other snapping turned on', () => {
     const onChange = vi.fn();
     render(<Harness source={SRC} onChange={onChange} />);
-    expect(smartBox().checked).toBe(true);
-    await waitFor(() => expect(smartBox().checked).toBe(true));
 
     dragDown();
     const source = onChange.mock.calls[0]![0].slides[0].source as string;
@@ -1378,8 +1394,7 @@ describe('EditorCanvas smart guides (#137)', () => {
   test('turning it off stops the snapping', () => {
     const onChange = vi.fn();
     render(<Harness source={SRC} onChange={onChange} />);
-    fireEvent.click(smartBox());
-    expect(smartBox().checked).toBe(false);
+    pressView('smartGuides');
 
     dragDown();
     const source = onChange.mock.calls[0]![0].slides[0].source as string;
@@ -1392,7 +1407,7 @@ describe('EditorCanvas smart guides (#137)', () => {
   test('with a folder open the choice is saved for that folder', async () => {
     const adapter = new MemoryStorageAdapter();
     render(<Harness source={SRC} adapter={adapter} />);
-    fireEvent.click(smartBox());
+    pressView('smartGuides');
     await waitFor(async () =>
       expect(await loadEditorConfig(adapter)).toEqual({
         view: { smartGuides: false },

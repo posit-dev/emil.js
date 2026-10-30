@@ -9,7 +9,8 @@
  * A binding is a `+`-joined string such as `Mod+Shift+Z`: `Mod` is Cmd on macOS
  * and Ctrl elsewhere, `Shift?` means Shift is allowed but not required (the
  * handler reads `e.shiftKey`), and the last token is the key (`e.key`, except
- * `[`, `]` and `Space`, which match `e.code` so they work on any layout).
+ * `[`, `]`, `.`, `'`, `;` and `Space`, which match `e.code` so they work on any
+ * layout).
  * Bindings are data, so user rebinding can replace `keys` later without
  * touching the code that handles the command.
  */
@@ -534,6 +535,64 @@ export const COMMANDS = [
     keys: ['Mod+\\'],
     native: { id: 'editor-toggle-sidebar' },
   },
+  // Canvas view toggles. The browser has no menu or toolbar entry for these, so
+  // `web` makes the keys the way in there. Punctuation keys match `e.code`
+  // (see `CODE_KEYS`), so they work on any layout and with Shift held, and none
+  // of them is a browser default.
+  {
+    id: 'toggleRulers',
+    label: 'Show rulers',
+    group: 'View',
+    scope: 'global',
+    keys: ['Mod+.'],
+    native: { id: 'editor-view-rulers' },
+    web: true,
+  },
+  {
+    id: 'toggleGrid',
+    label: 'Show grid',
+    group: 'View',
+    scope: 'global',
+    keys: ["Mod+'"],
+    native: { id: 'editor-view-grid' },
+    web: true,
+  },
+  {
+    id: 'toggleSnapToGrid',
+    label: 'Snap to grid',
+    group: 'View',
+    scope: 'global',
+    keys: ["Mod+Shift+'"],
+    native: { id: 'editor-view-snap-to-grid' },
+    web: true,
+  },
+  {
+    id: 'toggleGuides',
+    label: 'Show guides',
+    group: 'View',
+    scope: 'global',
+    keys: ['Mod+;'],
+    native: { id: 'editor-view-guides' },
+    web: true,
+  },
+  {
+    id: 'toggleSmartGuides',
+    label: 'Smart guides',
+    group: 'View',
+    scope: 'global',
+    keys: ['Mod+Shift+;'],
+    native: { id: 'editor-view-smart-guides' },
+    web: true,
+  },
+  {
+    id: 'clearGuides',
+    label: 'Clear guides',
+    group: 'View',
+    scope: 'global',
+    keys: ['Mod+Shift+.'],
+    native: { id: 'editor-view-clear-guides' },
+    web: true,
+  },
 ] as const satisfies readonly Command[];
 
 export type CommandId = (typeof COMMANDS)[number]['id'];
@@ -585,6 +644,9 @@ export function parseBinding(binding: string): ParsedBinding {
 const CODE_KEYS: Record<string, string> = {
   '[': 'BracketLeft',
   ']': 'BracketRight',
+  '.': 'Period',
+  "'": 'Quote',
+  ';': 'Semicolon',
   Space: 'Space',
 };
 
