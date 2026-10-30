@@ -7,7 +7,7 @@ import {
   isDefaultViewport,
   panBy,
   viewportLayerSize,
-  viewportTransform,
+  viewportOffset,
   wheelZoomFactor,
   zoomAt,
 } from '../src/viewport.js';
@@ -48,12 +48,13 @@ describe('viewport', () => {
     expect(wheelZoomFactor(10)).toBeLessThan(1);
   });
 
-  it('emits no transform at the default viewport', () => {
+  it('offsets the layer by whole pixels and never emits a transform', () => {
     expect(isDefaultViewport(DEFAULT_VIEWPORT)).toBe(true);
-    expect(viewportTransform(DEFAULT_VIEWPORT)).toBeUndefined();
-    expect(viewportTransform({ zoom: 2, panX: 4.4, panY: 6 })).toBe(
-      'translate(4px, 6px)',
-    );
+    expect(viewportOffset(DEFAULT_VIEWPORT)).toEqual({ left: 0, top: 0 });
+    expect(viewportOffset({ zoom: 2, panX: 4.4, panY: 6 })).toEqual({
+      left: 4,
+      top: 6,
+    });
     expect(viewportLayerSize({ zoom: 2, panX: 0, panY: 0 })).toBe('200%');
   });
 });
