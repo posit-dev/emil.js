@@ -249,7 +249,9 @@ describe('App', () => {
   test('renders without throwing, with the filmstrip reachable', () => {
     render(<App />);
 
-    expect(screen.getByText('emil.js editor')).not.toBeNull();
+    expect(
+      screen.getByRole('group', { name: 'Editor toolbar' }),
+    ).not.toBeNull();
     expect(screen.getAllByLabelText(/^Slide \d+$/).length).toBeGreaterThan(0);
   });
 
@@ -1673,7 +1675,9 @@ describe('App', () => {
 
       menu('editor-present');
 
-      expect(screen.queryByText('emil.js editor')).toBeNull();
+      expect(
+        screen.queryByRole('group', { name: 'Editor toolbar' }),
+      ).toBeNull();
       expect(screen.queryByRole('slider', { name: 'Zoom level' })).toBeNull();
     });
 
@@ -1683,7 +1687,9 @@ describe('App', () => {
       menu('editor-present');
       fireEvent.keyDown(window, { key: 'Escape' });
 
-      expect(screen.getByText('emil.js editor')).not.toBeNull();
+      expect(
+        screen.getByRole('group', { name: 'Editor toolbar' }),
+      ).not.toBeNull();
     });
   });
 

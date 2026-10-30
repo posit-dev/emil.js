@@ -141,6 +141,7 @@ function imageFilesFrom(list: FileList | null): File[] {
 
 export function EditorCanvas({
   navBarEl,
+  actionsEl = null,
   contextEl,
   selected,
   onSelectChange: onSelectChangeProp,
@@ -156,6 +157,8 @@ export function EditorCanvas({
   adapter,
 }: {
   navBarEl: HTMLDivElement | null;
+  /** Portal target for the browser's Deselect/Reset position buttons (the bar's right section); falls back to `navBarEl` when not given. A click inside it does not count as "outside" either. */
+  actionsEl?: HTMLDivElement | null;
   /** The contextual formatting toolbar's portal target (`ContextualToolbar`'s `contextEl`) -- a click inside it must not count as "outside," the same as `navBarEl`, or every toolbar button would exit edit mode on `pointerdown` before its own click handler ever ran. */
   contextEl?: HTMLDivElement | null;
   /** Controlled selected block anchor, shared with the sidebar's element list. */
@@ -924,6 +927,7 @@ export function EditorCanvas({
       if (cropping) return;
       const target = e.target as Element | null;
       if (navBarEl && target && navBarEl.contains(target)) return;
+      if (actionsEl && target && actionsEl.contains(target)) return;
       if (contextEl && target && contextEl.contains(target)) return;
       if (target?.closest('[aria-label^="Position "]')) return;
       // The right-click menu is a portal outside every region above; a press
@@ -949,6 +953,7 @@ export function EditorCanvas({
     cropping,
     selected,
     navBarEl,
+    actionsEl,
     contextEl,
     onSelectChange,
     onEditingChange,
@@ -1148,34 +1153,35 @@ export function EditorCanvas({
 
   return (
     <>
-      {navBarEl &&
+      {(actionsEl ?? navBarEl) &&
+        !isTauriRuntime() &&
         createPortal(
           <>
-            {!isTauriRuntime() && (
-              <>
-                <button
-                  type="button"
-                  onClick={deselect}
-                  disabled={selected == null}
-                >
-                  Deselect
-                </button>
-                <button
-                  type="button"
-                  onClick={resetPosition}
-                  disabled={selected == null}
-                >
-                  Reset position
-                </button>
-              </>
-            )}
-            <CanvasViewMenu
-              view={view}
-              onChange={updateView}
-              guideCount={guides.length}
-              onClearGuides={() => setGuides([])}
-            />
+            <button
+              type="button"
+              onClick={deselect}
+              disabled={selected == null}
+            >
+              Deselect
+            </button>
+            <button
+              type="button"
+              onClick={resetPosition}
+              disabled={selected == null}
+            >
+              Reset position
+            </button>
           </>,
+          (actionsEl ?? navBarEl)!,
+        )}
+      {navBarEl &&
+        createPortal(
+          <CanvasViewMenu
+            view={view}
+            onChange={updateView}
+            guideCount={guides.length}
+            onClearGuides={() => setGuides([])}
+          />,
           navBarEl,
         )}
 

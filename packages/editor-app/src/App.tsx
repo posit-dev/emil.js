@@ -192,8 +192,10 @@ export function App(): React.JSX.Element {
   const [deckEpoch, setDeckEpoch] = useState(0);
   const [assetAudit, setAssetAudit] = useState<AssetAudit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  // The bar's left section (styling controls); `EditorCanvas` still calls it `navBarEl`.
   const [navBarEl, setNavBarEl] = useState<HTMLDivElement | null>(null);
   const [historyEl, setHistoryEl] = useState<HTMLDivElement | null>(null);
+  const [actionsEl, setActionsEl] = useState<HTMLDivElement | null>(null);
   const [contextEl, setContextEl] = useState<HTMLDivElement | null>(null);
   const [menuEndEl, setMenuEndEl] = useState<HTMLDivElement | null>(null);
   const [notesEl, setNotesEl] = useState<HTMLDivElement | null>(null);
@@ -1106,9 +1108,10 @@ export function App(): React.JSX.Element {
     <div className="ed-chrome">
       {!presentMode && (
         <MenuBar
-          navBarRef={setNavBarEl}
-          historyRef={setHistoryEl}
+          leftRef={setNavBarEl}
           contextRef={setContextEl}
+          historyRef={setHistoryEl}
+          actionsRef={setActionsEl}
           endRef={setMenuEndEl}
         >
           {/* The desktop app has these in its native menus (View > ..., File > ...); only the browser, which has no menu, gets buttons. */}
@@ -1255,6 +1258,7 @@ export function App(): React.JSX.Element {
                   <>
                     <EditorCanvas
                       navBarEl={navBarEl}
+                      actionsEl={actionsEl}
                       contextEl={contextEl}
                       selected={selected}
                       onSelectChange={setSelected}

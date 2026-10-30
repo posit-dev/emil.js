@@ -35,6 +35,14 @@
   --ed-text-md: 0.875rem;
   --ed-shadow-popover: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 10%);
   --ed-transition: 120ms ease-out;
+
+  --ed-menubar-height: 2.75rem;
+  /*
+   * Width reserved for the contextual toolbar. The text toolbar needs about
+   * 690px, so it fits whole on wide windows (cap) and the reserve shrinks with
+   * the window below that, where the toolbar's controls overflow into a menu.
+   */
+  --ed-context-width: clamp(18rem, 42vw, 45rem);
 }
 
 .ed-chrome {
@@ -49,31 +57,57 @@
 }
 
 /* Menu bar */
+/*
+ * Three fixed columns. The middle one is reserved for the contextual toolbar,
+ * so it has the same width whether or not anything is selected; the outer
+ * ones split the rest equally and `minmax(0, ...)` stops their content from
+ * ever widening them into it. The height is fixed too, so nothing moves
+ * vertically.
+ */
 .ed-menubar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ed-context-width) minmax(0, 1fr);
   align-items: center;
-  gap: var(--ed-space-3);
-  padding: var(--ed-space-2) var(--ed-space-3);
+  height: var(--ed-menubar-height);
   border-bottom: 1px solid var(--ed-border);
   background: var(--ed-surface-sunken);
 }
 
-.ed-menubar-title {
-  margin: 0;
-  font-size: var(--ed-text-md);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+/*
+ * TODO(overflow phase): sections are `overflow: visible` for now so the
+ * dropdown panels (Global style, Slide style, ...) are not clipped; content
+ * wider than a section spills over its neighbor. The overflow engine replaces
+ * this with items moving into a "..." menu.
+ */
+.ed-menubar-section {
+  display: flex;
+  align-items: center;
+  gap: var(--ed-space-2);
+  min-width: 0;
+  padding: 0 var(--ed-space-3);
   white-space: nowrap;
+}
+
+.ed-menubar-context {
+  align-self: stretch;
+  border-inline: 1px solid var(--ed-border);
+}
+
+/* The hint shows exactly while no contextual toolbar is portaled in. */
+.ed-menubar-context:empty::before {
+  content: attr(data-hint);
+  color: var(--ed-text-muted);
+  font-size: var(--ed-text-sm);
+}
+
+.ed-menubar-right {
+  justify-content: flex-end;
 }
 
 .ed-menubar-group {
   display: flex;
   gap: var(--ed-space-1);
   align-items: center;
-}
-
-.ed-menubar-end {
-  margin-left: auto;
 }
 
 /* Chrome controls */
