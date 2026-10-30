@@ -1,16 +1,18 @@
 /**
  * Zoom/pan surface for the editor canvas (issue #131). Wraps the letterboxed
- * deck in a transformed layer (see `viewport.ts`) and owns the gestures:
+ * deck in a sized and offset layer (see `viewport.ts`) and owns the gestures:
  * ctrl/cmd+wheel and trackpad pinch (browsers report pinch as ctrl+wheel)
  * zoom about the cursor, a plain wheel / two-finger trackpad scroll pans, and
  * space+drag or middle-button drag pans. The zoom slider and
  * Reset view sit in a bottom-right overlay on the canvas itself.
  *
  * Zoom resizes the layer (and the slide re-fits inside it) rather than
- * scaling it, so text is re-rasterized crisp; pan is a translate. The block
- * overlays only re-measure on `resize`/`scroll`/slide `ResizeObserver`, which
- * a pure translate does not trigger, so every viewport change dispatches a
- * synthetic window `resize` to make them re-measure.
+ * scaling it, so text is re-rasterized crisp; pan is a relative offset, not a
+ * transform, so the layer does not become the containing block of the
+ * `position: fixed` overlays inside it. The block overlays only re-measure on
+ * `resize`/`scroll`/slide `ResizeObserver`, which a pure pan does not trigger,
+ * so every viewport change dispatches a synthetic window `resize` to make
+ * them re-measure.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isEditableTarget } from '@emiljs/runtime';
@@ -23,7 +25,7 @@ import {
   isDefaultViewport,
   panBy,
   viewportLayerSize,
-  viewportTransform,
+  viewportOffset,
   wheelZoomFactor,
   zoomAt,
   type Viewport,
@@ -184,9 +186,10 @@ export function CanvasViewport({
       <div
         data-testid="canvas-viewport-layer"
         style={{
+          position: 'relative',
           width: viewportLayerSize(view),
           height: viewportLayerSize(view),
-          transform: viewportTransform(view),
+          ...viewportOffset(view),
         }}
       >
         {children}

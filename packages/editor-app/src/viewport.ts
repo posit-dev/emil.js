@@ -1,12 +1,19 @@
 /**
- * Canvas viewport (issue #131): zoom and pan as a pure CSS transform on the
- * canvas wrapper. Layout never depends on viewport size (DESIGN 5.2), so the
- * transform is all that changes; `DragResizeOverlay` and friends measure with
- * `getBoundingClientRect`, which already reports the transformed rect, so
- * their pointer-to-canvas math stays correct without knowing about zoom.
+ * Canvas viewport (issue #131): zoom resizes the canvas wrapper and pan offsets
+ * it. Layout never depends on viewport size (DESIGN 5.2), so that is all that
+ * changes; `DragResizeOverlay` and friends measure with `getBoundingClientRect`,
+ * which already reports the zoomed and panned rect, so their pointer-to-canvas
+ * math stays correct without knowing about zoom.
  *
- * `pan` is the translation in px of the canvas's top-left corner (transform
- * origin `0 0`), relative to its untransformed position.
+ * Those overlays are `position: fixed` descendants of the wrapper and place
+ * themselves in viewport px, so nothing on the wrapper may create a containing
+ * block for fixed descendants (`transform`, `translate`, `filter`,
+ * `will-change: transform`, `contain: paint`...): it would shift every overlay
+ * by the wrapper's own origin and they would stop lining up with the slide.
+ * Pan is therefore a relative `left`/`top` offset, never a transform.
+ *
+ * `pan` is the offset in px of the canvas's top-left corner from its unpanned
+ * position.
  */
 export interface Viewport {
   zoom: number;
@@ -54,16 +61,17 @@ export function isDefaultViewport(view: Viewport): boolean {
 }
 
 /**
- * Only the pan is a CSS transform. Zoom is applied by sizing the layer to
- * `zoom` times the container (see `viewportLayerSize`), so the slide re-fits
- * and re-rasterizes at its true size; a `scale()` transform would stretch an
- * already-rasterized bitmap and look grainy around text. Whole-pixel
- * translation avoids resampling glyph edges (wheel deltas are fractional).
+ * Only the pan is an offset. Zoom is applied by sizing the layer to `zoom`
+ * times the container (see `viewportLayerSize`), so the slide re-fits and
+ * re-rasterizes at its true size; a `scale()` transform would stretch an
+ * already-rasterized bitmap and look grainy around text. The layer is
+ * `position: relative` and shifted with `left`/`top` rather than a
+ * `translate()`, which would make it the containing block of the fixed
+ * overlays (see the module comment). Whole-pixel offsets avoid resampling
+ * glyph edges (wheel deltas are fractional).
  */
-export function viewportTransform(view: Viewport): string | undefined {
-  return view.panX === 0 && view.panY === 0
-    ? undefined
-    : `translate(${Math.round(view.panX)}px, ${Math.round(view.panY)}px)`;
+export function viewportOffset(view: Viewport): { left: number; top: number } {
+  return { left: Math.round(view.panX), top: Math.round(view.panY) };
 }
 
 export function viewportLayerSize(view: Viewport): string {
