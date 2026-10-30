@@ -150,7 +150,9 @@ const codeSlide = (lines: number) => {
 test('code, which scales with the font size, is shrunk to fit', async ({
   page,
 }) => {
-  const source = codeSlide(10);
+  // A code block is set at 0.7em of the body size (themes `rules.css`), so about
+  // 11 lines fit at full size; 14 overflow but shrink to fit above the 75% floor.
+  const source = codeSlide(14);
   expect((await overhang(page, source))[0]).toBeGreaterThan(1);
   const result = await run(page, source);
   expect(result.output.fixed[0]).toMatchObject({ remedy: 'font-size' });
@@ -160,7 +162,8 @@ test('code, which scales with the font size, is shrunk to fit', async ({
 test('a single block too tall for the floor is reported, not split mid-block', async ({
   page,
 }) => {
-  const result = await run(page, codeSlide(16));
+  // About 16 lines still fit at 75%; 24 do not.
+  const result = await run(page, codeSlide(24));
   expect(result.output.fixed).toEqual([]);
   expect(result.output.unresolved).toMatchObject([
     {

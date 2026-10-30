@@ -22,9 +22,50 @@
   padding: var(--emiljs-padding);
 }
 
-/* Block-to-block rhythm (DESIGN 5.6 `gap` token). */
-.emiljs .slide .emiljs-surface > * + * {
+/* Block-to-block rhythm (DESIGN 5.6 `gap` token). The browser's own block
+ * margins (`h1` 0.67em, `p` 1em, ...) are zeroed first, so the `gap` token is
+ * the only thing spacing blocks; otherwise collapsed margins take the larger of
+ * the two and the token often loses. `:where()` keeps the reset at zero extra
+ * specificity, and it has to stay ABOVE the gap rules below: both are
+ * (0,3,0), so source order is what lets the gap win. */
+.emiljs
+  .slide
+  .emiljs-surface
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p,
+    ul,
+    ol,
+    dl,
+    blockquote,
+    pre,
+    figure,
+    table,
+    hr
+  ) {
+  margin-block: 0;
+}
+
+.emiljs .slide .emiljs-surface > * + *,
+.emiljs .slide .emiljs-surface :where(blockquote, .column, .row) > * + * {
   margin-block-start: var(--emiljs-gap);
+}
+
+/* A small heading belongs to what follows it (proximity): half the gap. A
+ * slide title (`h1`/`h2`) keeps the full gap from the rule above. */
+.emiljs .slide .emiljs-surface :is(h3, h4, h5, h6) + * {
+  margin-block-start: calc(var(--emiljs-gap) * 0.5);
+}
+
+/* Loose list items hold block children (`li > p + p`); they sit closer than
+ * top-level blocks. `.emiljs-surface` is in the selector to outrank the reset. */
+.emiljs .slide .emiljs-surface li > * + * {
+  margin-block-start: 0.3em;
 }
 
 /* Headings: shared family/weight, a modular type scale off `scale-ratio`, and
@@ -35,6 +76,16 @@
   font-family: var(--emiljs-header-font-family);
   font-weight: var(--emiljs-header-weight);
   line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* The largest heading is the most likely to wrap, and wants the tightest set. */
+.emiljs .slide h1 {
+  line-height: 1.1;
+}
+
+.emiljs .slide :is(p, li) {
+  text-wrap: pretty;
 }
 
 /* `em` is relative to the slide's `--emiljs-font-size`; each step multiplies by
@@ -93,11 +144,13 @@
 .emiljs .slide [data-role='subtitle'] {
   font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
   color: var(--emiljs-subtitle-color, var(--emiljs-muted));
+  text-wrap: balance;
 }
 
 .emiljs .slide [data-role='quote'] {
   font-family: var(--emiljs-quote-font-family, var(--emiljs-font-family));
   color: var(--emiljs-quote-color, var(--emiljs-fg));
+  text-wrap: balance;
 }
 
 .emiljs .slide [data-role='attribution'] {
@@ -181,8 +234,12 @@
   padding: 0;
 }
 
+/* Links keep the browser underline (WCAG 1.4.1, and a projector flattens the
+ * color difference); it is only thinned and offset so it clears descenders. */
 .emiljs .slide a {
   color: var(--emiljs-link, var(--emiljs-fg));
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.2em;
 }
 
 /* Keyboard focus (WCAG 2.4.7, 2.4.13): a 3px accent `outline` (not a
@@ -204,11 +261,118 @@
   border-radius: var(--emiljs-radius);
 }
 
+/* Inline code and `kbd` sit a step below the text around them. */
+.emiljs .slide :is(code, kbd, samp) {
+  font-size: 0.85em;
+}
+
+.emiljs .slide :not(pre) > code {
+  padding: 0.08em 0.3em;
+}
+
 /* A code block (a `pre`) is a box, not inline text: inset the code from the
- * box edge, and scroll rather than overflow a long line (issue #401). */
+ * box edge, and scroll rather than overflow a long line (issue #401). Set at
+ * 0.7em (about 68 columns across the content width) so a screenful of code
+ * fits, instead of at the 41px body size. */
 .emiljs .slide pre {
-  padding: 0.6em 0.9em;
+  padding: 0.7em 1em;
+  font-size: 0.7em;
+  line-height: 1.35;
   overflow: auto;
+}
+
+/* The block already is the box: the `code` inside it takes the block's size and
+ * adds no second background or padding of its own. */
+.emiljs .slide pre code {
+  font-size: inherit;
+  padding: 0;
+  background: none;
+}
+
+.emiljs .slide kbd {
+  padding: 0.1em 0.4em;
+  background: var(--emiljs-code-bg);
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-bottom-width: 2px;
+  border-radius: var(--emiljs-radius);
+}
+
+/* A fixed dark-on-yellow pair, not `fg`, so it reads on every bundled theme
+ * (a light `fg` on this yellow would fail on dark). */
+.emiljs .slide mark {
+  color: #111111;
+  background: #fff1a8;
+}
+
+/* Lists: accent markers, a hanging indent (room for two-digit numbers on an
+ * ordered list), and a small item gap. Nested lists step down 0.9em a level;
+ * `.emiljs-surface` in that selector outranks the margin reset above. */
+.emiljs .slide ul {
+  padding-inline-start: 1.1em;
+}
+
+.emiljs .slide ol {
+  padding-inline-start: 1.5em;
+}
+
+.emiljs .slide li + li {
+  margin-block-start: 0.25em;
+}
+
+.emiljs .slide .emiljs-surface li > :is(ul, ol) {
+  margin-block-start: 0.3em;
+  font-size: 0.9em;
+}
+
+.emiljs .slide li::marker {
+  color: var(--emiljs-accent);
+}
+
+.emiljs .slide ol > li::marker {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Blockquote: an accent rule on the inline-start edge. A `statement` slide is
+ * already a hero quote, so it gets no rule. */
+.emiljs .slide blockquote {
+  margin-inline: 0;
+  padding-inline-start: 0.7em;
+  border-inline-start: 0.12em solid var(--emiljs-accent);
+}
+
+.emiljs .slide[data-variant~='statement'] blockquote {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+/* Tables: booktabs, no fills and no vertical rules (print-safe: a light fill
+ * disappears in economy print mode). A heavy rule under the header, hairlines
+ * between rows derived from the text color so every theme adapts. Still sized
+ * to content; a column's Markdown alignment is an inline style and wins over
+ * the `start` default. */
+.emiljs .slide table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.emiljs .slide :is(th, td) {
+  padding: 0.35em 0.75em;
+  text-align: start;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.emiljs .slide :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.emiljs .slide :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.emiljs .slide th {
+  font-weight: 600;
+  border-bottom: 2px solid currentColor;
 }
 
 /* Image captions (SPEC A29, issue #85): a caption is secondary to the image

@@ -71,11 +71,12 @@
 }
 
 /* ==== Location grid: element-scope (absolutely pin to the slide box) ==== */
-/* Insets default to the content region: the same basis-relative expression as
- * base.css slide padding (4% block / 5% inline of the slide basis), so a pinned
- * element lines up exactly with the content edge. `pin-slide` / `bleed-*` move
- * the relevant edge flush to the box. Centering uses 50% + translate so it is
- * exact regardless of the element's own size. */
+/* Insets default to the content region: the `padding` token itself, so a pinned
+ * element lines up exactly with the content edge on every side (they were 4%
+ * block / 5% inline, which sat 13px inside the edge vertically) and follows a
+ * `style: { padding }` override. `pin-slide` / `bleed-*` move the relevant edge
+ * flush to the box. Centering uses 50% + translate so it is exact regardless of
+ * the element's own size. */
 .emiljs
   .slide
   :is(
@@ -90,10 +91,13 @@
     .bottom-right
   ) {
   position: absolute;
-  --emiljs-inset-top: calc(var(--emiljs-basis) * 0.04);
-  --emiljs-inset-right: calc(var(--emiljs-basis) * 0.05);
-  --emiljs-inset-bottom: calc(var(--emiljs-basis) * 0.04);
-  --emiljs-inset-left: calc(var(--emiljs-basis) * 0.05);
+  --emiljs-inset-top: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+  --emiljs-inset-right: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+  --emiljs-inset-bottom: var(
+    --emiljs-padding,
+    calc(var(--emiljs-basis) * 0.05)
+  );
+  --emiljs-inset-left: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
 }
 .emiljs .slide .top-left {
   top: var(--emiljs-inset-top);
@@ -417,9 +421,9 @@
  * lines up with the flow content above it. */
 .emiljs .slide .aside {
   position: absolute;
-  bottom: calc(var(--emiljs-basis) * 0.04);
-  left: calc(var(--emiljs-basis) * 0.05);
-  right: calc(var(--emiljs-basis) * 0.05);
+  bottom: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+  left: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+  right: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
   font-size: 0.6em;
   opacity: 0.7;
 }
