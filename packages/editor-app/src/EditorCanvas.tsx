@@ -58,7 +58,6 @@
  * choose from (no adapter, or no assets yet).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { insertBlock as insertBlockInSource } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
 import { isEditableTarget } from '@emiljs/runtime';
@@ -107,6 +106,7 @@ import { dropBox, imageAspect, pointInRect } from './dropPlacement.js';
 import { CanvasGuides, useGuideDrag } from './CanvasGuides.js';
 import { GRID_STEPS, GridOverlay, Rulers } from './GridAndRulers.js';
 import { DeselectIcon, ResetPositionIcon } from './icons.js';
+import { BarItem } from './overflow/bar.js';
 import { useImagePicker } from './ImagePicker.js';
 import { useGuides } from './storage/guides.js';
 import { useViewSettings } from './storage/viewSettings.js';
@@ -934,6 +934,8 @@ export function EditorCanvas({
       const target = e.target as Element | null;
       if (navBarEl && target && navBarEl.contains(target)) return;
       if (actionsEl && target && actionsEl.contains(target)) return;
+      // Controls moved into a bar section's "..." menu are outside those rows.
+      if (target?.closest('.ed-ovf-panel')) return;
       if (contextEl && target && contextEl.contains(target)) return;
       if (target?.closest('[aria-label^="Position "]')) return;
       // The right-click menu is a portal outside every region above; a press
@@ -1205,9 +1207,13 @@ export function EditorCanvas({
 
   return (
     <>
-      {(actionsEl ?? navBarEl) &&
-        !isTauriRuntime() &&
-        createPortal(
+      {(actionsEl ?? navBarEl) && !isTauriRuntime() && (
+        <BarItem
+          id="actions"
+          order={20}
+          keep={30}
+          target={(actionsEl ?? navBarEl)!}
+        >
           <>
             <Tooltip label="Deselect" command="deselectAll" showLabel>
               <button
@@ -1231,9 +1237,9 @@ export function EditorCanvas({
                 <ResetPositionIcon />
               </button>
             </Tooltip>
-          </>,
-          (actionsEl ?? navBarEl)!,
-        )}
+          </>
+        </BarItem>
+      )}
 
       {slideGeometry && showGrid && (
         <GridOverlay

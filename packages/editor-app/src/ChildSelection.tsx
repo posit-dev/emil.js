@@ -24,6 +24,7 @@ import {
   structuralChildren,
 } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
+import { OverflowBar } from './overflow/bar.js';
 
 export function ChildSelectionOutline({
   anchor,
@@ -102,20 +103,22 @@ export function ChildPropertyEditor({
   }
 
   return (
-    <label>
-      {`${requiredClass === 'column' ? 'Column' : 'Row'} attributes `}
-      <input
-        // Remount on a different child / external change so the field shows
-        // the child's current attributes (uncontrolled, commit on blur).
-        key={`${anchor}/${child}/${attrs}`}
-        type="text"
-        defaultValue={attrs}
-        spellCheck={false}
-        onBlur={(e) => commit(e.currentTarget.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-        }}
-      />
-    </label>
+    <OverflowBar moreLabel="More child options">
+      <label>
+        {`${requiredClass === 'column' ? 'Column' : 'Row'} attributes `}
+        <input
+          // Remount on a different child / external change so the field shows
+          // the child's current attributes (uncontrolled, commit on blur).
+          key={`${anchor}/${child}/${attrs}`}
+          type="text"
+          defaultValue={attrs}
+          spellCheck={false}
+          onBlur={(e) => commit(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+        />
+      </label>
+    </OverflowBar>
   );
 }

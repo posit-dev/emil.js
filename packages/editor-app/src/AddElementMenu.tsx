@@ -32,7 +32,6 @@
  * reparse to know which anchor to select.
  */
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
   findSlideEl,
   insertIntoChild,
@@ -43,6 +42,7 @@ import { useEmilDeck } from '@emiljs/react';
 import { OPEN_ADD_ELEMENT_EVENT } from './CanvasContextMenu.js';
 import { readAsDataUrl } from './imageBlock.js';
 import { useImagePicker } from './ImagePicker.js';
+import { BarItem } from './overflow/bar.js';
 import type { StorageAdapter } from './storage/adapter.js';
 import { importImageFile } from './storage/tauriAdapter.js';
 
@@ -313,163 +313,164 @@ export function AddElementMenu({
     );
   }
 
-  return createPortal(
-    <div
-      ref={containerRef}
-      {...{ [ADD_ELEMENT_MENU_ATTR]: '' }}
-      style={{ position: 'relative' }}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        disabled={!slide || isSlideLocked(slide)}
-        title={
-          slide && isSlideLocked(slide) ? 'This slide is locked' : undefined
-        }
+  return (
+    <BarItem id="add-element" order={60} keep={60} target={menuEl}>
+      <div
+        ref={containerRef}
+        {...{ [ADD_ELEMENT_MENU_ATTR]: '' }}
+        style={{ position: 'relative' }}
       >
-        Add element
-      </button>
-      {open && (
-        <div
-          role="menu"
-          aria-label="Add element"
-          style={{
-            position: 'absolute',
-            top: '100%',
-            right: 0,
-            marginTop: '0.25rem',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '0.25rem',
-            padding: '0.5rem',
-            background: '#fff',
-            border: '1px solid #ddd',
-            borderRadius: '8px',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-            zIndex: 10,
-          }}
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          disabled={!slide || isSlideLocked(slide)}
+          title={
+            slide && isSlideLocked(slide) ? 'This slide is locked' : undefined
+          }
         >
-          {TEMPLATES.map((template) => (
-            <button
-              key={template.label}
-              type="button"
-              role="menuitem"
-              onClick={() => handleInsert(template.markdown)}
-              style={ITEM_STYLE}
-            >
-              <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
-                {template.icon}
-              </span>
-              <span style={{ fontSize: '0.75rem' }}>{template.label}</span>
-            </button>
-          ))}
-          {availableSplits.map((split) => (
-            <button
-              key={split.label}
-              type="button"
-              role="menuitem"
-              aria-haspopup="true"
-              aria-expanded={expandedSplit === split.label}
-              onClick={() =>
-                setExpandedSplit((v) =>
-                  v === split.label ? null : split.label,
-                )
-              }
-              style={ITEM_STYLE}
-            >
-              <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
-                {split.icon}
-              </span>
-              <span style={{ fontSize: '0.75rem' }}>{split.label}</span>
-            </button>
-          ))}
-          {availableSplits
-            .filter((s) => s.label === expandedSplit)
-            .map((split) => (
-              <div
-                key={split.label}
-                role="group"
-                aria-label={`${split.label} size`}
-                style={{
-                  gridColumn: '1 / -1',
-                  display: 'flex',
-                  gap: '0.25rem',
-                  justifyContent: 'center',
-                }}
-              >
-                {split.options.map((option) => (
-                  <button
-                    key={option.label}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => handleInsert(option.markdown)}
-                    style={{ ...ITEM_STYLE, fontSize: '0.75rem' }}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            ))}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              requestImage({
-                onChoose: (path) => handleInsert(`![](<${path}>)`),
-                onImportNew: () => imageFileInputRef.current?.click(),
-              });
+          Add element
+        </button>
+        {open && (
+          <div
+            role="menu"
+            aria-label="Add element"
+            style={{
+              position: 'absolute',
+              top: '100%',
+              right: 0,
+              marginTop: '0.25rem',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: '0.25rem',
+              padding: '0.5rem',
+              background: '#fff',
+              border: '1px solid #ddd',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+              zIndex: 10,
             }}
-            style={ITEM_STYLE}
           >
-            <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
-              ▣
-            </span>
-            <span style={{ fontSize: '0.75rem' }}>Image</span>
-          </button>
-          {adapter && (
+            {TEMPLATES.map((template) => (
+              <button
+                key={template.label}
+                type="button"
+                role="menuitem"
+                onClick={() => handleInsert(template.markdown)}
+                style={ITEM_STYLE}
+              >
+                <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
+                  {template.icon}
+                </span>
+                <span style={{ fontSize: '0.75rem' }}>{template.label}</span>
+              </button>
+            ))}
+            {availableSplits.map((split) => (
+              <button
+                key={split.label}
+                type="button"
+                role="menuitem"
+                aria-haspopup="true"
+                aria-expanded={expandedSplit === split.label}
+                onClick={() =>
+                  setExpandedSplit((v) =>
+                    v === split.label ? null : split.label,
+                  )
+                }
+                style={ITEM_STYLE}
+              >
+                <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
+                  {split.icon}
+                </span>
+                <span style={{ fontSize: '0.75rem' }}>{split.label}</span>
+              </button>
+            ))}
+            {availableSplits
+              .filter((s) => s.label === expandedSplit)
+              .map((split) => (
+                <div
+                  key={split.label}
+                  role="group"
+                  aria-label={`${split.label} size`}
+                  style={{
+                    gridColumn: '1 / -1',
+                    display: 'flex',
+                    gap: '0.25rem',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {split.options.map((option) => (
+                    <button
+                      key={option.label}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleInsert(option.markdown)}
+                      style={{ ...ITEM_STYLE, fontSize: '0.75rem' }}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              ))}
             <button
               type="button"
               role="menuitem"
               onClick={() => {
                 setOpen(false);
-                videoFileInputRef.current?.click();
+                requestImage({
+                  onChoose: (path) => handleInsert(`![](<${path}>)`),
+                  onImportNew: () => imageFileInputRef.current?.click(),
+                });
               }}
               style={ITEM_STYLE}
             >
               <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
-                ▶
+                ▣
               </span>
-              <span style={{ fontSize: '0.75rem' }}>Video</span>
+              <span style={{ fontSize: '0.75rem' }}>Image</span>
             </button>
-          )}
-        </div>
-      )}
+            {adapter && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  videoFileInputRef.current?.click();
+                }}
+                style={ITEM_STYLE}
+              >
+                <span aria-hidden="true" style={{ fontSize: '1.1rem' }}>
+                  ▶
+                </span>
+                <span style={{ fontSize: '0.75rem' }}>Video</span>
+              </button>
+            )}
+          </div>
+        )}
 
-      <input
-        ref={imageFileInputRef}
-        type="file"
-        accept="image/*"
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (file) void handleImagePick(file);
-        }}
-      />
-      <input
-        ref={videoFileInputRef}
-        type="file"
-        accept="video/*"
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (file) void handleVideoPick(file);
-        }}
-      />
-      {imageLibraryDialog}
-    </div>,
-    menuEl,
+        <input
+          ref={imageFileInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void handleImagePick(file);
+          }}
+        />
+        <input
+          ref={videoFileInputRef}
+          type="file"
+          accept="video/*"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void handleVideoPick(file);
+          }}
+        />
+        {imageLibraryDialog}
+      </div>
+    </BarItem>
   );
 }

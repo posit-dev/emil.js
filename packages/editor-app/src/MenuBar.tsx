@@ -4,43 +4,51 @@
  * reserved for the contextual toolbar (empty, with a hint, when nothing is
  * selected), and the right one holds history, actions and the add menus. The
  * outer sections cannot grow into the middle one (see `.ed-menubar` in
- * `editor.css`).
+ * `editor.css`), and when a section's items stop fitting the least important
+ * ones move into its "..." menu (`overflow/bar.tsx`), so the bar works at any
+ * window width.
+ *
+ * `leftRef` and `rightRef` give the sections' row elements: the portal targets
+ * components join with `BarItem`. `contextRef` is where the contextual toolbar
+ * portals, and that toolbar overflows on its own.
  */
+import { OverflowBar } from './overflow/bar.js';
+
 export function MenuBar({
   leftRef,
   contextRef,
-  historyRef,
-  actionsRef,
-  endRef,
-  children,
+  rightRef,
 }: {
-  /** Portal target for the styling controls (global and slide style). */
+  /** Row of the left section (global and slide style). */
   leftRef: React.Ref<HTMLDivElement>;
   /** Portal target for the contextual formatting toolbar (text/table/image controls). */
   contextRef?: React.Ref<HTMLDivElement>;
-  /** Portal target for undo/redo controls (issue #130), first in the right section. */
-  historyRef?: React.Ref<HTMLDivElement>;
-  /** Portal target for selection actions (Deselect, Reset position), after the history controls. */
-  actionsRef?: React.Ref<HTMLDivElement>;
-  /** Portal target for the add menus (Add layout, Add element), last in the right section, after `children`. */
-  endRef?: React.Ref<HTMLDivElement>;
-  /** Rendered in the right section between the actions and the add menus. */
-  children?: React.ReactNode;
+  /** Row of the right section (history, actions, view buttons, the add menus). */
+  rightRef: React.Ref<HTMLDivElement>;
 }): React.JSX.Element {
   return (
     <div role="group" aria-label="Editor toolbar" className="ed-menubar">
-      <div ref={leftRef} className="ed-menubar-section ed-menubar-left" />
+      <OverflowBar
+        className="ed-menubar-section ed-menubar-left"
+        role="group"
+        aria-label="Style"
+        moreLabel="More style options"
+        align="start"
+        rowRef={leftRef as (el: HTMLDivElement | null) => void}
+      />
       <div
         ref={contextRef}
         className="ed-menubar-section ed-menubar-context"
         data-hint="Select an element to format it"
       />
-      <div className="ed-menubar-section ed-menubar-right">
-        <div ref={historyRef} className="ed-menubar-group" />
-        <div ref={actionsRef} className="ed-menubar-group" />
-        {children}
-        <div ref={endRef} className="ed-menubar-group" />
-      </div>
+      <OverflowBar
+        className="ed-menubar-section ed-menubar-right"
+        role="group"
+        aria-label="Actions"
+        moreLabel="More actions"
+        align="end"
+        rowRef={rightRef as (el: HTMLDivElement | null) => void}
+      />
     </div>
   );
 }

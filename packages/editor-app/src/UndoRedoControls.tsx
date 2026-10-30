@@ -14,17 +14,17 @@
  * here) native edit/undo manager; this listens for them and forwards to the
  * same `undo`/`redo` the button clicks and keyboard shortcut already call.
  */
-import { createPortal } from 'react-dom';
 import { useEmilDeck } from '@emiljs/react';
 import { RedoIcon, UndoIcon } from './icons.js';
 import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import { BarItem } from './overflow/bar.js';
 import { Tooltip } from './shortcuts/Tooltip.js';
 import { isTauriRuntime } from './storage/tauriAdapter.js';
 
 export function UndoRedoControls({
   historyEl,
 }: {
-  /** Portal target in the menu bar (`MenuBar`'s `historyRef`). */
+  /** Portal target in the menu bar (the right section's row, `MenuBar`'s `rightRef`). */
   historyEl: HTMLDivElement | null;
 }): React.JSX.Element | null {
   const { undo, redo, canUndo, canRedo } = useEmilDeck();
@@ -39,8 +39,8 @@ export function UndoRedoControls({
   // The desktop app has the Edit menu instead; the buttons are the browser's.
   if (isTauriRuntime() || !historyEl) return null;
 
-  return createPortal(
-    <>
+  return (
+    <BarItem id="history" order={10} keep={100} target={historyEl}>
       <Tooltip label="Undo" command="undo" showLabel>
         <button
           type="button"
@@ -63,7 +63,6 @@ export function UndoRedoControls({
           <RedoIcon />
         </button>
       </Tooltip>
-    </>,
-    historyEl,
+    </BarItem>
   );
 }

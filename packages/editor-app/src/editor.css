@@ -74,15 +74,15 @@
 }
 
 /*
- * TODO(overflow phase): sections are `overflow: visible` for now so the
- * dropdown panels (Global style, Slide style, ...) are not clipped; content
- * wider than a section spills over its neighbor. The overflow engine replaces
- * this with items moving into a "..." menu.
+ * Sections are never clipped (`overflow` stays visible, so dropdown panels
+ * such as Global style can open below the bar): what does not fit is moved
+ * into the section's "..." menu by `overflow/bar.tsx` instead, so nothing ever
+ * spills over a neighbor.
  */
 .ed-menubar-section {
   display: flex;
   align-items: center;
-  gap: var(--ed-space-2);
+  gap: var(--ed-space-1);
   min-width: 0;
   padding: 0 var(--ed-space-3);
   white-space: nowrap;
@@ -100,14 +100,110 @@
   font-size: var(--ed-text-sm);
 }
 
-.ed-menubar-right {
+/* Overflowing rows (`OverflowBar`) */
+.ed-ovf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ed-space-1);
+  min-width: 0;
+}
+
+.ed-menubar-context > .ed-ovf {
+  flex: 1 1 auto;
+}
+
+.ed-ovf-row {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--ed-space-1);
+  min-width: 0;
+}
+
+.ed-menubar-left .ed-ovf-row,
+.ed-menubar-right .ed-ovf-row {
+  gap: var(--ed-space-2);
+}
+
+.ed-menubar-right .ed-ovf-row {
   justify-content: flex-end;
 }
 
-.ed-menubar-group {
+/* One movable item. Each is a wrapper `overflow/bar.tsx` owns and moves between the row and the panel. */
+.ed-bar-item {
   display: flex;
-  gap: var(--ed-space-1);
+  flex: 0 0 auto;
   align-items: center;
+  gap: var(--ed-space-1);
+  white-space: nowrap;
+}
+
+/* A slide field's `fieldset disabled` (a locked slide), kept without adding a box. */
+.ed-fieldset {
+  display: contents;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ed-menubar .ed-ovf-more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  /* `MORE_WIDTH` in overflow/bar.tsx: the fit leaves room for exactly this. */
+  width: 28px;
+  padding: 0;
+}
+
+.ed-menubar .ed-ovf-more[hidden] {
+  display: none;
+}
+
+/* The "..." menu. Not scrollable or clipped, so an item's own popup (Add element, a color picker) can open out of it. */
+.ed-ovf-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ed-space-2);
+  min-width: 12rem;
+  padding: var(--ed-space-2);
+  border: 1px solid var(--ed-border);
+  border-radius: var(--ed-radius-md);
+  background: var(--ed-surface);
+  box-shadow: var(--ed-shadow-popover);
+}
+
+.ed-ovf-panel[hidden] {
+  display: none;
+}
+
+.ed-ovf-panel[data-align='start'] {
+  left: 0;
+}
+
+.ed-ovf-panel[data-align='end'] {
+  right: 0;
+}
+
+.ed-ovf-panel > .ed-bar-item {
+  flex-wrap: wrap;
+}
+
+/*
+ * Inside the menu a field's dropdown (Global style, Slide style, ...) opens in
+ * place, pushing the rest down, instead of floating over the menu's own items.
+ */
+.ed-ovf-panel details > div {
+  position: static !important;
+  max-height: none !important;
+  margin-top: var(--ed-space-1) !important;
+  box-shadow: none !important;
 }
 
 /* Chrome controls */

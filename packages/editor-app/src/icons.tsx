@@ -25,6 +25,17 @@ function Icon({ children }: { children: React.ReactNode }): React.JSX.Element {
   );
 }
 
+/** Three dots: the overflow menu's button. */
+export function MoreIcon(): React.JSX.Element {
+  return (
+    <Icon>
+      <circle cx="3.5" cy="8" r="1" fill="currentColor" stroke="none" />
+      <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12.5" cy="8" r="1" fill="currentColor" stroke="none" />
+    </Icon>
+  );
+}
+
 export function UndoIcon(): React.JSX.Element {
   return (
     <Icon>
