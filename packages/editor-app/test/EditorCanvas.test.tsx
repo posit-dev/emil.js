@@ -11,6 +11,7 @@ import { useState } from 'react';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { Deck, useEmilDeck } from '@emiljs/react';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -242,6 +243,25 @@ describe('EditorCanvas', () => {
     fireEvent.click(screen.getByText('Next slide'));
 
     expect(screen.queryByLabelText('Resize b0 se')).toBeNull();
+  });
+
+  test('Deselect and Reset position are icon-only buttons that name themselves in a tooltip', () => {
+    render(<Harness source={POSITIONED_SRC} />);
+    fireEvent.pointerDown(screen.getByLabelText('Position b0'), {
+      clientX: 0,
+      clientY: 0,
+      pointerId: 1,
+    });
+    for (const name of ['Deselect', 'Reset position']) {
+      const button = screen.getByRole('button', { name });
+      expect(button.textContent).toBe('');
+      expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
+      act(() => button.focus());
+      expect(screen.getByRole('tooltip').textContent).toBe(name);
+      act(() => button.blur());
+    }
   });
 
   test('"Reset position" is disabled until a block is selected', () => {

@@ -112,6 +112,31 @@ describe('Tooltip', () => {
     fireEvent.focus(button);
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
+
+  it('shows just the label for an icon-only control whose command has no binding here', () => {
+    render(
+      <Tooltip label="Reset position" command="resetPosition" showLabel>
+        <button type="button" aria-label="Reset position" />
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button', { name: 'Reset position' });
+    // No binding to announce, but the name is still shown.
+    expect(button.hasAttribute('aria-keyshortcuts')).toBe(false);
+    act(() => button.focus());
+    expect(screen.getByRole('tooltip').textContent).toBe('Reset position');
+  });
+
+  it('still shows the binding when there is one, with showLabel set', () => {
+    render(
+      <Tooltip label="Undo" command="undo" showLabel>
+        <button type="button" aria-label="Undo" />
+      </Tooltip>,
+    );
+    act(() => screen.getByRole('button').focus());
+    expect(screen.getByRole('tooltip').textContent).toMatch(
+      /^Undo \((⌘Z|Ctrl\+Z)\)$/,
+    );
+  });
 });
 
 describe('menu item shortcuts', () => {

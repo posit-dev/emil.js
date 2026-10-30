@@ -135,6 +135,20 @@
   background: var(--ed-surface-active);
 }
 
+/* Icon-only buttons: square, named by `aria-label`, with a tooltip. */
+.ed-menubar .ed-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  padding: 0;
+}
+
+.ed-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
 .ed-menubar button[aria-pressed='true'] {
   border-color: transparent;
   background: var(--ed-accent-soft);

@@ -106,6 +106,7 @@ import {
 import { dropBox, imageAspect, pointInRect } from './dropPlacement.js';
 import { CanvasGuides, useGuideDrag } from './CanvasGuides.js';
 import { GRID_STEPS, GridOverlay, Rulers } from './GridAndRulers.js';
+import { DeselectIcon, ResetPositionIcon } from './icons.js';
 import { useImagePicker } from './ImagePicker.js';
 import { useGuides } from './storage/guides.js';
 import { useViewSettings } from './storage/viewSettings.js';
@@ -123,6 +124,7 @@ import {
   FILMSTRIP_THUMB_SELECTOR,
   useCommandHandlers,
 } from './shortcuts/dispatcher.js';
+import { Tooltip } from './shortcuts/Tooltip.js';
 import { importImageFile, isTauriRuntime } from './storage/tauriAdapter.js';
 import type { StorageAdapter } from './storage/adapter.js';
 
@@ -1207,20 +1209,28 @@ export function EditorCanvas({
         !isTauriRuntime() &&
         createPortal(
           <>
-            <button
-              type="button"
-              onClick={deselect}
-              disabled={selected == null}
-            >
-              Deselect
-            </button>
-            <button
-              type="button"
-              onClick={resetPosition}
-              disabled={selected == null}
-            >
-              Reset position
-            </button>
+            <Tooltip label="Deselect" command="deselectAll" showLabel>
+              <button
+                type="button"
+                className="ed-icon-button"
+                aria-label="Deselect"
+                onClick={deselect}
+                disabled={selected == null}
+              >
+                <DeselectIcon />
+              </button>
+            </Tooltip>
+            <Tooltip label="Reset position" command="resetPosition" showLabel>
+              <button
+                type="button"
+                className="ed-icon-button"
+                aria-label="Reset position"
+                onClick={resetPosition}
+                disabled={selected == null}
+              >
+                <ResetPositionIcon />
+              </button>
+            </Tooltip>
           </>,
           (actionsEl ?? navBarEl)!,
         )}
