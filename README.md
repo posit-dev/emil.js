@@ -52,12 +52,41 @@ emiljs dev deck.md --open
 
 ## Packages
 
-| Package            | Purpose                                             |
-| ------------------ | --------------------------------------------------- |
-| `@emiljs/contract` | Markup contract, JSON Schemas, conformance fixtures |
-| `@emiljs/core`     | Markdown parser + emitter + base CSS                |
-| `@emiljs/runtime`  | Deck-mode JS enhancement                            |
-| `@emiljs/cli`      | Build + dev server                                  |
+Core pipeline:
+
+| Package            | Purpose                                                                      |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `@emiljs/contract` | Markup contract (`SPEC.md`), JSON Schemas, conformance fixtures              |
+| `@emiljs/core`     | Markdown parser + emitter + base CSS                                         |
+| `@emiljs/runtime`  | Deck-mode JS enhancement (ESM API + standalone IIFE)                         |
+| `@emiljs/themes`   | Token cascade, bundled themes, class vocabulary                              |
+| `@emiljs/cli`      | Build + dev server + export; the `emiljs` binary                             |
+
+Other front-ends and authoring tools:
+
+| Package              | Purpose                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| `@emiljs/react`      | React renderer onto the same contract                                                             |
+| `@emiljs/editor`     | WYSIWYG layer above the React renderer (selection, drag/resize, in-place text editing), writing clean `.md` diffs back through the parser |
+| `@emiljs/editor-app` | Canvas-based desktop slide editor (Tauri + Vite) built on `@emiljs/editor`                        |
+| `@emiljs/ai`         | AI authoring skills: schema-checked operations over the parser that emit reviewable diffs         |
+
+Optional render hooks:
+
+| Package                   | Purpose                                              |
+| ------------------------- | ---------------------------------------------------- |
+| `@emiljs/highlight-shiki` | Shiki code highlighting (CLI `shiki: true`)          |
+| `@emiljs/math-katex`      | KaTeX math rendering (MathML output)                 |
+
+## Repository layout
+
+- `packages/`: the packages above.
+- `examples/`: sample decks. `showcase-deck` demonstrates every author-facing construct; the others are `reference-deck`, `organic-deck`, and `editor-demo`.
+- `extensions/quarto-emiljs-shim/`: an early Quarto shim with sample `.qmd` decks. The built-in `format: emiljs` is being developed in a local quarto-cli branch, which vendors a single-file emil.js build so emil.js stays the only code that produces HTML.
+- `skills/emiljs/`: the agent skill pack (a `SKILL.md` index plus `references/`) for coding agents authoring decks.
+- `docs/`: the [Quarto](https://quarto.org/) documentation site, published to GitHub Pages.
+- `implementation/`: build status (`STATUS.md`), roadmap (`ROADMAP.md`), conventions, and per-package notes.
+- `DESIGN-emil-js.md`: design rationale.
 
 ## Develop
 
