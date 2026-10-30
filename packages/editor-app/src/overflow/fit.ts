@@ -1,13 +1,45 @@
 /**
- * Which items of a bar section still fit in the row, and which move into the
- * "..." menu. Pure (widths in, flags out) so it is tested with plain numbers;
+ * Which items of a bar section still fit, and which move into the "..." menu.
+ * Pure (widths in, flags out) so it is tested with plain numbers;
  * `bar.tsx` does the measuring and the DOM moves.
+ *
+ * A section may wrap its items onto several rows (`rows`) before it resorts to
+ * the menu. The wrapping is simulated here the way a flex container does it:
+ * items in their on-screen order, each added to the current row while it fits
+ * and starting a new row when it does not.
  */
 export interface FitItem {
   /** The item's natural width in px. */
   width: number;
   /** Priority: a higher number stays in the row longer. Ties keep the earlier item. */
   keep: number;
+}
+
+/**
+ * Whether `widths` (in on-screen order) fit in `rows` rows of `room` px, with
+ * `gap` between neighbors. An item wider than a whole row never fits: it would
+ * poke out of the section.
+ */
+function fits(
+  widths: readonly number[],
+  room: number,
+  gap: number,
+  rows: number,
+): boolean {
+  let row = 1;
+  let used = 0;
+  for (const width of widths) {
+    if (width > room) return false;
+    if (used === 0) {
+      used = width;
+    } else if (used + gap + width <= room) {
+      used += gap + width;
+    } else {
+      row += 1;
+      used = width;
+    }
+  }
+  return row <= rows;
 }
 
 /**
@@ -26,11 +58,10 @@ export function computeOverflow(
   available: number,
   gap: number,
   moreWidth: number,
+  rows = 1,
 ): boolean[] {
-  const total =
-    items.reduce((sum, item) => sum + item.width, 0) +
-    gap * Math.max(0, items.length - 1);
-  if (total <= available) return items.map(() => false);
+  const all = items.map((item) => item.width);
+  if (fits(all, available, gap, rows)) return items.map(() => false);
 
   const budget = available - moreWidth - gap;
   const byPriority = items
@@ -38,11 +69,11 @@ export function computeOverflow(
     .sort((a, b) => b.item.keep - a.item.keep || a.index - b.index);
 
   const inline = new Set<number>();
-  let used = 0;
-  for (const { item, index } of byPriority) {
-    const next = used + item.width + (inline.size > 0 ? gap : 0);
-    if (next > budget) break;
-    used = next;
+  for (const { index } of byPriority) {
+    const candidate = [...inline, index]
+      .sort((a, b) => a - b)
+      .map((i) => items[i]!.width);
+    if (!fits(candidate, budget, gap, rows)) break;
     inline.add(index);
   }
   return items.map((_, index) => !inline.has(index));

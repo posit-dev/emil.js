@@ -40,6 +40,12 @@ import { computeOverflow } from './fit.js';
 /** The "..." button's width in px (fixed in `editor.css`), which the fit leaves room for. */
 const MORE_WIDTH = 28;
 
+/**
+ * How many rows each bar section wraps onto before it resorts to its "..."
+ * menu. `--ed-menubar-height` in `editor.css` is sized for this many rows.
+ */
+export const BAR_ROWS = 2;
+
 interface Entry {
   el: HTMLElement;
   order: number;
@@ -57,6 +63,7 @@ export class SectionController {
   private listeners = new Set<() => void>();
   private observer: ResizeObserver | null = null;
   private overflowCount = 0;
+  private rows = 1;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -80,6 +87,13 @@ export class SectionController {
   setPanel(el: HTMLElement | null): void {
     this.panelEl = el;
     this.place();
+  }
+
+  /** How many rows the items may wrap onto before the rest overflows. */
+  setRows(rows: number): void {
+    if (rows === this.rows) return;
+    this.rows = rows;
+    this.fit();
   }
 
   add(id: string, el: HTMLElement, order: number, keep: number): void {
@@ -152,6 +166,7 @@ export class SectionController {
       available,
       gap,
       MORE_WIDTH,
+      this.rows,
     );
 
     entries.forEach((entry, i) => {
@@ -241,6 +256,8 @@ export interface OverflowBarProps extends Omit<
   children?: ReactNode;
   /** The edge the panel opens flush with. */
   align?: 'start' | 'end';
+  /** How many rows the items wrap onto before the rest moves into the menu. Defaults to one. */
+  rows?: number;
   /** Receives the row element: the portal target for `BarItem`s from other components. */
   rowRef?: (el: HTMLDivElement | null) => void;
   /** The "..." button's accessible name. */
@@ -250,12 +267,14 @@ export interface OverflowBarProps extends Omit<
 export function OverflowBar({
   children,
   align = 'start',
+  rows = 1,
   rowRef,
   moreLabel = 'More',
   className,
   ...rest
 }: OverflowBarProps): React.JSX.Element {
   const [controller] = useState(() => new SectionController());
+  useLayoutEffect(() => controller.setRows(rows), [controller, rows]);
   const overflowCount = useSyncExternalStore(
     controller.subscribe,
     controller.getOverflowCount,
@@ -311,6 +330,7 @@ export function OverflowBar({
       {...rest}
       ref={setRoot}
       className={['ed-ovf', className].filter(Boolean).join(' ')}
+      data-rows={rows}
       data-overflowing={overflowCount > 0 ? '' : undefined}
     >
       <div ref={setRow} className="ed-ovf-row" />

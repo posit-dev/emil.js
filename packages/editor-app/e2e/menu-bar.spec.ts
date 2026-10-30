@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { waitForDeckReady } from './ready.js';
 
 // The top bar's three fixed sections and their overflow menus, driven in a
 // real browser: happy-dom has no layout, so the unit tests stub widths and
@@ -66,7 +67,7 @@ for (const width of [1920, 1280, 1024, 800, 640]) {
 
     test.beforeEach(async ({ page }) => {
       await page.goto('/');
-      await page.waitForSelector('.filmstrip-thumb');
+      await waitForDeckReady(page);
       await expect(
         page.locator('.ed-menubar-left .ed-bar-item'),
       ).not.toHaveCount(0);
@@ -75,11 +76,17 @@ for (const width of [1920, 1280, 1024, 800, 640]) {
     test('selecting and editing a block moves nothing in the bar', async ({
       page,
     }) => {
+      const bar = page.locator('.ed-menubar');
       const before = await sectionBoxes(page);
+      const barBefore = await bar.boundingBox();
       await editHeading(page);
       expect(await sectionBoxes(page)).toEqual(before);
-      // And the bar keeps its one-row height.
-      expect(before.left!.y).toBe(before.right!.y);
+      // The bar's own height is fixed too (two rows of controls), and no
+      // section is taller than it.
+      expect(await bar.boundingBox()).toEqual(barBefore);
+      for (const name of SECTIONS) {
+        expect(before[name]!.h).toBeLessThanOrEqual(barBefore!.height);
+      }
     });
 
     test('nothing spills out of its section, idle or editing', async ({
@@ -115,7 +122,7 @@ test('the contextual toolbar overflows into its own menu on a narrow window, and
 }) => {
   await page.setViewportSize({ width: 800, height: 800 });
   await page.goto('/');
-  await page.waitForSelector('.filmstrip-thumb');
+  await waitForDeckReady(page);
   await editHeading(page);
 
   const more = page.getByRole('button', { name: 'More text formatting' });
@@ -137,7 +144,7 @@ test('the menu opens, closes on Escape and gives focus back to its button', asyn
 }) => {
   await page.setViewportSize({ width: 800, height: 800 });
   await page.goto('/');
-  await page.waitForSelector('.filmstrip-thumb');
+  await waitForDeckReady(page);
 
   const more = page.getByRole('button', { name: 'More actions' });
   await more.click();
@@ -152,7 +159,7 @@ test('a slide field moved into the menu still works there', async ({
 }) => {
   await page.setViewportSize({ width: 800, height: 800 });
   await page.goto('/');
-  await page.waitForSelector('.filmstrip-thumb');
+  await waitForDeckReady(page);
 
   await page.getByRole('button', { name: 'More style options' }).click();
   const panel = page.locator('.ed-menubar-left .ed-ovf-panel');
@@ -167,7 +174,7 @@ test('the Variant dropdown sets a layout variant on the current slide, and Custo
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.waitForSelector('.filmstrip-thumb');
+  await waitForDeckReady(page);
 
   // By role: a select's label also contains its option texts, and the "Custom
   // variant" text field that appears below would match a plain label lookup.

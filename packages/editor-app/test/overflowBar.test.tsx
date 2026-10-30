@@ -274,6 +274,56 @@ describe('OverflowBar children', () => {
   });
 });
 
+describe('OverflowBar over two rows', () => {
+  function threeIn(rows: number): React.JSX.Element {
+    return (
+      <OverflowBar rows={rows}>
+        {item('a', 100)}
+        {item('b', 100)}
+        {item('c', 100)}
+      </OverflowBar>
+    );
+  }
+
+  test('items that would overflow one row wrap onto a second instead of the menu', () => {
+    room = 250;
+    const { unmount } = render(threeIn(1));
+    expect(names(panel())).toEqual(['c']);
+    unmount();
+
+    render(threeIn(2));
+    expect(names(row())).toEqual(['a', 'b', 'c']);
+    expect(names(panel())).toEqual([]);
+    expect(more().hidden).toBe(true);
+    expect(document.querySelector('.ed-ovf')!.getAttribute('data-rows')).toBe(
+      '2',
+    );
+  });
+
+  test('only what does not fit in two rows goes to the menu, last first', () => {
+    // (No stylesheet loads here, so the gap between items is 0.)
+    room = 120;
+    render(threeIn(2));
+    // The button's 28px leaves 92px per row, too narrow for a 100px item.
+    expect(names(row())).toEqual([]);
+    cleanup();
+
+    room = 150;
+    render(threeIn(2));
+    // 122px per row holds one item each: two rows, two items.
+    expect(names(row())).toEqual(['a', 'b']);
+    expect(names(panel())).toEqual(['c']);
+  });
+
+  test('changing the row count re-fits', () => {
+    room = 250;
+    const { rerender } = render(threeIn(1));
+    expect(names(panel())).toEqual(['c']);
+    rerender(threeIn(2));
+    expect(names(panel())).toEqual([]);
+  });
+});
+
 describe('BarItem from another component', () => {
   function Harness({
     keeps,

@@ -12,7 +12,7 @@
  * components join with `BarItem`. `contextRef` is where the contextual toolbar
  * portals, and that toolbar overflows on its own.
  */
-import { OverflowBar } from './overflow/bar.js';
+import { BAR_ROWS, OverflowBar } from './overflow/bar.js';
 
 export function MenuBar({
   leftRef,
@@ -34,6 +34,7 @@ export function MenuBar({
         aria-label="Style"
         moreLabel="More style options"
         align="start"
+        rows={BAR_ROWS}
         rowRef={leftRef as (el: HTMLDivElement | null) => void}
       />
       <div
@@ -47,6 +48,7 @@ export function MenuBar({
         aria-label="Actions"
         moreLabel="More actions"
         align="end"
+        rows={BAR_ROWS}
         rowRef={rightRef as (el: HTMLDivElement | null) => void}
       />
     </div>

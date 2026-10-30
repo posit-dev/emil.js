@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForDeckReady } from './ready.js';
 
 // Issue #136: the Background field's color/gradient panels, driven against a
 // real browser rather than jsdom (`@emiljs/editor`'s vitest suite already
@@ -8,6 +9,7 @@ import { expect, test } from '@playwright/test';
 // verification (see the plan doc / STATUS.md).
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await waitForDeckReady(page);
 });
 
 /**

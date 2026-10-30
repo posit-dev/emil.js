@@ -24,7 +24,7 @@ import {
   structuralChildren,
 } from '@emiljs/editor';
 import { useEmilDeck } from '@emiljs/react';
-import { OverflowBar } from './overflow/bar.js';
+import { BAR_ROWS, OverflowBar } from './overflow/bar.js';
 
 export function ChildSelectionOutline({
   anchor,
@@ -103,7 +103,7 @@ export function ChildPropertyEditor({
   }
 
   return (
-    <OverflowBar moreLabel="More child options">
+    <OverflowBar moreLabel="More child options" rows={BAR_ROWS}>
       <label>
         {`${requiredClass === 'column' ? 'Column' : 'Row'} attributes `}
         <input

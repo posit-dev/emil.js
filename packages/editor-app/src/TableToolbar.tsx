@@ -21,7 +21,7 @@
  */
 import { getActiveTableGrid, type TableAlign } from '@emiljs/editor';
 import { useEffect, useReducer } from 'react';
-import { OverflowBar } from './overflow/bar.js';
+import { BAR_ROWS, OverflowBar } from './overflow/bar.js';
 import { activateOn } from './toolbarActivation.js';
 
 export function TableToolbar({
@@ -84,6 +84,7 @@ export function TableToolbar({
       aria-label="Table formatting"
       data-anchor={anchor}
       moreLabel="More table formatting"
+      rows={BAR_ROWS}
     >
       {structButton('Insert row above', '↑Row', (g) => g.addRow('above'))}
       {structButton('Insert row below', '↓Row', (g) => g.addRow('below'))}

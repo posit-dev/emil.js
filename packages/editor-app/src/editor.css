@@ -36,7 +36,8 @@
   --ed-shadow-popover: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 10%);
   --ed-transition: 120ms ease-out;
 
-  --ed-menubar-height: 2.75rem;
+  /* Two rows of 1.75rem controls, the gap between them and a little padding (`BAR_ROWS` in overflow/bar.tsx). */
+  --ed-menubar-height: 4.25rem;
   /*
    * Width reserved for the contextual toolbar. The text toolbar needs about
    * 690px, so it fits whole on wide windows (cap) and the reserve shrinks with
@@ -129,6 +130,19 @@
 .ed-menubar-left .ed-ovf-row,
 .ed-menubar-right .ed-ovf-row {
   gap: var(--ed-space-2);
+}
+
+/*
+ * A section with several rows wraps its items onto them in on-screen order,
+ * the way `fits` in overflow/fit.ts simulates, and only then uses the menu.
+ */
+.ed-ovf:not([data-rows='1']) .ed-ovf-row {
+  flex-wrap: wrap;
+  align-content: center;
+}
+
+.ed-ovf:not([data-rows='1']) .ed-ovf-row {
+  row-gap: var(--ed-space-1);
 }
 
 .ed-menubar-right .ed-ovf-row {

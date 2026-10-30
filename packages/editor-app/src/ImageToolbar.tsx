@@ -87,7 +87,7 @@ import {
   writeImageBlock,
 } from './imageBlock.js';
 import { useImagePicker } from './ImagePicker.js';
-import { OverflowBar } from './overflow/bar.js';
+import { BAR_ROWS, OverflowBar } from './overflow/bar.js';
 import type { StorageAdapter } from './storage/adapter.js';
 import { importImageFile } from './storage/tauriAdapter.js';
 
@@ -198,6 +198,7 @@ export function ImageToolbar({
         aria-label="Image formatting"
         data-anchor={anchor}
         moreLabel="More image formatting"
+        rows={BAR_ROWS}
       >
         <button type="button" disabled={!parsed} onClick={openFilePicker}>
           {isPlaceholder ? 'Add image' : 'Replace image'}

@@ -79,3 +79,56 @@ describe('computeOverflow', () => {
     expect(computeOverflow(items(250), 300, GAP, MORE)).toEqual([false]);
   });
 });
+
+describe('computeOverflow over several rows', () => {
+  test('items that overflow one row wrap onto a second before anything is hidden', () => {
+    // Three 100px items need 316px on one row, but fit as 2 + 1 on two rows of 250.
+    expect(computeOverflow(items(100, 100, 100), 250, GAP, MORE, 1)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(computeOverflow(items(100, 100, 100), 250, GAP, MORE, 2)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  test('the second row is used in on-screen order, not by priority', () => {
+    // Rows of 150: everything cannot fit in two rows, and the button's 36px
+    // leaves 114, one 100px item per row. Priority picks the two survivors.
+    const list: FitItem[] = [
+      { width: 100, keep: 1 },
+      { width: 100, keep: 3 },
+      { width: 100, keep: 2 },
+    ];
+    expect(computeOverflow(list, 150, GAP, MORE, 2)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  test('the menu button takes its room off every row', () => {
+    // Four 100px items fit as 2 + 2 in rows of 230 (208 each), so no button.
+    // In rows of 200 they do not (one per row), the button's 36px leaves 164,
+    // still one per row, so the two highest-priority items stay.
+    expect(
+      computeOverflow(items(100, 100, 100, 100), 230, GAP, MORE, 2),
+    ).toEqual([false, false, false, false]);
+    expect(
+      computeOverflow(items(100, 100, 100, 100), 200, GAP, MORE, 2),
+    ).toEqual([false, false, true, true]);
+  });
+
+  test('an item wider than a whole row still overflows however many rows there are', () => {
+    expect(computeOverflow(items(500), 300, GAP, MORE, 2)).toEqual([true]);
+  });
+
+  test('one row behaves exactly as before', () => {
+    expect(computeOverflow(items(100, 100, 100), 315, GAP, MORE, 1)).toEqual(
+      computeOverflow(items(100, 100, 100), 315, GAP, MORE),
+    );
+  });
+});
