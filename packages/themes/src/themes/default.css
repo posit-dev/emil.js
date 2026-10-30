@@ -32,7 +32,9 @@
   --emiljs-font-size: calc(var(--emiljs-basis) * 0.032);
   --emiljs-line-height: 1.4;
   --emiljs-scale-ratio: 1.25;
-  --emiljs-header-weight: 700;
+  /* 600 reads lighter than bold at 80 to 100px; 400/600/700 resolve on every
+   * system font, while a face with no 600 (Roboto, DejaVu) falls back to bold. */
+  --emiljs-header-weight: 600;
 
   /*
    * A `%` here would resolve against `.slide`'s *scaled* width (padding

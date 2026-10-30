@@ -37,6 +37,21 @@ Two things to know:
 
 The divergence lint (`test/bridge.test.ts`) reads a bundled theme's plain-CSS source and holds its `--emiljs-*` usage against the registry as two subset checks: every property the theme **assigns** (`--emiljs-X: …`) and every one it **consumes** (`var(--emiljs-X, …)`) must be a registered token. It is a subset (not equality) check because element-scoped tokens (see below) are authorable *fallback slots* the theme deliberately never assigns. Either check flags a stray or misspelled `--emiljs-foo`, keeping the registry and the CSS in lockstep.
 
+## What the default theme styles
+
+`src/base/rules.css` styles the whole content vocabulary, not only the headings, and every bundled theme inherits it (a theme overrides tokens, not these rules). All of it reads tokens, so a `style:` override still reaches it.
+
+- **Rhythm:** the browser's block margins are zeroed, so the `gap` token is the only thing spacing blocks. A slide title gets the full gap before the body, `h3` to `h6` half, a loose list item's extra blocks 0.3em.
+- **Lists:** accent-colored markers, a hanging indent, 0.25em between items, nested levels at 0.9em, ordered markers in bold tabular numerals.
+- **Links:** keep the underline (thinner and offset), so color is never the only cue.
+- **Blockquote:** an accent rule on the inline-start edge, none on a `statement` slide. Attribution is sized off the body size, not its parent.
+- **Tables:** booktabs, sized to content: a 2px rule under the header, hairlines between rows, tabular numerals, no fills or vertical rules. A column's Markdown alignment still wins.
+- **Code:** a code block is set at 0.7em (about 68 columns across the content width); inline `code` and `kbd` at 0.85em, `kbd` with a hairline border and a thicker bottom edge; `mark` is a fixed dark-on-yellow pair that reads on every theme.
+- **Footer:** 24.3px, inset to the content padding, slide number at the end.
+- **Headings:** weight from `header-weight` (600 by default), `text-wrap: balance` on headings, subtitle and quote, `pretty` on body text.
+
+Borders, rules and tints are mixed from the text color (`color-mix(in srgb, currentColor …)`), so `dark` and `editorial` adapt with no tokens of their own. Pinned elements (`top-left`, `bottom-right`, `.aside`) inset by the `padding` token, so they line up with the content edge.
+
 ## v0 token vocabulary and stability tiers
 
 Tiers: **stable** (third-party themes may rely on these; renames are breaking), **unstable** (may change during v0), **reserved** (not author-overridable via `style:`).

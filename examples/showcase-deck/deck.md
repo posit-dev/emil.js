@@ -432,6 +432,41 @@ No JS height patch is needed, unlike reveal.js's version.
 
 ***
 
+## Typography: lists and links
+
+- Bullets take the accent color, with a hanging indent
+  - Nested levels step down in size
+  - [A link keeps its underline](https://example.com), so color is never the only cue
+- Spacing comes from the `gap` token, not browser margins
+
+1. Ordered markers are bold with tabular numerals
+2. Two-digit numbers still line up
+
+***
+
+## Typography: a numeric table
+
+| Region        | Q3 revenue | Growth | Churn |
+| :------------ | ---------: | -----: | ----: |
+| North America |      $4.2M |   +14% |  1.8% |
+| Europe        |      $2.9M |    +9% |  2.4% |
+| Asia Pacific  |      $1.7M |   +21% |  3.1% |
+
+A heavy rule under the header and hairlines between rows, with no fills, so it prints as it looks.
+
+***
+
+## Typography: code, keys and marks
+
+Inline `code`, the key <kbd>Ctrl</kbd> + <kbd>C</kbd>, and a <mark>marked phrase</mark> sit a step below the text around them.
+
+```python
+def greet(name: str) -> str:
+    return f"Hello, {name}"
+```
+
+***
+
 ---
 variant: section
 ---
