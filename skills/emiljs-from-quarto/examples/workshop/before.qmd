@@ -1,0 +1,102 @@
+---
+title: "4 - Evaluating models"
+subtitle: "Introduction to tidymodels"
+author: "Workshop team"
+format:
+  revealjs:
+    slide-number: true
+    footer: <https://workshops.tidymodels.org>
+    include-before-body: header.html
+    theme: [default, tidymodels.scss]
+    width: 1280
+    height: 720
+knitr:
+  opts_chunk:
+    echo: true
+    collapse: true
+    comment: "#>"
+---
+
+```{r setup}
+#| include: false
+#| file: setup.R
+```
+
+# Part 1: Predictions {background-color="#1e3a2f"}
+
+## Looking at predictions
+
+```{r setup-previous}
+#| echo: false
+library(tidymodels)
+forested_fit <- fit(forested_wflow, forested_train)
+```
+
+```{r forested-fit-augment}
+augment(forested_fit, new_data = forested_train)
+```
+
+## Confusion matrix `r hexes("yardstick")`
+
+![](images/matrix.svg)
+
+## Metrics for model performance `r hexes("yardstick")`
+
+::: columns
+::: {.column width="60%"}
+```{r acc}
+#| code-line-numbers: "2"
+augment(forested_fit, new_data = forested_train) |>
+  accuracy(truth = forested, estimate = .pred_class)
+```
+:::
+
+::: {.column width="40%"}
+![Accuracy counts the share of correct predictions.](images/matrix.svg)
+:::
+:::
+
+## Dangers of accuracy {.incremental}
+
+- Imbalanced data can inflate accuracy
+- Always predicting "Yes" can still score well
+- Check sensitivity and specificity too
+
+. . .
+
+Combine several metrics with `metric_set()`.[^1]
+
+[^1]: See the yardstick documentation for the full list.
+
+::: notes
+Pause after the second bullet and ask what they would check next.
+:::
+
+---
+
+![](images/matrix.svg){.absolute top=50 right=50 width=120}
+
+A slide with no title and a logo in the corner.
+
+## Parked slide {visibility="hidden"}
+
+Not shown while presenting.
+
+## Full-bleed background {background-image="images/matrix.svg" background-size="cover" transition="fade"}
+
+::: {.callout-tip}
+## Tip
+Callouts need no changes.
+:::
+
+## Long list {.scrollable .smaller}
+
+Plenty of text that would scroll in reveal.js.
+
+## Footer override {.center}
+
+::: footer
+Footer for this slide only
+:::
+
+This line fades in later. {.fragment .fade-up fragment-index=2}
