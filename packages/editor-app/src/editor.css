@@ -60,13 +60,14 @@
 /*
  * Three fixed columns. The middle one is reserved for the contextual toolbar,
  * so it has the same width whether or not anything is selected; the outer
- * ones split the rest equally and `minmax(0, ...)` stops their content from
- * ever widening them into it. The height is fixed too, so nothing moves
- * vertically.
+ * ones share the rest, two thirds to the left (the styling controls, which are
+ * the wider set) and one third to the right, and `minmax(0, ...)` stops their
+ * content from ever widening them into it. The height is fixed too, so nothing
+ * moves vertically.
  */
 .ed-menubar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--ed-context-width) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) var(--ed-context-width) minmax(0, 1fr);
   align-items: center;
   height: var(--ed-menubar-height);
   border-bottom: 1px solid var(--ed-border);
@@ -93,7 +94,11 @@
   border-inline: 1px solid var(--ed-border);
 }
 
-/* The hint shows exactly while no contextual toolbar is portaled in. */
+/* The hint shows exactly while no contextual toolbar is portaled in, centered in the reserved space. */
+.ed-menubar-context:empty {
+  justify-content: center;
+}
+
 .ed-menubar-context:empty::before {
   content: attr(data-hint);
   color: var(--ed-text-muted);
