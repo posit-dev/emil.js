@@ -231,6 +231,102 @@
   background: var(--ed-surface-active);
 }
 
+/*
+ * Text fields, and the labels beside them (Variant, Alt text, a column's
+ * attributes). The editor package lays its own labels out as a column with
+ * inline styles, which suits its popovers but not a single-height bar, so a
+ * bar-level label goes back to a row here (hence the `!important`s).
+ */
+.ed-menubar
+  :where(
+    input:not([type]),
+    input[type='text'],
+    input[type='number'],
+    input[type='search']
+  ) {
+  box-sizing: border-box;
+  min-height: 1.75rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--ed-border);
+  border-radius: var(--ed-radius-md);
+  background: var(--ed-surface);
+  color: var(--ed-text);
+  font: inherit;
+  font-size: var(--ed-text-sm);
+}
+
+.ed-menubar input[type='range'] {
+  accent-color: var(--ed-accent);
+}
+
+.ed-bar-item > label,
+.ed-fieldset > label {
+  display: inline-flex;
+  flex-direction: row !important;
+  align-items: center;
+  gap: var(--ed-space-1) !important;
+  color: var(--ed-text-muted);
+  font-size: var(--ed-text-sm);
+}
+
+/*
+ * A `<details>` dropdown's trigger (Global style, Class, Background, ...)
+ * looks like a button with a chevron, and a pressed one while it is open.
+ */
+.ed-menubar summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ed-space-1);
+  box-sizing: border-box;
+  min-height: 1.75rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--ed-border);
+  border-radius: var(--ed-radius-md);
+  background: var(--ed-surface);
+  color: var(--ed-text);
+  /* The editor package sets 0.85rem inline. */
+  font-size: var(--ed-text-sm) !important;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--ed-transition),
+    border-color var(--ed-transition);
+}
+
+.ed-menubar summary::-webkit-details-marker {
+  display: none;
+}
+
+.ed-menubar summary::after {
+  content: '';
+  width: 0.35rem;
+  height: 0.35rem;
+  margin-left: 0.15rem;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  opacity: 0.6;
+  transform: rotate(45deg) translateY(-1px);
+}
+
+.ed-menubar summary:hover {
+  border-color: var(--ed-border-strong);
+  background: var(--ed-surface-hover);
+}
+
+.ed-menubar details[open] > summary {
+  border-color: transparent;
+  background: var(--ed-accent-soft);
+  color: var(--ed-accent);
+}
+
+/* Dropdown panels (inline styles from the editor package) get the bar's border, radius and shadow. */
+.ed-menubar details > div {
+  border-color: var(--ed-border) !important;
+  border-radius: var(--ed-radius-md) !important;
+  box-shadow: var(--ed-shadow-popover) !important;
+}
+
 /* Icon-only buttons: square, named by `aria-label`, with a tooltip. */
 .ed-menubar .ed-icon-button {
   display: inline-flex;
@@ -256,7 +352,7 @@
   cursor: default;
 }
 
-.ed-menubar :where(button, select):focus-visible,
+.ed-menubar :where(button, select, input, summary):focus-visible,
 .ed-sidebar :where([role='tab'], [role='separator']):focus-visible {
   outline: none;
   box-shadow: var(--ed-focus-ring);
