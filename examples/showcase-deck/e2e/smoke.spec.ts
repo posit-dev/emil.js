@@ -97,3 +97,55 @@ test('S opens a presenter view that follows the deck and drives it (SPEC A42)', 
   );
   await expect(popup.locator('.pv-notes')).toContainText('No notes');
 });
+
+test('the showcase video slide plays its two clips on forward presses and rewinds on stepping back', async ({
+  page,
+}) => {
+  await page.goto(`file://${join(dist, 'index.html')}`);
+  // Land on the slide that holds the demo video, by its own id.
+  const id = await page
+    .locator('section.slide:has(#demo-clip)')
+    .getAttribute('id');
+  expect(id).toBeTruthy();
+  await page.goto(`file://${join(dist, 'index.html')}#${id}`);
+  await page.locator('.emiljs').focus();
+
+  const video = page.locator('#demo-clip');
+  await video.evaluate(
+    (v: HTMLVideoElement) =>
+      v.readyState >= 1 ||
+      new Promise<void>((resolve) =>
+        v.addEventListener('loadedmetadata', () => resolve(), { once: true }),
+      ),
+  );
+  const now = () =>
+    video.evaluate((v: HTMLVideoElement) => ({
+      time: v.currentTime,
+      paused: v.paused,
+    }));
+  expect(await now()).toMatchObject({ paused: true });
+
+  // First press: seconds 0 to 2, then it stops by itself.
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await now()).paused).toBe(false);
+  await expect
+    .poll(async () => (await now()).paused, { timeout: 5000 })
+    .toBe(true);
+  expect((await now()).time).toBeGreaterThanOrEqual(1.9);
+  expect((await now()).time).toBeLessThan(2.6);
+
+  // Second press: seconds 3 to 5.
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await now()).paused).toBe(false);
+  expect((await now()).time).toBeGreaterThanOrEqual(2.9);
+  await expect
+    .poll(async () => (await now()).paused, { timeout: 5000 })
+    .toBe(true);
+  expect((await now()).time).toBeGreaterThanOrEqual(4.9);
+  expect((await now()).time).toBeLessThan(5.6);
+
+  // Stepping back goes to the first clip's start frame and does not play.
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(async () => (await now()).time).toBeLessThan(0.2);
+  expect((await now()).paused).toBe(true);
+});
