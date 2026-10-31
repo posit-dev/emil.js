@@ -124,7 +124,7 @@ describe('inspectSlide', () => {
   });
 
   test('keeps math and attribute spans in the run, for the caller to protect', () => {
-    const src = 'Energy is $E = mc^2$ here. {.fragment}';
+    const src = 'Energy is $E = mc^2$ here. {.step}';
     expect(inspectSlide(src).texts.map((t) => t.content)).toEqual([src]);
   });
 

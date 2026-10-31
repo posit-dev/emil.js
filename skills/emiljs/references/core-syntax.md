@@ -30,7 +30,7 @@ variant: section
 Attributes go at the end of a heading or paragraph line, on an image, or after the opening fence of a fenced div.
 
 ```md
-## Heading {.fragment}
+## Heading {.step}
 ![Alt text](a.png){.full-bleed .fit-cover}
 ::: {.callout-note #intro width=40}
 ```
@@ -136,15 +136,19 @@ An [underlined]{style="text-decoration: underline"} word, some [red]{style="colo
 - The brackets need the `{...}` directly after them. `[text]` alone is plain text and `[text](url)` is a link.
 - The editor's text toolbar has Underline, Text color and Highlight buttons and writes these spans.
 
-## Fragments (stepped reveal)
+## Steps (stepped reveal)
 
 ```md
 - Always shown in print and scroll
-- Revealed on a step in deck mode {.fragment}
-- Explicit order {.fragment data-fragment-index="2"}
+- Revealed on the first press in deck mode {.step}
+- Revealed on the second press {.step at=2}
+- Shares the second press with the item above {.step at=2}
 ```
 
-Fragments are visible by default. They only step in deck mode. Nothing is lost in print or export.
+- Steps reveal one press at a time, in document order. `at=N` pins a number; elements with the same number appear together, and a lower number later in the slide reveals earlier
+- Numbers are compacted, so a lone `at=5` is one press, not five
+- Steps are visible by default. They only step in deck mode. Nothing is lost in print or export
+- Steps used to be called fragments. `{.fragment}`, `data-fragment`, `data-fragment-index` and `fragment-index` fail the build with a message naming `.step` and `at`: rename them, there is no alias
 
 ## Image captions
 

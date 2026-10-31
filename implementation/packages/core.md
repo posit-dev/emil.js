@@ -32,7 +32,7 @@ export interface Slide {
   id: string;                         // stable anchor (contract §2)
   config: SlideConfig;                // class[], variant, layout?, token overrides
   content: MarkdownAST;               // author content
-  fragments: FragmentRef[];
+  steps: StepRef[];
   background?: BackgroundSpec;
 }
 export interface EmitOptions {
@@ -87,7 +87,7 @@ The CSS custom-property names it declares are the token vocabulary `@emiljs/them
 
 ## 5. Core-surface stance (DESIGN 5.9)
 
-The core is the minimal base: canvas model, bounding box, three modes, emitter, parser, token-property substrate. It does **not** bundle fragments-stepping, transitions, math, or highlighting logic. Fragments are emitted as visible-by-default markup here (DESIGN 5.2); stepping them is runtime. Math/highlighting are emitter *hooks* (a pluggable transform slot) so they can live in separate packages without a contract change. This encodes the "minimal core, opt-in everything else" direction as a revisable default.
+The core is the minimal base: canvas model, bounding box, three modes, emitter, parser, token-property substrate. It does **not** bundle step-stepping, transitions, math, or highlighting logic. Steps are emitted as visible-by-default markup here (DESIGN 5.2); stepping them is runtime. Math/highlighting are emitter *hooks* (a pluggable transform slot) so they can live in separate packages without a contract change. This encodes the "minimal core, opt-in everything else" direction as a revisable default.
 
 ## 6. Milestones
 

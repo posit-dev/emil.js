@@ -28,11 +28,11 @@ A setext `h2` (a text line underlined with `---`) is unambiguous here because
 slides break on `***`, not `---`. The slide above uses ATX (`##`); this one is
 setext.
 
-Fragments are visible in the static output and only stepped in deck mode:
+Steps are visible in the static output and only stepped in deck mode:
 
 <ul>
-  <li data-fragment>First point</li>
-  <li data-fragment data-fragment-index="2">Second point</li>
+  <li data-step>First point</li>
+  <li data-step data-step-at="2">Second point</li>
 </ul>
 
 ***

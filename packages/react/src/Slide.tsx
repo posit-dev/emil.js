@@ -8,7 +8,7 @@
  *
  * Memoized on its props: deck-mode navigation changes container state, not slide
  * props, so a nav step re-renders no slide. That keeps the injected inner HTML
- * (and the fragment/media attributes the deck controller applies imperatively
+ * (and the step/media attributes the deck controller applies imperatively
  * over it) stable, and gives M4.c its subtree-isolation guarantee for free.
  */
 import { memo } from 'react';

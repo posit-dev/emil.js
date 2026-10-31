@@ -19,7 +19,7 @@ const current = (root: HTMLElement) =>
 
 describe('enhance / destroy (non-load-bearing)', () => {
   test('destroy restores the static artifact byte-for-byte', () => {
-    const root = makeDeck({ count: 3, fragments: { 0: 2 } });
+    const root = makeDeck({ count: 3, steps: { 0: 2 } });
     const before = normalize(root.outerHTML);
 
     const deck = enhance(root);
@@ -120,35 +120,52 @@ describe('navigation', () => {
   });
 });
 
-describe('fragments', () => {
+describe('steps', () => {
   test('start hidden, step reveals, then advance to next slide', () => {
-    const root = makeDeck({ count: 2, fragments: { 0: 2 } });
+    const root = makeDeck({ count: 2, steps: { 0: 2 } });
     const deck = enhance(root);
-    const frags = root
+    const steps = root
       .querySelectorAll('section.slide')[0]!
-      .querySelectorAll('[data-fragment]');
+      .querySelectorAll('[data-step]');
 
     const hidden = () =>
-      Array.from(frags).filter((f) =>
-        f.hasAttribute('data-emiljs-fragment-hidden'),
-      ).length;
+      Array.from(steps).filter((f) => f.hasAttribute('data-emiljs-step-hidden'))
+        .length;
 
     expect(hidden()).toBe(2); // all hidden on enter
     deck.nextStep();
     expect(hidden()).toBe(1);
     deck.nextStep();
     expect(hidden()).toBe(0);
-    deck.nextStep(); // past last fragment -> next slide
+    deck.nextStep(); // past last step -> next slide
     expect(deck.index).toBe(1);
   });
 
-  test('fragments are fully visible again after destroy', () => {
-    const root = makeDeck({ count: 1, fragments: { 0: 3 } });
+  test('elements sharing a step number are one press', () => {
+    const root = makeDeck({ count: 2 });
+    root
+      .querySelector('section.slide')!
+      .insertAdjacentHTML(
+        'beforeend',
+        '<p data-step data-step-at="1">a</p><p data-step data-step-at="1">b</p><p data-step>c</p>',
+      );
+    const deck = enhance(root);
+    const hidden = () =>
+      root.querySelectorAll('[data-emiljs-step-hidden]').length;
+    expect(hidden()).toBe(3);
+    deck.nextStep();
+    expect(hidden()).toBe(1); // a and b together
+    deck.nextStep();
+    expect(hidden()).toBe(0);
+    deck.nextStep();
+    expect(deck.index).toBe(1);
+  });
+
+  test('steps are fully visible again after destroy', () => {
+    const root = makeDeck({ count: 1, steps: { 0: 3 } });
     const deck = enhance(root);
     deck.destroy();
-    expect(root.querySelectorAll('[data-emiljs-fragment-hidden]')).toHaveLength(
-      0,
-    );
+    expect(root.querySelectorAll('[data-emiljs-step-hidden]')).toHaveLength(0);
   });
 });
 

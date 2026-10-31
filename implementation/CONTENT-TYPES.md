@@ -43,9 +43,9 @@ Status legend:
 - **Task lists (`- [ ]` / `- [x]`)** — Done. _Quarto MD basics._ `markdown-it-task-lists` (`packages/core/src/render.ts`), default options (checkboxes always `disabled`, no `<label>` wrapper — this is static content, not an interactive control, SPEC A17); `input` added to the sanitizer's `allowedTags`/`allowedAttributes`. Fixture: [`16-task-lists`](../packages/contract/fixtures/16-task-lists); unit tests: `packages/core/test/markdown-constructs.test.ts`.
 - **Definition lists** — Done. _Quarto MD basics._ `markdown-it-deflist` (`packages/core/src/render.ts`); `dl`/`dt`/`dd` added to the sanitizer's `allowedTags`. Fixture: [`17-definition-lists`](../packages/contract/fixtures/17-definition-lists); unit tests: `packages/core/test/markdown-constructs.test.ts`.
 
-Incremental lists (`.incremental`) are deferred, out of this doc's scope for now — fragment/stepping work isn't being picked up currently. Tracked as [issue #185](https://github.com/EmilHvitfeldt/emil.js/issues/185).
+Incremental lists (`.incremental`) are deferred, out of this doc's scope for now — list sugar over steps isn't being picked up currently. Tracked as [issue #185](https://github.com/EmilHvitfeldt/emil.js/issues/185).
 
-**Decided (issue #186): no `. . .` pause syntax.** Quarto's reveal.js format also supports a `. . .` (three spaced dots) line as pause/fragment-break sugar, distinct from `.fragment` (SPEC A8). emil.js does not add this as authoring sugar; `.fragment` is the one supported spelling for a fragment, and this is a documented difference from Quarto rather than a parity gap to close.
+**Decided (issue #186): no `. . .` pause syntax.** Quarto's reveal.js format also supports a `. . .` (three spaced dots) line as pause/fragment-break sugar, distinct from `.step` (SPEC A8; the earlier `.fragment` spelling was renamed). emil.js does not add this as authoring sugar; `.step` is the one supported spelling for a step, and this is a documented difference from Quarto rather than a parity gap to close.
 
 ## Tables and layout
 
@@ -78,7 +78,7 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 
 - **Fenced divs with classes/attrs** — Core sugar (done). _Quarto MD basics._ SPEC.md A14, already tested structurally; needs content-type-specific fixtures layered on top (tables/lists/etc. _inside_ a fenced div).
 - **Inline spans with attributes** — Core sugar (done). _Quarto MD basics._ `markdown-it-attrs` handles this; confirm span-level (not just block-level) coverage has a test.
-- **Block-level `{...}` attributes** — Core sugar (done). _Quarto MD basics, SPEC A13._ Already tested (position sugar, fragment shorthand).
+- **Block-level `{...}` attributes** — Core sugar (done). _Quarto MD basics, SPEC A13._ Already tested (position sugar, step shorthand).
 
 ## Presentation mechanics (mostly already covered)
 
@@ -92,4 +92,4 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 
 ## Kitchen-sink reference deck
 
-`examples/reference-deck/deck-content-types.md` exercises every "Done" construct above (groups 1-5) in one deck, real-browser-tested via `examples/reference-deck/e2e/content-types.spec.ts` and published to the docs site via `docs/scripts/build-example-decks.mjs` (`examples/decks/content-types/`). Complements `deck.md`, which covers core contract mechanisms (fragments, backgrounds, style tokens, variants) rather than content constructs.
+`examples/reference-deck/deck-content-types.md` exercises every "Done" construct above (groups 1-5) in one deck, real-browser-tested via `examples/reference-deck/e2e/content-types.spec.ts` and published to the docs site via `docs/scripts/build-example-decks.mjs` (`examples/decks/content-types/`). Complements `deck.md`, which covers core contract mechanisms (steps, backgrounds, style tokens, variants) rather than content constructs.

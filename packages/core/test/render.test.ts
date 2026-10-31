@@ -592,63 +592,85 @@ describe('attribute syntax (issue #82)', () => {
   });
 });
 
-describe('.fragment authoring sugar (issue #82)', () => {
-  test('{.fragment} translates to data-fragment="true", not a literal class', () => {
-    const html = renderMarkdown('- First {.fragment}\n', false);
-    expect(html).toContain('<li data-fragment="true">First</li>');
-    expect(html).not.toContain('class="fragment"');
+describe('.step authoring sugar (SPEC A8)', () => {
+  test('{.step} translates to data-step, not a literal class', () => {
+    const html = renderMarkdown('- First {.step}\n', false);
+    expect(html).toContain('<li data-step="">First</li>');
+    expect(html).not.toContain('class="step"');
   });
 
-  test('other classes alongside .fragment survive as real classes', () => {
-    const html = renderMarkdown('- First {.fragment .foo}\n', false);
+  test('other classes alongside .step survive as real classes', () => {
+    const html = renderMarkdown('- First {.step .foo}\n', false);
     expect(html).toContain('class="foo"');
-    expect(html).toContain('data-fragment="true"');
+    expect(html).toContain('data-step=""');
   });
 
-  test('an explicit data-fragment-index reorders alongside the shorthand', () => {
-    const html = renderMarkdown(
-      '- First {.fragment data-fragment-index=2}\n',
-      false,
+  test('at=N becomes data-step-at alongside the shorthand', () => {
+    const html = renderMarkdown('- First {.step at=2}\n', false);
+    expect(html).toContain('<li data-step="" data-step-at="2">First</li>');
+    expect(html).not.toContain(' at=');
+  });
+
+  test('a non-integer at throws at build time', () => {
+    expect(() => renderMarkdown('- First {.step at=abc}\n', false)).toThrow(
+      /non-negative integer/,
     );
-    expect(html).toContain(
-      '<li data-fragment-index="2" data-fragment="true">First</li>',
+  });
+
+  test('a negative at throws at build time', () => {
+    expect(() => renderMarkdown('- First {.step at=-1}\n', false)).toThrow(
+      /non-negative integer/,
     );
   });
 
-  test('a non-integer data-fragment-index throws at build time', () => {
-    expect(() =>
-      renderMarkdown('- First {data-fragment-index=abc}\n', false),
-    ).toThrow(/non-negative integer/);
+  test('a bare at on an element that is not a step is left alone', () => {
+    const html = renderMarkdown('- First {at=2}\n', false);
+    expect(html).not.toContain('data-step');
   });
 
-  test('a negative data-fragment-index throws at build time', () => {
-    expect(() =>
-      renderMarkdown('- First {data-fragment-index=-1}\n', false),
-    ).toThrow(/non-negative integer/);
+  test('data-step and data-step-at survive sanitizing mode, same as class/id', () => {
+    const html = renderMarkdown('- First {.step at=3}\n', true);
+    expect(html).toContain('<li data-step data-step-at="3">First</li>');
   });
 
-  test('data-fragment survives sanitizing mode, same as class/id', () => {
-    const html = renderMarkdown('- First {.fragment}\n', true);
-    expect(html).toContain('data-fragment="true"');
-  });
-
-  test('.fragment combines with #id, leaving no empty class attribute behind', () => {
-    const html = renderMarkdown('- First {.fragment #frag1}\n', false);
-    expect(html).toContain('data-fragment="true"');
-    expect(html).toContain('id="frag1"');
+  test('.step combines with #id, leaving no empty class attribute behind', () => {
+    const html = renderMarkdown('- First {.step #s1}\n', false);
+    expect(html).toContain('data-step=""');
+    expect(html).toContain('id="s1"');
     expect(html).not.toContain('class=');
   });
 
-  test('.fragment in the middle of a class list preserves the order of the rest', () => {
-    const html = renderMarkdown('- First {.foo .fragment .bar}\n', false);
+  test('.step in the middle of a class list preserves the order of the rest', () => {
+    const html = renderMarkdown('- First {.foo .step .bar}\n', false);
     expect(html).toContain('class="foo bar"');
-    expect(html).toContain('data-fragment="true"');
+    expect(html).toContain('data-step=""');
   });
 
-  test('a class merely containing "fragment" as a substring is left alone (exact-token match only)', () => {
-    const html = renderMarkdown('- First {.fragmented}\n', false);
-    expect(html).toContain('class="fragmented"');
+  test('a class merely containing "step" as a substring is left alone (exact-token match only)', () => {
+    const html = renderMarkdown('- First {.stepper}\n', false);
+    expect(html).toContain('class="stepper"');
+    expect(html).not.toContain('data-step');
+  });
+});
+
+describe('removed fragment spellings (SPEC A8)', () => {
+  test.each([
+    ['{.fragment}'],
+    ['{.fragment .foo}'],
+    ['{data-fragment}'],
+    ['{data-fragment=true}'],
+    ['{data-fragment-index=2}'],
+    ['{.step fragment-index=2}'],
+  ])('%s throws a migration error naming .step and at', (attrs) => {
+    expect(() => renderMarkdown(`- First ${attrs}\n`, false)).toThrow(
+      /renamed to \`\.step\`/,
+    );
+  });
+
+  test('a raw-HTML data-fragment is dropped by the sanitizer, not turned into a step', () => {
+    const html = renderMarkdown('<p data-fragment>old</p>\n', true);
     expect(html).not.toContain('data-fragment');
+    expect(html).not.toContain('data-step');
   });
 });
 

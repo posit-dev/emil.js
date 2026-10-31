@@ -567,7 +567,7 @@ Both are decorative, non-interactive and hidden in print.
 variant: section
 ---
 
-# Positioning and fragments
+# Positioning and steps
 
 ***
 
@@ -600,11 +600,12 @@ Faded block (issue #208): `opacity` on the same fenced div, consumed as `--emilj
 
 ***
 
-## Fragments
+## Steps
 
 - Always visible in the static DOM
-- Stepped only in deck mode, one at a time {.fragment}
-- Marked with the `.fragment` shorthand, or `data-fragment-index` for explicit order {.fragment data-fragment-index="2"}
+- Stepped only in deck mode, one at a time {.step}
+- Marked with the `.step` shorthand, or `at=` to pin a number {.step at=2}
+- Items that share a number appear together {.step at=2}
 
 ***
 
@@ -736,7 +737,7 @@ variant: section
 ## Deliberately not demonstrated here
 
 - Custom TeX macros for math -- the `renderMath` hook has no macro setting in a deck yet
-- Markdown sugar for fragments/incremental lists (`.incremental`) -- issue #185
+- Markdown sugar for incremental lists (`.incremental`) -- issue #185
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been

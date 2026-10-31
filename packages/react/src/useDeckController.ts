@@ -3,13 +3,13 @@
  * `@emiljs/runtime`'s imperative `Deck` class: it drives the *same* shared
  * navigation state machine (`navGo`/`navNext`/… from `@emiljs/runtime`) and
  * applies deck-mode DOM with the *same* helpers (`injectStyle`,
- * `applyFragmentStep`, `activateMedia`, …), so behavior cannot drift (DESIGN
+ * `applyStep`, `activateMedia`, …), so behavior cannot drift (DESIGN
  * 5.5). React owns the container element; the slide bodies are injected HTML, so
- * fragments/media are applied imperatively over a ref, exactly as the vanilla
+ * steps/media are applied imperatively over a ref, exactly as the vanilla
  * runtime does.
  *
  * On teardown it restores the exact static artifact (data-mode, live region,
- * injected stylesheet, current markers, revealed fragments), which also makes
+ * injected stylesheet, current markers, revealed steps), which also makes
  * it correct under React StrictMode's mount→unmount→mount double-invoke.
  */
 import {
@@ -22,11 +22,10 @@ import {
 import type { RefObject } from 'react';
 import {
   activateMedia,
-  applyFragmentStep,
+  applyStep,
   AutoTimer,
   CURRENT_ATTR,
   DEFAULT_BINDINGS,
-  fragmentCount,
   getLiveRegion,
   getSlides,
   injectStyle,
@@ -39,8 +38,9 @@ import {
   navPrevStep,
   openPresenter,
   resolveKey,
-  revealAllFragments,
+  revealAllSteps,
   RUNTIME_STYLE_ID,
+  stepCount,
   TRANSITION_ATTR,
   INITIAL_NAV,
   type NavConfig,
@@ -90,7 +90,7 @@ export function useDeckController(
       loop,
       stepsAt: (i) => {
         const s = slides[i];
-        return s ? fragmentCount(s) : 0;
+        return s ? stepCount(s) : 0;
       },
       skip: (i) => slides[i]?.hasAttribute('data-emiljs-hidden') ?? false,
     };
@@ -207,7 +207,7 @@ export function useDeckController(
       getSlides(root).forEach((slide, i) => {
         if (i === 0) slide.setAttribute(CURRENT_ATTR, '');
         else slide.removeAttribute(CURRENT_ATTR);
-        revealAllFragments(slide);
+        revealAllSteps(slide);
       });
       root.removeAttribute(TRANSITION_ATTR);
       if (originalMode === null) root.removeAttribute('data-mode');
@@ -217,7 +217,7 @@ export function useDeckController(
     };
   }, [rootRef, enabled, transition, total, presenterEnabled]);
 
-  // Reflect the current nav state into the DOM (current slide, fragment step,
+  // Reflect the current nav state into the DOM (current slide, step,
   // media horizon, live-region announcement) — the analog of Deck.render().
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -227,11 +227,11 @@ export function useDeckController(
       if (i === state.index) slide.setAttribute(CURRENT_ATTR, '');
       else {
         slide.removeAttribute(CURRENT_ATTR);
-        revealAllFragments(slide);
+        revealAllSteps(slide);
       }
     });
     const cur = slides[state.index];
-    if (cur) applyFragmentStep(cur, state.step);
+    if (cur) applyStep(cur, state.step);
     for (const i of mediaHorizon(state.index, total, mediaDistance)) {
       const s = slides[i];
       if (s) activateMedia(s);

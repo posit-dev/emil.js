@@ -46,7 +46,7 @@ Full procedure: [convert-workflow](references/convert-workflow.md).
 |-------|-------------|-----------|
 | Workflow | Ordered steps, slide counting, verification, leftover-syntax checks | [convert-workflow](references/convert-workflow.md) |
 | Structure | YAML keys, title slide, slide breaks, per-slide options, canvas and pixel math | [convert-structure](references/convert-structure.md) |
-| Content | Fragments, columns, positioning, images, code chunks, footnotes, what copies unchanged | [convert-content](references/convert-content.md) |
+| Content | Fragments (steps), columns, positioning, images, code chunks, footnotes, what copies unchanged | [convert-content](references/convert-content.md) |
 | Unsupported | Todo kinds and how to resolve each, notes, summary template | [convert-unsupported](references/convert-unsupported.md) |
 
 ## Worked Examples

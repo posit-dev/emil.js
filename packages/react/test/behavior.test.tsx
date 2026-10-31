@@ -1,6 +1,6 @@
 /**
  * Behavior parity (react.md §3/§4 M4.b): a React-hosted deck must navigate,
- * step fragments, honor the media horizon, announce, and tear down identically
+ * step, honor the media horizon, announce, and tear down identically
  * to `@emiljs/runtime`. These mirror `@emiljs/runtime`'s `deck.test.ts` against
  * the React renderer, driving it through the same `KeyboardEvent.key` bindings
  * and the `useEmilDeck()` controls.
@@ -18,20 +18,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Build Markdown for a deck; fragments/media are authored as raw HTML (Stage 0). */
+/** Build Markdown for a deck; steps/media are authored as raw HTML (Stage 0). */
 function deckSource(
   count: number,
   opts: {
-    fragments?: Record<number, number>;
+    steps?: Record<number, number>;
     media?: Record<number, number>;
   } = {},
 ): string {
-  const { fragments = {}, media = {} } = opts;
+  const { steps = {}, media = {} } = opts;
   const slides: string[] = [];
   for (let i = 0; i < count; i++) {
     let body = `# Slide ${i + 1}\n`;
-    for (let f = 0; f < (fragments[i] ?? 0); f++) {
-      body += `\n<p data-fragment>fragment ${f + 1}</p>\n`;
+    for (let f = 0; f < (steps[i] ?? 0); f++) {
+      body += `\n<p data-step>step ${f + 1}</p>\n`;
     }
     for (let m = 0; m < (media[i] ?? 0); m++) {
       body += `\n<img data-src="slide${i}-img${m}.png">\n`;
@@ -113,21 +113,19 @@ describe('navigation (event.key)', () => {
   });
 });
 
-describe('fragments', () => {
+describe('steps', () => {
   test('start hidden, step reveals, then advance to the next slide', () => {
-    render(
-      <Deck source={deckSource(2, { fragments: { 0: 2 } })} mode="deck" />,
-    );
+    render(<Deck source={deckSource(2, { steps: { 0: 2 } })} mode="deck" />);
     // Query fresh each time: React re-renders the slide on state change.
     const hidden = () =>
-      sections()[0]!.querySelectorAll('[data-emiljs-fragment-hidden]').length;
+      sections()[0]!.querySelectorAll('[data-emiljs-step-hidden]').length;
 
     expect(hidden()).toBe(2); // all hidden on enter
     press('ArrowRight'); // nextStep
     expect(hidden()).toBe(1);
     press('ArrowRight');
     expect(hidden()).toBe(0);
-    press('ArrowRight'); // past last fragment -> next slide
+    press('ArrowRight'); // past last step -> next slide
     expect(currentIndex()).toBe(1);
   });
 });
@@ -173,7 +171,7 @@ describe('reduced motion (a11y parity)', () => {
 
 describe('teardown (non-load-bearing, StrictMode-safe)', () => {
   test('unmount restores the static artifact and removes the stylesheet', () => {
-    const staticSource = deckSource(3, { fragments: { 0: 2 } });
+    const staticSource = deckSource(3, { steps: { 0: 2 } });
     // Reference: what the static (scroll) container looks like.
     const ref = render(<Deck source={staticSource} mode="scroll" />);
     const before = normalize(root().outerHTML);
@@ -192,7 +190,7 @@ describe('teardown (non-load-bearing, StrictMode-safe)', () => {
   test('StrictMode double-invoke leaves a single clean deck', () => {
     render(
       <StrictMode>
-        <Deck source={deckSource(3, { fragments: { 0: 2 } })} mode="deck" />
+        <Deck source={deckSource(3, { steps: { 0: 2 } })} mode="deck" />
       </StrictMode>,
     );
     // Exactly one runtime stylesheet, deck active, slide 0 current.

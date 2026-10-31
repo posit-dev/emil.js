@@ -438,15 +438,15 @@ describe('FilmStrip keyboard commands (issue #343)', () => {
   });
 });
 
-describe('FilmStrip fragment sub-frames (issue #286)', () => {
-  const SRC_FRAGMENTS = `# One\n\n<ul>\n<li data-fragment>First</li>\n<li data-fragment data-fragment-index="2">Second</li>\n</ul>\n\n***\n\n# Two\n`;
+describe('FilmStrip step sub-frames (issue #286)', () => {
+  const SRC_STEPS = `# One\n\n<ul>\n<li data-step>First</li>\n<li data-step data-step-at="2">Second</li>\n</ul>\n\n***\n\n# Two\n`;
 
   beforeEach(() => {
     Element.prototype.setPointerCapture = vi.fn();
   });
 
-  test('a slide with N fragments renders N+1 step tiles, a fragment-free slide renders just its one tile', () => {
-    render(<Harness source={SRC_FRAGMENTS} />);
+  test('a slide with N steps renders N+1 step tiles, a step-free slide renders just its one tile', () => {
+    render(<Harness source={SRC_STEPS} />);
 
     expect(screen.getByLabelText('Slide 1, base state')).toBeTruthy();
     expect(screen.getByLabelText('Slide 1, step 1 of 2')).toBeTruthy();
@@ -454,27 +454,21 @@ describe('FilmStrip fragment sub-frames (issue #286)', () => {
     expect(screen.getByLabelText('Slide 2')).toBeTruthy();
   });
 
-  test('the base-state tile hides every fragment; each step tile reveals progressively more', () => {
-    render(<Harness source={SRC_FRAGMENTS} />);
+  test('the base-state tile hides every step; each step tile reveals progressively more', () => {
+    render(<Harness source={SRC_STEPS} />);
 
     const base = screen.getByLabelText('Slide 1, base state');
-    expect(base.querySelectorAll('[data-emiljs-fragment-hidden]')).toHaveLength(
-      2,
-    );
+    expect(base.querySelectorAll('[data-emiljs-step-hidden]')).toHaveLength(2);
 
     const step1 = screen.getByLabelText('Slide 1, step 1 of 2');
-    expect(
-      step1.querySelectorAll('[data-emiljs-fragment-hidden]'),
-    ).toHaveLength(1);
+    expect(step1.querySelectorAll('[data-emiljs-step-hidden]')).toHaveLength(1);
 
     const step2 = screen.getByLabelText('Slide 1, step 2 of 2');
-    expect(
-      step2.querySelectorAll('[data-emiljs-fragment-hidden]'),
-    ).toHaveLength(0);
+    expect(step2.querySelectorAll('[data-emiljs-step-hidden]')).toHaveLength(0);
   });
 
-  test('clicking a step tile jumps the canvas to that slide at that fragment step', () => {
-    render(<Harness source={SRC_FRAGMENTS} />);
+  test('clicking a step tile jumps the canvas to that slide at that step', () => {
+    render(<Harness source={SRC_STEPS} />);
 
     fireEvent.click(screen.getByLabelText('Slide 1, step 1 of 2'));
 
@@ -489,8 +483,8 @@ describe('FilmStrip fragment sub-frames (issue #286)', () => {
     ).toBeNull();
   });
 
-  test('clicking the base-state tile while mid-fragment on the same slide still jumps back to step 0', () => {
-    render(<Harness source={SRC_FRAGMENTS} />);
+  test('clicking the base-state tile while mid-step on the same slide still jumps back to step 0', () => {
+    render(<Harness source={SRC_STEPS} />);
 
     // Land on step 1 first (same slide, same index as the base tile).
     fireEvent.click(screen.getByLabelText('Slide 1, step 1 of 2'));
@@ -530,8 +524,8 @@ describe('FilmStrip section-variant indicator (issue #257)', () => {
     expect(plainThumb.getAttribute('data-emiljs-section')).toBeNull();
   });
 
-  test('a section slide with fragment steps only badges its main tile, not its step tiles', () => {
-    const src = `# One\n\n***\n\n---\nvariant: section\n---\n\n# Two\n\n<ul>\n<li data-fragment>First</li>\n</ul>\n`;
+  test('a section slide with steps only badges its main tile, not its step tiles', () => {
+    const src = `# One\n\n***\n\n---\nvariant: section\n---\n\n# Two\n\n<ul>\n<li data-step>First</li>\n</ul>\n`;
     render(<Harness source={src} />);
 
     const base = screen.getByLabelText('Slide 2, base state');

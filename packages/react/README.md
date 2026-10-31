@@ -72,7 +72,7 @@ This is the seam `@emiljs/editor`'s slide-level property editing (Stage 7, M7.a)
 ## Status
 
 - **M4.a (done):** static render parity + SSR/SSG (server render to the static artifact).
-- **M4.b (done):** deck-mode behavior + a11y parity (`useEmilDeck`, nav/fragments/transitions/timed) via logic shared with `@emiljs/runtime`.
+- **M4.b (done):** deck-mode behavior + a11y parity (`useEmilDeck`, nav/steps/transitions/timed) via logic shared with `@emiljs/runtime`.
 - **M4.c (done):** live-edit reconciliation (`onChange`, single-slide subtree reconcile via `editSlide`).
 
 Stage 4 is complete. The direct-manipulation editor (Stage 7) builds on this renderer, currently via `editSlide` (body) and `editSlideConfig` (per-slide properties).

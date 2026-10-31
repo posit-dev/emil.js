@@ -32,12 +32,12 @@ The minimal-DOM principle (DESIGN 3, 5.4) means the emitted tree is a container,
 Normative rules (each is a conformance assertion):
 - The deck is exactly one `.emiljs` container holding `section.slide` children. No intermediate wrappers (contrast reveal's `.reveal > .slides`, called out in DESIGN 3).
 - Per-slide backgrounds paint on the `section.slide` element itself, never a separate full-window layer (DESIGN 5.2 bounding box). There is no background sibling element in the contract.
-- Author content is emitted **unwrapped** as direct children of the slide. Fragments carry a data attribute, not a wrapper.
+- Author content is emitted **unwrapped** as direct children of the slide. Steps carry a data attribute, not a wrapper.
 - `class`/`variant` resolve to plain CSS classes / a `data-variant` attribute on the slide (DESIGN 5.6); no inline style is emitted for them.
 - `id` is a stable anchor per slide (and per addressable element), supporting `:target` deep linking (DESIGN 5.2) and write-back (DESIGN 5.8, 5.11). The id scheme is specified here because both the editor and AI skills depend on its stability.
 - ARIA: each slide is a labeled region; the deck carries a visually-hidden live region for nav announcements. The static artifact is a11y-complete (DESIGN 5.2): ARIA is in the contract, not added by JS.
 - `data-mode` is one of `scroll` | `deck` | `print`; the same DOM serves all three (DESIGN 5.2). `scroll` is the static default (CSS scroll-snap, no runtime required).
-- Fragments are visible by default and only stepped in `deck` mode; nothing in the contract hides them in the static artifact; stepping/hiding is the runtime's job (DESIGN 5.2).
+- Steps are visible by default and only stepped in `deck` mode; nothing in the contract hides them in the static artifact; stepping/hiding is the runtime's job (DESIGN 5.2).
 
 The contract also specifies what is **not** allowed: no framework runtime attributes baked in, no per-element scaffolding, no wrapper soup (DESIGN 3). Conformance includes negative assertions.
 
@@ -81,7 +81,7 @@ DOM comparison is against a **normalized** serialization (attribute order, white
 
 ### M0.3 — Fixture suite + normalizer
 - [ ] Ship the fixture directory format and the DOM normalizer utility.
-- [ ] Author the first 5 fixtures: single slide, two slides, per-slide frontmatter, fragments, per-slide background.
+- [ ] Author the first 5 fixtures: single slide, two slides, per-slide frontmatter, steps, per-slide background.
 - **Acceptance:** the normalizer is deterministic; fixtures are consumable by an external test runner (proven by a stub consumer test).
 
 ### M0.4 — Versioning + CI contract

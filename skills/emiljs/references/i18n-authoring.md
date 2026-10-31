@@ -38,7 +38,7 @@ Translate prose, keep structure. A translated deck must have the same slides, th
 **Leave verbatim**
 
 - Frontmatter keys and structural values: `variant`, `class`, `style:` tokens, `theme`, `aspect`, `background`
-- Attribute blocks: `{.fragment}`, `{left=5 top=15}`, `{.columns}`, ids
+- Attribute blocks: `{.step}`, `{left=5 top=15}`, `{.columns}`, ids
 - Code in fences (translate comments only if asked), `$...$` math, raw `{=html}` fences
 - URLs, file paths, and asset names
 - The slide separators `***`

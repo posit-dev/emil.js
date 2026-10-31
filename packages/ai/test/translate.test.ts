@@ -46,7 +46,7 @@ const DECK = [
   '',
   '# Welcome',
   '',
-  'Our goals {.fragment}',
+  'Our goals {.step}',
   '',
   '- Grow the team',
   '- Ship the release',
@@ -82,7 +82,7 @@ describe('translate: text and structure', () => {
     const slides = parse(result.source).slides;
 
     expect(slides[0]!.source).toContain('# Willkommen');
-    expect(slides[0]!.source).toContain('Unsere Ziele {.fragment}');
+    expect(slides[0]!.source).toContain('Unsere Ziele {.step}');
     expect(slides[0]!.source).toContain('- Das Team vergrößern');
     expect(slides[0]!.source).toContain('| Betrag |');
     expect(slides[0]!.source).toContain('| Summe | 5 |');

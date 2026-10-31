@@ -5,14 +5,14 @@
  * (SPEC A22), and the runtime only ever moves *which* slide carries that marker
  * (`deck.ts`'s `render()`) as the user navigates — it asserts no `display` of
  * its own, so a theme's own `display` on the shown slide is never overridden
- * (issue #75). This stylesheet owns fragment hiding and the optional
+ * (issue #75). This stylesheet owns step hiding and the optional
  * transition. Motion is gated behind `prefers-reduced-motion: no-preference`
  * so reduced-motion users get instant, animation-free changes.
  */
 export const RUNTIME_STYLE_ID = 'emiljs-runtime-style';
 
 export const RUNTIME_CSS = `
-.emiljs [data-emiljs-fragment-hidden] { visibility: hidden !important; }
+.emiljs [data-emiljs-step-hidden] { visibility: hidden !important; }
 @media (prefers-reduced-motion: no-preference) {
   .emiljs[data-mode="deck"][data-emiljs-transition="fade"] .slide[data-emiljs-current] {
     animation: emiljs-fade 250ms ease both;

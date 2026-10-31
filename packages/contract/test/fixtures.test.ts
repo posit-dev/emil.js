@@ -8,7 +8,7 @@ describe('fixtures are consumable by an external runner', () => {
       '01-single-slide',
       '02-two-slides',
       '03-per-slide-frontmatter',
-      '04-fragments',
+      '04-steps',
       '05-per-slide-background',
       '06-per-slide-style',
       '07-background-and-style',
@@ -57,6 +57,7 @@ describe('fixtures are consumable by an external runner', () => {
       '51-speaker-notes-shown',
       '52-speaker-notes-stripped',
       '53-bracketed-span',
+      '54-step-numbering',
     ]);
   });
 

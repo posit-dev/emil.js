@@ -22,22 +22,22 @@ Quarto-only span classes become inline styles:
 | `[text]{.underline}` | `[text]{style="text-decoration: underline"}` |
 | `[text]{.mark}` | `[text]{style="background-color: yellow"}` |
 
-## Fragments (stepped reveal)
+## Steps (stepped reveal)
 
-emil.js has one spelling: `{.fragment}`. There is no `. . .` and no list-level `.incremental`, so expand them.
+emil.js calls Quarto's fragments steps and has one spelling: `{.step}`. There is no `. . .` and no list-level `.incremental`, so expand them. Never write `.fragment`, `data-fragment` or `fragment-index` in the output: they fail the build.
 
 **Pause `. . .`**: Quarto wraps everything after the pause, up to the next pause or the end of the slide, in one fragment. Do the same with a div, and delete the `. . .` line:
 
 ````md
 First paragraph, always shown.
 
-::: {.fragment}
+::: {.step}
 Second paragraph, after one click.
 
 Third paragraph, same click.
 :::
 
-::: {.fragment}
+::: {.step}
 - Item one
 - Item two
 :::
@@ -45,19 +45,27 @@ Third paragraph, same click.
 
 Keep speaker notes, `::: {.aside}` and footnote blocks outside the wrapper, at the end of the slide.
 
-When the pause falls between items of one list, or is followed by more items of that list, do not wrap one-item lists in separate divs. Put `{.fragment}` on the items after the pause instead (the item form below). Use the wrapper for paragraphs, images and whole blocks.
+When the pause falls between items of one list, or is followed by more items of that list, do not wrap one-item lists in separate divs. Put `{.step}` on the items after the pause instead (the item form below). Use the wrapper for paragraphs, images and whole blocks.
 
 Empty `.fragment` divs that only exist so a script can advance something (`::: {.fragment .advance-slide}`) have no use here: remove them and leave a `CUSTOM_JS` todo.
 
-**Incremental lists**: `.incremental` on a heading (the whole slide), on a div around a list, or `incremental: true` in the YAML means each top-level list item is its own step. Put `{.fragment}` on each item and remove the `.incremental` marker. `.nonincremental` cancels it.
+**Incremental lists**: `.incremental` on a heading (the whole slide), on a div around a list, or `incremental: true` in the YAML means each top-level list item is its own step. Put `{.step}` on each item and remove the `.incremental` marker. `.nonincremental` cancels it.
 
 ```md
-- One {.fragment}
-- Two {.fragment}
-- Three {.fragment}
+- One {.step}
+- Two {.step}
+- Three {.step}
 ```
 
-**Effects and order**: keep `.fragment`, drop the effect class (`fade-in`, `fade-up`, `grow`, `highlight-red`, ...) and note it. `fragment-index=2` becomes `data-fragment-index="2"`.
+**Effects and order**: keep `.step`, drop the effect class (`fade-in`, `fade-up`, `grow`, `highlight-red`, ...) and note it. `fragment-index=2` becomes `at=2`: `{.fragment fragment-index=2}` is `{.step at=2}`. Elements that share a number appear together, in emil.js as in Quarto.
+
+**Mixed slides**: Quarto always reveals every indexed fragment before any unindexed one. emil.js numbers steps in document order instead, so a slide that mixes indexed and unindexed fragments would change order if converted literally. On such a slide, write an explicit `at` on every step so the order matches Quarto: keep each indexed number, and give the unindexed ones, in document order, the numbers after the largest index. For example, three fragments written as unindexed, `fragment-index=1`, unindexed become:
+
+```md
+- Plain A {.step at=2}
+- Indexed {.step at=1}
+- Plain B {.step at=3}
+```
 
 ## Columns, rows and stacks
 

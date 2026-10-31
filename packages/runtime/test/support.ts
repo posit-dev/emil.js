@@ -1,12 +1,12 @@
 /** Build a contract-shaped `.emiljs` deck in the DOM for runtime tests. */
 export interface DeckSpec {
   count: number;
-  fragments?: Record<number, number>; // slide index -> fragment count
+  steps?: Record<number, number>; // slide index -> step count
   media?: Record<number, number>; // slide index -> deferred-media count
 }
 
 export function makeDeck(spec: DeckSpec): HTMLElement {
-  const { count, fragments = {}, media = {} } = spec;
+  const { count, steps = {}, media = {} } = spec;
   const root = document.createElement('div');
   root.className = 'emiljs';
   root.setAttribute('data-mode', 'scroll');
@@ -32,10 +32,10 @@ export function makeDeck(spec: DeckSpec): HTMLElement {
     h.textContent = `Slide ${i + 1}`;
     s.appendChild(h);
 
-    for (let f = 0; f < (fragments[i] ?? 0); f++) {
+    for (let f = 0; f < (steps[i] ?? 0); f++) {
       const p = document.createElement('p');
-      p.setAttribute('data-fragment', '');
-      p.textContent = `fragment ${f + 1}`;
+      p.setAttribute('data-step', '');
+      p.textContent = `step ${f + 1}`;
       s.appendChild(p);
     }
     for (let m = 0; m < (media[i] ?? 0); m++) {

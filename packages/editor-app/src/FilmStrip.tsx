@@ -48,30 +48,30 @@
  * commits and the real array reorders, the settled DOM position lands
  * exactly where the live offset already had it — no snap.
  *
- * Fragment sub-frames (issue #286): a slide with N `[data-fragment]`
- * elements (SPEC A8) renders as N+1 tiles — the main tile at the top (base
+ * Step sub-frames (issue #286): a slide with N steps (`[data-step]`
+ * elements grouped by step number, SPEC A8) renders as N+1 tiles — the main tile at the top (base
  * state, step 0, the only one that's draggable/reorderable) followed by one
  * smaller indented `.filmstrip-step-thumb` per subsequent reveal, mirroring
  * PowerPoint/Keynote's stacked build thumbnails. Each tile is its own
  * `.emiljs[data-mode="scroll"]` tree (same exact-fit rendering as the main
- * tile) with `applyFragmentStep` (`@emiljs/runtime`, the same ordering/hiding
+ * tile) with `applyStep` (`@emiljs/runtime`, the same ordering/hiding
  * logic the deck-mode controller uses) applied imperatively once over a ref,
- * since fragment visibility isn't a `<Slide>` render prop (Slide.tsx is
+ * since step visibility isn't a `<Slide>` render prop (Slide.tsx is
  * memoized precisely so nav-step changes don't re-render slide content).
  * Clicking a step tile calls `goToStep(i, step)` rather than `go(i)` (which
  * always resets to step 0), landing the main canvas at that exact state.
- * The slide's fragment count must be known before the first render decides
+ * The slide's step count must be known before the first render decides
  * how many tiles to lay out, so it's derived statically per slide (not by
- * mounting and measuring) via `renderMarkdown`/`fragmentCount` against a
+ * mounting and measuring) via `renderMarkdown`/`stepCount` against a
  * detached container — the same HTML `<Slide>` itself renders, just not
  * attached to the live DOM.
  *
  * Section-variant badge (issue #257): a slide whose resolved `variant` list
  * (`slide.config.variant`, already cascaded/normalized by `@emiljs/core`'s
  * parser) includes `"section"` gets a small corner badge on its *main* tile
- * only — `"section"` is a slide-level property, not a per-fragment-step one,
+ * only — `"section"` is a slide-level property, not a per-step one,
  * so the per-step sub-tiles below it don't repeat it. Styled the same
- * data-attribute-in/`::before`-out way as the fragment step-count badge
+ * data-attribute-in/`::before`-out way as the step-count badge
  * above, so the two can coexist without fighting over the same corner (the
  * step badge lives on `.filmstrip-step-thumb`, which never carries the
  * section badge).
@@ -84,7 +84,7 @@
  * collapsible divider above its section slide, named from that slide's
  * `data-role="title"` heading (`@emiljs/core`'s `attachContentRoles`,
  * Grammar of Slides phase 1) via the same detached-render-and-query pattern
- * `countFragments` uses for fragment counts, rather than a new frontmatter
+ * `countSteps` uses for step counts, rather than a new frontmatter
  * `title` key (SPEC has none, and this reuses what's already authored).
  * Collapsing hides every thumbnail in the group (`display: none`, not
  * unmounted — so collapsed slides are still real DOM nodes for
@@ -122,7 +122,7 @@ import {
 } from '@emiljs/core';
 import { isSlideHidden, isSlideLocked } from '@emiljs/editor';
 import { Slide, useEmilDeck } from '@emiljs/react';
-import { applyFragmentStep, fragmentCount, getSlides } from '@emiljs/runtime';
+import { applyStep, getSlides, stepCount } from '@emiljs/runtime';
 import {
   FILMSTRIP_THUMB_SELECTOR,
   useCommandHandlers,
@@ -143,12 +143,12 @@ function containerStyle(deck: DeckModel): React.CSSProperties | undefined {
     : undefined;
 }
 
-/** How many `[data-fragment]` steps a slide has, without mounting it — renders the same HTML `<Slide>` would, into a detached container, and counts via the shared runtime ordering logic. */
-function countFragments(slide: SlideModel): number {
+/** How many steps (`[data-step]`, SPEC A8) a slide has, without mounting it — renders the same HTML `<Slide>` would, into a detached container, and counts via the shared runtime ordering logic. */
+function countSteps(slide: SlideModel): number {
   const html = renderMarkdown(slide.source, false, slideVariant(slide));
   const container = document.createElement('div');
   container.innerHTML = html;
-  return fragmentCount(container);
+  return stepCount(container);
 }
 
 /** Whether a slide's resolved `variant` list includes the themes-layer `"section"` convention (SPEC A5 / Grammar of Slides phase 2). */
@@ -163,7 +163,7 @@ function isSectionSlide(slide: SlideModel): boolean {
  * frontmatter `title` key: a `section`-variant slide's first top-level
  * heading is already tagged `data-role="title"` in the rendered HTML, so
  * this is the same detached-container render-and-query pattern
- * `countFragments` above uses, just reading text instead of counting nodes.
+ * `countSteps` above uses, just reading text instead of counting nodes.
  * Falls back to a generic "Section" label for a section slide authored with
  * no heading.
  */
@@ -262,11 +262,11 @@ interface StepThumbProps {
 }
 
 /**
- * One preview tile rendered at a fixed fragment step: a real `<Slide>` in its
- * own `.emiljs[data-mode="scroll"]` tree, with `applyFragmentStep` applied
- * imperatively over a ref once mounted (fragment visibility isn't a `<Slide>`
+ * One preview tile rendered at a fixed step: a real `<Slide>` in its
+ * own `.emiljs[data-mode="scroll"]` tree, with `applyStep` applied
+ * imperatively over a ref once mounted (step visibility isn't a `<Slide>`
  * render prop — see this file's header comment). Shared by the main (step 0,
- * draggable) tile and the per-fragment step tiles below it.
+ * draggable) tile and the per-step tiles below it.
  */
 function StepThumb({
   slide,
@@ -298,7 +298,7 @@ function StepThumb({
     const root = rootRef.current;
     if (!root) return;
     const slideEl = getSlides(root)[0];
-    if (slideEl) applyFragmentStep(slideEl, step);
+    if (slideEl) applyStep(slideEl, step);
   }, [step, slide]);
 
   return (
@@ -402,10 +402,7 @@ export function FilmStrip({
     focusThumb(target);
   });
 
-  const stepCounts = useMemo(
-    () => deck.slides.map(countFragments),
-    [deck.slides],
-  );
+  const stepCounts = useMemo(() => deck.slides.map(countSteps), [deck.slides]);
   const sectionFlags = useMemo(
     () => deck.slides.map(isSectionSlide),
     [deck.slides],
@@ -885,7 +882,7 @@ export function FilmStrip({
                     }
                     // Not `go(i)`: that's a no-op when `i` is already the current
                     // slide (it only resets the step on an actual index change),
-                    // so clicking the base-state tile while mid-fragment on the
+                    // so clicking the base-state tile while mid-step on the
                     // same slide would otherwise do nothing.
                     goToStep(i, 0);
                   }}
@@ -894,7 +891,7 @@ export function FilmStrip({
                   <div
                     className="filmstrip-steps"
                     role="list"
-                    aria-label={`Slide ${i + 1} fragment steps`}
+                    aria-label={`Slide ${i + 1} steps`}
                   >
                     {Array.from({ length: steps }, (_, s) => s + 1).map((s) => (
                       <StepThumb

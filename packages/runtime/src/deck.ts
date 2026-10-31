@@ -6,11 +6,6 @@
  */
 import { CONTROL_CLASS, CURRENT_ATTR, TRANSITION_ATTR } from './attrs.js';
 import { getLiveRegion, getSlides, prefersReducedMotion } from './dom.js';
-import {
-  applyFragmentStep,
-  fragmentCount,
-  revealAllFragments,
-} from './fragments.js';
 import { DEFAULT_BINDINGS, resolveKey } from './keyboard.js';
 import { activateMedia, mediaHorizon } from './media.js';
 import {
@@ -24,6 +19,12 @@ import {
   type NavState,
 } from './nav.js';
 import { openPresenter, type Presenter } from './presenter.js';
+import {
+  applyStep,
+  revealAllSteps,
+  stepCount,
+  warnLegacyFragments,
+} from './steps/plan.js';
 import { injectStyle, RUNTIME_STYLE_ID } from './style.js';
 import { enhanceTabsets } from './tabs.js';
 import { AutoTimer } from './timed.js';
@@ -79,6 +80,7 @@ export class Deck implements EmilDeck {
     this.createdStyle = !this.doc.getElementById(RUNTIME_STYLE_ID);
 
     injectStyle(this.doc);
+    warnLegacyFragments(root);
     root.setAttribute('data-mode', 'deck');
     const transition = opts.transition ?? 'fade';
     if (transition) root.setAttribute(TRANSITION_ATTR, transition);
@@ -119,7 +121,7 @@ export class Deck implements EmilDeck {
       loop: this.loop,
       stepsAt: (i) => {
         const slide = this.slides[i];
-        return slide ? fragmentCount(slide) : 0;
+        return slide ? stepCount(slide) : 0;
       },
       skip: (i) => this.slides[i]?.hasAttribute('data-emiljs-hidden') ?? false,
     };
@@ -153,7 +155,7 @@ export class Deck implements EmilDeck {
    * Apply a state produced by the shared navigation machine: no-op on an
    * unchanged state (identity), otherwise reset the timer (manual nav overrides
    * autoplay) and render, emitting `slidechange` when the slide moved and
-   * `stepchange` when only the fragment step did.
+   * `stepchange` when only the step did.
    */
   private commit(nextState: NavState): void {
     if (nextState === this.state) return;
@@ -215,7 +217,7 @@ export class Deck implements EmilDeck {
     this.slides.forEach((slide, i) => {
       if (i === 0) slide.setAttribute(CURRENT_ATTR, '');
       else slide.removeAttribute(CURRENT_ATTR);
-      revealAllFragments(slide);
+      revealAllSteps(slide);
     });
     this.root.removeAttribute(TRANSITION_ATTR);
 
@@ -239,7 +241,7 @@ export class Deck implements EmilDeck {
       if (i === this.state.index) slide.setAttribute(CURRENT_ATTR, '');
       else {
         slide.removeAttribute(CURRENT_ATTR);
-        revealAllFragments(slide);
+        revealAllSteps(slide);
       }
     });
     this.applyStep(null);
@@ -305,7 +307,7 @@ export class Deck implements EmilDeck {
 
   private applyStep(event: DeckEvent | null): void {
     const slide = this.slides[this.state.index];
-    if (slide) applyFragmentStep(slide, this.state.step);
+    if (slide) applyStep(slide, this.state.step);
     if (event) this.emit(event);
     if (event) this.presenter?.update();
   }

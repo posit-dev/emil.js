@@ -10,7 +10,7 @@ The official React renderer. React is **not** the core runtime (DESIGN 5.5); thi
 
 1. Render a parsed `Deck` (from `@emiljs/core`) to the **identical contract DOM** the vanilla emitter produces (DESIGN 5.5), so both renderers are interchangeable onto the contract.
 2. Own the DOM and get reconciliation on live edits for free (the reason a React *renderer* exists, DESIGN 5.5): editing a slide re-reconciles rather than reloading.
-3. Reproduce `@emiljs/runtime` deck-mode behavior (nav, fragments, transitions, timed) with a11y parity, so a React-hosted deck behaves identically to a vanilla one.
+3. Reproduce `@emiljs/runtime` deck-mode behavior (nav, steps, transitions, timed) with a11y parity, so a React-hosted deck behaves identically to a vanilla one.
 
 ## 2. Public API
 
@@ -38,7 +38,7 @@ The accepted cost of DESIGN 5.5 is two renderers that must stay behavior- and a1
 - **Acceptance (met):** for every shared fixture in every mode, React DOM == vanilla DOM under the contract normalizer (`packages/react/test/conformance.test.tsx`). Structural mapping is shared via `@emiljs/core/render.ts` (single source of truth); the normalizer canonicalizes `style` values so the string emitter and React's style-object serialization compare equal. SSR/SSG (react.md §6) is the same `renderToStaticMarkup` path.
 
 ### M4.b — Behavior parity (done)
-- [x] Deck-mode nav, fragments, transitions, timed via React state; reduced-motion gating.
+- [x] Deck-mode nav, steps, transitions, timed via React state; reduced-motion gating.
 - **Acceptance (met):** the deck-mode behavior suite (`packages/react/test/behavior.test.tsx`) mirrors `@emiljs/runtime`'s `deck.test.ts` against the React deck and passes identically (nav/clamp/loop, `KeyboardEvent.key`, fragment stepping, media horizon, live-region announce). The **DOM-free `nav.ts` state machine** is extracted from `@emiljs/runtime` and driven by both renderers (§6 resolved); React reuses runtime's DOM helpers/stylesheet/timer rather than reimplementing them. Reduced motion stays CSS-gated (assertion on the injected stylesheet); teardown restores the byte-exact static artifact and holds under React StrictMode's mount→unmount→mount double-invoke.
 
 ### M4.c — Live-edit reconciliation (done)
