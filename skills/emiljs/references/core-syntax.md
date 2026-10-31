@@ -148,8 +148,7 @@ An [underlined]{style="text-decoration: underline"} word, some [red]{style="colo
 - Steps reveal one press at a time, in document order. `at=N` pins a number; elements with the same number appear together, and a lower number later in the slide reveals earlier
 - Numbers are compacted, so a lone `at=5` is one press, not five
 - Steps are visible by default. They only step in deck mode. Nothing is lost in print or export
-- Steps used to be called fragments. `{.fragment}`, `data-fragment`, `data-fragment-index` and `fragment-index` fail the build with a message naming `.step` and `at`: rename them, there is no alias
-
+- More (`count`, `reveal=none`, `for`, styling by state in CSS): [core-steps](core-steps.md)
 ## Image captions
 
 An image alone in a paragraph, followed by a paragraph marked `{.caption}`, becomes a `<figure>` with a `<figcaption>`.
