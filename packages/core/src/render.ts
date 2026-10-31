@@ -458,7 +458,9 @@ const SANITIZE_OPTIONS: IOptions = {
       'class',
       'id',
       'data-step',
-      'data-step-at',
+      // `at`, `count`, `for` and `reveal` become known `data-step-*` names;
+      // anything else under the prefix is the author's own per-step payload.
+      'data-step-*',
       'data-emiljs-anchor',
       'data-emiljs-positioned',
       'data-emiljs-hidden',
@@ -669,6 +671,48 @@ const REMOVED_FRAGMENT_ATTRS = [
   'fragment-index',
 ];
 
+/**
+ * The bare keys a step element takes (SPEC A8, A45), the `data-step-*`
+ * attribute each becomes, and what a valid value looks like. A key on a block
+ * that is not a step is left alone, since `at`, `count`, `for` and `reveal` are
+ * ordinary words. `for` is checked separately (`isSelectorLike`): core has no
+ * DOM to parse a selector against, and a target that resolves to nothing is a
+ * runtime warning, not a build error, since the target can be generated.
+ */
+const STEP_KEYS: Record<string, { attr: string; check: RegExp }> = {
+  at: { attr: 'data-step-at', check: /^\d+$/ },
+  count: { attr: 'data-step-count', check: /^[1-9]\d*$/ },
+  for: { attr: 'data-step-for', check: /^[\s\S]*$/ },
+  reveal: { attr: 'data-step-reveal', check: /^none$/ },
+};
+
+const STEP_KEY_RULES: Record<string, string> = {
+  at: 'must be a non-negative integer',
+  count: 'must be a positive integer',
+  for: 'must be a CSS selector',
+  reveal: 'must be "none"',
+};
+
+/** A non-empty string with balanced brackets, parentheses and quotes: what a CSS selector needs at minimum. */
+function isSelectorLike(selector: string): boolean {
+  if (!selector.trim()) return false;
+  const pairs: Record<string, string> = { ']': '[', ')': '(' };
+  const stack: string[] = [];
+  let quote: string | null = null;
+  for (const ch of selector) {
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '[' || ch === '(') {
+      stack.push(ch);
+    } else if (ch in pairs && stack.pop() !== pairs[ch]) {
+      return false;
+    }
+  }
+  return !quote && stack.length === 0;
+}
+
 const REMOVED_FRAGMENT_MESSAGE =
   '`.fragment` was renamed to `.step` (and `data-fragment-index` to `at`, as in `{.step at=2}`)';
 
@@ -676,9 +720,10 @@ const REMOVED_FRAGMENT_MESSAGE =
  * `markdown-it-attrs` only assigns literal attributes; it has no concept of a
  * magic class or reserved key. This walks every token after parse and:
  * - translates the `.step` shorthand class into `data-step` (SPEC A8), rather
- *   than passing `step` through as a real CSS class, and the bare `at=N` key on
- *   a step into `data-step-at`; `at` (and a raw `data-step-at`) must be a
- *   non-negative integer;
+ *   than passing `step` through as a real CSS class, and the bare `at`,
+ *   `count`, `for` and `reveal` keys on a step into `data-step-at`,
+ *   `data-step-count`, `data-step-for` and `data-step-reveal` (each validated,
+ *   and so is its raw `data-step-*` form);
  * - rejects the removed fragment spellings (`.fragment`, `data-fragment`,
  *   `data-fragment-index`, `fragment-index`) with a migration error rather than
  *   letting a stale deck silently stop stepping;
@@ -734,20 +779,25 @@ function processAttributeTokens(tokens: Token[]): void {
       }
     }
 
-    if (token.attrGet('data-step') != null) {
-      const at = token.attrGet('at');
-      if (at != null) {
-        token.attrSet('data-step-at', at);
+    const isStep = token.attrGet('data-step') != null;
+    for (const [key, { attr, check }] of Object.entries(STEP_KEYS)) {
+      const bare = isStep ? token.attrGet(key) : null;
+      if (bare != null) {
+        token.attrSet(attr, bare);
         const attrs = token.attrs!;
         attrs.splice(
-          attrs.findIndex(([name]) => name === 'at'),
+          attrs.findIndex(([name]) => name === key),
           1,
         );
       }
+      const value = token.attrGet(attr);
+      if (value != null && !check.test(value)) {
+        throw new Error(`${key} ${STEP_KEY_RULES[key]}, got "${value}"`);
+      }
     }
-    const stepAtAttr = token.attrGet('data-step-at');
-    if (stepAtAttr != null && !/^\d+$/.test(stepAtAttr)) {
-      throw new Error(`at must be a non-negative integer, got "${stepAtAttr}"`);
+    const stepFor = token.attrGet('data-step-for');
+    if (stepFor != null && !isSelectorLike(stepFor)) {
+      throw new Error(`for must be a CSS selector, got "${stepFor}"`);
     }
 
     const position: ElementPosition = {};

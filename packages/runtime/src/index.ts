@@ -44,10 +44,13 @@ export { windowIndices, normalizeIndex } from './windowing.js';
 export {
   planSlide,
   stepCount,
+  stepState,
+  stepLocal,
   applyStep,
-  revealAllSteps,
+  clearSteps,
   warnLegacyFragments,
 } from './steps/plan.js';
+export type { StepState } from './steps/plan.js';
 export type { StepMember, StepPlan } from './steps/plan.js';
 export { activateMedia, mediaHorizon } from './media.js';
 export { injectStyle, RUNTIME_STYLE_ID, RUNTIME_CSS } from './style.js';

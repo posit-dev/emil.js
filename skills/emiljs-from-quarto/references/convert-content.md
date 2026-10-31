@@ -24,7 +24,7 @@ Quarto-only span classes become inline styles:
 
 ## Steps (stepped reveal)
 
-emil.js calls Quarto's fragments steps and has one spelling: `{.step}`. There is no `. . .` and no list-level `.incremental`, so expand them. Never write `.fragment`, `data-fragment` or `fragment-index` in the output: they fail the build.
+emil.js calls Quarto's fragments steps and has one spelling: `{.step}`. There is no `. . .` and no list-level `.incremental`, so expand them.
 
 **Pause `. . .`**: Quarto wraps everything after the pause, up to the next pause or the end of the slide, in one fragment. Do the same with a div, and delete the `. . .` line:
 

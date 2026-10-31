@@ -653,6 +653,84 @@ describe('.step authoring sugar (SPEC A8)', () => {
   });
 });
 
+describe('step constructs (SPEC A45)', () => {
+  test('count=N becomes data-step-count', () => {
+    const html = renderMarkdown('- Code {.step count=3}\n', false);
+    expect(html).toContain('<li data-step="" data-step-count="3">Code</li>');
+  });
+
+  test.each(['0', '-1', 'abc', '1.5'])(
+    'count=%s throws at build time',
+    (value) => {
+      expect(() =>
+        renderMarkdown(`- Code {.step count=${value}}\n`, false),
+      ).toThrow(/count must be a positive integer/);
+    },
+  );
+
+  test('for="#chart" becomes data-step-for', () => {
+    const html = renderMarkdown('::: {.step for="#chart"}\n:::\n', false);
+    expect(html).toContain('data-step-for="#chart"');
+  });
+
+  test.each(['', '[data-x', 'a)', '(x'])(
+    'a malformed for selector (%j) throws at build time',
+    (value) => {
+      expect(() =>
+        renderMarkdown(`::: {.step for="${value}"}\n:::\n`, false),
+      ).toThrow(/for must be a CSS selector/);
+    },
+  );
+
+  test('reveal=none becomes data-step-reveal, any other value throws', () => {
+    expect(renderMarkdown('- Kept {.step reveal=none}\n', false)).toContain(
+      'data-step-reveal="none"',
+    );
+    expect(() => renderMarkdown('- Kept {.step reveal=fade}\n', false)).toThrow(
+      /reveal must be "none"/,
+    );
+  });
+
+  test('an empty fenced div with .step is a gate: it carries the markers and no content', () => {
+    const html = renderMarkdown('::: {.step for=".spot"}\n:::\n', false);
+    expect(html).toMatch(
+      /<div data-step="" data-step-for="\.spot"[^>]*><\/div>/,
+    );
+  });
+
+  test('the keys are only consumed on a step, so a plain block keeps them', () => {
+    const html = renderMarkdown('- Plain {count=3 reveal=none for=x}\n', false);
+    expect(html).not.toContain('data-step');
+    expect(html).toContain('count="3"');
+  });
+
+  test('the constructs combine with at', () => {
+    const html = renderMarkdown(
+      '- Code {.step at=2 count=3 reveal=none}\n',
+      false,
+    );
+    expect(html).toContain('data-step-at="2"');
+    expect(html).toContain('data-step-count="3"');
+    expect(html).toContain('data-step-reveal="none"');
+  });
+
+  test('every known key and free-form data-step-* payload survive sanitizing mode', () => {
+    const html = renderMarkdown(
+      '::: {.step at=2 count=3 for="#x" reveal=none data-step-turn=4}\n:::\n',
+      true,
+    );
+    for (const name of ['at', 'count', 'for', 'reveal', 'turn']) {
+      expect(html).toContain(`data-step-${name}=`);
+    }
+  });
+
+  test('a raw data-step-count is validated like the bare key', () => {
+    expect(() =>
+      renderMarkdown('- Plain {data-step-count=0}\n', false),
+    ).toThrow(/count must be a positive integer/);
+  });
+});
+
 describe('removed fragment spellings (SPEC A8)', () => {
   test.each([
     ['{.fragment}'],

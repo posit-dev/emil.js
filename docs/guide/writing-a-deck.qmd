@@ -87,8 +87,27 @@ Steps reveal one press at a time, in document order. Add `at=` to pin a number: 
 
 The numbers are compacted, so a lone `at=5` is one press, not five. Nothing is hidden in the static output, in scroll mode or in print: every step shows in its final state there.
 
-Steps used to be called fragments. `{.fragment}`, `data-fragment` and `data-fragment-index` were removed rather than aliased, and the build fails with a message naming the replacement (`.step` and `at`).
+A few more keys cover other shapes of reveal:
 
+| Markdown | What it does |
+|----------|--------------|
+| `{.step count=3}` | One element that spans three steps, for a block that changes over several presses. |
+| `{.step reveal=none}` | The element stays visible but still gets step state, for a step that changes how something looks, not whether it is there. |
+| `::: {.step for="#chart"}` then `:::` | An empty step (a gate) that stands for another element: the target named by `for` gets the gate's state. |
+| `{.step data-step-turn=4}` | Any other `data-step-*` attribute is your own per-step data and passes through. |
+
+### Styling by step state
+
+In deck mode the runtime marks each step `before`, `current` or `after` (never two at once) with `data-emiljs-step-state`, so an effect is plain CSS. Write the final look as the default and describe the earlier state as a change, so print and the static page show the final look with no extra work:
+
+```css
+.fade { transition: opacity 200ms; }
+.fade[data-emiljs-step-state="before"] { opacity: 0; }
+
+.mark[data-emiljs-step-state="current"] { background: yellow; }
+```
+
+A step element also gets `--emiljs-step-local` (0 before, then 1 up to its `count`, then its `count`), and the slide gets `data-emiljs-step` with `--emiljs-step` and `--emiljs-steps`. Prefer `transition` over `@keyframes`: a transition retargets cleanly if the audience steps back mid-animation. The runtime hides a step before its turn with a rule in a cascade layer, so an ordinary rule of yours wins without `!important`, which also means a plain `visibility: visible` on a step shows it early.
 ## Raw HTML
 
 Raw HTML passes through in the trusted authoring path, so you can drop in `<figure>`, `<blockquote>`, and other markup directly. When building from untrusted input, use `--sanitize` (see the [CLI](../frontends/cli.qmd)).

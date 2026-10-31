@@ -118,7 +118,8 @@ describe('steps', () => {
     render(<Deck source={deckSource(2, { steps: { 0: 2 } })} mode="deck" />);
     // Query fresh each time: React re-renders the slide on state change.
     const hidden = () =>
-      sections()[0]!.querySelectorAll('[data-emiljs-step-hidden]').length;
+      sections()[0]!.querySelectorAll('[data-emiljs-step-state="before"]')
+        .length;
 
     expect(hidden()).toBe(2); // all hidden on enter
     press('ArrowRight'); // nextStep

@@ -1,0 +1,95 @@
+# Steps (stepped reveal)
+
+A step is an element that appears on a keypress in deck mode. Steps are visible in print, scroll and the static HTML, so nothing is lost in export.
+
+## Write a step
+
+```md
+- Always shown
+- First press {.step}
+- Second press {.step}
+- Also the second press {.step at=2}
+```
+
+- `{.step}` goes where any `{...}` attribute goes: a heading, a paragraph, a list item, an image, or a fenced div
+- Steps reveal in document order, one press each
+- `at=N` pins a number. Elements with the same number appear together, and a lower number later in the slide reveals earlier
+- Numbers are compacted: a lone `at=5` is one press, not five
+
+Mistake to avoid: write `at=2`, not `data-step-at=2`. The `data-step-*` names are what the build emits.
+
+## One element, several steps
+
+```md
+::: {.step count=3}
+A block that changes over three presses.
+:::
+```
+
+`count=N` makes one element span N steps. The next step starts after them. Use it for a block whose look changes per press (highlighted lines, a growing diagram), where the effect reads its progress from CSS (below).
+
+## Keep it visible: reveal=none
+
+```md
+Always on screen, but styled per step. {.step reveal=none}
+```
+
+The element is never hidden, but it still gets the state attributes, so CSS can restyle it as the deck steps. Use it when a step changes how something looks, not whether it is there.
+
+## Trigger another element: gates and for
+
+```md
+::: {#chart}
+The chart.
+:::
+
+::: {.step for="#chart"}
+:::
+```
+
+An empty step is a gate: it has no content of its own. `for` names a target on the same slide, and the target gets the gate's state as `data-emiljs-step-target-state`. The target is not hidden by default. A `for` selector that matches nothing logs a warning in the browser, so check the id.
+
+## Style by state (CSS only)
+
+In deck mode the runtime stamps state on the DOM. Write the final look as the default and describe the earlier states as changes, so print and the static HTML show the final look with no extra work.
+
+```css
+/* the final look is the default */
+.fade { transition: opacity 200ms; }
+/* the change, only while the step has not happened yet */
+.fade[data-emiljs-step-state="before"] { opacity: 0; }
+
+/* style only the step that was just revealed */
+.mark[data-emiljs-step-state="current"] { background: yellow; }
+```
+
+| Where | Attribute or property | Values |
+|-------|-----------------------|--------|
+| a step element | `data-emiljs-step-state` | `before`, `current`, `after` (never two at once) |
+| a step element | `--emiljs-step-local` | 0 before, 1 to N inside its range, N after |
+| a `for` target | `data-emiljs-step-target-state` | same three values |
+| the slide | `data-emiljs-step`, `--emiljs-step`, `--emiljs-steps` | the deck's current step and the total |
+
+- Prefer `transition` on these attributes over `@keyframes`: the browser retargets a transition when the user steps back mid-animation
+- Do not add `!important`. The runtime's own hiding sits in a cascade layer, so your plain rule already wins
+- A plain `visibility: visible` on a step also wins, which un-hides it. Do not set `visibility` on a step unless that is the point
+- Steps get no default transition
+- Put CSS in a theme file, or in a raw `<style>` block in a trusted deck. None of this exists in static, scroll or print output, which is the point
+
+## Per-step data
+
+Any other `data-step-*` attribute is yours and passes through, including when building with `--sanitize`:
+
+```md
+::: {.step data-step-turn=4}
+:::
+```
+
+Nothing reads it yet. The runtime API that lets a script read it per step is not built (see below).
+
+## Not supported yet
+
+- A script API (`deck.steps.define`) to run code on a step. Use CSS state hooks
+- The step in the URL hash
+- One printed page per step
+- `. . .` pauses and `.incremental` lists: write `{.step}` on each item

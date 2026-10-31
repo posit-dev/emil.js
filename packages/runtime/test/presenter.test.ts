@@ -120,7 +120,7 @@ describe('presenter view', () => {
     openPresenter(host, { open: () => popup });
 
     const hidden = popup.document.querySelectorAll(
-      '.pv-current [data-step][data-emiljs-step-hidden]',
+      '.pv-current [data-step][data-emiljs-step-state="before"]',
     );
     expect(hidden).toHaveLength(2);
   });

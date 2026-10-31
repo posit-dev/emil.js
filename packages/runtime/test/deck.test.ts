@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { normalize } from '@emiljs/contract/normalizer';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { enhance } from '../src/deck.js';
+import { RUNTIME_CSS } from '../src/style.js';
 import { cleanup, makeDeck, press } from './support.js';
 
 afterEach(cleanup);
@@ -129,8 +130,9 @@ describe('steps', () => {
       .querySelectorAll('[data-step]');
 
     const hidden = () =>
-      Array.from(steps).filter((f) => f.hasAttribute('data-emiljs-step-hidden'))
-        .length;
+      Array.from(steps).filter(
+        (f) => f.getAttribute('data-emiljs-step-state') === 'before',
+      ).length;
 
     expect(hidden()).toBe(2); // all hidden on enter
     deck.nextStep();
@@ -151,7 +153,7 @@ describe('steps', () => {
       );
     const deck = enhance(root);
     const hidden = () =>
-      root.querySelectorAll('[data-emiljs-step-hidden]').length;
+      root.querySelectorAll('[data-emiljs-step-state="before"]').length;
     expect(hidden()).toBe(3);
     deck.nextStep();
     expect(hidden()).toBe(1); // a and b together
@@ -165,7 +167,118 @@ describe('steps', () => {
     const root = makeDeck({ count: 1, steps: { 0: 3 } });
     const deck = enhance(root);
     deck.destroy();
-    expect(root.querySelectorAll('[data-emiljs-step-hidden]')).toHaveLength(0);
+    expect(root.querySelectorAll('[data-emiljs-step-state]')).toHaveLength(0);
+  });
+
+  test('the slide carries the deck step and each step its state, and only the current slide is stamped', () => {
+    const root = makeDeck({ count: 2, steps: { 0: 2, 1: 1 } });
+    const deck = enhance(root);
+    const [first, second] = Array.from(root.querySelectorAll('section.slide'));
+    expect(first!.getAttribute('data-emiljs-step')).toBe('0');
+    expect(second!.hasAttribute('data-emiljs-step')).toBe(false);
+    expect(second!.querySelector('[data-emiljs-step-state]')).toBeNull();
+
+    deck.nextStep();
+    expect(first!.getAttribute('data-emiljs-step')).toBe('1');
+    expect(
+      Array.from(first!.querySelectorAll('[data-step]')).map((el) =>
+        el.getAttribute('data-emiljs-step-state'),
+      ),
+    ).toEqual(['current', 'before']);
+
+    deck.nextStep();
+    deck.nextStep(); // onto slide 2
+    expect(first!.hasAttribute('data-emiljs-step')).toBe(false);
+    expect(first!.querySelector('[data-emiljs-step-state]')).toBeNull();
+    expect(second!.getAttribute('data-emiljs-step')).toBe('0');
+  });
+
+  test('a multi-step element is current for its whole range, then after', () => {
+    const root = makeDeck({ count: 1 });
+    root
+      .querySelector('section.slide')!
+      .insertAdjacentHTML(
+        'beforeend',
+        '<p data-step data-step-count="3" id="code">code</p><p data-step id="after">next</p>',
+      );
+    const deck = enhance(root);
+    const states = () =>
+      ['code', 'after'].map((id) =>
+        root.querySelector(`#${id}`)!.getAttribute('data-emiljs-step-state'),
+      );
+    const local = () =>
+      (root.querySelector('#code') as HTMLElement).style.getPropertyValue(
+        '--emiljs-step-local',
+      );
+    expect(states()).toEqual(['before', 'before']);
+    for (const expected of [
+      ['current', 'before', '1'],
+      ['current', 'before', '2'],
+      ['current', 'before', '3'],
+      ['after', 'current', '3'],
+    ] as const) {
+      deck.nextStep();
+      expect([...states(), local()]).toEqual([
+        expected[0],
+        expected[1],
+        expected[2],
+      ]);
+    }
+  });
+
+  test('the slide exposes --emiljs-step and --emiljs-steps for CSS', () => {
+    const root = makeDeck({ count: 1, steps: { 0: 3 } });
+    const deck = enhance(root);
+    const slide = root.querySelector('section.slide') as HTMLElement;
+    deck.nextStep();
+    deck.nextStep();
+    expect(slide.style.getPropertyValue('--emiljs-step')).toBe('2');
+    expect(slide.style.getPropertyValue('--emiljs-steps')).toBe('3');
+  });
+
+  test('a for target mirrors its gate and an unresolved target warns once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const root = makeDeck({ count: 1 });
+    root
+      .querySelector('section.slide')!
+      .insertAdjacentHTML(
+        'beforeend',
+        '<div id="chart">chart</div><div data-step data-step-for="#chart"></div><div data-step data-step-for="#missing"></div>',
+      );
+    const deck = enhance(root);
+    const chart = root.querySelector('#chart')!;
+    expect(chart.getAttribute('data-emiljs-step-target-state')).toBe('before');
+    deck.nextStep();
+    expect(chart.getAttribute('data-emiljs-step-target-state')).toBe('current');
+    deck.nextStep();
+    expect(chart.getAttribute('data-emiljs-step-target-state')).toBe('after');
+    expect(
+      warn.mock.calls.filter((c) => String(c[0]).includes('#missing')),
+    ).toHaveLength(1);
+    deck.destroy();
+    expect(root.querySelector('[data-emiljs-step-target-state]')).toBeNull();
+    warn.mockRestore();
+  });
+
+  test('destroy restores an author style attribute exactly', () => {
+    const root = makeDeck({ count: 1 });
+    const slide = root.querySelector('section.slide') as HTMLElement;
+    slide.setAttribute('style', '--slide-bg: url(a.png)');
+    slide.insertAdjacentHTML(
+      'beforeend',
+      '<p data-step style="color:red" id="p">x</p>',
+    );
+    const deck = enhance(root);
+    deck.nextStep();
+    deck.destroy();
+    expect(slide.getAttribute('style')).toBe('--slide-bg: url(a.png)');
+    expect(root.querySelector('#p')!.getAttribute('style')).toBe('color:red');
+  });
+
+  test('the hide rule is layered, with no !important', () => {
+    expect(RUNTIME_CSS).toContain('@layer emiljs.steps');
+    expect(RUNTIME_CSS).not.toContain('!important');
+    expect(RUNTIME_CSS).toContain(':not([data-step-reveal="none"])');
   });
 });
 

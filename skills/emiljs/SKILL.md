@@ -99,7 +99,9 @@ variant: section
 | Code highlighting | fenced blocks, `shiki-style`, `shiki-langs` | [code-highlighting](references/code-highlighting.md) |
 | Math | `$x^2$` and `$$ ... $$` (KaTeX, MathML) | [core-syntax](references/core-syntax.md) |
 | Underline, color, highlight | `[text]{style="color: red"}` bracketed span, any CSS property | [core-syntax](references/core-syntax.md) |
-| Steps | `{.step}` and `{.step at=2}` stepped reveal in deck mode | [core-syntax](references/core-syntax.md) |
+| Steps | `{.step}` and `{.step at=2}` stepped reveal in deck mode | [core-steps](references/core-steps.md) |
+| Multi-step and gates | `{.step count=3}`, `{.step reveal=none}`, `{.step for="#x"}` | [core-steps](references/core-steps.md) |
+| Style by step state | `[data-emiljs-step-state="before"]` and `current` in CSS | [core-steps](references/core-steps.md) |
 | Image captions | image paragraph, then a `{.caption}` paragraph | [core-syntax](references/core-syntax.md) |
 | Raw HTML | a fence with the info string `{=html}` | [core-syntax](references/core-syntax.md) |
 | Placeholders | `{placeholder="Click to add a title"}` | [core-syntax](references/core-syntax.md) |

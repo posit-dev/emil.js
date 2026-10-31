@@ -609,6 +609,43 @@ Faded block (issue #208): `opacity` on the same fenced div, consumed as `--emilj
 
 ***
 
+## Step constructs
+
+<style>
+.demo-count { border-left: calc(var(--emiljs-step-local, 3) * 8px) solid #536e56; padding-left: 0.5em; }
+.demo-kept[data-emiljs-step-state="before"] { opacity: 0.35; }
+#demo-target[data-emiljs-step-target-state="before"] { opacity: 0.2; }
+</style>
+
+::: {.step count=3 .demo-count}
+One element over three steps: `count=3` (SPEC A45). Its bar grows with `--emiljs-step-local`.
+:::
+
+Always visible, restyled by state: `reveal=none`. {.step reveal=none .demo-kept}
+
+::: {#demo-target}
+The target of a gate: `for="#demo-target"` on an empty step.
+:::
+
+::: {.step for="#demo-target"}
+:::
+
+***
+
+## Steps styled by state
+
+<style>
+.demo-fade { transition: opacity 200ms; }
+.demo-fade[data-emiljs-step-state="before"] { opacity: 0; }
+.demo-mark[data-emiljs-step-state="current"] { background: #fde68a; }
+</style>
+
+- Fades in, with CSS only {.step .demo-fade}
+- Highlighted while it is the current step {.step .demo-mark}
+- The final look is the default, so print shows all of it {.step}
+
+***
+
 ---
 variant: section
 ---

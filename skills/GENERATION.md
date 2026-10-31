@@ -4,11 +4,11 @@ How the `emiljs` agent skill pack relates to the source of truth, and how to kee
 
 ## Source
 
-**Written against commit:** `ad0b4c0` (main, 2026-10-15)
+**Written against commit:** `2bdf591` (main, 2026-10-31)
 
 | Source | Feeds |
 |--------|-------|
-| `packages/contract/SPEC.md` | `core-syntax`, `layout-positioning`, `a11y-authoring`, `i18n-authoring` |
+| `packages/contract/SPEC.md` | `core-syntax`, `core-steps`, `layout-positioning`, `a11y-authoring`, `i18n-authoring` |
 | `packages/contract/schemas/document.schema.json`, `slide.schema.json` | `core-frontmatter` |
 | `packages/themes/src/tokens.ts` | `theme-vocabulary` (generated), `style-tokens`, `layout-variants` |
 | `packages/themes/src/vocabulary.css` | `layout-variants`, `layout-columns-rows` |
@@ -30,7 +30,7 @@ skills/
 
 References are prefixed by category:
 
-- `core-*`: syntax, frontmatter, CLI
+- `core-*`: syntax, steps, frontmatter, CLI
 - `layout-*`: variants, classes, columns and rows, positioning
 - `style-*`: tokens, themes, fonts
 - `code-*`: code highlighting
@@ -67,7 +67,7 @@ When an author-facing construct lands (a new `SPEC.md` assertion, a frontmatter 
 To see what changed since the last sync:
 
 ```sh
-git diff ad0b4c0..HEAD -- packages/contract packages/themes/src packages/cli/README.md
+git diff 2bdf591..HEAD -- packages/contract packages/themes/src packages/cli/README.md
 ```
 
 ## The `emiljs-from-quarto` pack
@@ -110,3 +110,4 @@ A construct's mapping that needs a new example goes in the smallest example that
 |------|--------|---------|
 | 2026-10-15 | ad0b4c0 | Initial pack (issue #435) |
 | 2026-10-30 | 01d64a2 | Added the `emiljs-from-quarto` pack (issue #500) |
+| 2026-10-31 | 2bdf591 | Steps: renamed from fragments, added `core-steps` (state hooks, `count`, `for`, `reveal`) |
