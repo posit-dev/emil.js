@@ -834,6 +834,23 @@ $$</p>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  // SPEC A45: `count` (a multi-step element), `reveal=none` (state without
+  // hiding), `for` (an empty gate that names a target) and a free-form
+  // `data-step-*` payload. The DOM only carries the author's own markers; the
+  // runtime derives states and numbering (A8, A44).
+  '55-step-constructs': {
+    input: `# Constructs\n\n- Code {.step count=3}\n- Kept {.step reveal=none}\n- Shared {.step at=1 data-step-turn=4}\n\n::: {.step for="#spot"}\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Constructs</h1>
+<ul data-emiljs-anchor="b1">
+<li data-step data-step-count="3">Code</li>
+<li data-step data-step-reveal="none">Kept</li>
+<li data-step-turn="4" data-step data-step-at="1">Shared</li>
+</ul>
+<div data-step data-step-for="#spot" data-emiljs-anchor="b2"></div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**
