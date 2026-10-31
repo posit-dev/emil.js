@@ -45,7 +45,7 @@ Every deck registers one behavior, `videoClips` (also exported): a step gate who
 
 ## Reaching the deck from a page script
 
-The auto entry lists the decks it enhanced on `window.__EMILJS_DECKS__` and announces each with an `emiljs:deck` event on its container (it bubbles, with the deck as `detail`).
+The auto entry lists the decks it enhanced on `window.__EMILJS_DECKS__` and announces each with an `emiljs:deck` event on its container (it bubbles, with the deck as `detail`). A deck can load such a script from a file in its `assets/` folder with `<script src="assets/my-steps.js"></script>`: the CLI copies `assets/` (and `--self-contained` inlines the file), see [the step behaviors reference](../../docs/reference/step-behaviors.qmd#in-a-file).
 
 ## Events
 

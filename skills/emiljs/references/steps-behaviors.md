@@ -33,6 +33,13 @@ Pair it with Markdown: `- {.step .count-up count=3}` gives an element this drive
 
 Put that in a trusted deck as raw HTML. It does not survive `--sanitize`.
 
+To keep it out of the Markdown, save it as `assets/my-steps.js` and write `<script src="assets/my-steps.js"></script>` in the deck:
+
+- The build copies `assets/` next to the page, and `--self-contained` inlines the file, so both work
+- Use `assets/`. A file anywhere else is not copied, and the page then 404s on it unless the output folder is the deck's own folder
+- The tag can go anywhere in the deck: the runtime loads after all the slides, so the listener is registered in time
+- There is no frontmatter key or convention that loads a behavior for you
+
 ## Hooks
 
 | Hook | Runs | Rules |
