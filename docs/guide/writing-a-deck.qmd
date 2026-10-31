@@ -68,16 +68,26 @@ Per-slide keys:
 - `logo`: a logo image path/URL for the slide, usually set once via document `defaults` and cascaded to every slide; a slide sets its own `logo: false` to opt out. `logo-alt` is optional accessible-name text -- an unset logo is decorative (`alt=""`), since a logo is branding chrome, not content.
 - `footer`: footer text for the slide, usually set once via document `defaults`; a slide sets its own `footer: false` to hide the whole footer/date/slide-number bar. `date` shows a date in that bar (`"auto"` resolves to today's date; `false` hides just the date). `slide-number` (`true`/`false`) shows a visible "N / M" counter in the same bar.
 
-## Fragments
+## Steps
 
-Fragments are visible in the static output and only stepped through in deck mode. Mark elements with `data-fragment`:
+Steps are visible in the static output and only stepped through in deck mode. Mark a block, a list item or a fenced div with `{.step}`:
 
-```html
-<ul>
-  <li data-fragment>First point</li>
-  <li data-fragment data-fragment-index="2">Second point</li>
-</ul>
+```markdown
+- First point {.step}
+- Second point {.step}
 ```
+
+Steps reveal one press at a time, in document order. Add `at=` to pin a number: elements that share a number appear together, and a lower number placed later in the slide reveals earlier.
+
+```markdown
+- Shown on the first press {.step at=1}
+- Shown together with the one above {.step at=1}
+- Shown on the second press {.step}
+```
+
+The numbers are compacted, so a lone `at=5` is one press, not five. Nothing is hidden in the static output, in scroll mode or in print: every step shows in its final state there.
+
+Steps used to be called fragments. `{.fragment}`, `data-fragment` and `data-fragment-index` were removed rather than aliased, and the build fails with a message naming the replacement (`.step` and `at`).
 
 ## Raw HTML
 

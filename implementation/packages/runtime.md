@@ -12,11 +12,11 @@ Deck-mode behaviors, each a small isolated module with a back-reference to the d
 - **Windowing runtime:** one container, a windowed set of mounted slides, current ± 1 minimum (DESIGN 5.2).
 - **Index-based navigation:** arrows advance the index; the window slides with it (DESIGN 5.2, 5.4 flat 1D).
 - **Two loading distances:** slide-mounting window vs. heavy-media horizon, decoupled (DESIGN 5.2).
-- **Fragments stepping:** step through a slide's reveals in deck mode; visible by default otherwise (DESIGN 5.2).
+- **Step stepping:** step through a slide's reveals in deck mode; visible by default otherwise (DESIGN 5.2).
 - **Transitions:** the appear/disappear step between outgoing and incoming slide (DESIGN 4), gated by `prefers-reduced-motion`.
 - **Keyboard nav** on `KeyboardEvent.key`, layout/locale-safe (DESIGN 3, fixing reveal's `keyCode`).
 - **Timed / auto-advance** with a11y controls (DESIGN 5.10).
-- **Presenter view** (`presenter.ts`, done; sub-module, candidate for extraction, DESIGN 5.9): `S` opens a same-origin popup the runtime writes itself (no message channel, so it works from `file://`), with the current slide, a fragment-aware preview of what the next click shows, the slide's speaker notes (SPEC A42), an elapsed timer and a slide overview. Framework-neutral over a `PresenterHost`, so `@emiljs/react` uses the same module.
+- **Presenter view** (`presenter.ts`, done; sub-module, candidate for extraction, DESIGN 5.9): `S` opens a same-origin popup the runtime writes itself (no message channel, so it works from `file://`), with the current slide, a step-aware preview of what the next click shows, the slide's speaker notes (SPEC A42), an elapsed timer and a slide overview. Framework-neutral over a `PresenterHost`, so `@emiljs/react` uses the same module.
 
 ## 2. Public API
 
@@ -26,7 +26,7 @@ export interface EmilDeck {
   destroy(): void;                  // revert to the static artifact
   go(index: number): void;
   next(): void; prev(): void;
-  nextStep(): void; prevStep(): void;  // fragment-aware
+  nextStep(): void; prevStep(): void;  // step-aware
   readonly index: number;
   readonly total: number;
   on(event: DeckEvent, cb: Handler): void;  // ready, slidechange, stepchange, ...
@@ -63,7 +63,7 @@ export interface RuntimeOptions {
 
 ## 5. Core-surface stance (DESIGN 5.9)
 
-Everything here is a candidate to become an extension. Modules are built with isolated entry points (windowing, keyboard, fragments, transitions, timed, presenter) so bundle analysis at end of Stage 1 can tell the core/extension line honestly. Presenter view and timed mode are the first extraction candidates. The windowing runtime + keyboard + fragments are the likely irreducible deck-mode core.
+Everything here is a candidate to become an extension. Modules are built with isolated entry points (windowing, keyboard, steps, transitions, timed, presenter) so bundle analysis at end of Stage 1 can tell the core/extension line honestly. Presenter view and timed mode are the first extraction candidates. The windowing runtime + keyboard + steps are the likely irreducible deck-mode core.
 
 ## 6. Milestones
 
@@ -72,9 +72,9 @@ Everything here is a candidate to become an extension. Modules are built with is
 - [ ] Windowing with the current ±1 floor and configurable `viewDistance`.
 - **Acceptance:** `destroy()` yields DOM byte-equal to the pre-`enhance` static artifact; navigating any direction has prev/current/next already mounted.
 
-### M1.b — Keyboard + fragments
-- [ ] `event.key` bindings; fragment-aware `nextStep`/`prevStep`.
-- **Acceptance:** nav works on a simulated non-US (e.g. AZERTY) layout; fragments step in deck mode and are fully visible with JS disabled.
+### M1.b — Keyboard + steps
+- [ ] `event.key` bindings; step-aware `nextStep`/`prevStep`.
+- **Acceptance:** nav works on a simulated non-US (e.g. AZERTY) layout; steps step in deck mode and are fully visible with JS disabled.
 
 ### M1.c — Transitions + reduced-motion
 - [ ] Default transition set; reduced-motion gating in both CSS and JS.

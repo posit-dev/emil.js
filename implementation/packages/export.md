@@ -48,7 +48,7 @@ The **no-silent-noop rule** from the export floor (DESIGN 4, 5.2) is enforced he
 Best-effort with an explicit floor (DESIGN 4):
 
 - **Maps cleanly to editable PPTX:** slide splitting, positioned text and headings (location helpers → EMU coordinates, DESIGN 5.6 / themes), images, background color/image, per-slide aspect, speaker notes.
-- **Maps partially / flagged or rasterized:** complex CSS (gradients, filters, transforms beyond translate/scale), fragments (exported as their fully-revealed state per DESIGN 5.2, since nothing vanishes from export), math and syntax highlighting (rasterized region unless a text mapping exists).
+- **Maps partially / flagged or rasterized:** complex CSS (gradients, filters, transforms beyond translate/scale), steps (exported as their fully-revealed state per DESIGN 5.2, since nothing vanishes from export), math and syntax highlighting (rasterized region unless a text mapping exists).
 - **Out of scope by design:** animations/transitions (a static format has no time axis; the print/export path holds the end state, DESIGN 5.2).
 
 ## 5. Package-boundary stance (open question, see §7)

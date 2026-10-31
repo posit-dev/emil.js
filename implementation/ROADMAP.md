@@ -27,7 +27,7 @@ Nine npm packages plus one non-npm Quarto extension. Names are proposals; each l
 |---|---|---|---|---|---|
 | `@emiljs/contract` | `packages/contract` | The HTML/markup contract spec, JSON Schemas, shared conformance fixtures. No runtime. | 5.1, 5.4 | 0 | [packages/contract.md](packages/contract.md) |
 | `@emiljs/core` | `packages/core` | Environment-agnostic preparser + Markdown parser + emitter (md → contract HTML), plus the baseline static CSS (canvas, three modes, bounding box). | 5.1, 5.2, 5.3, 5.4 | 0 | [packages/core.md](packages/core.md) |
-| `@emiljs/runtime` | `packages/runtime` | Deck-mode JS enhancement: windowing, index nav, `KeyboardEvent.key`, fragments, transitions, timed/autoplay, presenter view. Vanilla. | 5.2, 5.4, 5.10 | 1 | [packages/runtime.md](packages/runtime.md) |
+| `@emiljs/runtime` | `packages/runtime` | Deck-mode JS enhancement: windowing, index nav, `KeyboardEvent.key`, steps, transitions, timed/autoplay, presenter view. Vanilla. | 5.2, 5.4, 5.10 | 1 | [packages/runtime.md](packages/runtime.md) |
 | `@emiljs/cli` | `packages/cli` | Node CLI: build, dev server + HMR, self-contained bundling, exports (PDF/PNG/PPTX, social cards). | 5.1, 5.2 | 1 | [packages/cli.md](packages/cli.md) |
 | `@emiljs/themes` | `packages/themes` | Bundled themes, class/variant vocabulary, location + edge-clipping helpers, SCSS↔YAML token cascade, JSON Schema generation. | 5.6, 5.3 | 2 | [packages/themes.md](packages/themes.md) |
 | `@emiljs/react` | `packages/react` | Official React renderer against the contract; owns the DOM, reconciles live edits. | 5.5 | 4 | [packages/react.md](packages/react.md) |
@@ -36,7 +36,7 @@ Nine npm packages plus one non-npm Quarto extension. Names are proposals; each l
 | `@emiljs/editor` | `packages/editor` | Direct-manipulation WYSIWYG layer above the core (fits the React renderer). | 5.8 | 7 | [packages/editor.md](packages/editor.md) |
 | `@emiljs/ai` | `packages/ai` | AI authoring skills over the parser + contract. | 5.11 | 8 | [packages/ai.md](packages/ai.md) |
 
-The core/extension boundary (DESIGN 5.9) is an open question that these packages deliberately encode as a *default answer to be revised*: fragments/transitions/timed live in `@emiljs/runtime` for now, presenter is a runtime sub-module with its own entry point so it can be split into a separate package later without a contract change. In the monorepo this split is nearly free (a new directory under `packages/` and an `exports` entry), which is the point of starting mono. See each spec's "Core-surface stance" note.
+The core/extension boundary (DESIGN 5.9) is an open question that these packages deliberately encode as a *default answer to be revised*: steps/transitions/timed live in `@emiljs/runtime` for now, presenter is a runtime sub-module with its own entry point so it can be split into a separate package later without a contract change. In the monorepo this split is nearly free (a new directory under `packages/` and an `exports` entry), which is the point of starting mono. See each spec's "Core-surface stance" note.
 
 **Correction (Quarto-parity content-type work, `implementation/CONTENT-TYPES.md`):** math/highlighting turned out not to fit the "runtime sub-module" framing above — parsing and rendering happen at build time in `@emiljs/core` (markdown-it runs there, not in the browser), so the pluggable slot is a `@emiljs/core` hook (`setMarkdownHooks`), not a `@emiljs/runtime` sub-module. Code highlighting and math are implemented this way (`highlightCode` and `renderMath`, SPEC A20, A36).
 
@@ -77,7 +77,7 @@ Gate: a reference deck passes contract conformance; PDF print output is one-slid
 
 ### Stage 1 — Deck runtime + CLI
 Packages: `@emiljs/runtime`, `@emiljs/cli`.
-Deliverable: JS deck mode (windowed, keyboard, fragments, transitions) as pure enhancement over the Stage 0 artifact; a CLI that builds and serves with HMR.
+Deliverable: JS deck mode (windowed, keyboard, steps, transitions) as pure enhancement over the Stage 0 artifact; a CLI that builds and serves with HMR.
 Gate: disabling JS still yields the Stage 0 artifact unchanged (enhancement is non-load-bearing); keyboard nav works on a non-US layout; `prefers-reduced-motion` disables transitions; the runtime bundle carries no `@emiljs/core` runtime code (verified against the bundle, per §3).
 
 ### Stage 2 — Token cascade + class vocabulary
