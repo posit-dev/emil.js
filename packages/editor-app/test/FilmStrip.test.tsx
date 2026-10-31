@@ -508,6 +508,52 @@ describe('FilmStrip step sub-frames (issue #286)', () => {
   });
 });
 
+describe('FilmStrip step tiles follow the step plan, like deck mode', () => {
+  // Slide 1: A and B share a number, C follows: 2 steps. Slide 2: one element
+  // over three steps. The tiles must match what the deck steps through.
+  const SRC = `# One\n\n<ul>\n<li data-step data-step-at="1">A</li>\n<li data-step data-step-at="1">B</li>\n<li data-step>C</li>\n</ul>\n\n***\n\n# Two\n\n<div data-step data-step-count="3">M</div>\n`;
+  const state = (tile: HTMLElement, text: string) =>
+    Array.from(tile.querySelectorAll('[data-step]'))
+      .find((el) => el.textContent === text)
+      ?.getAttribute('data-emiljs-step-state');
+
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+  });
+
+  test('steps that share a number are one tile', () => {
+    render(<Harness source={SRC} />);
+    expect(screen.getByLabelText('Slide 1, base state')).toBeTruthy();
+    expect(screen.getByLabelText('Slide 1, step 1 of 2')).toBeTruthy();
+    expect(screen.getByLabelText('Slide 1, step 2 of 2')).toBeTruthy();
+    expect(screen.queryByLabelText('Slide 1, step 3 of 2')).toBeNull();
+    const step1 = screen.getByLabelText('Slide 1, step 1 of 2');
+    expect(state(step1, 'A')).toBe('current');
+    expect(state(step1, 'B')).toBe('current');
+    expect(state(step1, 'C')).toBe('before');
+    const step2 = screen.getByLabelText('Slide 1, step 2 of 2');
+    expect(state(step2, 'A')).toBe('after');
+    expect(state(step2, 'C')).toBe('current');
+  });
+
+  test('a multi-step element is one tile per step, current on each', () => {
+    render(<Harness source={SRC} />);
+    expect(state(screen.getByLabelText('Slide 2, base state'), 'M')).toBe(
+      'before',
+    );
+    for (const step of [1, 2, 3]) {
+      const tile = screen.getByLabelText(`Slide 2, step ${step} of 3`);
+      expect(state(tile, 'M')).toBe('current');
+      expect(
+        (
+          tile.querySelector('[data-step]') as HTMLElement
+        ).style.getPropertyValue('--emiljs-step-local'),
+      ).toBe(String(step));
+    }
+    expect(screen.queryByLabelText('Slide 2, step 4 of 3')).toBeNull();
+  });
+});
+
 describe('FilmStrip section-variant indicator (issue #257)', () => {
   const SRC_SECTION = `# One\n\n***\n\n---\nvariant: section\n---\n\n# Two\n`;
 
