@@ -48,8 +48,10 @@ export {
   stepLocal,
   applyStep,
   clearSteps,
+  snapshotSlide,
   warnLegacyFragments,
 } from './steps/plan.js';
+export { expandStepsForPrint } from './steps/print.js';
 export { StepController } from './steps/controller.js';
 export type { StepControllerOptions } from './steps/controller.js';
 export type {
@@ -66,7 +68,12 @@ export type {
 } from './steps/types.js';
 export type { StepMember, StepPlan } from './steps/plan.js';
 export { activateMedia, mediaHorizon } from './media.js';
-export { injectStyle, RUNTIME_STYLE_ID, RUNTIME_CSS } from './style.js';
+export {
+  injectStyle,
+  RUNTIME_STYLE_ID,
+  RUNTIME_CSS,
+  STEPS_CSS,
+} from './style.js';
 export { AutoTimer } from './timed.js';
 export { enhanceTabsets } from './tabs.js';
 export { openPresenter, DEFAULT_PRESENTER_LABELS } from './presenter.js';

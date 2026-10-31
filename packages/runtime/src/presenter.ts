@@ -15,7 +15,7 @@
  * `--emiljs-scale` custom property the slides already use, with media and
  * embeds stripped so the audience's copy is the only one that plays.
  */
-import { applyStep } from './steps/plan.js';
+import { snapshotSlide } from './steps/plan.js';
 import { CURRENT_ATTR } from './attrs.js';
 import { DEFAULT_BINDINGS, resolveKey } from './keyboard.js';
 import { nextStep as navNextStep } from './nav.js';
@@ -266,12 +266,11 @@ export function openPresenter(
     wrap.removeAttribute('id');
     wrap.removeAttribute('tabindex');
     wrap.setAttribute('data-mode', 'scroll');
-    const slide = slides()[index]!.cloneNode(true) as HTMLElement;
+    const slide = snapshotSlide(slides()[index]!, step);
     slide.removeAttribute(CURRENT_ATTR);
     for (const embed of slide.querySelectorAll('.emiljs-bg, iframe, video')) {
       embed.remove();
     }
-    applyStep(slide, step);
     slide.style.setProperty('--emiljs-scale', String(scale));
     wrap.append(slide);
     return wrap;

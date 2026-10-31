@@ -86,16 +86,18 @@ export class Deck implements EmilDeck {
     this.originalLive = this.live?.textContent ?? '';
     this.createdStyle = !this.doc.getElementById(RUNTIME_STYLE_ID);
 
+    const instant = opts.instant ?? false;
     this.controller = new StepController({
       root,
       refresh: () => this.refreshSteps(),
+      reducedMotion: () => instant || prefersReducedMotion(),
     });
     this.steps = this.controller.api;
 
     injectStyle(this.doc);
     warnLegacyFragments(root);
     root.setAttribute('data-mode', 'deck');
-    const transition = opts.transition ?? 'fade';
+    const transition = instant ? false : (opts.transition ?? 'fade');
     if (transition) root.setAttribute(TRANSITION_ATTR, transition);
 
     // A hidden first slide (SPEC A33) is never shown: start on the first
@@ -507,8 +509,5 @@ export function enhance(
   const el =
     root ?? document.querySelector<HTMLElement>('.emiljs') ?? undefined;
   if (!el) throw new Error('enhance: no .emiljs container found');
-  // Reduced motion is honored via CSS (the transition is gated behind
-  // prefers-reduced-motion: no-preference); nothing extra needed here.
-  void prefersReducedMotion;
   return new Deck(el, opts);
 }

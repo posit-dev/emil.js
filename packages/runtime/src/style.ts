@@ -17,10 +17,13 @@ export const RUNTIME_STYLE_ID = 'emiljs-runtime-style';
  * `visibility: visible` on a step defeats the hiding). It keeps layout, so
  * nothing reflows as steps appear. `reveal=none` opts an element out.
  */
-export const RUNTIME_CSS = `
+export const STEPS_CSS = `
 @layer emiljs.steps {
   .emiljs [data-emiljs-step-state="before"]:not([data-step-reveal="none"]) { visibility: hidden; }
 }
+`;
+
+export const RUNTIME_CSS = `${STEPS_CSS}
 @media (prefers-reduced-motion: no-preference) {
   .emiljs[data-mode="deck"][data-emiljs-transition="fade"] .slide[data-emiljs-current] {
     animation: emiljs-fade 250ms ease both;

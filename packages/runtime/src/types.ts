@@ -35,6 +35,14 @@ export interface RuntimeOptions {
    * `S` key. Default `true`; `false` leaves `S` unbound.
    */
   presenter?: boolean;
+  /**
+   * No animation anywhere: every step change is instant (as under
+   * `prefers-reduced-motion`, whatever the setting is) and the slide
+   * transition is off. For tests and capture tooling; pair it with
+   * `deck.steps.idle()` to wait on a marker instead of a timeout. Default
+   * `false`.
+   */
+  instant?: boolean;
 }
 
 export type DeckEvent = 'ready' | 'slidechange' | 'stepchange' | 'destroy';
