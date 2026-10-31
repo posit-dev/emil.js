@@ -31,6 +31,10 @@ Or load the standalone bundle (`dist/auto.global.js`), which enhances every `.em
 
 The runtime numbers steps (`{.step}`, `at`, `count`) from the DOM, stamps their state for CSS, and runs step behaviors. See the [step behaviors reference](../../docs/reference/step-behaviors.qmd) for `deck.steps.define`, `rescan`, `claim` and `idle`, and the guide for [styling by step state](../../docs/guide/writing-a-deck.qmd).
 
+## Built-in behavior
+
+Every deck registers one behavior, `videoClips` (also exported): a step gate whose `data-step-for` names a `<video>` plays a clip of it, between `data-step-start` and `data-step-end` seconds, on a forward press. See the [step behaviors reference](../../docs/reference/step-behaviors.qmd#built-in-video-clips).
+
 ## Testing code that runs on steps
 
 `@emiljs/runtime/testing` has the helpers for it. `converge({ build, setup, observe, moves })` runs a sequence of moves with no waiting between them, lets everything settle, and returns what `observe` saw next to what it sees after a direct jump to where the moves ended: a behavior that is an absolute function of the step gets the same string both ways. `settle(deck)` and `snapshotAttrs(root, names)` are the pieces. Pair it with `enhance(root, { instant: true })` and `deck.steps.idle()`, and wait on those (the container has `data-emiljs-steps-busy` while anything is in flight) instead of a timeout.
