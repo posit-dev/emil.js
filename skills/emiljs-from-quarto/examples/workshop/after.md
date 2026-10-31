@@ -74,11 +74,11 @@ Accuracy counts the share of correct predictions. {.caption}
 
 ## Dangers of accuracy
 
-- Imbalanced data can inflate accuracy {.fragment}
-- Always predicting "Yes" can still score well {.fragment}
-- Check sensitivity and specificity too {.fragment}
+- Imbalanced data can inflate accuracy {.step}
+- Always predicting "Yes" can still score well {.step}
+- Check sensitivity and specificity too {.step}
 
-::: {.fragment}
+::: {.step}
 Combine several metrics with `metric_set()`.^1^
 :::
 
@@ -141,4 +141,4 @@ footer: "Footer for this slide only"
 
 ## Footer override
 
-This line fades in later. {.fragment data-fragment-index="2"}
+This line fades in later. {.step at=2}

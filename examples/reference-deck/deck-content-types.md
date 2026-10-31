@@ -6,7 +6,7 @@ theme: default
 
 # Content types
 
-One slide per Quarto-parity construct landed in `implementation/CONTENT-TYPES.md`. Complements `deck.md`, which covers the core contract mechanisms (fragments, backgrounds, style tokens, variants) rather than content constructs.
+One slide per Quarto-parity construct landed in `implementation/CONTENT-TYPES.md`. Complements `deck.md`, which covers the core contract mechanisms (steps, backgrounds, style tokens, variants) rather than content constructs.
 
 ***
 

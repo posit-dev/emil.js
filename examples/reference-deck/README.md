@@ -6,7 +6,7 @@ The deck the Stage 0 gate runs against. It exercises the whole static-first path
 
 1. **Title** — a plain slide (document defaults, no per-slide config).
 2. **Centered** — a per-slide `class: center` resolves to a class token, and the bundled vocabulary gives it a computed effect (`vocabulary.spec`).
-3. **Setext + fragments** — a setext `h2` (text underlined with `---`) stays ordinary content because slides break on `***`; the slide above uses ATX (`##`). Fragments are marked with `data-fragment`, fully visible in the static output, and a raw HTML block passes through the trusted path.
+3. **Setext + steps** — a setext `h2` (text underlined with `---`) stays ordinary content because slides break on `***`; the slide above uses ATX (`##`). Steps are marked with `data-step`, fully visible in the static output, and a raw HTML block passes through the trusted path.
 4. **Full-bleed background** — a per-slide `background` paints on the slide canvas (`--slide-bg`) and is clipped to the slide box, not the window.
 
 ## `variant` is a mechanism, not a bundled vocabulary

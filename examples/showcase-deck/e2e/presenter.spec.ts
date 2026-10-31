@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
-// A purpose-built deck so the presenter view is exercised on fragments, RTL,
+// A purpose-built deck so the presenter view is exercised on steps, RTL,
 // two notes blocks and a notes-free slide, in every browser project.
 const DECK = `---
 title: Presenter fixture
@@ -21,11 +21,11 @@ First notes for slide one.
 
 ## Two
 
-- Alpha {.fragment}
-- Beta {.fragment}
+- Alpha {.step}
+- Beta {.step}
 
 ::: notes
-Notes for the fragment slide.
+Notes for the step slide.
 :::
 
 ::: notes
@@ -87,9 +87,7 @@ test('shows notes, concatenates blocks, and says so when a slide has none', asyn
   const popup = await openPresenter(page);
   await expect(popup.locator('.pv-notes')).toContainText('First notes');
   await page.keyboard.press('ArrowDown');
-  await expect(popup.locator('.pv-notes')).toContainText(
-    'Notes for the fragment',
-  );
+  await expect(popup.locator('.pv-notes')).toContainText('Notes for the step');
   await expect(popup.locator('.pv-notes')).toContainText('Second block');
   await page.keyboard.press('ArrowDown');
   await expect(popup.locator('.pv-notes')).toContainText('No notes');
@@ -97,16 +95,16 @@ test('shows notes, concatenates blocks, and says so when a slide has none', asyn
   await expect(popup.locator('.pv-notes')).toContainText('Notes on an rtl');
 });
 
-test('the next preview is fragment-aware', async ({ page }) => {
+test('the next preview is step-aware', async ({ page }) => {
   const popup = await openPresenter(page);
   await page.keyboard.press('ArrowDown');
   await expect(popup.locator('.pv-count')).toHaveText(/^Slide 2 of 4$/);
-  // At the start of slide 2 the next click reveals the first fragment on the
+  // At the start of slide 2 the next click reveals the first step on the
   // same slide, so the next frame is slide 2 (not slide 3).
   const nextShows = async () =>
     popup.locator('.pv-next .slide h2').first().textContent();
   await expect.poll(nextShows).toMatch(/Two/);
-  // Step the deck through both fragments, then the next frame becomes slide 3.
+  // Step the deck through both steps, then the next frame becomes slide 3.
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect.poll(nextShows).toMatch(/Three/);
