@@ -16,13 +16,13 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import type { RefObject } from 'react';
 import {
   activateMedia,
-  applyStep,
   AutoTimer,
   CURRENT_ATTR,
   DEFAULT_BINDINGS,
@@ -40,6 +40,7 @@ import {
   resolveKey,
   clearSteps,
   RUNTIME_STYLE_ID,
+  StepController,
   stepCount,
   TRANSITION_ATTR,
   INITIAL_NAV,
@@ -47,12 +48,23 @@ import {
   type NavState,
   type Presenter,
   type RuntimeOptions,
+  type StepBehavior,
+  type StepCause,
+  type StepDirection,
+  type StepsApi,
 } from '@emiljs/runtime';
 
 export interface DeckController {
   state: NavState;
   total: number;
+  /** Steps on the current slide. */
   steps: number;
+  /**
+   * Behaviors that run on steps (`define`, `rescan`, `claim`, `idle`), the same
+   * API the vanilla deck has as `deck.steps`. Named differently here only
+   * because `steps` is already the count.
+   */
+  stepsApi: StepsApi;
   go(index: number): void;
   goToStep(index: number, step: number): void;
   next(): void;
@@ -76,6 +88,16 @@ export function useDeckController(
   const [state, setState] = useState<NavState>(INITIAL_NAV);
   const [paused, setPaused] = useState(false);
 
+  // The step controller (behaviors, cancellation) lives in a ref: it is created
+  // in a layout effect below, once the container exists, and every behavior
+  // and claim registered before then is replayed onto it.
+  const controllerRef = useRef<StepController | null>(null);
+  const behaviorsRef = useRef<StepBehavior[]>([]);
+  const claimsRef = useRef(new Map<HTMLElement, number | null>());
+  const bootingRef = useRef(false);
+  const jumpRef = useRef(false);
+  const prevNavRef = useRef<NavState | null>(null);
+
   const loop = opts.loop ?? false;
   const mediaDistance = Math.max(0, opts.mediaDistance ?? 1);
   const transition = opts.transition ?? 'fade';
@@ -90,7 +112,10 @@ export function useDeckController(
       loop,
       stepsAt: (i) => {
         const s = slides[i];
-        return s ? stepCount(s) : 0;
+        if (!s) return 0;
+        return controllerRef.current
+          ? controllerRef.current.count(s)
+          : stepCount(s);
       },
       skip: (i) => slides[i]?.hasAttribute('data-emiljs-hidden') ?? false,
     };
@@ -103,11 +128,17 @@ export function useDeckController(
   );
 
   const go = useCallback(
-    (i: number) => apply((s, c) => navGo(s, c, i)),
+    (i: number) => {
+      jumpRef.current = true;
+      apply((s, c) => navGo(s, c, i));
+    },
     [apply],
   );
   const goToStep = useCallback(
-    (i: number, step: number) => apply((s, c) => navGoToStep(s, c, i, step)),
+    (i: number, step: number) => {
+      jumpRef.current = true;
+      apply((s, c) => navGoToStep(s, c, i, step));
+    },
     [apply],
   );
   const next = useCallback(() => apply(navNext), [apply]);
@@ -217,21 +248,80 @@ export function useDeckController(
     };
   }, [rootRef, enabled, transition, total, presenterEnabled]);
 
-  // Reflect the current nav state into the DOM (current slide, step,
-  // media horizon, live-region announcement) — the analog of Deck.render().
+  // The step controller. Declared before the effect below, so on mount it
+  // exists when the first state is reflected. The plan changed under the current
+  // slide (a claim, a rescan, a late define): clamp the step to the new count
+  // and hand React a new state object, so the reflect effect applies again.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!enabled || !root) return;
+    bootingRef.current = true;
+    const controller = new StepController({
+      root,
+      refresh: () => {
+        if (bootingRef.current) return;
+        setState((s) => {
+          const slide = getSlides(root)[s.index];
+          const count = slide ? controller.count(slide) : 0;
+          return { index: s.index, step: Math.min(s.step, count) };
+        });
+      },
+    });
+    controllerRef.current = controller;
+    for (const behavior of behaviorsRef.current) controller.api.define(behavior);
+    for (const [el, count] of claimsRef.current) controller.api.claim(el, count);
+    bootingRef.current = false;
+    prevNavRef.current = null;
+    return () => {
+      controller.destroy();
+      if (controllerRef.current === controller) controllerRef.current = null;
+    };
+  }, [rootRef, enabled]);
+
+  // Reflect the current nav state into the DOM (current slide, step,
+  // media horizon, live-region announcement) — the analog of Deck.render().
+  // The step controller does the stepping, and is told why the state moved:
+  // one press on the same slide is a `step`, an explicit jump a `jump`, any
+  // other move to a slide an `enter`, and the first reflection a `restore`.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!enabled || !root) return;
+    const controller = controllerRef.current;
     const slides = getSlides(root);
     slides.forEach((slide, i) => {
       if (i === state.index) slide.setAttribute(CURRENT_ATTR, '');
       else {
         slide.removeAttribute(CURRENT_ATTR);
-        clearSteps(slide);
+        if (controller) controller.leave(slide);
+        else clearSteps(slide);
       }
     });
     const cur = slides[state.index];
-    if (cur) applyStep(cur, state.step, true);
+    if (cur && controller) {
+      const prev = prevNavRef.current;
+      const jumped = jumpRef.current;
+      jumpRef.current = false;
+      let cause: StepCause = 'restore';
+      let direction: StepDirection = 'none';
+      if (prev) {
+        const sameSlide = prev.index === state.index;
+        const delta = sameSlide
+          ? state.step - prev.step
+          : state.index - prev.index;
+        direction = delta > 0 ? 'forward' : delta < 0 ? 'backward' : 'none';
+        cause = jumped
+          ? 'jump'
+          : sameSlide
+            ? Math.abs(delta) === 1
+              ? 'step'
+              : delta === 0
+                ? 'enter'
+                : 'jump'
+            : 'enter';
+      }
+      prevNavRef.current = state;
+      controller.commit(cur, state.step, { cause, direction });
+    }
     for (const i of mediaHorizon(state.index, total, mediaDistance)) {
       const s = slides[i];
       if (s) activateMedia(s);
@@ -264,10 +354,34 @@ export function useDeckController(
 
   const steps = navConfig().stepsAt(state.index);
 
+  // A stable object that forwards to the live controller and remembers what it
+  // was given, so a behavior defined before the container mounts (or across a
+  // StrictMode remount) is not lost.
+  const stepsApi = useMemo<StepsApi>(
+    () => ({
+      define(behavior) {
+        behaviorsRef.current.push(behavior);
+        controllerRef.current?.api.define(behavior);
+      },
+      rescan(slide) {
+        controllerRef.current?.api.rescan(slide);
+      },
+      claim(el, count) {
+        claimsRef.current.set(el, count);
+        controllerRef.current?.api.claim(el, count);
+      },
+      idle() {
+        return controllerRef.current?.api.idle() ?? Promise.resolve();
+      },
+    }),
+    [],
+  );
+
   return {
     state,
     total,
     steps,
+    stepsApi,
     go,
     goToStep,
     next,

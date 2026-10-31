@@ -15,6 +15,7 @@ import type {
   DocumentConfig,
   SlideConfig,
 } from '@emiljs/core';
+import type { StepsApi } from '@emiljs/runtime';
 
 export interface EmilDeckContext {
   /** The current parsed deck (read-only; write back via `editSlide`/`editSlideConfig`). */
@@ -34,6 +35,8 @@ export interface EmilDeckContext {
   total: number;
   /** Steps on the current slide. */
   steps: number;
+  /** Behaviors that run on steps: the same API as the vanilla deck's `deck.steps`. */
+  stepsApi: StepsApi;
   go(index: number): void;
   /** Jump to the slide at `index`, landing with step `step` (clamped to its range). */
   goToStep(index: number, step: number): void;
