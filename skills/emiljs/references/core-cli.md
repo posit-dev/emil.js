@@ -5,7 +5,7 @@ emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--the
                       [--self-contained] [--asset-inline-limit <bytes>] [--no-notes]
                       [--og-image [auto|slide-N]] [--check] [--browser <path>]
 emiljs dev    <input> [--port n] [--open]
-emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2]
+emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2] [--steps]
                       [--out path] [--browser <path>] [--theme name]
 emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
 emiljs grammar add <lang...> | fetch <deck> | list [query] [--dir grammars] [--quarto]
@@ -45,6 +45,8 @@ Drives a browser you already have; none is bundled. Browser resolution: `--brows
 PPTX limits: no inline run formatting, CSS effects, tables, SVG, or highlighting structure yet, and text uses a standard Office typeface instead of web fonts.
 
 `--range 1-3,5` selects slides.
+
+`--steps` (PDF only) makes one page per step: a slide with S steps is S + 1 pages (base state, then each step), a slide with none stays one page, and `--range` picks the slides first. Script behaviors do not run on those pages. With PNG or PPTX it is an error; they always export the final state.
 
 ## Highlighting grammars
 

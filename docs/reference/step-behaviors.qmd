@@ -111,8 +111,31 @@ The CLI's pages enhance every deck on load. A script on the page reaches the dec
 
 In a React app, use `useEmilDeck().stepsApi`, which has the same four calls (`steps` is already the step count there). A behavior defined before the container mounts is kept and applied when it does. With the ESM API, `enhance()` returns the deck.
 
+## Testing
+
+`@emiljs/runtime/testing` exports `converge`, a check that a behavior is an absolute function of the step. You give it a way to build the deck, how to register the behavior, how to serialize what it manages, and a sequence of moves. It runs the moves as fast as a user could (no waiting between, with interrupts if you write them), lets everything settle, and returns what you observed next to what you observe after a direct jump to where the moves ended. A behavior that keeps a counter or reverses by hand gives two different strings.
+
+```js
+import { converge, snapshotAttrs } from '@emiljs/runtime/testing';
+
+const { moved, jumped } = await converge({
+  build: () => buildMyDeck(),
+  setup: (deck) => deck.steps.define(myBehavior),
+  observe: (root) => snapshotAttrs(root, ['data-line']),
+  moves: (deck) => {
+    deck.nextStep();
+    deck.nextStep();
+    deck.prevStep();
+    deck.nextStep();
+  },
+});
+expect(moved).toBe(jumped);
+```
+
+Start a test deck with `enhance(root, { instant: true })`: every change is instant and the slide transition is off. To wait for work that is in flight, wait on `deck.steps.idle()` or on the container losing `data-emiljs-steps-busy`, not on a timeout.
+
 ## Limits
 
-- Behaviors run only in the live deck. The filmstrip, the presenter preview and per-step print pages stamp the state attributes but do not run script, so a script-driven effect shows its base look there. CSS-only effects show correctly everywhere.
+- Behaviors run only in the live deck. The filmstrip, the presenter preview and the [one-page-per-step PDF](../guide/printing-pdf.qmd#one-page-per-step) stamp the state attributes but do not run script, so a script-driven effect shows its base look there. CSS-only effects show correctly everywhere.
 - A step count that a script produces (`claim`, or steps built in `prepare`) is not known before its slide is first entered. A link or a "back onto the previous slide" landing that points past the count known at that moment is clamped to the last known step.
 - The step in the URL hash is read when the deck loads, so it is subject to the same clamp.
