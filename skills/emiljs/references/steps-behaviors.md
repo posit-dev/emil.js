@@ -94,7 +94,10 @@ expect(moved).toBe(jumped);
 - Assuming the effect shows in the filmstrip, presenter preview or per-step print pages. They stamp state but do not run script.
 - Expecting a step count a script produces to exist before its slide is first entered. A link or a back landing past the known count is clamped.
 
+## Built in
+
+One behavior ships and is always registered: video clips (a step gate whose `for` names a `<video>`; see [core-steps](core-steps.md)). It is a worked example of the shape: it decides in `settle` from the latest revealed gate of each video, so a jump, a link and going back all land on the same picture, and its stop timer is `ctx.after`, which a change of mind cancels.
+
 ## Not supported yet
 
-- A `.js` file convention or frontmatter key that loads behaviors for you
-- Bundled behaviors (a video clip behavior is planned)
+- A `.js` file convention or frontmatter key that loads your own behaviors for you

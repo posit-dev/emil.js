@@ -46,7 +46,7 @@ Approximations to ask the user to check visually:
 
 Notes to mention once each:
 
-- Effect classes dropped from fragments, tabset `group=`, `.lightbox`, `fig-align`, `filename`, `code-copy`, `code-fold`
+- Effect classes dropped from fragments (all but `fade-in` and `highlight-current-*`, which became `.fade` and `.highlight-current`), tabset `group=`, `.lightbox`, `fig-align`, `filename`, `code-copy`, `code-fold`
 - `.smaller` dropped (suggest `style: { font-size }` if `--check` finds overflow)
 - `transition`, `background-transition`, `transition-speed`, and the reveal runtime keys (`navigation-mode`, `controls`, `progress`, `chalkboard`, `menu`, `multiplex`, `preview-links`, `auto-stretch`)
 - `background-position`, `-repeat`, `-opacity`, `background-interactive`, and `visibility="uncounted"`

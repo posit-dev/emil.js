@@ -141,4 +141,4 @@ footer: "Footer for this slide only"
 
 ## Footer override
 
-This line fades in later. {.step at=2}
+This line fades in later. {.step .fade at=2}

@@ -81,6 +81,10 @@ deck.steps.define({
 
 A `claim` or `rescan` made from inside a hook (say, in `prepare`) takes effect right after the change in progress, not during it.
 
+## Built in: video clips
+
+One behavior ships and is always registered: a step gate whose `for` names a `<video>` plays a clip of it (see [Playing a clip of a video](../guide/writing-a-deck.qmd#playing-a-clip-of-a-video)). It is a worked example of the shape. Every gate is a member, but what a video shows depends on all the gates that name it, so the work is in `settle`: the latest revealed gate of each video decides, which is why a jump, a link and stepping back all land on the same picture. Its stop timer is `ctx.after`, so a change of mind cancels it, and a video that no changed gate names is left alone, with its stop timer re-armed for what is left of the clip.
+
 ## Events
 
 `stepchange` and `slidechange` carry the change as well: `from` (the step before, 0 on entering a slide), `direction`, `cause`, and `shown` and `hidden`, the step elements the change revealed and hid again, whether or not a behavior matches them.
