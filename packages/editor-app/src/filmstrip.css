@@ -27,7 +27,7 @@
  * resolved `variant` list includes the themes-layer `"section"` convention
  * (SPEC A5 / Grammar of Slides phase 2), so authors can spot divider slides
  * while scanning the filmstrip without opening each one. Right corner
- * (the fragment step-count badge above sits in the left corner on
+ * (the step-count badge above sits in the left corner on
  * `.filmstrip-step-thumb`, a different element this never shares a tile
  * with) so the two conventions never collide if both land on one tile later.
  */
@@ -154,7 +154,7 @@
 }
 
 /*
- * Fragment sub-frames (issue #286): a slide's main (base-state) tile and its
+ * Step sub-frames (issue #286): a slide's main (base-state) tile and its
  * per-step tiles form one visual group, PowerPoint/Keynote-style -- the step
  * tiles stack beneath the main tile, indented and shrunk, each numbered via a
  * `::before` badge (`counter-increment`/`counter-reset` would need a value

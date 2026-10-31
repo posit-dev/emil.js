@@ -32,10 +32,10 @@ export interface EmilDeckContext {
   index: number;
   step: number;
   total: number;
-  /** Fragment steps on the current slide. */
+  /** Steps on the current slide. */
   steps: number;
   go(index: number): void;
-  /** Jump to the slide at `index`, landing with fragment step `step` (clamped to its range). */
+  /** Jump to the slide at `index`, landing with step `step` (clamped to its range). */
   goToStep(index: number, step: number): void;
   next(): void;
   prev(): void;
