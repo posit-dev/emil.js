@@ -67,11 +67,23 @@ function resolveTarget(
   return target;
 }
 
-export function planSlide(slide: HTMLElement, warn = false): StepPlan {
+/**
+ * Widths a behavior declared at runtime (`deck.steps.claim`), for an element
+ * whose step count is only known once a script has run (a carousel's snap
+ * points, a recording's segments). A claim wins over `data-step-count`.
+ */
+export type StepClaims = WeakMap<HTMLElement, number>;
+
+export function planSlide(
+  slide: HTMLElement,
+  warn = false,
+  claims?: StepClaims,
+): StepPlan {
   const els = Array.from(slide.querySelectorAll<HTMLElement>('[data-step]'));
   let next = 1;
   const raw = els.map((el, doc) => {
-    const width = positiveInt(el, 'data-step-count', 1) ?? 1;
+    const width =
+      claims?.get(el) ?? positiveInt(el, 'data-step-count', 1) ?? 1;
     const start = positiveInt(el, 'data-step-at', 0) ?? next;
     next = start + width;
     return { el, start, width, doc };
@@ -102,8 +114,8 @@ export function planSlide(slide: HTMLElement, warn = false): StepPlan {
 }
 
 /** Number of presses a slide has. */
-export function stepCount(slide: HTMLElement): number {
-  return planSlide(slide).steps;
+export function stepCount(slide: HTMLElement, claims?: StepClaims): number {
+  return planSlide(slide, false, claims).steps;
 }
 
 /** Where a member stands at deck step `step`: not yet shown, showing (any step of its range), or past. */
@@ -156,8 +168,20 @@ function unstampProps(el: HTMLElement, names: string[]): void {
  * progress, and a `for` target mirrors its gate's state. Only the live deck
  * controllers pass `warn`, so editor re-renders do not repeat the warnings.
  */
-export function applyStep(slide: HTMLElement, step: number, warn = false): void {
-  const { members, steps } = planSlide(slide, warn);
+export function applyStep(
+  slide: HTMLElement,
+  step: number,
+  warn = false,
+): void {
+  stampPlan(slide, planSlide(slide, warn), step);
+}
+
+/** Stamp a slide from a plan that was already computed (the deck controllers pass one planned with claims). */
+export function stampPlan(
+  slide: HTMLElement,
+  { members, steps }: StepPlan,
+  step: number,
+): void {
   for (const el of slide.querySelectorAll(`[${TARGET_ATTR}]`)) {
     el.removeAttribute(TARGET_ATTR);
   }

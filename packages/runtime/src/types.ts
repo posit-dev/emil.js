@@ -1,4 +1,10 @@
 /** Public runtime types. */
+import type {
+  StepBehaviorMember,
+  StepCause,
+  StepDirection,
+  StepsApi,
+} from './steps/types.js';
 
 export type TransitionName = 'fade' | 'slide';
 
@@ -16,10 +22,12 @@ export interface RuntimeOptions {
   /** Wrap from last to first (and back). Default `false`. */
   loop?: boolean;
   /**
-   * Keep the URL hash (`#s<n>`, the slide's id) in sync with the current slide:
-   * start on the slide it names, update it on every slide change (without
-   * adding history entries) and follow `hashchange`. Default `false`; the auto
-   * entry turns it on when the page holds a single deck.
+   * Keep the URL hash (`#s<n>`, the slide's id, then `/<step>` when a step is
+   * showing, as in `#s3/2`) in sync with the deck: start where it points,
+   * update it on every slide or step change (without adding history entries)
+   * and follow `hashchange`. A link lands without animation, and a step past
+   * the slide's last is clamped. Default `false`; the auto entry turns it on
+   * when the page holds a single deck.
    */
   hash?: boolean;
   /**
@@ -36,6 +44,14 @@ export interface DeckEventPayload {
   total: number;
   step: number;
   steps: number;
+  /** The step the slide was at before this change (0 on entering it). */
+  from?: number;
+  direction?: StepDirection;
+  cause?: StepCause;
+  /** Every step element this change revealed. */
+  shown?: StepBehaviorMember[];
+  /** Every step element this change hid again. */
+  hidden?: StepBehaviorMember[];
 }
 
 export type Handler = (payload: DeckEventPayload) => void;
@@ -52,6 +68,8 @@ export interface EmilDeck {
   closePresenter(): void;
   readonly index: number;
   readonly total: number;
+  /** Behaviors that run on steps, and the controls around them. */
+  readonly steps: StepsApi;
   on(event: DeckEvent, cb: Handler): void;
   off(event: DeckEvent, cb: Handler): void;
 }

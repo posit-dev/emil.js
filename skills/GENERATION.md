@@ -9,6 +9,7 @@ How the `emiljs` agent skill pack relates to the source of truth, and how to kee
 | Source | Feeds |
 |--------|-------|
 | `packages/contract/SPEC.md` | `core-syntax`, `core-steps`, `layout-positioning`, `a11y-authoring`, `i18n-authoring` |
+| `packages/runtime/src/steps/types.ts`, `docs/reference/step-behaviors.qmd` | `steps-behaviors` |
 | `packages/contract/schemas/document.schema.json`, `slide.schema.json` | `core-frontmatter` |
 | `packages/themes/src/tokens.ts` | `theme-vocabulary` (generated), `style-tokens`, `layout-variants` |
 | `packages/themes/src/vocabulary.css` | `layout-variants`, `layout-columns-rows` |
@@ -31,6 +32,7 @@ skills/
 References are prefixed by category:
 
 - `core-*`: syntax, steps, frontmatter, CLI
+- `steps-*`: script on steps (the runtime behavior API)
 - `layout-*`: variants, classes, columns and rows, positioning
 - `style-*`: tokens, themes, fonts
 - `code-*`: code highlighting

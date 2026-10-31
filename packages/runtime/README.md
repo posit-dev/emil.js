@@ -1,0 +1,43 @@
+# @emiljs/runtime
+
+Deck mode for emil.js: progressive enhancement over the static HTML that `@emiljs/core` emits. It adds windowing, keyboard navigation, steps, transitions, timed advance, the presenter view and the URL hash. The static page is complete without it, and `destroy()` puts back the exact static artifact.
+
+It contains no `@emiljs/core` code: the two meet only through the HTML contract.
+
+## Use it
+
+```ts
+import { enhance } from '@emiljs/runtime';
+
+const deck = enhance(document.querySelector('.emiljs'), { hash: true });
+deck.nextStep();
+deck.on('stepchange', ({ step, steps, cause, direction }) => {});
+deck.destroy();
+```
+
+Or load the standalone bundle (`dist/auto.global.js`), which enhances every `.emiljs` container on the page. The CLI does this for you. Options go in `window.__EMILJS_OPTIONS__` or a sibling `<script type="application/json" class="emiljs-config">`.
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `transition` | `'fade'` | Between slides: `'fade'`, `'slide'` or `false`. |
+| `autoplay` | `false` | Advance every N ms, with a pause control. |
+| `loop` | `false` | Wrap from last to first. |
+| `hash` | `false` | Keep `#s3` (or `#s3/2`, with the step) in the URL, and start where it points. The auto entry turns it on when a page has one deck. |
+| `presenter` | `true` | The `S` key opens the presenter view. |
+| `viewDistance`, `mediaDistance` | `1` | How far around the current slide to mount and to load media. |
+
+## Steps
+
+The runtime numbers steps (`{.step}`, `at`, `count`) from the DOM, stamps their state for CSS, and runs step behaviors. See the [step behaviors reference](../../docs/reference/step-behaviors.qmd) for `deck.steps.define`, `rescan`, `claim` and `idle`, and the guide for [styling by step state](../../docs/guide/writing-a-deck.qmd).
+
+## Reaching the deck from a page script
+
+The auto entry lists the decks it enhanced on `window.__EMILJS_DECKS__` and announces each with an `emiljs:deck` event on its container (it bubbles, with the deck as `detail`).
+
+## Events
+
+`ready`, `slidechange`, `stepchange` and `destroy`. The payload has `index`, `total`, `step` and `steps`, and for slide and step changes also `from`, `direction`, `cause`, `shown` and `hidden`.
+
+## Exports
+
+The DOM-free pieces are exported so another renderer can drive the same behavior: the navigation state machine (`navGo`, `navNext`, `navNextStep`, ...), the step plan and controller (`planSlide`, `stepCount`, `StepController`), `injectStyle`, `activateMedia` and `openPresenter`. `@emiljs/react` is built on them.

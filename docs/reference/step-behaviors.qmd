@@ -1,0 +1,118 @@
+---
+title: "Step behaviors"
+---
+
+A step behavior is a small piece of script that decides what steps look like. Most effects need none: [style by step state](../guide/writing-a-deck.qmd#styling-by-step-state) in CSS covers fades, highlights and anything that is a change of style. Reach for a behavior when an effect needs script: measuring the DOM, driving a widget, animating along a path, building extra steps.
+
+The idea is that **a behavior is a function of the current step**, not a pair of "show" and "hide" handlers. You describe what one step element looks like at a state, and the runtime calls it on every path that can change what is visible: a keypress, a jump, entering a slide, loading a link, a behavior registered late. Because it always receives the absolute state, it cannot drift, and going backward is not something you write.
+
+## A first behavior
+
+```js
+deck.steps.define({
+  match: '.count-up',
+  apply(member, state, ctx) {
+    // `state` is 'before', 'current' or 'after'; `ctx.local` is how far
+    // through its own steps the element is (0 before, then 1 up to its count).
+    member.el.textContent = String(ctx.local * 10);
+  },
+});
+```
+
+`match` is a selector for step elements, so `{.step .count-up count=3}` in Markdown gives an element that this behavior drives over three presses.
+
+## What a behavior can define
+
+| Hook | When | Use it for |
+|------|------|------------|
+| `apply(member, state, ctx)` | Required. Once for each element whose state or progress changed. | The element's look at `state`. Idempotent: the same call twice changes nothing. |
+| `before(member, change, ctx)` | Before the new state is stamped, with the DOM as it was. | Reading live geometry or computed style. Return a snapshot, read it as `ctx.snapshot` in `apply`. |
+| `settle(change, members, ctx)` | Once per change, after every `apply`, if any of its members changed. | State derived from the whole group: a pan, a carousel index. `members` is every element the behavior matches, each with its `state` and `local`. |
+| `prepare(member, ctx)` | Once per element each time its slide is entered. | Setting up. Return a cleanup function. **Make it idempotent**: it runs again on every entry, so a behavior that builds DOM builds it once and keeps it. |
+
+A `member` is `{ el, start, width, target, payload }`: the element, the step it starts at, how many steps it spans, the element `for` named (or `null`), and its own `data-step-*` attributes (camel-cased, without the structural keys `at`, `count`, `for` and `reveal`).
+
+## The context
+
+| Field | Meaning |
+|-------|---------|
+| `instant` | True for everything but a single press, and under reduced motion. Do not animate. |
+| `cause` | `step` (one press), `jump` (`go`, a link, a hash change), `enter` (arriving at a slide, or a late registration) or `restore` (the load). |
+| `direction` | `forward`, `backward` or `none`. |
+| `state`, `local` | The member's state and progress (`local` is 0 in `settle`). |
+| `signal` | An `AbortSignal`, aborted when a newer change supersedes this one for the element, and when the slide is left. |
+| `after(ms, fn)`, `frame(fn)` | A timer and an animation frame the runtime cancels for you when superseded. Prefer these to `setTimeout`. |
+| `animate(el, keyframes, options)` | The element's transition from its first keyframe (the before-look) to its last (the shown-look). See below. |
+| `snapshot` | What `before` returned. |
+| `reducedMotion` | The `prefers-reduced-motion` setting. |
+| `slide`, `surface`, `scale`, `toSlide(rect)` | The slide, its fixed-size canvas box, the rendered pixels per canvas pixel, and a converter from a viewport rectangle to canvas units. See [geometry](#geometry). |
+
+### Animating
+
+`ctx.animate` keeps one Web Animation per element and key and chooses its direction from the state: forward unless the state is `before`. So if the audience steps forward and changes their mind halfway, the next call is `Animation.reverse()`, which continues from where the animation is, with no snap and nothing for you to write. An instant change jumps to the end. Pass `key` to tell several animations on one element apart. It returns `null` where Web Animations is not supported.
+
+```js
+deck.steps.define({
+  match: '.slide-in',
+  apply(member, state, ctx) {
+    ctx.animate(member.el, [{ transform: 'translateX(-2em)', opacity: 0 }, { transform: 'none', opacity: 1 }], {
+      duration: 300,
+    });
+  },
+});
+```
+
+## What the runtime guarantees
+
+- `apply` runs once for each element whose state or progress changed, in reveal order going forward and in reverse order going back, so shared-target bookkeeping is not needed.
+- A change supersedes the previous one for an element: its `signal` is aborted and its timers and frames are cancelled before `apply` runs. Running animations are kept so they can be reversed in place.
+- Entering a slide, jumping and loading a link run `apply` for every element, instantly. Leaving a slide cancels what it had in flight.
+- A behavior that throws is reported on the console and skipped: it never stops navigation or other behaviors.
+- Under `prefers-reduced-motion`, every change is `instant`.
+
+## The `deck.steps` API
+
+| Call | What it does |
+|------|--------------|
+| `define(behavior)` | Register a behavior, before or after the deck starts. A late one applies to the current slide at once. |
+| `rescan(slide?)` | Recompute the plan after a script added or removed step elements. Elements that did not change are left alone. |
+| `claim(el, count)` | Declare how many steps a `[data-step]` element spans when only a script knows (a carousel's snap points). `claim(el, null)` drops it. |
+| `idle()` | A promise that resolves when no timer, frame or animation is in flight. While one is, the container carries `data-emiljs-steps-busy`: wait for either in tests instead of sleeping. |
+
+A `claim` or `rescan` made from inside a hook (say, in `prepare`) takes effect right after the change in progress, not during it.
+
+## Events
+
+`stepchange` and `slidechange` carry the change as well: `from` (the step before, 0 on entering a slide), `direction`, `cause`, and `shown` and `hidden`, the step elements the change revealed and hid again, whether or not a behavior matches them.
+
+## Patterns
+
+- **One element over several steps** (a code block that highlights line by line): `{.step count=3}`, and read `ctx.local`.
+- **A trigger for something else**: an empty gate `::: {.step for="#chart"}` and `:::`, and use `member.target`. For a target several gates move (a cursor along a path), compute its position from the stamped states of all the gates, not from the previous press. That is absolute, so it survives a jump.
+- **Group-derived state**: do it in `settle`, once per change, from the members it is given.
+- **Steps only a script knows**: `claim` the width in `prepare`.
+- **Steps a script builds** (a code block that morphs): build the extra `[data-step]` elements once in `prepare`, then `rescan()`.
+
+## Geometry
+
+Each slide has a canvas box, `.emiljs-surface`, laid out once at a fixed size (the `--emiljs-basis`, 1280 px wide by default) and magnified with `transform: scale` to fit the window. So **layout units inside the canvas do not change with the window**: `offsetWidth` and `offsetLeft` are the same on a phone and a projector, and only `getBoundingClientRect` is scaled. An overlay you append to the canvas can be placed in those layout units with no counter-scaling and no hard-coded size. To convert something you measured in the viewport, use `ctx.toSlide(rect)`, or divide by `ctx.scale`.
+
+## From a page script
+
+The CLI's pages enhance every deck on load. A script on the page reaches the decks through `window.__EMILJS_DECKS__` and, for a deck enhanced later, an `emiljs:deck` event on its container (it bubbles, with the deck as `detail`):
+
+```html
+<script>
+  const define = (deck) => deck.steps.define({ match: '.fx', apply(m, state, ctx) { /* ... */ } });
+  (window.__EMILJS_DECKS__ || []).forEach(define);
+  document.addEventListener('emiljs:deck', (e) => define(e.detail));
+</script>
+```
+
+In a React app, use `useEmilDeck().stepsApi`, which has the same four calls (`steps` is already the step count there). A behavior defined before the container mounts is kept and applied when it does. With the ESM API, `enhance()` returns the deck.
+
+## Limits
+
+- Behaviors run only in the live deck. The filmstrip, the presenter preview and per-step print pages stamp the state attributes but do not run script, so a script-driven effect shows its base look there. CSS-only effects show correctly everywhere.
+- A step count that a script produces (`claim`, or steps built in `prepare`) is not known before its slide is first entered. A link or a "back onto the previous slide" landing that points past the count known at that moment is clamped to the last known step.
+- The step in the URL hash is read when the deck loads, so it is subject to the same clamp.

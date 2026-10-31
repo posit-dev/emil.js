@@ -646,6 +646,16 @@ The target of a gate: `for="#demo-target"` on an empty step.
 
 ***
 
+## Linking to a step
+
+In a built page the address follows the deck: `#s3` is slide 3, and `#s3/2` is slide 3 at step 2.
+
+- Open it from a shared link and it lands there, without animation
+- A step past the slide's last is clamped to its last
+- Step 0 is left out, so `#s3` still means the start of slide 3
+
+***
+
 ---
 variant: section
 ---
@@ -775,6 +785,8 @@ variant: section
 
 - Custom TeX macros for math -- the `renderMath` hook has no macro setting in a deck yet
 - Markdown sugar for incremental lists (`.incremental`) -- issue #185
+- Script behaviors on steps (`deck.steps.define`) -- a runtime API, not
+  Markdown; covered by `e2e/steps-behaviors.spec.ts`
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been

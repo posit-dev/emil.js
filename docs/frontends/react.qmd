@@ -16,7 +16,7 @@ import { Deck, Slide, useEmilDeck } from '@emiljs/react';
 
 - `Deck` (with `DeckProps`): the deck container/controller.
 - `Slide` (with `SlideProps`): a single slide.
-- `useEmilDeck` (returning `EmilDeckContext`): access deck-mode state and controls from within the tree.
+- `useEmilDeck` (returning `EmilDeckContext`): access deck-mode state and controls from within the tree, including `stepsApi` for [step behaviors](../reference/step-behaviors.qmd).
 
 ## What it guarantees
 

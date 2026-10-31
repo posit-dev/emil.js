@@ -352,6 +352,106 @@ describe('hash option keeps the slide position in the URL', () => {
     expect(current(root)).toBe(1);
   });
 
+  describe('with a step', () => {
+    /** Slide 2 has three steps, so `#s2/2` is a real place. */
+    const deckWithSteps = () => makeDeck({ count: 3, steps: { 1: 3 } });
+    const stepOf = (root: HTMLElement, slide: number) =>
+      root
+        .querySelectorAll('section.slide')
+        [slide]!.getAttribute('data-emiljs-step');
+
+    test('a link with a step opens at that step', () => {
+      history.replaceState(null, '', '/#s2/2');
+      const root = deckWithSteps();
+      enhance(root, { hash: true });
+      expect(current(root)).toBe(1);
+      expect(stepOf(root, 1)).toBe('2');
+    });
+
+    test('a step past the last is clamped, and a bare slide id still means step 0', () => {
+      history.replaceState(null, '', '/#s2/99');
+      const root = deckWithSteps();
+      enhance(root, { hash: true });
+      expect(stepOf(root, 1)).toBe('3');
+      history.replaceState(null, '', '/#s2');
+      const bare = deckWithSteps();
+      enhance(bare, { hash: true });
+      expect(stepOf(bare, 1)).toBe('0');
+    });
+
+    test('a slide id that contains a slash still works, with and without a step', () => {
+      history.replaceState(null, '', '/#a/b');
+      const root = deckWithSteps();
+      root.querySelectorAll('section.slide')[1]!.id = 'a/b';
+      enhance(root, { hash: true });
+      expect(current(root)).toBe(1);
+      expect(stepOf(root, 1)).toBe('0');
+      history.replaceState(null, '', '/#a/b/2');
+      const again = deckWithSteps();
+      again.querySelectorAll('section.slide')[1]!.id = 'a/b';
+      enhance(again, { hash: true });
+      expect(stepOf(again, 1)).toBe('2');
+    });
+
+    test('a step that names no slide is ignored', () => {
+      history.replaceState(null, '', '/#nope/2');
+      const root = deckWithSteps();
+      enhance(root, { hash: true });
+      expect(current(root)).toBe(0);
+    });
+
+    test('writes the step on every press and drops it at step 0, without history entries', () => {
+      const before = history.length;
+      const deck = enhance(deckWithSteps(), { hash: true });
+      deck.go(1);
+      expect(location.hash).toBe('#s2');
+      deck.nextStep();
+      expect(location.hash).toBe('#s2/1');
+      deck.nextStep();
+      expect(location.hash).toBe('#s2/2');
+      deck.prevStep();
+      deck.prevStep();
+      expect(location.hash).toBe('#s2');
+      expect(history.length).toBe(before);
+    });
+
+    test('a load never writes the hash, so a first visit gains no #s1', () => {
+      enhance(deckWithSteps(), { hash: true });
+      expect(location.hash).toBe('');
+    });
+
+    test('follows hashchange to a step, as a jump', () => {
+      const root = deckWithSteps();
+      const deck = enhance(root, { hash: true });
+      const causes: string[] = [];
+      deck.on('slidechange', (p) => causes.push(`${p.cause}`));
+      deck.on('stepchange', (p) => causes.push(`${p.cause}`));
+      history.replaceState(null, '', '/#s2/3');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      expect(current(root)).toBe(1);
+      expect(stepOf(root, 1)).toBe('3');
+      history.replaceState(null, '', '/#s2/1');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      expect(stepOf(root, 1)).toBe('1');
+      expect(causes).toEqual(['jump', 'jump']);
+    });
+
+    test('a link lands without animating anything', () => {
+      history.replaceState(null, '', '/#s2/2');
+      const root = deckWithSteps();
+      const deck = enhance(root, { hash: true });
+      const seen: boolean[] = [];
+      deck.steps.define({
+        match: '[data-step]',
+        apply(_m, _state, ctx) {
+          seen.push(ctx.instant);
+        },
+      });
+      expect(seen.length).toBeGreaterThan(0);
+      expect(seen.every(Boolean)).toBe(true);
+    });
+  });
+
   test('destroy stops listening and restores the original hash', () => {
     history.replaceState(null, '', '/#s2');
     const root = makeDeck({ count: 4 });

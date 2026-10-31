@@ -50,6 +50,17 @@ export function makeDeck(spec: DeckSpec): HTMLElement {
   return root;
 }
 
+/** Append markup to a slide, before the deck is enhanced. */
+export function addToSlide(
+  root: HTMLElement,
+  index: number,
+  html: string,
+): void {
+  root
+    .querySelectorAll('section.slide')
+    [index]!.insertAdjacentHTML('beforeend', html);
+}
+
 export function press(root: HTMLElement, key: string): void {
   root.dispatchEvent(
     new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
