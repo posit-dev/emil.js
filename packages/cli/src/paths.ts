@@ -10,3 +10,8 @@ export function baseCssPath(): string {
 export function runtimeBundlePath(): string {
   return fileURLToPath(import.meta.resolve('@emiljs/runtime/auto.global.js'));
 }
+
+/** Absolute path to `@emiljs/runtime`'s step helpers bundle (for pages with no runtime, like the print page). */
+export function stepsBundlePath(): string {
+  return fileURLToPath(import.meta.resolve('@emiljs/runtime/steps.global.js'));
+}

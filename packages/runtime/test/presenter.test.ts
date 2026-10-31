@@ -125,6 +125,55 @@ describe('presenter view', () => {
     expect(hidden).toHaveLength(2);
   });
 
+  test('the next click and the clone follow the step plan: a shared number is one click, a multi-step element is several', () => {
+    const root = makeDeck({ count: 3 });
+    const slideAt = (i: number) => root.querySelectorAll('section.slide')[i]!;
+    slideAt(0).insertAdjacentHTML(
+      'beforeend',
+      '<p data-step data-step-at="1" id="a">a</p><p data-step data-step-at="1" id="b">b</p><p data-step id="c">c</p>',
+    );
+    slideAt(1).insertAdjacentHTML(
+      'beforeend',
+      '<p data-step data-step-count="2" id="m">m</p>',
+    );
+    const popup = popupWindow();
+    const { host, set } = hostFor(root);
+    const presenter = openPresenter(host, { open: () => popup })!;
+    const next = () =>
+      popup.document.querySelector<HTMLElement>('.pv-next .pv-frame')!.dataset
+        .preview;
+    const clone = (id: string) =>
+      popup.document
+        .querySelector(`.pv-current #${id}`)
+        ?.getAttribute('data-emiljs-step-state');
+
+    // Slide 1 has two steps (a and b together, then c), so two clicks stay on it.
+    expect(next()).toBe('0:1');
+    set({ index: 0, step: 1 });
+    presenter.update();
+    expect(next()).toBe('0:2');
+    expect([clone('a'), clone('b'), clone('c')]).toEqual([
+      'current',
+      'current',
+      'before',
+    ]);
+    set({ index: 0, step: 2 });
+    presenter.update();
+    expect(next()).toBe('1:0');
+
+    // Slide 2 has one element over two steps: two clicks, then on.
+    set({ index: 1, step: 0 });
+    presenter.update();
+    expect(next()).toBe('1:1');
+    set({ index: 1, step: 1 });
+    presenter.update();
+    expect(next()).toBe('1:2');
+    expect(clone('m')).toBe('current');
+    set({ index: 1, step: 2 });
+    presenter.update();
+    expect(next()).toBe('2:0');
+  });
+
   test('the last slide says it is the end of the deck', () => {
     const root = makeDeck({ count: 2 });
     const popup = popupWindow();

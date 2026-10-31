@@ -69,6 +69,23 @@ A `claim` or `rescan` inside a hook takes effect right after the change.
 - **Steps built by script**: add the `[data-step]` elements once in `prepare`, then `rescan()`.
 - **Width known to a script**: `claim` it in `prepare`.
 
+## Testing a behavior
+
+- `enhance(root, { instant: true })` makes every change instant and turns the slide transition off
+- Wait on `await deck.steps.idle()` (or `data-emiljs-steps-busy` leaving the container), never a timeout
+- `converge` from `@emiljs/runtime/testing` runs a fast sequence of moves and returns what you observed next to what a direct jump to the same place gives. Assert they are equal; a counter-based behavior fails it
+
+```js
+import { converge, snapshotAttrs } from '@emiljs/runtime/testing';
+const { moved, jumped } = await converge({
+  build: () => deck(),
+  setup: (d) => d.steps.define(behavior),
+  observe: (root) => snapshotAttrs(root, ['data-line']),
+  moves: (d) => { d.nextStep(); d.prevStep(); d.nextStep(); },
+});
+expect(moved).toBe(jumped);
+```
+
 ## Mistakes to avoid
 
 - A counter that changes on `current` drifts after a jump or going back. Read `state` and `ctx.local` instead.

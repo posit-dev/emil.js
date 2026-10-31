@@ -17,7 +17,12 @@
       "types": "./dist/auto.d.ts",
       "import": "./dist/auto.js"
     },
-    "./auto.global.js": "./dist/auto.global.js"
+    "./auto.global.js": "./dist/auto.global.js",
+    "./steps.global.js": "./dist/steps.global.js",
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    }
   },
   "scripts": {
     "build": "tsup",

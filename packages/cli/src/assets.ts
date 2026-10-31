@@ -9,13 +9,19 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { baseCssPath, runtimeBundlePath } from './paths.js';
+import { baseCssPath, runtimeBundlePath, stepsBundlePath } from './paths.js';
 
 export interface Assets {
   /** `@emiljs/core`'s `base.css`. */
   baseCss(): string;
   /** `@emiljs/runtime`'s standalone auto-enhance IIFE bundle. */
   runtimeJs(): string;
+  /**
+   * `@emiljs/runtime`'s step helpers bundle, which the PDF exporter loads into
+   * the print page for `--steps`. Optional: the embeddable build never exports
+   * and does not carry it.
+   */
+  stepsJs?(): string;
   /** Text of a file `@emiljs/themes` ships, by package subpath (`themes/dark.css`). */
   themeText(subpath: string): string;
   /** Absolute path of a file `@emiljs/themes` ships (a bundled theme asset), if any. */
@@ -27,6 +33,7 @@ export interface Assets {
 const fsAssets: Assets = {
   baseCss: () => readFileSync(baseCssPath(), 'utf8'),
   runtimeJs: () => readFileSync(runtimeBundlePath(), 'utf8'),
+  stepsJs: () => readFileSync(stepsBundlePath(), 'utf8'),
   themeText: (subpath) =>
     readFileSync(
       fileURLToPath(import.meta.resolve(`@emiljs/themes/${subpath}`)),

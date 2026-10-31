@@ -1,10 +1,11 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig([
-  // ESM API: `@emiljs/runtime` and `@emiljs/runtime/auto`. core/contract stay
-  // external (resolved at the consumer); no core runtime code is inlined.
+  // ESM API: `@emiljs/runtime`, `@emiljs/runtime/auto` and
+  // `@emiljs/runtime/testing`. core/contract stay external (resolved at the
+  // consumer); no core runtime code is inlined.
   {
-    entry: ['src/index.ts', 'src/auto.ts'],
+    entry: ['src/index.ts', 'src/auto.ts', 'src/testing.ts'],
     format: ['esm'],
     dts: true,
     clean: true,
@@ -15,6 +16,14 @@ export default defineConfig([
   // contract code), so it drops into a page with no imports.
   {
     entry: { auto: 'src/auto.ts' },
+    format: ['iife'],
+    clean: false,
+    minify: true,
+  },
+  // Standalone IIFE of the step helpers alone, for a page that has no runtime
+  // (the print page the PDF exporter opens). It enhances nothing.
+  {
+    entry: { steps: 'src/steps-entry.ts' },
     format: ['iife'],
     clean: false,
     minify: true,

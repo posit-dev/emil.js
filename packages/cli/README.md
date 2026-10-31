@@ -11,7 +11,7 @@ emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--the
 
 emiljs dev    <input> [--port n] [--open]
 
-emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2]
+emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2] [--steps]
                       [--out path] [--browser <path>] [--theme name]
 emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
 
@@ -132,6 +132,8 @@ If none is found, `export` fails with an actionable message. (Tests and CI use P
 | `pptx` | Coordinate mapping (see below). |
 
 `--range 1-3,5` selects slides (default: all). For single-file formats (`pdf`, `pptx`) `--out` may name the file (`deck.pdf`) or a directory.
+
+`--steps` (PDF only) prints one page per step instead of one per slide: a slide with S steps becomes S + 1 pages (the base state with nothing revealed, then each step), and a slide with no steps stays one page. Steps that share a number are one page, and an element over several steps (`count`) is a page per step. `--range` picks the slides first, so `--range 2 --steps` prints every state of slide 2. CSS that keys off step state (the hide rule, a fade, a highlight) prints as it looks on screen; script behaviors do not run, so a script-driven effect prints in its base look. Without `--steps` every slide prints once, in its final state. PNG and PPTX always export the final state, and `--steps` with them is an error.
 
 ### PPTX: editable shapes, not screenshots
 

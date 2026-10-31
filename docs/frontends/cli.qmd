@@ -54,6 +54,7 @@ emiljs export deck.md --format pdf
 | `--format <fmt>`   | Export format: `pdf`, `png`, or `pptx`.                  |
 | `--range <spec>`   | Slides to export, e.g. `"1-3,5"` (default: all).         |
 | `--scale <n>`      | Device pixel ratio for raster output.                    |
+| `--steps`          | PDF only: one page per step instead of one per slide.    |
 | `--out <path>`     | Output directory.                                        |
 | `--browser <path>` | Browser executable to drive (else discovered).           |
 | `--theme <name>`   | Override the document theme.                             |

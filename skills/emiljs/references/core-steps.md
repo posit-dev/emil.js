@@ -95,7 +95,10 @@ With the URL hash on (the CLI turns it on for a page with one deck), `#s3/2` ope
 
 When CSS is not enough: [steps-behaviors](steps-behaviors.md).
 
+## Printing each step
+
+`emiljs export deck.md --format pdf --steps` prints one page per step: S + 1 pages for a slide with S steps (the base state, then each step). Without `--steps`, and in a plain browser print, every slide prints once with everything shown. CSS state effects print as on screen; script behaviors do not run. See [core-cli](core-cli.md).
+
 ## Not supported yet
 
-- One printed page per step
 - `. . .` pauses and `.incremental` lists: write `{.step}` on each item

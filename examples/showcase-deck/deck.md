@@ -787,6 +787,8 @@ variant: section
 - Markdown sugar for incremental lists (`.incremental`) -- issue #185
 - Script behaviors on steps (`deck.steps.define`) -- a runtime API, not
   Markdown; covered by `e2e/steps-behaviors.spec.ts`
+- One printed page per step (`emiljs export --format pdf --steps`) -- a CLI
+  flag, not Markdown; covered by `packages/cli/test/export.test.ts`
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been

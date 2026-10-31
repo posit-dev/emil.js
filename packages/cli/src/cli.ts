@@ -213,6 +213,10 @@ export function createCli() {
       default: 1,
     })
     .option(
+      '--steps',
+      'PDF only: one page per step (a slide with S steps is S + 1 pages) instead of one per slide',
+    )
+    .option(
       '--og-image [spec]',
       'Export a social card: auto (slide 1) | slide-N',
     )

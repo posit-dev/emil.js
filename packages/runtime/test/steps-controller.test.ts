@@ -183,6 +183,38 @@ describe('cause, direction and instant', () => {
   });
 });
 
+describe('the instant option', () => {
+  test('makes a press instant and turns the slide transition off', () => {
+    const root = abcDeck();
+    const deck = enhance(root, { instant: true });
+    const seen: string[] = [];
+    deck.steps.define({
+      match: '#a',
+      apply(_m, _s, ctx) {
+        seen.push(`${ctx.cause}/${ctx.instant}/${ctx.reducedMotion}`);
+      },
+    });
+    deck.nextStep();
+    expect(seen).toEqual(['enter/true/true', 'step/true/true']);
+    expect(root.hasAttribute('data-emiljs-transition')).toBe(false);
+  });
+
+  test('is off by default: a press animates and the transition is on', () => {
+    const root = abcDeck();
+    const deck = enhance(root);
+    const seen: boolean[] = [];
+    deck.steps.define({
+      match: '#a',
+      apply(_m, _s, ctx) {
+        seen.push(ctx.instant);
+      },
+    });
+    deck.nextStep();
+    expect(seen).toEqual([true, false]);
+    expect(root.getAttribute('data-emiljs-transition')).toBe('fade');
+  });
+});
+
 describe('events carry the change', () => {
   test('stepchange has from, direction, cause and the elements shown and hidden', () => {
     const deck = enhance(abcDeck());

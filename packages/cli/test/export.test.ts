@@ -12,7 +12,11 @@ import {
 import { exportDeck } from '../src/commands/export.js';
 import { exportPdf } from '../src/export/pdf.js';
 import { exportPng } from '../src/export/png.js';
-import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
+import {
+  baseCssPath,
+  runtimeBundlePath,
+  stepsBundlePath,
+} from '../src/paths.js';
 import { tryPlaywrightDriver } from './helpers/playwright-driver.js';
 
 // Browser-free: the discovery/error path needs no browser and always runs.
@@ -70,6 +74,64 @@ describe('exportPdf (browser-free)', () => {
       { printBackground: true, preferCSSPageSize: true },
     ]);
     expect([...readFileSync(file).subarray(0, 4)]).toEqual(PDF_MAGIC);
+  });
+
+  /** A fake page that records what the exporter evaluates and when it prints. */
+  function recordingPage() {
+    const log: string[] = [];
+    const page: ExportPage = {
+      setViewport: async () => {},
+      screenshot: async () => new Uint8Array(PNG_MAGIC),
+      pdf: async () => {
+        log.push('pdf');
+        return new Uint8Array(PDF_MAGIC);
+      },
+      evaluate: async (fn: unknown, arg?: unknown) => {
+        log.push(typeof arg === 'string' ? `evaluate:${arg}` : 'evaluate');
+        void fn;
+        return undefined as never;
+      },
+    };
+    return { page, log };
+  }
+
+  test('without --steps it only prunes: the step helpers are never loaded', async () => {
+    const { page, log } = recordingPage();
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-pdf-'));
+    await exportPdf(page, { slides: [1], outFile: join(out, 'a.pdf') });
+    expect(log).toEqual(['evaluate', 'pdf']);
+  });
+
+  test('with --steps it prunes, loads the helpers, expands, and only then prints', async () => {
+    const { page, log } = recordingPage();
+    const out = mkdtempSync(join(tmpdir(), 'emiljs-pdf-'));
+    await exportPdf(page, {
+      slides: [1],
+      outFile: join(out, 'a.pdf'),
+      stepsJs: 'window.__emiljsSteps = {};',
+    });
+    expect(log).toEqual([
+      'evaluate',
+      'evaluate:window.__emiljsSteps = {};',
+      'evaluate',
+      'pdf',
+    ]);
+  });
+});
+
+describe('exportDeck --steps', () => {
+  test('is refused for formats that cannot make a page per step', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-steps-fmt-'));
+    const input = join(dir, 'deck.md');
+    writeFileSync(input, '# One\n\n- A {.step}\n');
+    for (const format of ['png', 'pptx'] as const) {
+      await expect(
+        exportDeck(input, { format, steps: true }),
+      ).rejects.toMatchObject({ code: 'STEPS_NEEDS_PDF' });
+    }
+    await expect(exportDeck(input, { steps: true })).rejects.toMatchObject({
+      code: 'STEPS_NEEDS_PDF',
+    });
   });
 });
 
@@ -216,6 +278,117 @@ describe('exportDeck (pdf)', () => {
     expect(rangedPages).toHaveLength(2);
     expect(rangedPages[0]).toContain(SLIDE_HEADINGS[0]);
     expect(rangedPages[1]).toContain(SLIDE_HEADINGS[1]);
+  }, 60_000);
+});
+
+// One page per step needs the built step helpers bundle as well.
+const stepsBuilt = built && existsSync(stepsBundlePath());
+
+// Slide 1: Alpha and Bravo share a number, Charlie follows (2 steps, 3 pages).
+// Slide 2: one element over three steps (3 steps, 4 pages). Slide 3: no steps.
+const STEPS_DECK = `# Slide One
+
+- Alpha {.step at=1}
+- Bravo {.step at=1}
+- Charlie {.step}
+
+***
+
+# Slide Two
+
+::: {.step count=3}
+Multiblock
+:::
+
+***
+
+# Slide Three
+
+Plain text
+`;
+
+describe('exportDeck (pdf, one page per step)', () => {
+  async function setup() {
+    if (!stepsBuilt) return null;
+    const driver = await tryPlaywrightDriver();
+    if (!driver) return null; // Playwright/Chromium not available; skip.
+    const dir = mkdtempSync(join(tmpdir(), 'emiljs-pdf-steps-'));
+    const input = join(dir, 'deck.md');
+    writeFileSync(input, STEPS_DECK);
+    return { driver, dir, input };
+  }
+
+  test('a slide with S steps is S + 1 pages, showing each state in order', async () => {
+    const ctx = await setup();
+    if (!ctx) return;
+    const [file] = await exportDeck(ctx.input, {
+      format: 'pdf',
+      out: join(ctx.dir, 'steps.pdf'),
+      steps: true,
+      driver: ctx.driver,
+    });
+    const pages = await pdfPageTexts(readFileSync(file!));
+    // 3 (two steps) + 4 (three steps) + 1 (none)
+    expect(pages).toHaveLength(8);
+    const [p1, p2, p3, q1, q2, q3, q4, last] = pages as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    // Slide one: base state, then Alpha and Bravo together, then Charlie.
+    expect(p1).toContain('slideone');
+    for (const word of ['alpha', 'bravo', 'charlie']) {
+      expect(p1).not.toContain(word);
+    }
+    expect(p2).toContain('alpha');
+    expect(p2).toContain('bravo');
+    expect(p2).not.toContain('charlie');
+    for (const word of ['alpha', 'bravo', 'charlie']) {
+      expect(p3).toContain(word);
+    }
+    // Slide two: hidden at the base state, then shown on each of its steps.
+    for (const page of [q1, q2, q3, q4]) expect(page).toContain('slidetwo');
+    expect(q1).not.toContain('multiblock');
+    for (const page of [q2, q3, q4]) expect(page).toContain('multiblock');
+    // Slide three has no steps: one page, in place.
+    expect(last).toContain('slidethree');
+    expect(last).toContain('plaintext');
+  }, 60_000);
+
+  test('--range picks the slides first, then every state of each', async () => {
+    const ctx = await setup();
+    if (!ctx) return;
+    const [file] = await exportDeck(ctx.input, {
+      format: 'pdf',
+      out: join(ctx.dir, 'range.pdf'),
+      range: '2',
+      steps: true,
+      driver: ctx.driver,
+    });
+    const pages = await pdfPageTexts(readFileSync(file!));
+    expect(pages).toHaveLength(4);
+    for (const page of pages) expect(page).toContain('slidetwo');
+  }, 60_000);
+
+  test('the default export is unchanged: one page per slide, final state', async () => {
+    const ctx = await setup();
+    if (!ctx) return;
+    const [file] = await exportDeck(ctx.input, {
+      format: 'pdf',
+      out: join(ctx.dir, 'plain.pdf'),
+      driver: ctx.driver,
+    });
+    const pages = await pdfPageTexts(readFileSync(file!));
+    expect(pages).toHaveLength(3);
+    for (const word of ['alpha', 'bravo', 'charlie']) {
+      expect(pages[0]).toContain(word);
+    }
+    expect(pages[1]).toContain('multiblock');
   }, 60_000);
 });
 

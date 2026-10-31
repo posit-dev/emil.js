@@ -37,6 +37,7 @@ export {
   InvalidRangeError,
   InvalidOgImageError,
   MissingFormatError,
+  StepsFormatError,
   toErrorPayload,
   type ErrorLocation,
   type ErrorPayload,

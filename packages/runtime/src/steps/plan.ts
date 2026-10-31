@@ -216,6 +216,21 @@ export function clearSteps(slide: HTMLElement): void {
 }
 
 /**
+ * A copy of `slide` frozen at step `step`: stamped as the live slide would be,
+ * and inert, since no behavior runs on it. The presenter's previews and the
+ * one-page-per-step PDF both use it, so there is one implementation. It does
+ * not know steps a script claimed (`deck.steps.claim`), so a slide whose width
+ * only a script knows is stamped from its declared width.
+ */
+export function snapshotSlide(slide: HTMLElement, step: number): HTMLElement {
+  const copy = slide.cloneNode(true) as HTMLElement;
+  // A copy of a live slide carries its stamps; start from the static markup.
+  clearSteps(copy);
+  applyStep(copy, step);
+  return copy;
+}
+
+/**
  * Warn once per deck about the removed `data-fragment` spelling: raw HTML
  * cannot be rejected at build time, so a stale deck would otherwise stop
  * stepping silently.

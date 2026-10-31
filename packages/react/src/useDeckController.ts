@@ -37,6 +37,7 @@ import {
   navPrev,
   navPrevStep,
   openPresenter,
+  prefersReducedMotion,
   resolveKey,
   clearSteps,
   RUNTIME_STYLE_ID,
@@ -100,7 +101,8 @@ export function useDeckController(
 
   const loop = opts.loop ?? false;
   const mediaDistance = Math.max(0, opts.mediaDistance ?? 1);
-  const transition = opts.transition ?? 'fade';
+  const instant = opts.instant ?? false;
+  const transition = instant ? false : (opts.transition ?? 'fade');
   const autoplayMs =
     typeof opts.autoplay === 'number' && opts.autoplay > 0 ? opts.autoplay : 0;
 
@@ -258,6 +260,7 @@ export function useDeckController(
     bootingRef.current = true;
     const controller = new StepController({
       root,
+      reducedMotion: () => instant || prefersReducedMotion(),
       refresh: () => {
         if (bootingRef.current) return;
         setState((s) => {
@@ -276,7 +279,7 @@ export function useDeckController(
       controller.destroy();
       if (controllerRef.current === controller) controllerRef.current = null;
     };
-  }, [rootRef, enabled]);
+  }, [rootRef, enabled, instant]);
 
   // Reflect the current nav state into the DOM (current slide, step,
   // media horizon, live-region announcement) — the analog of Deck.render().

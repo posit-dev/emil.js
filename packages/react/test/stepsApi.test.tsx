@@ -93,6 +93,26 @@ describe('stepsApi on the React deck', () => {
     expect(seen).toEqual(['step/forward/false', 'jump/forward/true']);
   });
 
+  test('the instant option makes a press instant and drops the slide transition', () => {
+    render(
+      <Deck source={SRC} mode="deck" options={{ instant: true }}>
+        <Capture />
+      </Deck>,
+    );
+    const seen: string[] = [];
+    act(() =>
+      ctx!.stepsApi.define({
+        match: '#a',
+        apply(_m, _s, c) {
+          seen.push(`${c.cause}/${c.instant}`);
+        },
+      }),
+    );
+    press('ArrowRight');
+    expect(seen).toEqual(['enter/true', 'step/true']);
+    expect(root().hasAttribute('data-emiljs-transition')).toBe(false);
+  });
+
   test('going back runs in reverse member order', () => {
     mount();
     const { behavior, log } = logger();
