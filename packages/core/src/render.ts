@@ -457,8 +457,8 @@ const SANITIZE_OPTIONS: IOptions = {
     '*': [
       'class',
       'id',
-      'data-fragment',
-      'data-fragment-index',
+      'data-step',
+      'data-step-at',
       'data-emiljs-anchor',
       'data-emiljs-positioned',
       'data-emiljs-hidden',
@@ -662,13 +662,26 @@ const POSITION_MIN: Record<keyof typeof POSITION_ATTRS, number> = {
   height: 0,
 };
 
+/** Attribute names removed when fragments were renamed to steps (SPEC A8). */
+const REMOVED_FRAGMENT_ATTRS = [
+  'data-fragment',
+  'data-fragment-index',
+  'fragment-index',
+];
+
+const REMOVED_FRAGMENT_MESSAGE =
+  '`.fragment` was renamed to `.step` (and `data-fragment-index` to `at`, as in `{.step at=2}`)';
+
 /**
  * `markdown-it-attrs` only assigns literal attributes; it has no concept of a
  * magic class or reserved key. This walks every token after parse and:
- * - translates the `.fragment` shorthand class into `data-fragment="true"`
- *   (issue #82 plan: fragment authoring sugar), rather than passing `fragment`
- *   through as a real CSS class;
- * - validates `data-fragment-index`, when present, is a non-negative integer;
+ * - translates the `.step` shorthand class into `data-step` (SPEC A8), rather
+ *   than passing `step` through as a real CSS class, and the bare `at=N` key on
+ *   a step into `data-step-at`; `at` (and a raw `data-step-at`) must be a
+ *   non-negative integer;
+ * - rejects the removed fragment spellings (`.fragment`, `data-fragment`,
+ *   `data-fragment-index`, `fragment-index`) with a migration error rather than
+ *   letting a stale deck silently stop stepping;
  * - translates `left`/`top`/`width`/`height`/`rotate`/`opacity`/`flip`/`crop`
  *   (SPEC A13) into `data-emiljs-positioned="true"` plus the corresponding
  *   `--emiljs-pos-*` style declarations, rather than passing them through as
@@ -694,10 +707,13 @@ function processAttributeTokens(tokens: Token[]): void {
     const classAttr = token.attrGet('class');
     if (classAttr) {
       const classes = classAttr.split(/\s+/).filter(Boolean);
-      const fragmentIndex = classes.indexOf('fragment');
-      if (fragmentIndex !== -1) {
-        classes.splice(fragmentIndex, 1);
-        token.attrSet('data-fragment', 'true');
+      if (classes.includes('fragment')) {
+        throw new Error(REMOVED_FRAGMENT_MESSAGE);
+      }
+      const stepIndex = classes.indexOf('step');
+      if (stepIndex !== -1) {
+        classes.splice(stepIndex, 1);
+        token.attrSet('data-step', '');
         if (classes.length) {
           token.attrSet('class', classes.join(' '));
         } else {
@@ -712,11 +728,26 @@ function processAttributeTokens(tokens: Token[]): void {
       }
     }
 
-    const fragmentIndexAttr = token.attrGet('data-fragment-index');
-    if (fragmentIndexAttr != null && !/^\d+$/.test(fragmentIndexAttr)) {
-      throw new Error(
-        `data-fragment-index must be a non-negative integer, got "${fragmentIndexAttr}"`,
-      );
+    for (const removed of REMOVED_FRAGMENT_ATTRS) {
+      if (token.attrGet(removed) != null) {
+        throw new Error(REMOVED_FRAGMENT_MESSAGE);
+      }
+    }
+
+    if (token.attrGet('data-step') != null) {
+      const at = token.attrGet('at');
+      if (at != null) {
+        token.attrSet('data-step-at', at);
+        const attrs = token.attrs!;
+        attrs.splice(
+          attrs.findIndex(([name]) => name === 'at'),
+          1,
+        );
+      }
+    }
+    const stepAtAttr = token.attrGet('data-step-at');
+    if (stepAtAttr != null && !/^\d+$/.test(stepAtAttr)) {
+      throw new Error(`at must be a non-negative integer, got "${stepAtAttr}"`);
     }
 
     const position: ElementPosition = {};
