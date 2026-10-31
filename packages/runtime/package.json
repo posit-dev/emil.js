@@ -1,7 +1,7 @@
 {
   "name": "@emiljs/runtime",
   "version": "0.1.0",
-  "description": "The emil.js deck-mode runtime: pure progressive enhancement over the static contract DOM (windowing, keyboard, fragments, transitions, timed).",
+  "description": "The emil.js deck-mode runtime: pure progressive enhancement over the static contract DOM (windowing, keyboard, steps, transitions, timed).",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

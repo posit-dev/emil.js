@@ -42,11 +42,13 @@ export { resolveKey, DEFAULT_BINDINGS, isEditableTarget } from './keyboard.js';
 export type { KeyAction } from './keyboard.js';
 export { windowIndices, normalizeIndex } from './windowing.js';
 export {
-  getFragments,
-  applyFragmentStep,
-  revealAllFragments,
-  fragmentCount,
-} from './fragments.js';
+  planSlide,
+  stepCount,
+  applyStep,
+  revealAllSteps,
+  warnLegacyFragments,
+} from './steps/plan.js';
+export type { StepMember, StepPlan } from './steps/plan.js';
 export { activateMedia, mediaHorizon } from './media.js';
 export { injectStyle, RUNTIME_STYLE_ID, RUNTIME_CSS } from './style.js';
 export { AutoTimer } from './timed.js';

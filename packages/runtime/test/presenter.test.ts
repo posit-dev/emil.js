@@ -2,7 +2,7 @@ import { Window as HappyWindow } from 'happy-dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { enhance } from '../src/deck.js';
 import { openPresenter, type PresenterHost } from '../src/presenter.js';
-import { fragmentCount } from '../src/fragments.js';
+import { stepCount } from '../src/steps/plan.js';
 import { navNextStep, navPrevStep } from '../src/index.js';
 import { getSlides } from '../src/dom.js';
 import { cleanup, makeDeck, press } from './support.js';
@@ -32,7 +32,7 @@ function hostFor(root: HTMLElement) {
   const config = () => ({
     total: slides.length,
     loop: false,
-    stepsAt: (i: number) => fragmentCount(slides[i]!),
+    stepsAt: (i: number) => stepCount(slides[i]!),
   });
   const host: PresenterHost = {
     root,
@@ -97,15 +97,15 @@ describe('presenter view', () => {
     expect(popup.document.querySelector('.pv-notes hr')).not.toBeNull();
   });
 
-  test('the next preview is the next fragment first, then the next slide', () => {
-    const root = makeDeck({ count: 3, fragments: { 0: 1 } });
+  test('the next preview is the next step first, then the next slide', () => {
+    const root = makeDeck({ count: 3, steps: { 0: 1 } });
     const popup = popupWindow();
     const { host, set } = hostFor(root);
     const presenter = openPresenter(host, { open: () => popup })!;
     const nextFrame = () =>
       popup.document.querySelector<HTMLElement>('.pv-next .pv-frame')!;
 
-    // Slide 1 has one fragment, so the next click stays on it.
+    // Slide 1 has one step, so the next click stays on it.
     expect(nextFrame().dataset.preview).toBe('0:1');
     set({ index: 0, step: 1 });
     presenter.update();
@@ -113,14 +113,14 @@ describe('presenter view', () => {
     expect(nextFrame().querySelector('h1')?.textContent).toBe('Slide 2');
   });
 
-  test('fragments beyond the previewed step are hidden in the clone', () => {
-    const root = makeDeck({ count: 1, fragments: { 0: 2 } });
+  test('steps beyond the previewed step are hidden in the clone', () => {
+    const root = makeDeck({ count: 1, steps: { 0: 2 } });
     const popup = popupWindow();
     const { host } = hostFor(root);
     openPresenter(host, { open: () => popup });
 
     const hidden = popup.document.querySelectorAll(
-      '.pv-current [data-fragment][data-emiljs-fragment-hidden]',
+      '.pv-current [data-step][data-emiljs-step-hidden]',
     );
     expect(hidden).toHaveLength(2);
   });

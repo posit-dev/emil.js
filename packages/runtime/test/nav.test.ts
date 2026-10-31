@@ -10,7 +10,7 @@ import {
   type NavConfig,
 } from '../src/nav.js';
 
-/** A config with `steps` fragments on every slide. */
+/** A config with `steps` steps on every slide. */
 const cfg = (total: number, steps = 0, loop = false): NavConfig => ({
   total,
   loop,
@@ -57,21 +57,21 @@ describe('nav state machine (DOM-free)', () => {
     expect(next({ index: 2, step: 0 }, c)).toEqual({ index: 0, step: 0 });
   });
 
-  test('nextStep reveals fragments then advances the slide', () => {
+  test('nextStep reveals steps then advances the slide', () => {
     const c = cfg(2, 2);
     let s = INITIAL_NAV;
     s = nextStep(s, c);
     expect(s).toEqual({ index: 0, step: 1 });
     s = nextStep(s, c);
     expect(s).toEqual({ index: 0, step: 2 });
-    s = nextStep(s, c); // past last fragment -> next slide
+    s = nextStep(s, c); // past last step -> next slide
     expect(s).toEqual({ index: 1, step: 0 });
   });
 
-  test('prevStep hides fragments, then retreats revealing the prior slide fully', () => {
+  test('prevStep hides steps, then retreats revealing the prior slide fully', () => {
     const c = cfg(2, 2);
     expect(prevStep({ index: 0, step: 2 }, c)).toEqual({ index: 0, step: 1 });
-    // stepping back off slide 1 lands on slide 0 with all fragments revealed
+    // stepping back off slide 1 lands on slide 0 with all steps revealed
     expect(prevStep({ index: 1, step: 0 }, c)).toEqual({ index: 0, step: 2 });
   });
 

@@ -15,7 +15,7 @@
  * `--emiljs-scale` custom property the slides already use, with media and
  * embeds stripped so the audience's copy is the only one that plays.
  */
-import { applyFragmentStep } from './fragments.js';
+import { applyStep } from './steps/plan.js';
 import { CURRENT_ATTR } from './attrs.js';
 import { DEFAULT_BINDINGS, resolveKey } from './keyboard.js';
 import { nextStep as navNextStep } from './nav.js';
@@ -260,7 +260,7 @@ export function openPresenter(
   doc.documentElement.replaceChild(body, doc.body);
 
   // --- previews ------------------------------------------------------------
-  /** A scaled, inert copy of slide `index` at fragment `step`. */
+  /** A scaled, inert copy of slide `index` at `step`. */
   const preview = (index: number, step: number, scale: number): HTMLElement => {
     const wrap = root.cloneNode(false) as HTMLElement;
     wrap.removeAttribute('id');
@@ -271,7 +271,7 @@ export function openPresenter(
     for (const embed of slide.querySelectorAll('.emiljs-bg, iframe, video')) {
       embed.remove();
     }
-    applyFragmentStep(slide, step);
+    applyStep(slide, step);
     slide.style.setProperty('--emiljs-scale', String(scale));
     wrap.append(slide);
     return wrap;
@@ -321,7 +321,7 @@ export function openPresenter(
       notes.scrollTop = 0;
     }
 
-    // What the next click shows: another fragment of this slide, else the next slide.
+    // What the next click shows: another step of this slide, else the next slide.
     const upcoming = navNextStep(state, config);
     const upKey =
       upcoming === state ? 'end' : `${upcoming.index}:${upcoming.step}`;

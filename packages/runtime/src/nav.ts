@@ -14,14 +14,14 @@ import { normalizeIndex } from './windowing.js';
 export interface NavState {
   /** Current slide index. */
   readonly index: number;
-  /** Current fragment step within the slide (0 = no fragments revealed). */
+  /** Current step within the slide (0 = no steps revealed). */
   readonly step: number;
 }
 
 export interface NavConfig {
   readonly total: number;
   readonly loop: boolean;
-  /** Fragment (step) count for the slide at `index`. */
+  /** Step count for the slide at `index`. */
   readonly stepsAt: (index: number) => number;
   /** Slides that sequential navigation passes over (hidden slides, SPEC A33). Explicit jumps (`go`) still land on them. */
   readonly skip?: (index: number) => boolean;
@@ -40,7 +40,7 @@ export function go(
   return { index: next, step: 0 };
 }
 
-/** Jump to a slide at a specific fragment step (step clamped to the slide's range). */
+/** Jump to a slide at a specific step (step clamped to the slide's range). */
 export function goToStep(
   state: NavState,
   config: NavConfig,
@@ -87,7 +87,7 @@ export function prev(state: NavState, config: NavConfig): NavState {
   return go(state, config, neighbour(state, config, -1));
 }
 
-/** Reveal the next fragment, or advance to the next slide when fully revealed. */
+/** Reveal the next step, or advance to the next slide when fully revealed. */
 export function nextStep(state: NavState, config: NavConfig): NavState {
   if (state.step < config.stepsAt(state.index)) {
     return { index: state.index, step: state.step + 1 };
@@ -96,8 +96,8 @@ export function nextStep(state: NavState, config: NavConfig): NavState {
 }
 
 /**
- * Hide the last-revealed fragment, or retreat to the previous slide landing with
- * all of its fragments revealed (matching backward navigation in decks).
+ * Hide the last-revealed step, or retreat to the previous slide landing with
+ * all of its steps revealed (matching backward navigation in decks).
  */
 export function prevStep(state: NavState, config: NavConfig): NavState {
   if (state.step > 0) return { index: state.index, step: state.step - 1 };
