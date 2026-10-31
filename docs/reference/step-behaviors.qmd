@@ -113,6 +113,25 @@ The CLI's pages enhance every deck on load. A script on the page reaches the dec
 </script>
 ```
 
+### In a file
+
+To keep the code out of the Markdown, put it in a file in the deck's `assets/` folder and load it with a `<script src>` line in the deck:
+
+```markdown
+<script src="assets/my-steps.js"></script>
+
+- A step this drives {.step .fx}
+```
+
+with `my-steps.js` holding the snippet above. A normal build copies `assets/` next to the page, and `--self-contained` inlines the file into it, so both kinds of output work. Put the tag anywhere in the deck: the runtime script comes after all the slides, so your listener is registered in time. Two limits:
+
+- A file outside `assets/` is not copied. The tag stays in the page and the file is missing unless the output folder is the deck's own folder.
+- A `<script>` is raw HTML, so it works in a trusted build and is removed by `--sanitize`.
+
+There is no frontmatter key or folder convention that loads a behavior for you yet.
+
+### In React and with the ESM API
+
 In a React app, use `useEmilDeck().stepsApi`, which has the same four calls (`steps` is already the step count there). A behavior defined before the container mounts is kept and applied when it does. With the ESM API, `enhance()` returns the deck.
 
 ## Testing
