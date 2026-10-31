@@ -458,13 +458,14 @@ describe('FilmStrip step sub-frames (issue #286)', () => {
     render(<Harness source={SRC_STEPS} />);
 
     const base = screen.getByLabelText('Slide 1, base state');
-    expect(base.querySelectorAll('[data-emiljs-step-hidden]')).toHaveLength(2);
+    const pending = '[data-emiljs-step-state="before"]';
+    expect(base.querySelectorAll(pending)).toHaveLength(2);
 
     const step1 = screen.getByLabelText('Slide 1, step 1 of 2');
-    expect(step1.querySelectorAll('[data-emiljs-step-hidden]')).toHaveLength(1);
+    expect(step1.querySelectorAll(pending)).toHaveLength(1);
 
     const step2 = screen.getByLabelText('Slide 1, step 2 of 2');
-    expect(step2.querySelectorAll('[data-emiljs-step-hidden]')).toHaveLength(0);
+    expect(step2.querySelectorAll(pending)).toHaveLength(0);
   });
 
   test('clicking a step tile jumps the canvas to that slide at that step', () => {

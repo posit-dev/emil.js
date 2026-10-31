@@ -38,7 +38,7 @@ import {
   navPrevStep,
   openPresenter,
   resolveKey,
-  revealAllSteps,
+  clearSteps,
   RUNTIME_STYLE_ID,
   stepCount,
   TRANSITION_ATTR,
@@ -207,7 +207,7 @@ export function useDeckController(
       getSlides(root).forEach((slide, i) => {
         if (i === 0) slide.setAttribute(CURRENT_ATTR, '');
         else slide.removeAttribute(CURRENT_ATTR);
-        revealAllSteps(slide);
+        clearSteps(slide);
       });
       root.removeAttribute(TRANSITION_ATTR);
       if (originalMode === null) root.removeAttribute('data-mode');
@@ -227,11 +227,11 @@ export function useDeckController(
       if (i === state.index) slide.setAttribute(CURRENT_ATTR, '');
       else {
         slide.removeAttribute(CURRENT_ATTR);
-        revealAllSteps(slide);
+        clearSteps(slide);
       }
     });
     const cur = slides[state.index];
-    if (cur) applyStep(cur, state.step);
+    if (cur) applyStep(cur, state.step, true);
     for (const i of mediaHorizon(state.index, total, mediaDistance)) {
       const s = slides[i];
       if (s) activateMedia(s);

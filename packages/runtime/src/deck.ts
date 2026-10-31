@@ -21,7 +21,7 @@ import {
 import { openPresenter, type Presenter } from './presenter.js';
 import {
   applyStep,
-  revealAllSteps,
+  clearSteps,
   stepCount,
   warnLegacyFragments,
 } from './steps/plan.js';
@@ -217,7 +217,7 @@ export class Deck implements EmilDeck {
     this.slides.forEach((slide, i) => {
       if (i === 0) slide.setAttribute(CURRENT_ATTR, '');
       else slide.removeAttribute(CURRENT_ATTR);
-      revealAllSteps(slide);
+      clearSteps(slide);
     });
     this.root.removeAttribute(TRANSITION_ATTR);
 
@@ -241,7 +241,7 @@ export class Deck implements EmilDeck {
       if (i === this.state.index) slide.setAttribute(CURRENT_ATTR, '');
       else {
         slide.removeAttribute(CURRENT_ATTR);
-        revealAllSteps(slide);
+        clearSteps(slide);
       }
     });
     this.applyStep(null);
@@ -307,7 +307,7 @@ export class Deck implements EmilDeck {
 
   private applyStep(event: DeckEvent | null): void {
     const slide = this.slides[this.state.index];
-    if (slide) applyStep(slide, this.state.step);
+    if (slide) applyStep(slide, this.state.step, true);
     if (event) this.emit(event);
     if (event) this.presenter?.update();
   }
