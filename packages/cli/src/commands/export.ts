@@ -31,7 +31,12 @@ import {
   type OgExportParams,
 } from '../export/og.js';
 import { parseRange } from '../export/range.js';
-import { InvalidOgImageError, MissingFormatError } from '../errors.js';
+import { getAssets } from '../assets.js';
+import {
+  InvalidOgImageError,
+  MissingFormatError,
+  StepsFormatError,
+} from '../errors.js';
 
 export type ExportFormat = 'pdf' | 'png' | 'pptx';
 
@@ -41,6 +46,12 @@ export interface ExportOptions {
   out?: string;
   range?: string;
   scale?: number;
+  /**
+   * PDF only: one page per step instead of one per slide. A slide with S steps
+   * becomes S + 1 pages (the base state, then each step); a slide with none
+   * stays one page. Default: one page per slide in its final state.
+   */
+  steps?: boolean;
   /** Social card instead of a `--format` export: `auto`/`true`, `slide-N`, or a number. */
   ogImage?: string | number | boolean;
   /** Explicit browser executable path (else discovered / from env). */
@@ -75,6 +86,12 @@ export async function exportDeck(
   input: string,
   options: ExportOptions,
 ): Promise<string[]> {
+  if (options.steps && options.format !== 'pdf') {
+    throw new StepsFormatError(
+      '--steps (one page per step) needs --format pdf; PNG and PPTX export the final state of each slide',
+      { input },
+    );
+  }
   const source = readFileSync(input, 'utf8');
   const deck = parse(source);
   const total = deck.slides.length;
@@ -132,7 +149,14 @@ export async function exportDeck(
           // PDF is a single file; `--out` may name it or a directory.
           const outFile = resolveFileOut(options.out, input, 'pdf');
           mkdirSync(dirname(outFile), { recursive: true });
-          return exportPdf(page, { slides, outFile });
+          const stepsJs = options.steps ? getAssets().stepsJs?.() : undefined;
+          if (options.steps && !stepsJs) {
+            throw new StepsFormatError(
+              '--steps needs the runtime step helpers, which this build does not carry',
+              { input },
+            );
+          }
+          return exportPdf(page, { slides, outFile, stepsJs });
         }
         case 'pptx': {
           // PPTX is a single file; `--out` may name it or a directory.

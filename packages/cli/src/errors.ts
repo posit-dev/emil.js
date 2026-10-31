@@ -78,6 +78,14 @@ export class MissingFormatError extends EmiljsError {
   }
 }
 
+/** `--steps` (one page per step) was asked of a format that cannot make them. */
+export class StepsFormatError extends EmiljsError {
+  constructor(message: string, options: EmiljsErrorOptions = {}) {
+    super('STEPS_NEEDS_PDF', message, options);
+    this.name = 'StepsFormatError';
+  }
+}
+
 /** The shape of the JSON object printed to stderr on failure under `--json`. */
 export interface ErrorPayload {
   ok: false;
