@@ -6,7 +6,7 @@ What you lay out is exactly what every viewer sees. Slides scale to fit any wind
 
 ## How it works
 
-Each slide is a fixed-aspect bounding box (the canvas). Rather than re-flowing content at each viewport width the way responsive web pages do, emil.js scales the whole canvas with pure-CSS `zoom` to fit the available space. Because the layout is computed once at the canvas's native size, there are no breakpoints and no surprises when the window changes size.
+Each slide is a fixed-aspect bounding box (the canvas). Rather than re-flowing content at each viewport width the way responsive web pages do, emil.js magnifies the whole canvas with a pure-CSS `transform: scale` to fit the available space. Because the layout is computed once at the canvas's native size, there are no breakpoints and no surprises when the window changes size.
 
 ## Why it matters
 

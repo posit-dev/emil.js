@@ -85,11 +85,17 @@ Any other `data-step-*` attribute is yours and passes through, including when bu
 :::
 ```
 
-Nothing reads it yet. The runtime API that lets a script read it per step is not built (see below).
+A behavior reads it as `member.payload` (see [steps-behaviors](steps-behaviors.md)).
+
+## Linking to a step
+
+With the URL hash on (the CLI turns it on for a page with one deck), `#s3/2` opens slide 3 at step 2, without animation, and the address updates as you step. A step past the slide's last is clamped.
+
+## Script on steps
+
+When CSS is not enough: [steps-behaviors](steps-behaviors.md).
 
 ## Not supported yet
 
-- A script API (`deck.steps.define`) to run code on a step. Use CSS state hooks
-- The step in the URL hash
 - One printed page per step
 - `. . .` pauses and `.incremental` lists: write `{.step}` on each item
