@@ -44,13 +44,13 @@ const fixtures = {
       slides: [{ valid: true }, { valid: true }],
     },
   },
-  '04-fragments': {
-    input: `# Fragments\n\n<ul>\n<li data-fragment>First</li>\n<li data-fragment data-fragment-index="2">Second</li>\n</ul>\n`,
+  '04-steps': {
+    input: `# Steps\n\n<ul>\n<li data-step>First</li>\n<li data-step data-step-at="2">Second</li>\n</ul>\n`,
     body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
-<h1 data-emiljs-anchor="b0">Fragments</h1>
+<h1 data-emiljs-anchor="b0">Steps</h1>
 <ul>
-<li data-fragment>First</li>
-<li data-fragment data-fragment-index="2">Second</li>
+<li data-step>First</li>
+<li data-step data-step-at="2">Second</li>
 </ul>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
@@ -815,6 +815,22 @@ $$</p>
     body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Spans</h1>
 <p data-emiljs-anchor="b1">An <span style="text-decoration: underline">underlined</span>, <span style="color: red">red</span> and <span class="hl" style="background-color: yellow">highlighted</span> word.</p>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
+  // SPEC A8: `.step` and the bare `at` key. Elements sharing a number are one
+  // step; the runtime, not the DOM, computes the final numbering (A8), so the
+  // markup only carries the author's own `data-step`/`data-step-at`.
+  '54-step-numbering': {
+    input: `# Steps\n\n- First {.step at=1}\n- Second {.step at=1}\n- Third {.step}\n- Fourth {.step at=5}\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Steps</h1>
+<ul data-emiljs-anchor="b1">
+<li data-step data-step-at="1">First</li>
+<li data-step data-step-at="1">Second</li>
+<li data-step>Third</li>
+<li data-step data-step-at="5">Fourth</li>
+</ul>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
