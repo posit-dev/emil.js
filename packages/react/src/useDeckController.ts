@@ -53,6 +53,7 @@ import {
   type StepCause,
   type StepDirection,
   type StepsApi,
+  videoClips,
 } from '@emiljs/runtime';
 
 export interface DeckController {
@@ -261,6 +262,7 @@ export function useDeckController(
     const controller = new StepController({
       root,
       reducedMotion: () => instant || prefersReducedMotion(),
+      behaviors: [videoClips],
       refresh: () => {
         if (bootingRef.current) return;
         setState((s) => {

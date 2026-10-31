@@ -4,7 +4,7 @@ How the `emiljs` agent skill pack relates to the source of truth, and how to kee
 
 ## Source
 
-**Written against commit:** `2bdf591` (main, 2026-10-31)
+**Written against commit:** `1d4c8e1` (main, 2026-10-31)
 
 | Source | Feeds |
 |--------|-------|
@@ -69,7 +69,7 @@ When an author-facing construct lands (a new `SPEC.md` assertion, a frontmatter 
 To see what changed since the last sync:
 
 ```sh
-git diff 2bdf591..HEAD -- packages/contract packages/themes/src packages/cli/README.md
+git diff 1d4c8e1..HEAD -- packages/contract packages/themes/src packages/cli/README.md
 ```
 
 ## The `emiljs-from-quarto` pack
@@ -113,3 +113,4 @@ A construct's mapping that needs a new example goes in the smallest example that
 | 2026-10-15 | ad0b4c0 | Initial pack (issue #435) |
 | 2026-10-30 | 01d64a2 | Added the `emiljs-from-quarto` pack (issue #500) |
 | 2026-10-31 | 2bdf591 | Steps: renamed from fragments, added `core-steps` (state hooks, `count`, `for`, `reveal`) |
+| 2026-10-31 | 1d4c8e1 | Steps: behavior API (`steps-behaviors`), per-step print pages, step effects (`fade`, `highlight-current`) and video clips; `emiljs-from-quarto` maps `fade-in` and `highlight-current-*` |

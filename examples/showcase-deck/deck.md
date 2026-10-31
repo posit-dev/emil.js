@@ -646,6 +646,16 @@ The target of a gate: `for="#demo-target"` on an empty step.
 
 ***
 
+## Ready-made step effects
+
+Two classes ship with the vocabulary, so there is no CSS to write:
+
+- Fades in on its step {.step .fade}
+- Highlighted while it is the current step {.step .highlight-current}
+- Print and the static page show all of it {.step}
+
+***
+
 ## Linking to a step
 
 In a built page the address follows the deck: `#s3` is slide 3, and `#s3/2` is slide 3 at step 2.
@@ -787,6 +797,9 @@ variant: section
 - Markdown sugar for incremental lists (`.incremental`) -- issue #185
 - Script behaviors on steps (`deck.steps.define`) -- a runtime API, not
   Markdown; covered by `e2e/steps-behaviors.spec.ts`
+- Video clips on a step (`::: {.step for="#v" data-step-start=2 data-step-end=6}`)
+  -- needs a bundled video file, which this folder does not have; covered by
+  `e2e/steps-effects.spec.ts`
 - One printed page per step (`emiljs export --format pdf --steps`) -- a CLI
   flag, not Markdown; covered by `packages/cli/test/export.test.ts`
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented

@@ -96,6 +96,23 @@ A few more keys cover other shapes of reveal:
 | `::: {.step for="#chart"}` then `:::` | An empty step (a gate) that stands for another element: the target named by `for` gets the gate's state. |
 | `{.step data-step-turn=4}` | Any other `data-step-*` attribute is your own per-step data and passes through. |
 
+### Ready-made effects
+
+Two [classes](../reference/classes.qmd#step-effects) cover the common cases with no CSS: `{.step .fade}` fades an element in on its step, and `{.step .highlight-current}` highlights it while its step is the current one.
+
+### Playing a clip of a video
+
+A gate that names a `<video>` plays a clip of it. Give the clip's start and end in seconds:
+
+```markdown
+<video id="demo" src="demo.mp4" muted playsinline></video>
+
+::: {.step for="#demo" data-step-start=2 data-step-end=6}
+:::
+```
+
+The clip plays on a forward press only (a link, going back or reduced motion leaves the video paused at the clip's start), stops at its end, and moving on does not cut it short. Several gates can name one video, each a clip of its own.
+
 ### Styling by step state
 
 In deck mode the runtime marks each step `before`, `current` or `after` (never two at once) with `data-emiljs-step-state`, so an effect is plain CSS. Write the final look as the default and describe the earlier state as a change, so print and the static page show the final look with no extra work:

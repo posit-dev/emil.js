@@ -53,6 +53,7 @@ export {
 } from './steps/plan.js';
 export { expandStepsForPrint } from './steps/print.js';
 export { StepController } from './steps/controller.js';
+export { videoClips } from './behaviors/video.js';
 export type { StepControllerOptions } from './steps/controller.js';
 export type {
   StepAnimateOptions,

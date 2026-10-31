@@ -102,6 +102,8 @@ variant: section
 | Steps | `{.step}` and `{.step at=2}` stepped reveal in deck mode | [core-steps](references/core-steps.md) |
 | Multi-step and gates | `{.step count=3}`, `{.step reveal=none}`, `{.step for="#x"}` | [core-steps](references/core-steps.md) |
 | Style by step state | `[data-emiljs-step-state="before"]` and `current` in CSS | [core-steps](references/core-steps.md) |
+| Step effects | `{.step .fade}`, `{.step .highlight-current}` | [core-steps](references/core-steps.md) |
+| Play a video clip on a step | `::: {.step for="#v" data-step-start=2 data-step-end=6}` | [core-steps](references/core-steps.md) |
 | Link to a step | `#s3/2` opens slide 3 at step 2 | [core-steps](references/core-steps.md) |
 | Script on steps | `deck.steps.define({ match, apply(member, state, ctx) })` | [steps-behaviors](references/steps-behaviors.md) |
 | Image captions | image paragraph, then a `{.caption}` paragraph | [core-syntax](references/core-syntax.md) |

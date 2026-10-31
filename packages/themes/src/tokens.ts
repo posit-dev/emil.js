@@ -209,6 +209,9 @@ export const CLASSES: readonly string[] = [
   'callout-important',
   // Asides (issue #265)
   'aside',
+  // Step effects (SPEC A44): CSS keyed to the step state, so no script
+  'fade',
+  'highlight-current',
 ] as const;
 
 /**

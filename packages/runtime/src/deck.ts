@@ -5,6 +5,7 @@
  * provably non-load-bearing.
  */
 import { CONTROL_CLASS, CURRENT_ATTR, TRANSITION_ATTR } from './attrs.js';
+import { videoClips } from './behaviors/video.js';
 import { getLiveRegion, getSlides, prefersReducedMotion } from './dom.js';
 import { DEFAULT_BINDINGS, resolveKey } from './keyboard.js';
 import { activateMedia, mediaHorizon } from './media.js';
@@ -91,6 +92,7 @@ export class Deck implements EmilDeck {
       root,
       refresh: () => this.refreshSteps(),
       reducedMotion: () => instant || prefersReducedMotion(),
+      behaviors: [videoClips],
     });
     this.steps = this.controller.api;
 

@@ -76,6 +76,39 @@ In deck mode the runtime stamps state on the DOM. Write the final look as the de
 - Steps get no default transition
 - Put CSS in a theme file, or in a raw `<style>` block in a trusted deck. None of this exists in static, scroll or print output, which is the point
 
+## Ready-made effects
+
+Two classes ship with the bundled vocabulary, so most decks need no CSS:
+
+```md
+- Fades in on its step {.step .fade}
+- Highlighted while it is the current step {.step .highlight-current}
+```
+
+- `.fade`: invisible before its step, then fades in (and back out when stepping back)
+- `.highlight-current`: highlighted in the accent color while its step is the current one, normal before and after
+- Both print as the finished slide and need no script. Under reduced motion the fade is instant
+- They turn off with `vocabulary: false` (see [style-tokens](style-tokens.md)), as do all bundled classes
+- Not available: `fade-up`, `grow`, `highlight-red` and the other reveal.js fragment classes. Write CSS (above) for those
+
+## Play a clip of a video
+
+An empty step (a gate) that names a `<video>` with `for` plays a clip of it:
+
+```md
+<video id="demo" src="demo.mp4" muted playsinline></video>
+
+::: {.step for="#demo" data-step-start=2 data-step-end=6}
+:::
+```
+
+- `data-step-start` and `data-step-end` are seconds. Start defaults to 0, and with no end the clip plays to the end of the video
+- Several gates can name one video, each a clip of its own. The latest revealed gate decides what the video shows
+- It plays on a forward press only. A jump, a link, going back, or reduced motion leaves the video paused at the clip's start; a gate that has gone by shows its last frame
+- Moving on does not cut a clip short, and leaving the slide pauses it
+- Give the video `muted` (browsers refuse autoplay with sound) and, for it to play on a phone, `playsinline`
+- It is built in: there is nothing to register
+
 ## Per-step data
 
 Any other `data-step-*` attribute is yours and passes through, including when building with `--sanitize`:

@@ -99,4 +99,4 @@ Plenty of text that would scroll in reveal.js.
 Footer for this slide only
 :::
 
-This line fades in later. {.fragment .fade-up fragment-index=2}
+This line fades in later. {.fragment .fade-in fragment-index=2}

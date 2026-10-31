@@ -742,3 +742,27 @@
   grid-column: 3;
   justify-self: end;
 }
+
+/* ==== Step effects (SPEC A44) ====
+ * The final look is the default and a step state describes the change, so the
+ * static page, scroll mode and print show the finished slide with no extra
+ * work. The runtime hides a step before its turn with a rule in a cascade
+ * layer, so these ordinary rules need no `!important`. Prefer `transition` on
+ * the state: the browser retargets it if the audience steps back mid-fade. */
+.emiljs .slide .fade {
+  transition: opacity 0.3s ease;
+}
+.emiljs .slide .fade[data-emiljs-step-state='before'] {
+  opacity: 0;
+}
+.emiljs .slide .highlight-current {
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.emiljs .slide .highlight-current[data-emiljs-step-state='current'] {
+  background-color: color-mix(in srgb, var(--emiljs-accent) 22%, transparent);
+  box-shadow: 0 0 0 0.15em
+    color-mix(in srgb, var(--emiljs-accent) 22%, transparent);
+  border-radius: 0.2em;
+}

@@ -57,7 +57,7 @@ Empty `.fragment` divs that only exist so a script can advance something (`::: {
 - Three {.step}
 ```
 
-**Effects and order**: keep `.step`, drop the effect class (`fade-in`, `fade-up`, `grow`, `highlight-red`, ...) and note it. `fragment-index=2` becomes `at=2`: `{.fragment fragment-index=2}` is `{.step at=2}`. Elements that share a number appear together, in emil.js as in Quarto.
+**Effects and order**: two effect classes have an emil.js equivalent, so keep `.step` and map them. `fade-in` becomes `.fade` (it fades in on its step), and `highlight-current-red`, `-green` and `-blue` become `.highlight-current`, which highlights the step while it is the current one in the accent color, not the color named, so note that. Drop every other effect class (`fade-up`, `fade-out`, `grow`, `shrink`, `strike`, `highlight-red`, ...) and note it. `fragment-index=2` becomes `at=2`: `{.fragment .fade-in fragment-index=2}` is `{.step .fade at=2}`. Elements that share a number appear together, in emil.js as in Quarto.
 
 **Mixed slides**: Quarto always reveals every indexed fragment before any unindexed one. emil.js numbers steps in document order instead, so a slide that mixes indexed and unindexed fragments would change order if converted literally. On such a slide, write an explicit `at` on every step so the order matches Quarto: keep each indexed number, and give the unindexed ones, in document order, the numbers after the largest index. For example, three fragments written as unindexed, `fragment-index=1`, unindexed become:
 

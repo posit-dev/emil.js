@@ -46,6 +46,11 @@ export interface StepControllerOptions {
   refresh(slide?: HTMLElement): void;
   /** Overridable for tests; defaults to the `prefers-reduced-motion` media query. */
   reducedMotion?: () => boolean;
+  /**
+   * Behaviors registered at construction, before any slide is applied, so a
+   * shipped behavior takes effect on the first render with no second pass.
+   */
+  behaviors?: StepBehavior[];
 }
 
 interface MemberRuntime {
@@ -106,6 +111,7 @@ export class StepController {
   private refreshQueued = false;
 
   constructor(private readonly opts: StepControllerOptions) {
+    this.behaviors.push(...(opts.behaviors ?? []));
     this.api = {
       define: (behavior) => {
         this.behaviors.push(behavior);

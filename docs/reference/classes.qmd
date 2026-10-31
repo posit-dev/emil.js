@@ -66,6 +66,15 @@ Put one of these on a fenced div (`::: {.callout-note}`). Each gets a type color
 | `callout-caution`   | Orange callout with a caution icon. |
 | `callout-important` | Red callout with an alert icon. |
 
+## Step effects
+
+Put one of these, with `.step`, on any block (`{.step .fade}`). They are written entirely in CSS keyed to the [step state](../guide/writing-a-deck.qmd#styling-by-step-state), so they need no script, and they print as the finished slide.
+
+| Class               | Effect                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `fade`              | Invisible before its step, then fades in (and back out when stepping back).                  |
+| `highlight-current` | Highlighted in the accent color while its step is the current one, normal before and after.  |
+
 ## Overflow
 
 | Class            | Effect                                        |
