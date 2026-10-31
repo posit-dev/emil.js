@@ -656,6 +656,22 @@ Two classes ship with the vocabulary, so there is no CSS to write:
 
 ***
 
+## Video clips on a step
+
+An empty step with `for` plays a clip of a video:
+
+<video id="demo-clip" src="assets/clip.webm" muted playsinline controls width="400"></video>
+
+::: {.step for="#demo-clip" data-step-start=0 data-step-end=2}
+:::
+
+::: {.step for="#demo-clip" data-step-start=3 data-step-end=5}
+:::
+
+One press plays seconds 0 to 2, the next 3 to 5. Stepping back rewinds.
+
+***
+
 ## Linking to a step
 
 In a built page the address follows the deck: `#s3` is slide 3, and `#s3/2` is slide 3 at step 2.
@@ -797,9 +813,6 @@ variant: section
 - Markdown sugar for incremental lists (`.incremental`) -- issue #185
 - Script behaviors on steps (`deck.steps.define`) -- a runtime API, not
   Markdown; covered by `e2e/steps-behaviors.spec.ts`
-- Video clips on a step (`::: {.step for="#v" data-step-start=2 data-step-end=6}`)
-  -- needs a bundled video file, which this folder does not have; covered by
-  `e2e/steps-effects.spec.ts`
 - One printed page per step (`emiljs export --format pdf --steps`) -- a CLI
   flag, not Markdown; covered by `packages/cli/test/export.test.ts`
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented
