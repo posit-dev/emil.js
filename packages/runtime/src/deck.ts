@@ -10,6 +10,7 @@ import { DEFAULT_BINDINGS, resolveKey } from './keyboard.js';
 import { activateMedia, mediaHorizon } from './media.js';
 import {
   go as navGo,
+  goToStep as navGoToStep,
   next as navNext,
   nextStep as navNextStep,
   prev as navPrev,
@@ -19,12 +20,14 @@ import {
   type NavState,
 } from './nav.js';
 import { openPresenter, type Presenter } from './presenter.js';
-import {
-  applyStep,
-  clearSteps,
-  stepCount,
-  warnLegacyFragments,
-} from './steps/plan.js';
+import { StepController } from './steps/controller.js';
+import { warnLegacyFragments } from './steps/plan.js';
+import type {
+  StepCause,
+  StepChange,
+  StepDirection,
+  StepsApi,
+} from './steps/types.js';
 import { injectStyle, RUNTIME_STYLE_ID } from './style.js';
 import { enhanceTabsets } from './tabs.js';
 import { AutoTimer } from './timed.js';
@@ -47,6 +50,10 @@ export class Deck implements EmilDeck {
 
   private state: NavState = INITIAL_NAV;
   private readonly handlers = new Map<DeckEvent, Set<Handler>>();
+  private readonly controller: StepController;
+  /** The latest change the step controller made, for the event payloads. */
+  private lastChange: StepChange | null = null;
+  readonly steps: StepsApi;
 
   // Captured for a byte-equal restore on destroy.
   private readonly originalMode: string | null;
@@ -79,6 +86,12 @@ export class Deck implements EmilDeck {
     this.originalLive = this.live?.textContent ?? '';
     this.createdStyle = !this.doc.getElementById(RUNTIME_STYLE_ID);
 
+    this.controller = new StepController({
+      root,
+      refresh: () => this.refreshSteps(),
+    });
+    this.steps = this.controller.api;
+
     injectStyle(this.doc);
     warnLegacyFragments(root);
     root.setAttribute('data-mode', 'deck');
@@ -93,14 +106,21 @@ export class Deck implements EmilDeck {
 
     if (this.syncHash) {
       this.originalHash = this.location()?.hash ?? '';
-      const fromHash = this.indexFromHash();
-      if (fromHash >= 0) this.state = { index: fromHash, step: 0 };
+      const target = this.targetFromHash();
+      if (target) {
+        this.state = navGoToStep(
+          this.state,
+          this.navConfig(),
+          target.index,
+          target.step,
+        );
+      }
       this.attachHash();
     }
 
     this.undoTabs = enhanceTabsets(root);
     this.attachKeyboard();
-    this.render('ready');
+    this.render('ready', 'restore', 'none');
 
     if (typeof opts.autoplay === 'number' && opts.autoplay > 0) {
       this.setupAutoplay(opts.autoplay);
@@ -121,49 +141,89 @@ export class Deck implements EmilDeck {
       loop: this.loop,
       stepsAt: (i) => {
         const slide = this.slides[i];
-        return slide ? stepCount(slide) : 0;
+        return slide ? this.controller.count(slide) : 0;
       },
       skip: (i) => this.slides[i]?.hasAttribute('data-emiljs-hidden') ?? false,
     };
   }
 
-  private steps(): number {
+  private stepTotal(): number {
     return this.navConfig().stepsAt(this.state.index);
   }
 
   go(index: number): void {
-    this.commit(navGo(this.state, this.navConfig(), index));
+    this.commit(navGo(this.state, this.navConfig(), index), 'jump');
   }
 
   next(): void {
-    this.commit(navNext(this.state, this.navConfig()));
+    this.commit(navNext(this.state, this.navConfig()), 'enter', 'forward');
   }
 
   prev(): void {
-    this.commit(navPrev(this.state, this.navConfig()));
+    this.commit(navPrev(this.state, this.navConfig()), 'enter', 'backward');
   }
 
   nextStep(): void {
-    this.commit(navNextStep(this.state, this.navConfig()));
+    this.commit(navNextStep(this.state, this.navConfig()), 'step', 'forward');
   }
 
   prevStep(): void {
-    this.commit(navPrevStep(this.state, this.navConfig()));
+    this.commit(navPrevStep(this.state, this.navConfig()), 'step', 'backward');
   }
 
   /**
    * Apply a state produced by the shared navigation machine: no-op on an
    * unchanged state (identity), otherwise reset the timer (manual nav overrides
    * autoplay) and render, emitting `slidechange` when the slide moved and
-   * `stepchange` when only the step did.
+   * `stepchange` when only the step did. A press that carries on to another
+   * slide is an `enter`, not a `step`. Without a `direction` it is read from
+   * the move.
    */
-  private commit(nextState: NavState): void {
+  private commit(
+    nextState: NavState,
+    cause: StepCause,
+    direction?: StepDirection,
+  ): void {
     if (nextState === this.state) return;
-    const slideChanged = nextState.index !== this.state.index;
+    const prev = this.state;
+    const slideChanged = nextState.index !== prev.index;
+    const dir: StepDirection =
+      direction ??
+      ((slideChanged ? nextState.index > prev.index : nextState.step > prev.step)
+        ? 'forward'
+        : 'backward');
     this.state = nextState;
     this.timer?.reset();
-    if (slideChanged) this.render('slidechange');
-    else this.applyStep('stepchange');
+    if (slideChanged) {
+      this.render('slidechange', cause === 'step' ? 'enter' : cause, dir);
+    } else this.reconcile('stepchange', cause, dir);
+  }
+
+  /** Jump to where a URL hash points. */
+  private jumpTo(target: { index: number; step: number }): void {
+    this.commit(
+      navGoToStep(this.state, this.navConfig(), target.index, target.step),
+      'jump',
+    );
+  }
+
+  /**
+   * The plan changed under the current slide (`rescan`, `claim`, a late
+   * `define`): clamp the step to the new count, then apply again. Members that
+   * did not change are left alone, so this never restarts a transition.
+   */
+  private refreshSteps(): void {
+    const slide = this.slides[this.state.index];
+    if (!slide) return;
+    const count = this.controller.count(slide);
+    if (this.state.step > count) {
+      this.state = { index: this.state.index, step: count };
+    }
+    this.lastChange = this.controller.commit(slide, this.state.step, {
+      cause: 'enter',
+      direction: 'none',
+    });
+    this.presenter?.update();
   }
 
   /**
@@ -217,8 +277,9 @@ export class Deck implements EmilDeck {
     this.slides.forEach((slide, i) => {
       if (i === 0) slide.setAttribute(CURRENT_ATTR, '');
       else slide.removeAttribute(CURRENT_ATTR);
-      clearSteps(slide);
+      this.controller.leave(slide);
     });
+    this.controller.destroy();
     this.root.removeAttribute(TRANSITION_ATTR);
 
     if (this.originalMode === null) this.root.removeAttribute('data-mode');
@@ -236,15 +297,19 @@ export class Deck implements EmilDeck {
 
   // --- internals ---
 
-  private render(event: DeckEvent): void {
+  private render(
+    event: DeckEvent,
+    cause: StepCause,
+    direction: StepDirection,
+  ): void {
     this.slides.forEach((slide, i) => {
       if (i === this.state.index) slide.setAttribute(CURRENT_ATTR, '');
       else {
         slide.removeAttribute(CURRENT_ATTR);
-        clearSteps(slide);
+        this.controller.leave(slide);
       }
     });
-    this.applyStep(null);
+    this.reconcileSlide(cause, direction);
     this.loadMedia();
     this.announce();
     if (event === 'slidechange') this.writeHash();
@@ -256,27 +321,39 @@ export class Deck implements EmilDeck {
     return this.doc.defaultView?.location;
   }
 
-  /** Index of the slide whose id the URL hash names, or -1. */
-  private indexFromHash(): number {
-    let id = this.location()?.hash.slice(1) ?? '';
+  /**
+   * Where the URL hash points: `#<slide id>`, or `#<slide id>/<step>`. The whole
+   * hash is tried as an id first, so an id that contains a slash still works;
+   * a step past the slide's last is clamped by the caller.
+   */
+  private targetFromHash(): { index: number; step: number } | null {
+    let raw = this.location()?.hash.slice(1) ?? '';
     try {
-      id = decodeURIComponent(id);
+      raw = decodeURIComponent(raw);
     } catch {
       // A malformed escape names no slide.
     }
-    return id ? this.slides.findIndex((slide) => slide.id === id) : -1;
+    if (!raw) return null;
+    const find = (id: string) => this.slides.findIndex((s) => s.id === id);
+    const whole = find(raw);
+    if (whole >= 0) return { index: whole, step: 0 };
+    const split = /^(.*)\/(\d+)$/.exec(raw);
+    if (!split) return null;
+    const index = find(split[1]!);
+    return index >= 0 ? { index, step: Number(split[2]) } : null;
   }
 
-  /** Reflect the current slide in the URL, without a history entry. */
+  /** Reflect the current slide, and step when one is showing, in the URL, without a history entry. */
   private writeHash(): void {
     const win = this.doc.defaultView;
     const id = this.slides[this.state.index]?.id;
     if (!this.syncHash || !win || !id) return;
     const { pathname, search } = win.location;
+    const step = this.state.step > 0 ? `/${this.state.step}` : '';
     win.history.replaceState(
       win.history.state,
       '',
-      `${pathname}${search}#${id}`,
+      `${pathname}${search}#${id}${step}`,
     );
   }
 
@@ -284,8 +361,8 @@ export class Deck implements EmilDeck {
     const win = this.doc.defaultView;
     if (!win) return;
     this.hashListener = () => {
-      const index = this.indexFromHash();
-      if (index >= 0) this.go(index);
+      const target = this.targetFromHash();
+      if (target) this.jumpTo(target);
     };
     win.addEventListener('hashchange', this.hashListener);
   }
@@ -305,11 +382,27 @@ export class Deck implements EmilDeck {
     }
   }
 
-  private applyStep(event: DeckEvent | null): void {
+  /** Bring the current slide to the current step through the step controller. */
+  private reconcileSlide(cause: StepCause, direction: StepDirection): void {
     const slide = this.slides[this.state.index];
-    if (slide) applyStep(slide, this.state.step, true);
-    if (event) this.emit(event);
-    if (event) this.presenter?.update();
+    if (slide) {
+      this.lastChange = this.controller.commit(slide, this.state.step, {
+        cause,
+        direction,
+      });
+    }
+  }
+
+  /** A step change on the same slide: reconcile, keep the hash current, emit. */
+  private reconcile(
+    event: DeckEvent,
+    cause: StepCause,
+    direction: StepDirection,
+  ): void {
+    this.reconcileSlide(cause, direction);
+    this.writeHash();
+    this.emit(event);
+    this.presenter?.update();
   }
 
   private loadMedia(): void {
@@ -388,11 +481,19 @@ export class Deck implements EmilDeck {
   }
 
   private emit(event: DeckEvent): void {
+    const change = event === 'destroy' ? null : this.lastChange;
     const payload: DeckEventPayload = {
       index: this.state.index,
       total: this.total,
       step: this.state.step,
-      steps: this.steps(),
+      steps: this.stepTotal(),
+      ...(change && {
+        from: change.from,
+        direction: change.direction,
+        cause: change.cause,
+        shown: change.shown,
+        hidden: change.hidden,
+      }),
     };
     for (const cb of this.handlers.get(event) ?? []) cb(payload);
   }

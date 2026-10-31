@@ -50,7 +50,20 @@ export {
   clearSteps,
   warnLegacyFragments,
 } from './steps/plan.js';
-export type { StepState } from './steps/plan.js';
+export { StepController } from './steps/controller.js';
+export type { StepControllerOptions } from './steps/controller.js';
+export type {
+  StepAnimateOptions,
+  StepBehavior,
+  StepBehaviorMember,
+  StepCause,
+  StepChange,
+  StepContext,
+  StepDirection,
+  StepMemberView,
+  StepState,
+  StepsApi,
+} from './steps/types.js';
 export type { StepMember, StepPlan } from './steps/plan.js';
 export { activateMedia, mediaHorizon } from './media.js';
 export { injectStyle, RUNTIME_STYLE_ID, RUNTIME_CSS } from './style.js';
