@@ -15,6 +15,7 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import {
+  createExtensionRegistry,
   emit,
   fontFaceCss,
   fontHeadHtml,
@@ -24,9 +25,9 @@ import {
 } from '@emiljs/core';
 import type { Deck, ExtensionRegistry, Mode } from '@emiljs/core';
 import { renderDocument, type CssSource } from '../document.js';
-import { forwardExtensionWarnings } from '../extensions.js';
+import { builtinDefaults } from '../builtins.js';
+import { forwardExtensionWarnings } from '../extension-warnings.js';
 import type { Highlighter } from '../highlight.js';
-import { mathHook } from '../math.js';
 import {
   inlineAssets,
   inlineCss,
@@ -285,18 +286,19 @@ export function build(input: string, options: BuildOptions = {}): string {
 
   for (const w of options.highlighter?.warnings ?? []) warn(w);
   warnUnavailableLanguages(options.highlighter?.unavailable ?? [], warn);
-  const registry = options.extensions;
-  const warningsSeen = registry?.warnings.length ?? 0;
+  // The registry `loadExtensions` composed, or a bare one holding only the
+  // built-in defaults (KaTeX, and the highlighter when one was handed in).
+  const registry =
+    options.extensions ??
+    createExtensionRegistry([], {
+      mode: options.sanitize ? 'untrusted' : 'trusted',
+      frontmatter: deck.frontmatter as Record<string, unknown>,
+      defaults: builtinDefaults({ highlighter: options.highlighter, warn }),
+    });
+  const warningsSeen = registry.warnings.length;
   const { html: fragment } = emit(deck, {
     mode: emittedMode,
     sanitize: options.sanitize ?? false,
-    // A listed extension's hook overrides the built-in one (the built-ins are
-    // conceptually the first entries of the list).
-    hooks: {
-      highlightCode:
-        registry?.hooks.highlightCode ?? options.highlighter?.highlightCode,
-      renderMath: registry?.hooks.renderMath ?? mathHook(warn),
-    },
     extensions: registry,
   });
   forwardExtensionWarnings(registry, warningsSeen, warn);
@@ -315,7 +317,9 @@ export function build(input: string, options: BuildOptions = {}): string {
     themeCss,
     fontFaceCss(deck.frontmatter.fonts),
     fetched?.css,
-    options.highlighter?.css,
+    // Extension stylesheets (the built-in Shiki's among them). Placed where the
+    // highlighter's was, so the output stays identical; layers come with P4.
+    ...registry.css.map((c) => c.css),
     aspectCss,
   ]
     .filter(Boolean)

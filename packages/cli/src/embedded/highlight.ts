@@ -3,13 +3,14 @@
  * `../highlight.ts`. It statically imports the curated Shiki set (the single
  * file cannot load grammars on demand), so it lives here, outside the library
  * entry, and only the bundle pays for it. A deck's own grammars
- * (`shiki-langs`) are plain JSON files read from the deck folder, so they add
- * nothing to the bundle.
+ * (the `shiki` entry's `langs`) are plain JSON files read from the deck folder,
+ * so they add nothing to the bundle.
  */
 import {
   createEmbeddedHighlighter,
   fenceLanguages,
-} from '@emiljs/highlight-shiki/embedded';
+  shikiExtension,
+} from '@emiljs/ext-shiki/embedded';
 import type { DocumentConfig } from '@emiljs/core';
 import {
   highlightMode,
@@ -35,5 +36,5 @@ export function loadEmbeddedHighlighter(
     grammars: setup.grammars,
     aliases: setup.aliases,
   });
-  return toHighlighter(shiki, setup, mode);
+  return toHighlighter(shiki, shikiExtension(shiki), setup, mode);
 }

@@ -21,7 +21,6 @@ import { type BrowserDriver } from '../export/browser.js';
 import { puppeteerDriver } from '../export/driver-puppeteer.js';
 import { fetchProviderFonts } from '../export/fontFetch.js';
 import { loadExtensions } from '../extensions.js';
-import { loadHighlighter } from '../highlight.js';
 import { exportPdf } from '../export/pdf.js';
 import { exportPng } from '../export/png.js';
 import { exportPptx } from '../export/pptx.js';
@@ -111,24 +110,20 @@ export async function exportDeck(
     const fetchedFonts = options.fetchFonts
       ? await fetchProviderFonts(deck)
       : undefined;
+    const loaded = await loadExtensions({
+      entries: deck.frontmatter.extensions,
+      deckDir: dirname(resolve(input)),
+      source,
+      frontmatter: deck.frontmatter as Record<string, unknown>,
+      skipThirdParty: options.extensions === false,
+    });
     const artifact = build(input, {
       out: workDir,
       mode,
       theme: options.theme,
       fetchedFonts,
-      highlighter: await loadHighlighter(
-        deck.frontmatter,
-        source,
-        dirname(resolve(input)),
-      ),
-      extensions: (
-        await loadExtensions({
-          entries: deck.frontmatter.extensions,
-          deckDir: dirname(resolve(input)),
-          frontmatter: deck.frontmatter as Record<string, unknown>,
-          skipThirdParty: options.extensions === false,
-        })
-      ).registry,
+      highlighter: loaded.highlighter,
+      extensions: loaded.registry,
     });
     const url = pathToFileURL(artifact).href;
 

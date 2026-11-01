@@ -9,9 +9,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { parse } from '@emiljs/core';
-import type { DocumentConfig, ExtensionRegistry } from '@emiljs/core';
+import { createExtensionRegistry, parse } from '@emiljs/core';
+import type { DocumentConfig, ExtensionInput } from '@emiljs/core';
+import type { Extension } from '@emiljs/extension';
 import { getAssets } from './assets.js';
+import { builtinDefaults } from './builtins.js';
 import { build } from './commands/build.js';
 import type { Highlighter } from './highlight.js';
 import type { WarningSink } from './warnings.js';
@@ -50,11 +52,12 @@ export interface BuildDeckOptions {
   /** Receives each non-blocking warning (unfilled placeholders, missing files). */
   onWarning?: WarningSink;
   /**
-   * The deck's extensions, already loaded and composed by the host
-   * (`createExtensionRegistry` from `@emiljs/core`). The embedded build has no
-   * async step and never touches the module loader, so loading is the host's job.
+   * The deck's extensions, already loaded by the host. The embedded build has no
+   * async step and never touches the module loader, so loading is the host's
+   * job. They are composed after the built-in defaults (Shiki, KaTeX), so one
+   * that claims `highlightCode` or `renderMath` overrides them.
    */
-  extensions?: ExtensionRegistry;
+  extensions?: ReadonlyArray<Extension | ExtensionInput>;
 }
 
 export function buildDeck(
@@ -71,6 +74,12 @@ export function buildDeck(
         dirname(resolve(options.input)),
       );
     }
+    const onWarning = options.onWarning;
+    const extensions = createExtensionRegistry(options.extensions ?? [], {
+      defaults: builtinDefaults({ highlighter, warn: onWarning }),
+      frontmatter: parse(readFileSync(options.input, 'utf8'))
+        .frontmatter as Record<string, unknown>,
+    });
     const outFile = build(options.input, {
       outFile: options.outFile,
       selfContained: true,
@@ -80,7 +89,7 @@ export function buildDeck(
       onWarning: options.onWarning,
       ogImage: false,
       highlighter,
-      extensions: options.extensions,
+      extensions,
     });
     return { outFile };
   } finally {

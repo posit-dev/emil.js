@@ -1,7 +1,7 @@
 /**
  * `emiljs grammar` (issue #410): download TextMate grammars from the
  * `tm-grammars` package into the deck folder, as an explicit author action, so
- * `shiki-langs` has files to point at. Builds never touch the network; only
+ * the `shiki` extension's `langs` option has files to point at. Builds never touch the network; only
  * these commands do.
  *
  * `tm-grammars` ships one JSON file per grammar plus an `index.js` catalog
@@ -147,15 +147,14 @@ async function builtInNames(
 ): Promise<Set<string>> {
   const names = new Set<string>();
   if (target === 'quarto') {
-    const { EMBEDDED_LANGUAGES } =
-      await import('@emiljs/highlight-shiki/embedded');
+    const { EMBEDDED_LANGUAGES } = await import('@emiljs/ext-shiki/embedded');
     for (const lang of EMBEDDED_LANGUAGES) {
       const entry = findEntry(catalog, lang);
       names.add(lang);
       for (const alias of entry?.aliases ?? []) names.add(alias.toLowerCase());
     }
   } else {
-    const { SHIKI_LANGUAGES } = await import('@emiljs/highlight-shiki');
+    const { SHIKI_LANGUAGES } = await import('@emiljs/ext-shiki');
     for (const lang of SHIKI_LANGUAGES) names.add(lang);
   }
   return names;
@@ -263,11 +262,14 @@ export function frontmatterFor(
       : `- ${path}`;
   });
   const pad = target === 'quarto' ? '    ' : '';
-  const head =
-    target === 'quarto'
-      ? ['format:', '  emiljs:', '    shiki-langs:']
-      : ['shiki-langs:'];
-  return [...head, ...items.map((i) => `${pad}  ${i}`)];
+  const head = [
+    ...(target === 'quarto' ? ['format:', '  emiljs:'] : []),
+    `${pad}extensions:`,
+    `${pad}  - name: shiki`,
+    `${pad}    options:`,
+    `${pad}      langs:`,
+  ];
+  return [...head, ...items.map((i) => `${pad}        ${i}`)];
 }
 
 async function run(
@@ -350,7 +352,7 @@ export async function fetchGrammars(
     opts.version ?? readLock(dir)?.['tm-grammars'] ?? TM_GRAMMARS_VERSION;
   const catalog = await loadCatalog(catalogVersion, opts.fetch);
   const builtIn = await builtInNames(catalog, target);
-  const { fenceLanguages } = await import('@emiljs/highlight-shiki');
+  const { fenceLanguages } = await import('@emiljs/ext-shiki');
   const missing = fenceLanguages(source).filter(
     (l) => !PLAIN_LANGS.has(l) && !builtIn.has(l) && !have.has(l),
   );

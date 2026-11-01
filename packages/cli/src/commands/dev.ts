@@ -7,14 +7,20 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { emit, fontFaceCss, fontHeadHtml, parse } from '@emiljs/core';
+import {
+  createExtensionRegistry,
+  emit,
+  fontFaceCss,
+  fontHeadHtml,
+  parse,
+} from '@emiljs/core';
 import type { Deck, ExtensionRegistry } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
+import { builtinDefaults } from '../builtins.js';
 import { forwardExtensionWarnings, loadExtensions } from '../extensions.js';
 import { consoleSink } from '../warnings.js';
-import { loadHighlighter, type Highlighter } from '../highlight.js';
-import { mathHook } from '../math.js';
+import type { Highlighter } from '../highlight.js';
 import { MIME } from '../export/inline.js';
 import { rewriteThemeRefs } from '../export/themeAssets.js';
 import { baseCssPath } from '../paths.js';
@@ -64,7 +70,7 @@ if (import.meta.hot) {
 export function themeCssFor(
   deck: Deck,
   deckDir: string,
-  highlighter?: Highlighter,
+  registry: ExtensionRegistry,
 ): string {
   const themeCss = resolveThemeCss(
     deck.frontmatter.theme,
@@ -77,27 +83,36 @@ export function themeCssFor(
   // `@font-face` (issue #269), routes through the theme-asset middleware.
   const fontCss = fontFaceCss(deck.frontmatter.fonts);
   return rewriteThemeRefsForDev(
-    [themeCss, fontCss, highlighter?.css, aspectCss].filter(Boolean).join('\n'),
+    [themeCss, fontCss, ...registry.css.map((c) => c.css), aspectCss]
+      .filter(Boolean)
+      .join('\n'),
   );
 }
 
-/** Emit the deck's scroll-mode fragment, highlighting code when the deck asked for it (`shiki: true`). The hook is passed per call, so concurrent decks never share it. A listed extension's hook overrides the built-in one. */
-function emitFragment(
+/**
+ * The registry a render uses: the one `loadExtensions` composed, or a bare one
+ * holding only the built-in defaults (KaTeX, and the highlighter when given).
+ * Nothing is shared between renders or decks.
+ */
+function registryFor(
   deck: Deck,
   highlighter?: Highlighter,
   extensions?: ExtensionRegistry,
-): string {
-  const warningsSeen = extensions?.warnings.length ?? 0;
-  const html = emit(deck, {
-    mode: 'scroll',
-    hooks: {
-      highlightCode:
-        extensions?.hooks.highlightCode ?? highlighter?.highlightCode,
-      renderMath: extensions?.hooks.renderMath ?? mathHook(),
-    },
-    extensions,
-  }).html;
-  forwardExtensionWarnings(extensions, warningsSeen, consoleSink);
+): ExtensionRegistry {
+  return (
+    extensions ??
+    createExtensionRegistry([], {
+      frontmatter: deck.frontmatter as Record<string, unknown>,
+      defaults: builtinDefaults({ highlighter }),
+    })
+  );
+}
+
+/** Emit the deck's scroll-mode fragment: the built-in highlighting and math, and any listed extension, come from the registry. */
+function emitFragment(deck: Deck, registry: ExtensionRegistry): string {
+  const warningsSeen = registry.warnings.length;
+  const html = emit(deck, { mode: 'scroll', extensions: registry }).html;
+  forwardExtensionWarnings(registry, warningsSeen, consoleSink);
   return html;
 }
 
@@ -108,7 +123,8 @@ export function renderDevDocument(
   highlighter?: Highlighter,
   extensions?: ExtensionRegistry,
 ): string {
-  const fragment = emitFragment(deck, highlighter, extensions);
+  const registry = registryFor(deck, highlighter, extensions);
+  const fragment = emitFragment(deck, registry);
   return renderDocument({
     fragment: rewriteThemeRefsForDev(fragment),
     lang: deck.frontmatter.lang ?? 'en',
@@ -119,7 +135,7 @@ export function renderDevDocument(
     headExtra:
       // Provider fonts load from the provider in dev (no build-time download).
       fontHeadHtml(deck.frontmatter.fonts) +
-      `<style id="emiljs-theme">\n${themeCssFor(deck, deckDir, highlighter)}\n</style>` +
+      `<style id="emiljs-theme">\n${themeCssFor(deck, deckDir, registry)}\n</style>` +
       `<script type="module">${CLIENT}</script>`,
   });
 }
@@ -131,26 +147,21 @@ export async function createDevServer(
   const inputPath = resolve(input);
   const root = dirname(inputPath);
   const readDeck = () => parse(readFileSync(inputPath, 'utf8'));
-  // The deck's highlighter (`shiki: true`), loaded afresh per render so a
-  // frontmatter or fence change is picked up; a setup failure is logged and
-  // leaves the code plain rather than breaking the page.
+  // The deck's extensions and the built-in highlighter, loaded afresh per render
+  // (a fresh import of each entry file, so an edited extension, a frontmatter
+  // change or a new fence is picked up). A highlighter setup failure is logged
+  // and leaves the code plain rather than breaking the page; a listed extension
+  // that cannot load throws, as it does in a build, and the caller reports it.
   const readDeckHighlighted = async () => {
     const source = readFileSync(inputPath, 'utf8');
     const deck = parse(source);
-    let highlighter: Highlighter | undefined;
-    try {
-      highlighter = await loadHighlighter(deck.frontmatter, source, root);
-    } catch (err) {
-      console.warn(`shiki: ${(err as Error).message}`);
-    }
-    // The deck's extensions, re-read on every render (a fresh import of the
-    // entry file, so an edited extension is picked up). A listed extension that
-    // cannot load throws, as it does in a build; the caller reports it.
-    const { registry: extensions } = await loadExtensions({
+    const { registry: extensions, highlighter } = await loadExtensions({
       entries: deck.frontmatter.extensions,
       deckDir: root,
+      source,
       frontmatter: deck.frontmatter as Record<string, unknown>,
       skipThirdParty: options.extensions === false,
+      lenientHighlighter: true,
       fresh: true,
     });
     return { deck, highlighter, extensions };
@@ -232,13 +243,14 @@ export async function createDevServer(
               return [];
             }
             const { deck, highlighter, extensions } = loaded;
-            const fragment = emitFragment(deck, highlighter, extensions);
+            const registry = registryFor(deck, highlighter, extensions);
+            const fragment = emitFragment(deck, registry);
             ctx.server.ws.send({
               type: 'custom',
               event: 'emiljs:update',
               data: {
                 fragment: rewriteThemeRefsForDev(fragment),
-                themeCss: themeCssFor(deck, root, highlighter),
+                themeCss: themeCssFor(deck, root, registry),
               },
             });
             return []; // we handled it; no default full reload
