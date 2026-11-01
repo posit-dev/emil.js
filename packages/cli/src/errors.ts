@@ -98,6 +98,18 @@ export class ExtensionLoadError extends EmiljsError {
   }
 }
 
+/**
+ * `emiljs add` could not install an extension: a spec that is not `org/name@ref`,
+ * a download that failed, an archive that is not an extension folder, or a folder
+ * that is already installed. Nothing is written when it fails.
+ */
+export class ExtensionInstallError extends EmiljsError {
+  constructor(message: string, options: EmiljsErrorOptions = {}) {
+    super('EXTENSION_INSTALL_FAILED', message, options);
+    this.name = 'ExtensionInstallError';
+  }
+}
+
 /** The shape of the JSON object printed to stderr on failure under `--json`. */
 export interface ErrorPayload {
   ok: false;
