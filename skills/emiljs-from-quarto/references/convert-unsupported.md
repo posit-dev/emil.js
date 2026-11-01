@@ -26,7 +26,7 @@ The comment is invisible on the slide. It stays in the HTML of a normal build an
 | `AUTO_ANIMATE` | `auto-animate`, `data-id` | Split into plain slides, or accept the cut. emil.js has no auto-animate |
 | `SCROLLABLE` | `.scrollable` | The canvas is a fixed box. Split the slide or shorten the content |
 | `LINE_HIGHLIGHT` | `code-line-numbers` with lines, reveal line stepping, `# <1>` annotations | Remove the highlighting, or split the code across slides. Not supported |
-| `DIAGRAM_BLOCK` | `{mermaid}`, `{dot}`, `{ojs}`, `{observable}` | Render the diagram to an image and insert it with alt text |
+| `DIAGRAM_BLOCK` | `{mermaid}`, `{ojs}`, `{observable}` (`{dot}` converts to a `dot` fence) | Render the diagram to an image and insert it with alt text |
 | `XREF_UNRESOLVED` | `@fig-x`, `@tbl-x`, `@sec-x`, `[@cite]` | Write the reference as plain text, for example "Figure 2" |
 | `SHORTCODE` | A shortcode other than `video` | Inline its result by hand |
 | `TABLE_GRID` | A Pandoc grid, simple or multiline table | Rewrite as a pipe table |

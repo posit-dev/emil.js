@@ -1,0 +1,32 @@
+{
+  "name": "@emiljs/ext-graphviz",
+  "version": "0.1.0",
+  "description": "Graphviz diagrams for emil.js: a `dot` fence rendered to an accessible inline SVG at build time.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@emiljs/extension": "workspace:*",
+    "@viz-js/viz": "3.31.0"
+  },
+  "devDependencies": {
+    "@emiljs/core": "workspace:*"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

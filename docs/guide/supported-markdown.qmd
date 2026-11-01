@@ -64,7 +64,7 @@ Not yet supported. `$...$` and `$$...$$` currently render as literal text. Wirin
 
 `<video>`, `<source>`, and `<iframe>` are supported as raw HTML. `iframe` carries extra restrictions when rendering untrusted content (e.g. via `--sanitize`): its `src` must be `https`, and it always gets a fixed, safe `sandbox` policy regardless of what the author writes.
 
-Diagrams (Mermaid, Graphviz) are not yet supported; they'd use the same kind of pluggable-hook approach as code highlighting once built.
+Graphviz diagrams are supported through the opt-in `graphviz` extension: list it under `extensions:` in the frontmatter and a `dot` fence is drawn at build time as an accessible inline SVG that follows the theme's text color (`// alt:` on the first line of the fence sets the text alternative). Mermaid is not supported yet.
 
 ## Footnotes
 

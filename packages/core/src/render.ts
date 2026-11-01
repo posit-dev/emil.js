@@ -333,6 +333,81 @@ const SPAN_STYLE_STASH_RESTORE = new RegExp(
   'g',
 );
 
+/**
+ * The SVG subset that survives sanitizing (extension system P2: a diagram an
+ * extension draws, such as Graphviz's). Only inert shapes and text: no
+ * `script`, `style`, `foreignObject`, `image`, `use`, `a`, `animate` or
+ * `set`, and no `href` of any kind. `SVG_ATTRIBUTES` are presentation and
+ * geometry only (parsed attribute names are lower case, hence `viewbox`).
+ */
+const SVG_TAGS = [
+  'svg',
+  'g',
+  'title',
+  'desc',
+  'polygon',
+  'polyline',
+  'path',
+  'ellipse',
+  'circle',
+  'rect',
+  'line',
+  'text',
+  'tspan',
+];
+const SVG_ATTRIBUTES = [
+  'width',
+  'height',
+  'viewbox',
+  'xmlns',
+  'transform',
+  'points',
+  'd',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'x',
+  'y',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'fill',
+  'stroke',
+  'stroke-width',
+  'stroke-dasharray',
+  'text-anchor',
+  'font-family',
+  'font-size',
+  'font-weight',
+  'font-style',
+  'xml:space',
+  'role',
+  'aria-label',
+  'aria-labelledby',
+  'aria-hidden',
+  'focusable',
+];
+
+/**
+ * Drops any SVG attribute value that can fetch a resource or run script
+ * (`url(...)`, `javascript:`, `data:`): the tag and attribute allowlist alone
+ * lets `fill="url(https://...)"` through.
+ */
+const dropFetchingSvgValues: NonNullable<IOptions['transformTags']>[string] = (
+  tagName,
+  attribs,
+) => ({
+  tagName,
+  attribs: Object.fromEntries(
+    Object.entries(attribs).filter(
+      ([, value]) => !/url\s*\(|javascript:|data:/i.test(value),
+    ),
+  ),
+});
+
 /** The inline styles the contextual text toolbar may set on a text block (alignment, and the size scale as a single-digit `em` multiple). */
 const TEXT_BLOCK_STYLES = {
   'text-align': [/^(left|right|center)$/],
@@ -479,6 +554,7 @@ const SANITIZE_OPTIONS: IOptions = {
     'summary',
     // Speaker notes (SPEC A42): `::: notes` renders as a hidden `aside`.
     'aside',
+    ...SVG_TAGS,
   ],
   allowedAttributes: {
     '*': [
@@ -503,6 +579,9 @@ const SANITIZE_OPTIONS: IOptions = {
     ],
     details: ['open'],
     aside: ['hidden'],
+    // An extension's diagram wrapper: `<figure role="img" aria-label="...">`.
+    figure: ['role', 'aria-label'],
+    ...Object.fromEntries(SVG_TAGS.map((tag) => [tag, SVG_ATTRIBUTES])),
     a: ['href', 'title'],
     img: ['src', 'alt', 'title'],
     // markdown-it-task-lists always renders `type="checkbox" disabled`
@@ -530,6 +609,9 @@ const SANITIZE_OPTIONS: IOptions = {
   // from an embedded origin) and get no equivalent scheme restriction.
   allowedSchemesByTag: { iframe: ['https'] },
   transformTags: {
+    ...Object.fromEntries(
+      SVG_TAGS.map((tag) => [tag, dropFetchingSvgValues] as const),
+    ),
     span: (tagName, attribs) => {
       const { style, ...rest } = attribs;
       return {

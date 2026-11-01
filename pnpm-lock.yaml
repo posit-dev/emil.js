@@ -131,6 +131,9 @@ importers:
       '@emiljs/core':
         specifier: workspace:*
         version: link:../core
+      '@emiljs/ext-graphviz':
+        specifier: workspace:*
+        version: link:../ext-graphviz
       '@emiljs/ext-katex':
         specifier: workspace:*
         version: link:../ext-katex
@@ -320,6 +323,19 @@ importers:
       vite:
         specifier: ^8.1.5
         version: 8.1.5(@types/node@24.13.3)(esbuild@0.27.7)(yaml@2.9.0)
+
+  packages/ext-graphviz:
+    dependencies:
+      '@emiljs/extension':
+        specifier: workspace:*
+        version: link:../extension
+      '@viz-js/viz':
+        specifier: 3.31.0
+        version: 3.31.0
+    devDependencies:
+      '@emiljs/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/ext-katex:
     dependencies:
@@ -1413,6 +1429,9 @@ packages:
 
   '@vitest/utils@4.1.10':
     resolution: {integrity: sha512-fy9am/HWxbaGt/Sawrp90vt6Y6jQwf1RX77cz3uwoJwJVMli/e1IEwRPnMNJ7vKfPTwo0diXifkpPvwH9v7nGA==}
+
+  '@viz-js/viz@3.31.0':
+    resolution: {integrity: sha512-r7zlQdRvcwvIpjHGgs+KNWHeE/P5/Dq7k8ZAKaMCbZqomxCBJV78gVuQYaHzFVca+kB0mX0fMW9UFevCOBG50A==}
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -3724,6 +3743,8 @@ snapshots:
       '@vitest/pretty-format': 4.1.10
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.0
+
+  '@viz-js/viz@3.31.0': {}
 
   acorn-jsx@5.3.2(acorn@8.17.0):
     dependencies:

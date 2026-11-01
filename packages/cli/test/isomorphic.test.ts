@@ -47,6 +47,23 @@ const entries = [
     },
   },
   {
+    name: '@emiljs/ext-graphviz',
+    entry: 'ext-graphviz/src/index.ts',
+    driver: `
+      import { createGraphvizExtension } from './bundle.mjs';
+      const ctx = { options: {}, mode: 'trusted', frontmatter: {}, warn() {} };
+      const ext = await createGraphvizExtension();
+      console.log(JSON.stringify({
+        name: ext.name,
+        out: ext.build.fences.dot('digraph { a -> b }', ctx),
+      }));`,
+    expect: (out: { name: string; out: string }) => {
+      expect(out.name).toBe('graphviz');
+      expect(out.out).toContain('role="img"');
+      expect(out.out).toContain('<polygon');
+    },
+  },
+  {
     name: '@emiljs/ext-shiki/embedded',
     entry: 'ext-shiki/src/embedded.ts',
     driver: `

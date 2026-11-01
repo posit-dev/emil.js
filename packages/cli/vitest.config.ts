@@ -15,6 +15,10 @@ export default defineConfig({
       { find: '@emiljs/extension', replacement: pkgSrc('extension') },
       { find: '@emiljs/ext-katex', replacement: pkgSrc('ext-katex') },
       {
+        find: '@emiljs/ext-graphviz',
+        replacement: pkgSrc('ext-graphviz'),
+      },
+      {
         find: '@emiljs/ext-shiki/setting',
         replacement: pkgSrc('ext-shiki', 'setting.ts'),
       },

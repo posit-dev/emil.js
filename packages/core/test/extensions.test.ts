@@ -550,11 +550,12 @@ describe('the untrusted path (SPEC A46)', () => {
       '<script',
       'alert(1)',
       'onerror',
-      '<svg',
       'onload',
     ]) {
       expect(html).not.toContain(bad);
     }
+    // `svg` is part of the sanitizer's inert SVG subset now (P2); its handler is not.
+    expect(html).toContain('<svg></svg>');
   });
 
   test('the same output is emitted verbatim on the trusted path', () => {

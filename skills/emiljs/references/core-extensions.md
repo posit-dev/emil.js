@@ -19,6 +19,54 @@ extensions:
 - List order is the order they apply. If two claim the same fence language or hook, the later one wins and the build warns.
 - A listed extension that cannot be loaded fails the build. It is never skipped silently.
 
+## Built-in extensions
+
+| Name | What it does | Turned on by |
+|------|--------------|--------------|
+| `shiki` | Syntax highlighting ([code-highlighting](code-highlighting.md)) | Default; `enabled: false` turns it off |
+| `katex` | `$...# Extensions
+
+An extension is a JS module that adds build-time behavior to a deck, such as rendering a code fence of its own language. A deck lists the ones it uses in the document frontmatter. Extensions run in `emiljs build`, `dev`, `export` and `build --check`.
+
+## Turn one on
+
+```yaml
+---
+extensions:
+  - callouts # emiljs-extensions/callouts/ or emiljs-extensions/callouts.js next to the deck
+  - ./tools/shout.js # a file, or a folder with an index.js
+  - { name: charts, options: { palette: muted } }
+---
+```
+
+- A bare name is a built-in extension, else `emiljs-extensions/<name>/` or `emiljs-extensions/<name>.js` next to the deck.
+- A path starts with `./` or `/` and is relative to the deck. `ext/a.js` (no `./`) is an error.
+- Options always go under `options:`. `{ name: charts, palette: muted }` is rejected.
+- List order is the order they apply. If two claim the same fence language or hook, the later one wins and the build warns.
+- A listed extension that cannot be loaded fails the build. It is never skipped silently.
+
+ and `$...$` math as MathML | Always on |
+| `graphviz` | A `dot` fence drawn as inline SVG ([diagrams](#diagrams-graphviz)) | List it: `extensions: [graphviz]` |
+
+### Diagrams (graphviz)
+
+````md
+```dot
+// alt: Markdown becomes HTML through emil.js
+digraph { rankdir=LR; Markdown -> "emil.js" -> HTML }
+```
+````
+
+- Drawn at build time to static SVG in the surrounding text color (it follows a dark theme), so it prints and exports as vector. No script runs on the page.
+- It is a `<figure role="img">` with a text alternative. By default the alternative is generated from the graph (its nodes and edges). A `// alt: ...` line in the fence replaces it: write one when the diagram means more than its labels do.
+- Options: `engine` (`dot` default, `neato`, `fdp`, `sfdp`, `circo`, `twopi`, `osage`, `patchwork`) and `inheritColors: false` (Graphviz's own black on white). Colors the DOT sets itself are kept.
+  ```yaml
+  extensions:
+    - { name: graphviz, options: { engine: neato } }
+  ```
+- A DOT syntax error is a warning naming the extension, and the fence stays a plain code block.
+- It works under `--sanitize` (the SVG is reduced to inert shapes and text), but not in the editor app or the Quarto `emiljs` format yet.
+
 ## Write one
 
 A single file:

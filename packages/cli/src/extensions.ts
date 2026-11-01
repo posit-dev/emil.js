@@ -49,7 +49,12 @@ export type FirstPartyLoaders = Readonly<
  * KaTeX, are not here: they are registered by `builtinDefaults` and a deck
  * configures them in place (`BUILT_IN_NAMES`).
  */
-export const FIRST_PARTY: FirstPartyLoaders = {};
+export const FIRST_PARTY: FirstPartyLoaders = {
+  // Loaded on demand: the Graphviz WASM is only paid for by a deck that lists it,
+  // and it is never part of the single-file embedded build.
+  graphviz: async () =>
+    (await import('@emiljs/ext-graphviz')).createGraphvizExtension(),
+};
 
 export interface LoadExtensionsOptions {
   /** The deck's `extensions:` list (document frontmatter), if any. */

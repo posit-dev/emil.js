@@ -77,6 +77,7 @@ Optional render hooks:
 | ------------------------- | ---------------------------------------------------- |
 | `@emiljs/ext-shiki` | Shiki code highlighting, the built-in `shiki` extension          |
 | `@emiljs/ext-katex`      | KaTeX math rendering (MathML output)                 |
+| `@emiljs/ext-graphviz`   | Graphviz diagrams from a `dot` fence (opt-in)        |
 
 ## Repository layout
 

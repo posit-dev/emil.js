@@ -1,6 +1,7 @@
 ---
 title: emil.js showcase
 extensions:
+  - graphviz
   - name: shiki
     options:
       langs:
@@ -818,12 +819,11 @@ variant: section
   Markdown; covered by `e2e/steps-behaviors.spec.ts`
 - One printed page per step (`emiljs export --format pdf --steps`) -- a CLI
   flag, not Markdown; covered by `packages/cli/test/export.test.ts`
-- Mermaid/Graphviz diagrams, tabsets -- not yet implemented
+- Mermaid diagrams, tabsets -- not yet implemented (Graphviz is the `graphviz` extension, shown by its own slide)
 - Third-party extensions (`extensions:`, SPEC A46 and A47) -- loaded by the
-  CLI, but there is no optional built-in extension to show yet (Graphviz is the
-  first, in a later phase), and the editor app, which also runs this deck, does
-  not load them; Shiki and KaTeX are the built-in ones, shown by the code and
-  math slides, and this deck's frontmatter configures Shiki's `langs`; covered by
+  CLI, but the editor app, which also runs this deck, does not load them (its
+  diagram slide shows a plain code block); Shiki and KaTeX are built in, and
+  this deck lists Graphviz and configures Shiki's `langs`; covered by
   `packages/cli/test/extensions.test.ts`
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been
@@ -893,6 +893,26 @@ The `shiki` extension's `langs` option loads a TextMate grammar JSON file from t
 # a made-up language, from grammars/frob.tmLanguage.json
 frobnicate the widget 3 times and then
 repeat: "polish" until 0.5
+```
+
+***
+
+---
+style:
+  font-size: 2%
+---
+
+## Diagrams with Graphviz
+
+A `dot` fence is drawn at build time by the built-in `graphviz` extension (listed in this deck's frontmatter, SPEC A46, A47). It is static SVG in the surrounding text color, and a text alternative is generated from the graph (a `// alt:` line replaces it):
+
+```dot
+digraph {
+  rankdir=LR;
+  node [shape=box];
+  Markdown -> "emil.js" -> HTML;
+  "emil.js" -> Diagrams [label="extensions"];
+}
 ```
 
 ***
