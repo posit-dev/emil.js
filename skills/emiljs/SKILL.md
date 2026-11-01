@@ -74,7 +74,7 @@ variant: section
 | Markdown syntax | Slides, blocks, attributes, fenced divs, tables, lists, figures | [core-syntax](references/core-syntax.md) |
 | Frontmatter | Every document and per-slide key, with defaults | [core-frontmatter](references/core-frontmatter.md) |
 | CLI | build, dev, export, grammar, flags | [core-cli](references/core-cli.md) |
-| Extensions | `extensions:` list, writing one (`defineExtension`), `--no-extensions`, trust | [core-extensions](references/core-extensions.md) |
+| Extensions | `extensions:` list, built-ins (Shiki, KaTeX, Graphviz `dot` diagrams), writing one (`defineExtension`), `--no-extensions`, trust | [core-extensions](references/core-extensions.md) |
 | Export | PDF, PNG, PPTX, self-contained, social cards | [core-cli](references/core-cli.md) |
 
 ## Feature Reference
