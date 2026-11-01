@@ -11,6 +11,7 @@ emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2] [--steps
 emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
 emiljs grammar add <lang...> | fetch <deck> | list [query] [--dir grammars] [--quarto]
 emiljs extensions list <deck> | inspect <deck|name> [--no-extensions]
+emiljs add <org/name[@tag]> [--dir emiljs-extensions] [--force] [--as <name>]
 ```
 
 CLI flags override frontmatter.
@@ -54,6 +55,8 @@ PPTX limits: no inline run formatting, CSS effects, tables, SVG, or highlighting
 ## Highlighting grammars
 
 `emiljs extensions list deck.md` shows what a build would include (the built-in defaults, then each extension the deck lists, with its source and what it provides) and any conflict warnings, without building; `inspect` shows every slot and flags a runtime half that does not declare `runtime.enhancement`, and takes a single extension name or `./` path as well as a deck. Both take `--json`. See [core-extensions](core-extensions.md).
+
+`emiljs add org/name@tag` installs an extension from a GitHub repository (its root is the extension folder) into `emiljs-extensions/<name>/` and prints the `extensions:` line to add; it records the commit and file checksums in `emiljs-extensions/extensions.lock.json`, never runs what it downloads, and refuses to overwrite without `--force`. Commit the folder with the deck. See [core-extensions](core-extensions.md).
 
 `emiljs grammar fetch deck.md` downloads TextMate grammars for fence languages the deck uses that have none yet, and prints an `extensions:` entry with `options.langs` to paste. It is the only command besides `--fetch-fonts` that uses the network, and only when you run it. See [code-highlighting](code-highlighting.md).
 
