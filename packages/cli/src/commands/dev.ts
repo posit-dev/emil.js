@@ -4,8 +4,8 @@
  * re-parses/emits and pushes the new `.emiljs` markup over Vite's websocket, so
  * the client swaps the deck and re-enhances **without a full page reload**.
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, extname, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   createExtensionRegistry,
@@ -149,6 +149,51 @@ export function renderDevDocument(
   });
 }
 
+/**
+ * An absolute path with symlinks resolved (a missing file keeps its resolved
+ * path), so the paths the loader read and the ones the file watcher reports are
+ * comparable (macOS reports `/private/var` for a `/var` temp folder).
+ */
+function realPath(file: string): string {
+  const abs = resolve(file);
+  try {
+    return realpathSync(abs);
+  } catch {
+    // Not there (yet): resolve the folder it would be in.
+    try {
+      return join(realpathSync(dirname(abs)), basename(abs));
+    } catch {
+      return abs;
+    }
+  }
+}
+
+/**
+ * The files an edit to which must rebuild the deck: the ones the loader read
+ * plus every local module they import (from Vite's server-side module graph,
+ * leaving out `node_modules`), as absolute paths.
+ */
+async function watchedFiles(
+  server: ViteDevServer,
+  read: readonly string[],
+): Promise<Set<string>> {
+  const files = new Set(read.map(realPath));
+  const graph = server.environments.ssr.moduleGraph;
+  const visit = (file: string): void => {
+    for (const mod of graph.getModulesByFile(file) ?? []) {
+      for (const dep of mod.importedModules) {
+        const f = dep.file;
+        if (f && !f.includes('node_modules') && !files.has(realPath(f))) {
+          files.add(realPath(f));
+          visit(f);
+        }
+      }
+    }
+  };
+  for (const f of [...files]) visit(f);
+  return files;
+}
+
 export async function createDevServer(
   input: string,
   options: DevOptions = {},
@@ -156,24 +201,36 @@ export async function createDevServer(
   const inputPath = resolve(input);
   const root = dirname(inputPath);
   const readDeck = () => parse(readFileSync(inputPath, 'utf8'));
+  // Every file an extension is made of (its folder's files, the modules it
+  // imports), so an edit to one rebuilds and reloads. Refreshed on each load.
+  let extensionFiles = new Set<string>();
   // The deck's extensions and the built-in highlighter, loaded afresh per render
-  // (a fresh import of each entry file, so an edited extension, a frontmatter
-  // change or a new fence is picked up). A highlighter setup failure is logged
-  // and leaves the code plain rather than breaking the page; a listed extension
-  // that cannot load throws, as it does in a build, and the caller reports it.
+  // (an edited extension, a frontmatter change or a new fence is picked up). A
+  // local extension module is loaded through Vite's `ssrLoadModule`, which
+  // re-evaluates an edited module and everything that imports it, so an edit to a
+  // helper the extension imports is seen too (Node's `import()` would keep the
+  // helper cached). A highlighter setup failure is logged and leaves the code
+  // plain rather than breaking the page; a listed extension that cannot load
+  // throws, as it does in a build, and the caller reports it.
   const readDeckHighlighted = async () => {
     const source = readFileSync(inputPath, 'utf8');
     const deck = parse(source);
-    const { registry: extensions, highlighter } = await loadExtensions({
+    const loaded = await loadExtensions({
       entries: deck.frontmatter.extensions,
       deckDir: root,
       source,
       frontmatter: deck.frontmatter as Record<string, unknown>,
       skipThirdParty: options.extensions === false,
       lenientHighlighter: true,
-      fresh: true,
+      importModule: (path) => server.ssrLoadModule(path),
     });
-    return { deck, highlighter, extensions };
+    extensionFiles = await watchedFiles(server, loaded.files);
+    server.watcher.add([...extensionFiles]);
+    return {
+      deck,
+      highlighter: loaded.highlighter,
+      extensions: loaded.registry,
+    };
   };
 
   const server = await createServer({
@@ -240,7 +297,16 @@ export async function createDevServer(
             }
           });
         },
-        async handleHotUpdate(ctx) {
+        // One hook for both of Vite's environments (a `hotUpdate` hook makes Vite
+        // ignore `handleHotUpdate`). The server-side one holds the modules an
+        // extension was loaded from: Vite would reload the page by itself when
+        // one changes, which is wrong for a broken edit (it would land on an
+        // error page), so it is silenced and the client one below decides.
+        async hotUpdate(ctx) {
+          if (this.environment.name === 'ssr') {
+            return extensionFiles.has(realPath(ctx.file)) ? [] : undefined;
+          }
+          if (this.environment.name !== 'client') return undefined;
           if (resolve(ctx.file) === inputPath) {
             let loaded;
             try {
@@ -263,6 +329,22 @@ export async function createDevServer(
               },
             });
             return []; // we handled it; no default full reload
+          }
+          if (extensionFiles.has(realPath(ctx.file))) {
+            // An extension changed. Load it again now, so a mistake is reported
+            // here and the last good page stays, then reload the page: its
+            // runtime half and styles live outside the slides an HMR swap replaces.
+            try {
+              // Drop what the server-side graph evaluated, so every module an
+              // extension imports is read again from disk.
+              ctx.server.environments.ssr.moduleGraph.invalidateAll();
+              await readDeckHighlighted();
+            } catch (err) {
+              console.error(`emiljs: ${(err as Error).message}`);
+              return [];
+            }
+            ctx.server.ws.send({ type: 'full-reload' });
+            return [];
           }
           return undefined;
         },

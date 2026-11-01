@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from '@emiljs/core';
@@ -149,3 +149,90 @@ describe.skipIf(!ready)(
     });
   },
 );
+
+describe.skipIf(!ready)('createDevServer: editing an extension', () => {
+  let cleanup: (() => Promise<void>) | undefined;
+  afterEach(async () => {
+    await cleanup?.();
+    cleanup = undefined;
+  });
+
+  /** A deck whose `shout` fence is rendered by a folder extension that imports a helper. */
+  function scaffoldExtension() {
+    const { input, dir } = scaffoldDeck(
+      '---\ntitle: T\nextensions:\n  - ./ext\n---\n\n```shout\nhi\n```\n',
+    );
+    mkdirSync(join(dir, 'ext'));
+    writeFileSync(join(dir, 'ext', 'word.js'), "export const word = 'one';\n");
+    writeFileSync(
+      join(dir, 'ext', 'index.js'),
+      "import { word } from './word.js';\nexport default { name: 'shout', apiVersion: 1, build: { fences: { shout: () => `<p data-ext-shout>${word}</p>` } } };\n",
+    );
+    writeFileSync(join(dir, 'ext', 'style.css'), '.shout { color: red; }\n');
+    return { input, dir };
+  }
+
+  /** Start the server and record every message it pushes to the page. */
+  async function start(input: string) {
+    const server = await createDevServer(input, { port: 0 });
+    const sent: Array<{ type: string }> = [];
+    const send = server.ws.send.bind(server.ws) as (p: unknown) => void;
+    (server.ws as { send: unknown }).send = (payload: { type: string }) => {
+      sent.push(payload);
+      send(payload);
+    };
+    await server.listen();
+    cleanup = () => server.close();
+    return { base: server.resolvedUrls!.local[0]!, sent };
+  }
+
+  async function until(check: () => boolean, ms = 8000): Promise<void> {
+    const end = Date.now() + ms;
+    while (!check()) {
+      if (Date.now() > end) throw new Error('timed out waiting for the reload');
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+
+  test('an edit to a module the extension imports reloads the page with the new output', async () => {
+    const { input, dir } = scaffoldExtension();
+    const { base, sent } = await start(input);
+    expect(await (await fetch(base)).text()).toContain('>one</p>');
+
+    writeFileSync(join(dir, 'ext', 'word.js'), "export const word = 'two';\n");
+    await until(() => sent.some((m) => m.type === 'full-reload'));
+    expect(await (await fetch(base)).text()).toContain('>two</p>');
+  }, 20000);
+
+  test('an edit to the extension stylesheet reloads the page with the new css', async () => {
+    const { input, dir } = scaffoldExtension();
+    const { base, sent } = await start(input);
+    expect(await (await fetch(base)).text()).toContain(
+      '.shout { color: red; }',
+    );
+
+    writeFileSync(join(dir, 'ext', 'style.css'), '.shout { color: blue; }\n');
+    await until(() => sent.some((m) => m.type === 'full-reload'));
+    expect(await (await fetch(base)).text()).toContain(
+      '.shout { color: blue; }',
+    );
+  }, 20000);
+
+  test('a broken edit is reported and keeps the last good page, and the next fix reloads', async () => {
+    const { input, dir } = scaffoldExtension();
+    const { base, sent } = await start(input);
+    await fetch(base);
+
+    writeFileSync(join(dir, 'ext', 'word.js'), 'export const word = ;\n');
+    // Wait for the failed load to be reported, with no reload sent.
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(sent.some((m) => m.type === 'full-reload')).toBe(false);
+
+    writeFileSync(
+      join(dir, 'ext', 'word.js'),
+      "export const word = 'fixed';\n",
+    );
+    await until(() => sent.some((m) => m.type === 'full-reload'));
+    expect(await (await fetch(base)).text()).toContain('>fixed</p>');
+  }, 20000);
+});
