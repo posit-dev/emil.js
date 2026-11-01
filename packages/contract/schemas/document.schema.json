@@ -57,41 +57,9 @@
         { "type": "string", "pattern": "^(auto|slide-?\\d+|\\d+)$" }
       ]
     },
-    "shiki": {
-      "type": "boolean",
-      "description": "Syntax-highlight fenced code blocks with Shiki at build time (issue #23). `false` or absent leaves code blocks plain. A build-tool option: core itself bundles no highlighter (SPEC A20)."
-    },
-    "shiki-style": {
-      "type": "string",
-      "description": "The Shiki color theme: a theme name such as `github-dark` (default `github-light`), or a path (a value with a path separator or a `.json` suffix) to a VS Code theme JSON file, relative to the deck. Ignored without `shiki: true`."
-    },
-    "shiki-langs": {
-      "type": "array",
-      "description": "Extra Shiki languages for fenced code, as TextMate grammar JSON files (the shape VS Code extensions and the `tm-grammars` package ship), by path relative to the deck. A string is the path; an object adds the language `name` and `aliases` the fences use when the grammar's own are not wanted. Ignored without `shiki: true`.",
-      "items": {
-        "anyOf": [
-          { "type": "string" },
-          {
-            "type": "object",
-            "required": ["path"],
-            "additionalProperties": false,
-            "properties": {
-              "path": { "type": "string" },
-              "name": { "type": "string" },
-              "aliases": { "type": "array", "items": { "type": "string" } }
-            }
-          }
-        ]
-      }
-    },
-    "shiki-aliases": {
-      "type": "object",
-      "description": "Fence names that highlight as another language, for example `rmd: markdown`. The target must be a bundled or `shiki-langs` language. Ignored without `shiki: true`.",
-      "additionalProperties": { "type": "string" }
-    },
     "extensions": {
       "type": "array",
-      "description": "Extensions this deck turns on, in resolution order (later wins a conflict). An entry is a bare name (a built-in or an `emiljs-extensions/` folder), a `./` or `/` path relative to the deck, or an object with `name` or `src` plus `options` (validated against the extension's own schema). `enabled: false` turns off a built-in default. An entry that cannot be resolved fails the build.",
+      "description": "Extensions this deck turns on, in resolution order (later wins a conflict). An entry is a bare name (a built-in or an `emiljs-extensions/` folder), a `./` or `/` path relative to the deck, or an object with `name` or `src` plus `options` (validated against the extension's own schema). An entry named for a built-in configures it in place: `shiki` takes `options` `style`, `langs` and `aliases`, `enabled: false` turns it off and `enabled: true` loads it even with no language fence. An entry that cannot be resolved fails the build.",
       "items": {
         "anyOf": [
           { "type": "string", "minLength": 1 },
