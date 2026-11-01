@@ -829,6 +829,10 @@ variant: section
   a deck-mode page, so it needs a script of its own; the working example is
   `examples/extensions/step-counter`, covered by its `converge` test and the
   showcase e2e specs for step behaviors
+- An extension's CSS, vocabulary and layout templates (`style.css`, `vocabulary`,
+  `template.md`, SPEC A47) -- they come from an extension folder next to the
+  deck, which the editor app cannot load; the working example is
+  `examples/extensions/callouts`, covered by `packages/cli/test/extensions.test.ts`
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been
   chosen yet
