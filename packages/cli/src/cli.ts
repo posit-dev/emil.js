@@ -12,6 +12,11 @@ import { checkDeck } from './commands/check.js';
 import { newDeck, newTheme } from './commands/new.js';
 import { createDevServer, type DevOptions } from './commands/dev.js';
 import {
+  formatInspect,
+  formatList,
+  loadReport,
+} from './commands/extensions.js';
+import {
   exportDeck,
   generateOgImage,
   type ExportFormat,
@@ -48,11 +53,9 @@ async function run(
   try {
     const result = await fn();
     if (options.json) {
-      const payload: { ok: true; command: string; written?: string[] } = {
-        ok: true,
-        command,
-      };
+      const payload: Record<string, unknown> = { ok: true, command };
       if (result.written != null) payload.written = result.written;
+      if (result.data != null) Object.assign(payload, result.data);
       process.stdout.write(`${JSON.stringify(payload)}\n`);
     } else {
       for (const line of result.lines ?? []) console.log(line);
@@ -84,6 +87,8 @@ interface CommandResult {
   written?: string[];
   /** Human-readable lines printed when `--json` is off. */
   lines?: string[];
+  /** Extra fields merged into the `--json` result object. */
+  data?: Record<string, unknown>;
 }
 
 export function createCli() {
@@ -298,6 +303,38 @@ export function createCli() {
           ],
         };
       }),
+    );
+
+  cli
+    .command(
+      'extensions <action> <target>',
+      'See what a build includes: "extensions list <deck>" or "extensions inspect <deck|name>"',
+    )
+    .option(
+      '--no-extensions',
+      'Leave out every third-party extension the deck lists (built-in ones still show)',
+    )
+    .action(
+      async (
+        action: string,
+        target: string,
+        options: JsonOption & { extensions?: boolean },
+      ) =>
+        run(`extensions ${action}`, options, async () => {
+          if (action !== 'list' && action !== 'inspect') {
+            throw new Error(
+              'usage: emiljs extensions list <deck> | inspect <deck|name>',
+            );
+          }
+          const report = await loadReport(target, {
+            skipThirdParty: options.extensions === false,
+          });
+          return {
+            lines:
+              action === 'list' ? formatList(report) : formatInspect(report),
+            data: { ...report },
+          };
+        }),
     );
 
   interface GrammarCliOptions extends JsonOption {

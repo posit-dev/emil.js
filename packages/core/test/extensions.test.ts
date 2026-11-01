@@ -256,6 +256,7 @@ describe('createExtensionRegistry: options, context and report', () => {
         layouts: [],
         cssBytes: 4,
         hasTemplates: true,
+        templateLayouts: [],
         hasRuntime: true,
         enhancement: true,
         hasOptionsSchema: true,

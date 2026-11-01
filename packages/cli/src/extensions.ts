@@ -79,6 +79,12 @@ export interface LoadExtensionsOptions {
   lenientHighlighter?: boolean;
   /** Bypass Node's module cache for the entry file (the dev server re-reads edited extensions). */
   fresh?: boolean;
+  /**
+   * Import a local extension module in place of Node's `import()`. The dev
+   * server passes Vite's `ssrLoadModule`, which re-evaluates an edited module
+   * and everything that imports it, and knows the module graph to watch.
+   */
+  importModule?: (path: string) => Promise<unknown>;
 }
 
 export interface LoadedExtensions {
@@ -88,6 +94,13 @@ export interface LoadedExtensions {
   highlighter?: Highlighter;
   /** One line saying what the deck listed loaded and from where, for the CLI to print. Absent when it listed nothing. */
   info?: string;
+  /**
+   * The local files the deck's third-party extensions were read from (an entry
+   * file, or a folder's `index.js`, `style.css`, `runtime.js` and `template.md`,
+   * present or not), absolute. The files those modules import are not here: the
+   * dev server learns them from its module graph.
+   */
+  files: string[];
 }
 
 interface NormalizedEntry {
@@ -142,9 +155,14 @@ export function normalizeEntries(
   });
 }
 
-function nodeReader(fresh: boolean): ExtensionFileReader {
+function nodeReader(
+  fresh: boolean,
+  files: Set<string>,
+  importModule?: (path: string) => Promise<unknown>,
+): ExtensionFileReader {
   return {
     readText(path) {
+      files.add(path);
       try {
         return readFileSync(path, 'utf8');
       } catch (err) {
@@ -153,6 +171,8 @@ function nodeReader(fresh: boolean): ExtensionFileReader {
       }
     },
     importModule(path) {
+      files.add(path);
+      if (importModule) return importModule(path);
       const url = pathToFileURL(path).href;
       return import(fresh ? `${url}?v=${Date.now()}` : url);
     },
@@ -164,8 +184,10 @@ const isDir = (p: string): boolean =>
 const isFile = (p: string): boolean => existsSync(p) && statSync(p).isFile();
 
 /** Loads one extension from an absolute folder or `.js` file path. */
-async function loadFromPath(abs: string, fresh: boolean): Promise<Extension> {
-  const reader = nodeReader(fresh);
+async function loadFromPath(
+  abs: string,
+  reader: ExtensionFileReader,
+): Promise<Extension> {
   if (isDir(abs)) return loadExtensionFolder(abs, reader);
   const mod = (await reader.importModule(abs)) as { default?: unknown };
   const exported = 'default' in mod ? mod.default : mod;
@@ -195,6 +217,8 @@ export async function loadExtensions(
   const trusted = options.trusted !== false;
   const firstParty = options.firstParty ?? FIRST_PARTY;
   const fresh = options.fresh === true;
+  const files = new Set<string>();
+  const reader = nodeReader(fresh, files, options.importModule);
   const local = join(options.deckDir, 'emiljs-extensions');
 
   /** A local folder or file named like a built-in is ignored, with a warning. */
@@ -284,7 +308,7 @@ export async function loadExtensions(
     }
     try {
       inputs.push({
-        extension: await loadFromPath(abs, fresh),
+        extension: await loadFromPath(abs, reader),
         options: entry.options,
         source,
       });
@@ -333,7 +357,7 @@ export async function loadExtensions(
     shown.length > 0
       ? `extensions: ${shown.map((e) => `${e.name} (${e.source})`).join(', ')}`
       : undefined;
-  return { registry, highlighter, info };
+  return { registry, highlighter, info, files: [...files] };
 }
 
 export { forwardExtensionWarnings } from './extension-warnings.js';

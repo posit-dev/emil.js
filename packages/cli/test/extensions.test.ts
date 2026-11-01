@@ -12,6 +12,11 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createCli } from '../src/cli.js';
 import { build } from '../src/commands/build.js';
+import {
+  formatInspect,
+  formatList,
+  loadReport,
+} from '../src/commands/extensions.js';
 import { ExtensionLoadError } from '../src/errors.js';
 import { extensionScript } from '../src/extension-runtime.js';
 import {
@@ -985,5 +990,149 @@ describe('examples/extensions/callouts (css, vocabulary and a template, no code)
     });
     expect(callouts!.cssBytes).toBeGreaterThan(0);
     expect(registry.warnings).toEqual([]);
+  });
+});
+
+describe('emiljs extensions list and inspect', () => {
+  const settle = () => new Promise((r) => setTimeout(r, 50));
+
+  /** A deck listing a local folder extension with every slot and a runtime half that does not declare enhancement. */
+  function scaffold() {
+    put(
+      'ext/index.js',
+      "export default { name: 'widgets', version: '1.2.3', apiVersion: 1, build: { fences: { widget: () => '<p>w</p>' } }, vocabulary: { classes: ['widget'], layouts: ['Widget'] } };",
+    );
+    put('ext/style.css', '.widget { color: red; }');
+    put('ext/runtime.js', 'export default () => {};');
+    put(
+      'ext/template.md',
+      '---\n---\n\n---\nlayout-name: "Widget"\n---\n\n## {placeholder="Title"}\n',
+    );
+    return put(
+      'deck.md',
+      '---\nextensions:\n  - ./ext\n  - graphviz\n---\n\n# Hi\n',
+    );
+  }
+
+  test('list: the defaults, then what the deck listed, with sources', async () => {
+    const report = await loadReport(scaffold());
+    const names = report.extensions.map((e) => e.name);
+    expect(names).toEqual(['katex', 'widgets', 'graphviz']);
+    expect(report.extensions.map((e) => e.isDefault)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    const lines = formatList(report).join('\n');
+    expect(lines).toContain('extensions for');
+    expect(lines).toMatch(/widgets 1\.2\.3 +\.\/ext +fences widget/);
+    expect(lines).toMatch(/graphviz +built-in +fences dot/);
+    expect(lines).toMatch(/katex +built-in, default/);
+  });
+
+  test('inspect: every slot, and a runtime half without enhancement is flagged', async () => {
+    const report = await loadReport(scaffold());
+    const text = formatInspect(report).join('\n');
+    expect(text).toContain('widgets 1.2.3 (./ext), apiVersion 1');
+    expect(text).toMatch(/classes: +widget/);
+    expect(text).toMatch(/layouts: +Widget/);
+    expect(text).toMatch(/css: +\d+ B/);
+    expect(text).toMatch(/templates: +Widget/);
+    expect(text).toMatch(/runtime: +yes, without runtime\.enhancement/);
+    expect(text).toContain('does not declare `runtime.enhancement: true`');
+  });
+
+  test('inspect: a runtime half that declares enhancement is not flagged', async () => {
+    put(
+      'ext2/index.js',
+      "export default { name: 'quiet', apiVersion: 1, runtime: { code: 'export default () => {}', enhancement: true } };",
+    );
+    const report = await loadReport(join(dir, 'ext2'));
+    const text = formatInspect(report).join('\n');
+    expect(text).toMatch(/runtime: +yes, enhancement only/);
+    expect(text).not.toContain('does not declare');
+  });
+
+  test('inspect: one extension by path, and by built-in name', async () => {
+    const byPath = await loadReport(join(dir, 'nowhere-yet')).catch((e) => e);
+    expect(byPath).toBeInstanceOf(ExtensionLoadError);
+
+    scaffold();
+    const one = await loadReport(join(dir, 'ext'));
+    expect(one.extensions.map((e) => e.name)).toEqual(['widgets']);
+    expect(one.deck).toBeUndefined();
+
+    const shiki = await loadReport('shiki');
+    expect(shiki.extensions.map((e) => e.name)).toEqual(['shiki']);
+    const graphviz = await loadReport('graphviz');
+    expect(graphviz.extensions.map((e) => e.name)).toEqual(['graphviz']);
+  });
+
+  test('conflicts between listed extensions are reported as warnings', async () => {
+    put(
+      'a.js',
+      "export default { name: 'a', apiVersion: 1, vocabulary: { classes: ['x'] } };",
+    );
+    put(
+      'b.js',
+      "export default { name: 'b', apiVersion: 1, vocabulary: { classes: ['x'] } };",
+    );
+    const deck = put(
+      'deck.md',
+      '---\nextensions:\n  - ./a.js\n  - ./b.js\n---\n\n# Hi\n',
+    );
+    const report = await loadReport(deck);
+    expect(report.warnings.map((w) => w.message).join('\n')).toMatch(
+      /"b" declares class "x", which "a" already declares/,
+    );
+    expect(formatList(report).join('\n')).toContain('warning: ');
+  });
+
+  test('--no-extensions leaves third-party extensions out and says so', async () => {
+    const report = await loadReport(scaffold(), { skipThirdParty: true });
+    expect(report.extensions.map((e) => e.name)).toEqual(['katex', 'graphviz']);
+    expect(report.warnings.map((w) => w.code)).toContain('EXTENSION_SKIPPED');
+  });
+
+  test('--json prints one result object with the report', async () => {
+    const out = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    createCli().parse(
+      ['node', 'emiljs', 'extensions', 'inspect', scaffold(), '--json'],
+      { run: true },
+    );
+    await settle();
+    const written = out.mock.calls.map((c) => c[0] as string).join('');
+    const payload = JSON.parse(written);
+    expect(payload).toMatchObject({ ok: true, command: 'extensions inspect' });
+    expect(payload.extensions.map((e: { name: string }) => e.name)).toEqual([
+      'katex',
+      'widgets',
+      'graphviz',
+    ]);
+    expect(payload.extensions[1]).toMatchObject({
+      name: 'widgets',
+      version: '1.2.3',
+      source: './ext',
+      classes: ['widget'],
+      hasRuntime: true,
+      enhancement: false,
+    });
+    expect(Array.isArray(payload.warnings)).toBe(true);
+  });
+
+  test('an unknown action is a usage error', async () => {
+    const err = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    createCli().parse(
+      ['node', 'emiljs', 'extensions', 'frobnicate', 'x', '--json'],
+      {
+        run: true,
+      },
+    );
+    await settle();
+    expect(JSON.parse(err.mock.calls[0]![0] as string)).toMatchObject({
+      ok: false,
+      command: 'extensions frobnicate',
+    });
+    expect(process.exitCode).toBe(1);
   });
 });

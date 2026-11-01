@@ -115,6 +115,10 @@ An extension can be only declarations. `examples/extensions/callouts` is the min
 - `optionsSchema` validates the extension's `options`; a problem is a warning. The `extensions` frontmatter key can be checked per deck against each loaded extension's schema (`extensionsKeySchema` in `@emiljs/core`).
 - A theme can ship as an extension (its CSS and layouts) and be listed in `extensions:` while `theme:` stays as it is.
 
+## See what a build includes
+
+`emiljs extensions list deck.md` prints the extensions a build of that deck would use (built-in defaults first, then each listed one, with its source and what it provides) and the warnings, without building. `emiljs extensions inspect deck.md` (or a name or `./` path) prints every slot and notes a runtime half without `runtime.enhancement: true`. Both take `--json`. In `emiljs dev`, editing a local extension (its files, or a module it imports) reloads the page, and a mistake is printed while the last good page stays.
+
 ## Rules to follow
 
 - The build half must not use Node built-ins or the filesystem, so it runs the same in the CLI, the editor and Quarto. Escape anything from the source you put in HTML.
@@ -133,7 +137,7 @@ An extension is code that runs in the build, so it runs only on a trusted build:
 
 - The `vocabulary.layouts` names are carried and reported but nothing constrains a layout name in a deck.
 - Nothing about Shiki and KaTeX is left for later: they are the built-in extensions (above).
-- `emiljs extensions list` and `inspect`, `emiljs add`, and loading from `node_modules`.
+- `emiljs add`, and loading from `node_modules`.
 - In the editor app only the first-party extensions load (today `graphviz`); a local file or folder extension is reported and the deck shows without it.
 
 See [core-frontmatter](core-frontmatter.md) for the `extensions` key and [core-cli](core-cli.md) for the flags.
