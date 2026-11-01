@@ -1,12 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { assertContractStructure, runConformance } from '../src/conformance.js';
-import { loadFixture, loadFixtures } from '../src/fixtures.js';
+import {
+  fixtureExtension,
+  loadFixture,
+  loadFixtures,
+} from '../src/fixtures.js';
 
 // A conformant renderer: returns the fixtures' own expected DOM. Driving the
 // oracle with it proves the harness runs green against valid output and that
 // the structural/negative assertions accept conformant DOM.
 const byInput = new Map(loadFixtures().map((f) => [f.input, f]));
-runConformance((input, mode) => byInput.get(input)!.expected[mode]);
+runConformance((input, mode) => byInput.get(input)!.expected[mode], {
+  extensions: [fixtureExtension.name],
+});
 
 describe('the oracle actually compares', () => {
   const fx = loadFixture('01-single-slide');

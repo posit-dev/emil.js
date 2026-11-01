@@ -89,6 +89,30 @@
       "description": "Fence names that highlight as another language, for example `rmd: markdown`. The target must be a bundled or `shiki-langs` language. Ignored without `shiki: true`.",
       "additionalProperties": { "type": "string" }
     },
+    "extensions": {
+      "type": "array",
+      "description": "Extensions this deck turns on, in resolution order (later wins a conflict). An entry is a bare name (a built-in or an `emiljs-extensions/` folder), a `./` or `/` path relative to the deck, or an object with `name` or `src` plus `options` (validated against the extension's own schema). `enabled: false` turns off a built-in default. An entry that cannot be resolved fails the build.",
+      "items": {
+        "anyOf": [
+          { "type": "string", "minLength": 1 },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "src": { "type": "string", "minLength": 1 },
+              "options": { "type": "object", "additionalProperties": true },
+              "enabled": { "type": "boolean" }
+            },
+            "oneOf": [
+              { "required": ["name"], "not": { "required": ["src"] } },
+              { "required": ["src"], "not": { "required": ["name"] } }
+            ]
+          }
+        ]
+      }
+    },
     "callout-appearance": {
       "enum": ["default", "simple", "minimal"],
       "description": "Default appearance for every callout (`.callout-note` and the other four types). A callout's own `appearance` attribute wins."

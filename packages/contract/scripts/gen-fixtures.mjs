@@ -851,6 +851,25 @@ $$</p>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  // SPEC A46, A47: a deck that lists an extension (`extensions:`) and uses the
+  // fence it handles. The extension is `fixtureExtension` in `src/fixtures.ts`;
+  // a renderer that cannot supply it skips this fixture (`requires.json`). The
+  // handler's output replaces the code block and sits in a wrapper that carries
+  // the block's A12 anchor; the second fence has no handler and stays a plain
+  // code block.
+  '56-extension-fence': {
+    input: `---\nextensions:\n  - fixture-shout\n---\n\n# Extension\n\n\`\`\`shout\nhello <world>\n\`\`\`\n\n\`\`\`text\nplain\n\`\`\`\n`,
+    requires: { extensions: ['fixture-shout'] },
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Extension</h1>
+<div data-emiljs-anchor="b1">
+<p class="ext-fixture-shout" data-ext-fixture-shout="loud">HELLO &lt;WORLD&gt;</p>
+</div>
+<pre><code class="language-text" data-emiljs-anchor="b2">plain
+</code></pre>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**
@@ -902,6 +921,12 @@ for (const [name, fx] of Object.entries(fixtures)) {
     JSON.stringify(fx.schema, null, 2) + '\n',
   );
   writeFileSync(join(dir, 'a11y.json'), JSON.stringify(a11y, null, 2) + '\n');
+  if (fx.requires) {
+    writeFileSync(
+      join(dir, 'requires.json'),
+      JSON.stringify(fx.requires, null, 2) + '\n',
+    );
+  }
 }
 
 console.log('wrote', Object.keys(fixtures).length, 'fixtures to', ROOT);
