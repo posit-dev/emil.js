@@ -27,6 +27,37 @@ export interface ThemeVocabulary {
 }
 
 /**
+ * Fold a deck's extensions' class and variant names (the registry's
+ * `vocabulary`) into a theme vocabulary, so the generated schema, the editor's
+ * completion and the class lint accept what the deck's extensions provide. The
+ * extension names are added to the base set (the bundled one when `vocab` leaves
+ * it unset), without duplicates. `layouts` is accepted for the registry's shape
+ * and ignored here: no schema constrains a layout name.
+ */
+export function mergeExtensionVocabulary(
+  vocab: ThemeVocabulary,
+  extension: {
+    classes?: readonly string[];
+    variants?: readonly string[];
+    layouts?: readonly string[];
+  },
+): ThemeVocabulary {
+  const union = (
+    base: readonly string[],
+    added: readonly string[] | undefined,
+  ): string[] => [...new Set([...base, ...(added ?? [])])];
+  return {
+    ...vocab,
+    classes: union(vocab.classes ?? CLASSES, extension.classes),
+    // An explicit empty `variants` leaves `variant` open; keep it open.
+    variants:
+      vocab.variants?.length === 0
+        ? []
+        : union(vocab.variants ?? LAYOUT_VARIANTS, extension.variants),
+  };
+}
+
+/**
  * Produce a concrete theme-aware schema instance. `style` keys are restricted
  * to `tokens` (values stay open); `class` array items to `classes`. `variant`
  * is a token list (string or array, like `class`), enum-restricted to
