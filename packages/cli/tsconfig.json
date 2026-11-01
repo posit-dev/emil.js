@@ -8,6 +8,7 @@
       "@emiljs/contract": ["../contract/src/index.ts"],
       "@emiljs/core": ["../core/src/index.ts"],
       "@emiljs/extension": ["../extension/src/index.ts"],
+      "@emiljs/ext-graphviz": ["../ext-graphviz/src/index.ts"],
       "@emiljs/ext-katex": ["../ext-katex/src/index.ts"],
       "@emiljs/ext-shiki/setting": ["../ext-shiki/src/setting.ts"],
       "@emiljs/ext-shiki/embedded": ["../ext-shiki/src/embedded.ts"],

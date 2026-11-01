@@ -548,6 +548,80 @@ describe.skipIf(!ready)('build() with extensions', () => {
   });
 });
 
+describe('the built-in graphviz extension', () => {
+  test('loads by name, on the untrusted path too, and claims the dot fence', async () => {
+    for (const trusted of [true, false]) {
+      const { registry, info } = await load(['graphviz'], { trusted });
+      expect(info).toBe('extensions: graphviz (built-in)');
+      expect(registry.fences.has('dot')).toBe(true);
+      expect(registry.css.map((c) => c.name)).toContain('graphviz');
+    }
+  });
+
+  test('is skipped by --no-extensions only when it is third-party (it is not)', async () => {
+    const { registry } = await load(['graphviz'], { skipThirdParty: true });
+    expect(registry.fences.has('dot')).toBe(true);
+  });
+
+  test('a deck that does not list it leaves the dot fence a plain code block', async () => {
+    const { registry } = await load(undefined);
+    expect(registry.fences.has('dot')).toBe(false);
+  });
+
+  test('options reach it', async () => {
+    const { registry } = await load([
+      { name: 'graphviz', options: { engine: 'circo' } },
+    ]);
+    const html = registry.fences.get('dot')!('digraph { a -> b }');
+    expect(html).toContain('data-ext-graphviz="circo"');
+  });
+});
+
+describe.skipIf(!ready)('building a deck with a dot fence', () => {
+  const deck =
+    '---\nextensions:\n  - graphviz\n---\n\n# D\n\n```dot\ndigraph { a -> b }\n```\n';
+
+  test('the diagram is inline SVG with its stylesheet, linked and self-contained', async () => {
+    const input = put('deck.md', deck);
+    const { registry } = await load(['graphviz']);
+    const out = build(input, {
+      out: join(dir, 'out'),
+      mode: 'scroll',
+      extensions: registry,
+      onWarning: () => {},
+    });
+    const html = readFileSync(out, 'utf8');
+    expect(html).toContain('<figure class="ext-graphviz-figure"');
+    expect(html).toContain('role="img"');
+    expect(readFileSync(join(dir, 'out', 'theme.css'), 'utf8')).toContain(
+      '.ext-graphviz-figure',
+    );
+    const sc = build(input, {
+      out: join(dir, 'sc'),
+      mode: 'scroll',
+      selfContained: true,
+      extensions: registry,
+      onWarning: () => {},
+    });
+    expect(readFileSync(sc, 'utf8')).toContain('.ext-graphviz-figure');
+  });
+
+  test('--sanitize keeps the diagram', async () => {
+    const input = put('deck.md', deck);
+    const { registry } = await load(['graphviz'], { trusted: false });
+    const out = build(input, {
+      out: join(dir, 'out'),
+      mode: 'scroll',
+      sanitize: true,
+      extensions: registry,
+      onWarning: () => {},
+    });
+    const html = readFileSync(out, 'utf8');
+    expect(html).toContain('role="img"');
+    expect(html).toContain('<polygon');
+  });
+});
+
 describe.skipIf(!ready)('the build command', () => {
   /** Run `emiljs build` and wait for its --json result. */
   async function runBuild(args: string[]) {

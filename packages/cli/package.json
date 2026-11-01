@@ -28,6 +28,7 @@
     "@emiljs/core": "workspace:*",
     "@emiljs/extension": "workspace:*",
     "@emiljs/ext-shiki": "workspace:*",
+    "@emiljs/ext-graphviz": "workspace:*",
     "@emiljs/ext-katex": "workspace:*",
     "@emiljs/runtime": "workspace:*",
     "@emiljs/themes": "workspace:*",
