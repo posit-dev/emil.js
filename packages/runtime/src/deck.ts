@@ -29,6 +29,7 @@ import type {
   StepDirection,
   StepsApi,
 } from './steps/types.js';
+import { runExtensions } from './extensions.js';
 import { injectStyle, RUNTIME_STYLE_ID } from './style.js';
 import { enhanceTabsets } from './tabs.js';
 import { AutoTimer } from './timed.js';
@@ -193,7 +194,9 @@ export class Deck implements EmilDeck {
     const slideChanged = nextState.index !== prev.index;
     const dir: StepDirection =
       direction ??
-      ((slideChanged ? nextState.index > prev.index : nextState.step > prev.step)
+      ((
+        slideChanged ? nextState.index > prev.index : nextState.step > prev.step
+      )
         ? 'forward'
         : 'backward');
     this.state = nextState;
@@ -511,5 +514,7 @@ export function enhance(
   const el =
     root ?? document.querySelector<HTMLElement>('.emiljs') ?? undefined;
   if (!el) throw new Error('enhance: no .emiljs container found');
-  return new Deck(el, opts);
+  const deck = new Deck(el, opts);
+  runExtensions(deck, opts?.extensions);
+  return deck;
 }

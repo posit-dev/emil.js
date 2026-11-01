@@ -7,18 +7,18 @@
  * `<script type="application/json" class="emiljs-config">`.
  */
 import { enhance } from './deck.js';
-import type { EmilDeck, RuntimeOptions } from './types.js';
+import type { RuntimeExtension } from './extensions.js';
+import type { RuntimeOptions } from './types.js';
 
 declare global {
   interface Window {
     __EMILJS_OPTIONS__?: RuntimeOptions;
     /**
-     * Every deck this entry enhanced, so a page script can reach `deck.steps`
-     * (define a step behavior, claim steps). A deck enhanced after the script
-     * ran is announced by an `emiljs:deck` event on its container, with the
-     * deck as `detail`.
+     * The runtime halves of the page's extensions, pushed by the scripts the
+     * build writes before this entry. Each runs once on every deck enhanced
+     * here, with its own copy of the options.
      */
-    __EMILJS_DECKS__?: EmilDeck[];
+    __EMILJS_EXTENSIONS__?: RuntimeExtension[];
   }
 }
 
@@ -43,14 +43,11 @@ function enhanceAll(): void {
     // One URL hash cannot track several decks, so only a lone deck keeps the
     // slide position in it (what lets a live-reload preview land back on the
     // slide being edited); a page-level `hash` option still overrides.
-    const deck = enhance(root, {
+    enhance(root, {
       hash: roots.length === 1,
       ...readOptions(root),
+      extensions: window.__EMILJS_EXTENSIONS__ ?? [],
     });
-    (window.__EMILJS_DECKS__ ??= []).push(deck);
-    root.dispatchEvent(
-      new CustomEvent('emiljs:deck', { detail: deck, bubbles: true }),
-    );
   }
 }
 

@@ -43,9 +43,9 @@ Every deck registers one behavior, `videoClips` (also exported): a step gate who
 
 `dist/steps.global.js` is the step helpers alone, for a page that is not a deck. It enhances nothing and puts `snapshotSlide`, `stepCount` and `expandStepsForPrint` on `window.__emiljsSteps`. The CLI loads it into the print page for `emiljs export --format pdf --steps`, which prints one page per step.
 
-## Reaching the deck from a page script
+## Extensions' runtime halves
 
-The auto entry lists the decks it enhanced on `window.__EMILJS_DECKS__` and announces each with an `emiljs:deck` event on its container (it bubbles, with the deck as `detail`). A deck can load such a script from a file in its `assets/` folder with `<script src="assets/my-steps.js"></script>`: the CLI copies `assets/` (and `--self-contained` inlines the file), see [the step behaviors reference](../../docs/reference/step-behaviors.qmd#in-a-file).
+`enhance(root, { extensions })` runs each `RuntimeExtension` (`{ name, options?, run(deck, options) }`, exported with `runExtensions`) once on the deck after it is enhanced; `run` may return a cleanup function, which runs when the deck is destroyed. One that throws is reported with its name and skipped. This is how a deck's extensions add behavior (`deck.steps.define`, events) to a built page: the CLI writes each extension's `runtime.code` as a classic script that pushes onto `window.__EMILJS_EXTENSIONS__`, and the auto entry passes that list to `enhance`. See [the step behaviors reference](../../docs/reference/step-behaviors.qmd#as-an-extension).
 
 ## Events
 

@@ -91,6 +91,18 @@ importers:
         specifier: ^8.1.5
         version: 8.1.5(@types/node@24.13.3)(esbuild@0.27.7)(yaml@2.9.0)
 
+  examples/extensions/step-counter:
+    devDependencies:
+      '@emiljs/cli':
+        specifier: workspace:*
+        version: link:../../../packages/cli
+      '@emiljs/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@emiljs/runtime':
+        specifier: workspace:*
+        version: link:../../../packages/runtime
+
   examples/reference-deck:
     dependencies:
       '@emiljs/core':
@@ -265,12 +277,18 @@ importers:
       '@emiljs/editor':
         specifier: workspace:*
         version: link:../editor
+      '@emiljs/ext-graphviz':
+        specifier: workspace:*
+        version: link:../ext-graphviz
       '@emiljs/ext-katex':
         specifier: workspace:*
         version: link:../ext-katex
       '@emiljs/ext-shiki':
         specifier: workspace:*
         version: link:../ext-shiki
+      '@emiljs/extension':
+        specifier: workspace:*
+        version: link:../extension
       '@emiljs/react':
         specifier: workspace:*
         version: link:../react

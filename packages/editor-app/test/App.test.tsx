@@ -55,6 +55,10 @@ const {
 // The default deck has fenced code, so Shiki is on, and the highlighter loading mid-test
 // would remount `<Deck>` (closing open menus); deckHighlight.test.tsx covers it.
 vi.mock('../src/deckHighlight.js', () => ({ useDeckHighlighter: () => 0 }));
+// Likewise for the deck's extensions: the loader's own test covers it.
+vi.mock('../src/deckExtensions.js', () => ({
+  useDeckExtensions: () => ({ registry: undefined, epoch: 0 }),
+}));
 
 vi.mock('../src/storage/tauriAdapter.js', () => ({
   isTauriRuntime: () => true,

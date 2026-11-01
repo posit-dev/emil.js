@@ -65,7 +65,7 @@ digraph { rankdir=LR; Markdown -> "emil.js" -> HTML }
     - { name: graphviz, options: { engine: neato } }
   ```
 - A DOT syntax error is a warning naming the extension, and the fence stays a plain code block.
-- It works under `--sanitize` (the SVG is reduced to inert shapes and text), but not in the editor app or the Quarto `emiljs` format yet.
+- It works under `--sanitize` (the SVG is reduced to inert shapes and text) and in the editor app, but not in the Quarto `emiljs` format yet.
 
 ## Write one
 
@@ -99,6 +99,10 @@ emiljs-extensions/callouts/
   template.md  becomes `templates`
 ```
 
+## Runtime half (behavior on a built page)
+
+`runtime.js` (or `runtime.code`) is one self-contained module, `export default (deck, options) => { ... }`, that adds behavior such as `deck.steps.define(...)` to a deck. It may return a cleanup function. The build writes it as a classic script before the runtime (`extensions/<name>.js`, or inline with `--self-contained`), in deck-mode output only, so it works from disk. No `import`, exactly one `export default`, or the build fails naming the extension. Declare `runtime: { enhancement: true }`: the build half must already give complete static HTML, and the runtime only enhances it. See [steps-behaviors](steps-behaviors.md) and `examples/extensions/step-counter`.
+
 What `build` can contain: `fences.<lang>` (return HTML, or a falsy value to fall through), `highlightCode`, `renderMath`, `transformHtml` (string in, string out), `markdownIt` (install markdown-it plugins). Each hook gets `ctx` with `options`, `mode` (`trusted` or `untrusted`), `frontmatter` and `warn(message)`.
 
 ## Rules to follow
@@ -117,8 +121,9 @@ An extension is code that runs in the build, so it runs only on a trusted build:
 
 ## Not supported yet
 
-- `css`, `vocabulary`, `templates` and `runtime` are accepted and validated but not delivered to the page yet.
+- `vocabulary` and `templates` are accepted and validated but not delivered to the page yet. `css` is delivered unlayered (layers come later).
 - Nothing about Shiki and KaTeX is left for later: they are the built-in extensions (above).
-- `emiljs extensions list` and `inspect`, `emiljs add`, loading from `node_modules`, and extensions in the editor app.
+- `emiljs extensions list` and `inspect`, `emiljs add`, and loading from `node_modules`.
+- In the editor app only the first-party extensions load (today `graphviz`); a local file or folder extension is reported and the deck shows without it.
 
 See [core-frontmatter](core-frontmatter.md) for the `extensions` key and [core-cli](core-cli.md) for the flags.

@@ -16,8 +16,10 @@
   "dependencies": {
     "@emiljs/core": "workspace:*",
     "@emiljs/editor": "workspace:*",
+    "@emiljs/ext-graphviz": "workspace:*",
     "@emiljs/ext-shiki": "workspace:*",
     "@emiljs/ext-katex": "workspace:*",
+    "@emiljs/extension": "workspace:*",
     "@emiljs/react": "workspace:*",
     "@emiljs/runtime": "workspace:*",
     "@emiljs/themes": "workspace:*",

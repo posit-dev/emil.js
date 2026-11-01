@@ -10,6 +10,8 @@ export type TransitionName = 'fade' | 'slide';
 
 export type Duration = number; // milliseconds
 
+import type { RuntimeExtension } from './extensions.js';
+
 export interface RuntimeOptions {
   /** Window floor is current ±1; this widens it (never below ±1). */
   viewDistance?: number;
@@ -43,6 +45,12 @@ export interface RuntimeOptions {
    * `false`.
    */
   instant?: boolean;
+  /**
+   * The runtime halves of the deck's extensions (`runtime.code`), run once on
+   * this deck after it is enhanced. The CLI's page passes them in; functions
+   * cannot come from the JSON config.
+   */
+  extensions?: RuntimeExtension[];
 }
 
 export type DeckEvent = 'ready' | 'slidechange' | 'stepchange' | 'destroy';

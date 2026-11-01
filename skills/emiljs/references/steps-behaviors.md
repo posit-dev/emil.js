@@ -20,25 +20,29 @@ Pair it with Markdown: `- {.step .count-up count=3}` gives an element this drive
 ## Where to get `deck`
 
 - Vanilla ESM: `const deck = enhance(root)`
-- A built page (the CLI's output): a script on the page, see below
+- A built page (the CLI's output): an extension's runtime half, see below
 - React: `useEmilDeck().stepsApi` (same four calls; `steps` there is the count)
 
-```html
-<script>
-  const define = (deck) => deck.steps.define({ match: '.fx', apply(m, state, ctx) {} });
-  (window.__EMILJS_DECKS__ || []).forEach(define);
-  document.addEventListener('emiljs:deck', (e) => define(e.detail));
-</script>
+A behavior on a built page ships as an extension (see [core-extensions](core-extensions.md)). Its runtime half is a file with one `export default (deck, options) => { ... }`:
+
+```js
+// emiljs-extensions/mine/runtime.js, next to an index.js: export default { name: 'mine', apiVersion: 1, runtime: { enhancement: true } };
+export default (deck, options) => {
+  deck.steps.define({ match: '.fx', apply(m, state, ctx) {} });
+};
 ```
 
-Put that in a trusted deck as raw HTML. It does not survive `--sanitize`.
+```yaml
+extensions:
+  - mine
+```
 
-To keep it out of the Markdown, save it as `assets/my-steps.js` and write `<script src="assets/my-steps.js"></script>` in the deck:
-
-- The build copies `assets/` next to the page, and `--self-contained` inlines the file, so both work
-- Use `assets/`. A file anywhere else is not copied, and the page then 404s on it unless the output folder is the deck's own folder
-- The tag can go anywhere in the deck: the runtime loads after all the slides, so the listener is registered in time
-- There is no frontmatter key or convention that loads a behavior for you
+- The build writes it to `extensions/mine.js` (linked) or inlines it (`--self-contained`), before the runtime, so it is registered in time. It only goes in deck-mode output
+- It may return a cleanup function, which runs when the deck is destroyed
+- The file must be self-contained: no `import`, one `export default`
+- It does not run under `--sanitize` unless the extension is built in (a third-party extension is never loaded there)
+- The old page-script route (`window.__EMILJS_DECKS__`, the `emiljs:deck` event and a `<script src>` line in the deck) is gone
+- Make the behavior an absolute function of the step and prove it with `converge` from `@emiljs/runtime/testing`: `examples/extensions/step-counter` is a working example
 
 ## Hooks
 

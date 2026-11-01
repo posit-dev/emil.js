@@ -10,10 +10,12 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import {
   createExtensionRegistry,
   emit,
@@ -26,6 +28,8 @@ import {
 import type { Deck, ExtensionRegistry, Mode } from '@emiljs/core';
 import { renderDocument, type CssSource } from '../document.js';
 import { builtinDefaults } from '../builtins.js';
+import { extensionScripts } from '../extension-runtime.js';
+import type { ExtensionScript } from '../extension-runtime.js';
 import { forwardExtensionWarnings } from '../extension-warnings.js';
 import type { Highlighter } from '../highlight.js';
 import {
@@ -328,6 +332,10 @@ export function build(input: string, options: BuildOptions = {}): string {
 
   mkdirSync(outDir, { recursive: true });
 
+  // The runtime halves of the deck's extensions, written only where the runtime
+  // runs (deck mode). A bad `runtime.code` throws here, naming the extension.
+  const extScripts = includeRuntime ? extensionScripts(registry) : [];
+
   const doc = selfContained
     ? renderSelfContained({
         deck,
@@ -335,6 +343,7 @@ export function build(input: string, options: BuildOptions = {}): string {
         baseCssText: getAssets().baseCss(),
         themeCssText,
         includeRuntime,
+        extScripts,
         deckDir,
         theme,
         outDir,
@@ -351,6 +360,7 @@ export function build(input: string, options: BuildOptions = {}): string {
         fragment,
         themeCssText,
         includeRuntime,
+        extScripts,
         outDir,
         deckDir,
         theme,
@@ -378,6 +388,8 @@ interface RenderContext {
   fragment: string;
   themeCssText: string;
   includeRuntime: boolean;
+  /** The extensions' runtime halves, as page scripts. */
+  extScripts: ExtensionScript[];
   deckDir: string;
   /** The resolved, normalized `theme` source list (issue #270's `theme:<ref>` resolves against its last/active entry). */
   theme: string[];
@@ -396,6 +408,21 @@ function renderLinked(ctx: RenderContext & { outDir: string }): string {
   writeFileSync(join(ctx.outDir, 'emiljs.css'), assets.baseCss());
   if (ctx.includeRuntime) {
     writeFileSync(join(ctx.outDir, 'emiljs-runtime.js'), assets.runtimeJs());
+    // Drop scripts an earlier build left for an extension since removed or
+    // renamed, so they are not published unreferenced.
+    const extDir = join(ctx.outDir, 'extensions');
+    if (existsSync(extDir)) {
+      const current = new Set(ctx.extScripts.map((s) => basename(s.file)));
+      for (const f of readdirSync(extDir)) {
+        if (f.endsWith('.js') && !current.has(f)) rmSync(join(extDir, f));
+      }
+    }
+    if (ctx.extScripts.length > 0) {
+      mkdirSync(extDir, { recursive: true });
+      for (const script of ctx.extScripts) {
+        writeFileSync(join(ctx.outDir, script.file), script.text);
+      }
+    }
   }
 
   copyDeckAssets(ctx.deckDir, ctx.outDir);
@@ -433,6 +460,7 @@ function renderLinked(ctx: RenderContext & { outDir: string }): string {
     title: ctx.deck.frontmatter.title ?? 'emil.js',
     css,
     runtimeSrc: ctx.includeRuntime ? 'emiljs-runtime.js' : undefined,
+    extensionSrcs: ctx.extScripts.map((s) => s.file),
     runtimeOptions: ctx.includeRuntime ? runtimeOptions(ctx.deck) : undefined,
     headExtra: ctx.headExtra,
   });
@@ -493,6 +521,7 @@ function renderSelfContained(
     title: ctx.deck.frontmatter.title ?? 'emil.js',
     css,
     runtimeInline: ctx.includeRuntime ? getAssets().runtimeJs() : undefined,
+    extensionInline: ctx.extScripts.map((s) => s.text),
     runtimeOptions: ctx.includeRuntime ? runtimeOptions(ctx.deck) : undefined,
     headExtra: ctx.headExtra,
   });

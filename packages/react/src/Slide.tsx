@@ -14,6 +14,7 @@
 import { memo } from 'react';
 import type {
   CalloutDefaults,
+  ExtensionRegistry,
   NotesMode,
   Slide as SlideModel,
 } from '@emiljs/core';
@@ -46,6 +47,8 @@ export interface SlideProps {
   calloutIcon?: boolean;
   /** Deck-wide speaker-notes mode (SPEC A42): `notes: false` strips, `show-notes` shows. */
   notes?: NotesMode;
+  /** The deck's extensions (a registry from `createExtensionRegistry`): their fences, hooks and markdown-it rules render here too. */
+  extensions?: ExtensionRegistry;
 }
 
 export const Slide = memo(function Slide({
@@ -57,6 +60,7 @@ export const Slide = memo(function Slide({
   calloutAppearance,
   calloutIcon,
   notes,
+  extensions,
 }: SlideProps): React.JSX.Element {
   const variant = slideVariant(slide);
   const footer = footerContent(
@@ -105,11 +109,14 @@ export const Slide = memo(function Slide({
       <div
         className="emiljs-surface"
         dangerouslySetInnerHTML={{
-          __html: renderMarkdown(slide.source, sanitize, variant, undefined, {
-            appearance: calloutAppearance,
-            icon: calloutIcon,
-            notes,
-          }),
+          __html: renderMarkdown(
+            slide.source,
+            sanitize,
+            variant,
+            undefined,
+            { appearance: calloutAppearance, icon: calloutIcon, notes },
+            extensions,
+          ),
         }}
       />
       {/* `.emiljs-footer` (SPEC A24) is a sibling of the surface, not nested

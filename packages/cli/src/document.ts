@@ -1,3 +1,5 @@
+import { inlineScriptTag } from './extension-runtime.js';
+
 /**
  * Wraps the `.emiljs` fragment `@emiljs/core` emits into a full HTML document.
  * The CLI owns the document shell (head, stylesheet link/inline, runtime
@@ -18,6 +20,12 @@ export interface DocumentOptions {
   runtimeSrc?: string;
   /** The runtime bundle body inlined as `<script>` (self-contained builds). */
   runtimeInline?: string;
+  /**
+   * Extension runtime halves, written before the runtime so each is registered
+   * when it starts: scripts to link (`src`) or classic-script text to inline.
+   */
+  extensionSrcs?: string[];
+  extensionInline?: string[];
   /** Runtime options (from frontmatter) emitted as a page-level global. */
   runtimeOptions?: Record<string, unknown>;
   /** Extra markup injected at the end of `<head>`. */
@@ -43,14 +51,20 @@ export function renderDocument(opts: DocumentOptions): string {
           opts.runtimeOptions,
         ).replace(/</g, '\\u003c')}</script>`
       : '';
+  // Extension scripts only make sense where the runtime runs (deck mode).
+  const extensionScripts = hasRuntime
+    ? [
+        ...(opts.extensionSrcs ?? []).map(
+          (src) => `<script src="${src}"></script>`,
+        ),
+        ...(opts.extensionInline ?? []).map(inlineScriptTag),
+      ].join('')
+    : '';
   const runtime = opts.runtimeInline
     ? // Guard against a `</script>` in the bundle terminating the tag early.
-      `${optionsScript}<script>${opts.runtimeInline.replace(
-        /<\/(script)/gi,
-        '<\\/$1',
-      )}</script>`
+      `${optionsScript}${extensionScripts}${inlineScriptTag(opts.runtimeInline)}`
     : opts.runtimeSrc
-      ? `${optionsScript}<script src="${opts.runtimeSrc}"></script>`
+      ? `${optionsScript}${extensionScripts}<script src="${opts.runtimeSrc}"></script>`
       : '';
   return `<!doctype html>
 <html lang="${opts.lang}">

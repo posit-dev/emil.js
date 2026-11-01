@@ -1,25 +1,36 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
 // The step behavior API (`deck.steps`) in real browsers, in both engines: the
-// parts a DOM stand-in cannot judge. A page script reaches the deck through
-// `window.__EMILJS_DECKS__` and `emiljs:deck`, defines a behavior that fades an
+// parts a DOM stand-in cannot judge. A page script reaches the deck through an
+// extension's runtime half, defines a behavior that fades an
 // element with `ctx.animate`, and the specs check that stepping back
 // mid-flight reverses from where the animation is (no snap), that jumps and
 // links do not animate, and that reduced motion is honored.
 const DECK = `---
 title: Behavior fixture
+extensions:
+  - fx
 ---
 
 # Behaviors
 
-<script>
-window.__log = [];
-function define(deck) {
+- One {.step .fx}
+- Two {.step}
+- Three {.step}
+`;
+
+const INDEX = `export default { name: 'fx', apiVersion: 1, runtime: { enhancement: true } };`;
+
+// The runtime half. It also keeps the deck and a log on the window, for the specs.
+const RUNTIME = `
+export default (deck) => {
+  window.__log = window.__log || [];
+  (window.__decks = window.__decks || []).push(deck);
   deck.steps.define({
     match: '.fx',
     apply(m, state, ctx) {
@@ -32,19 +43,15 @@ function define(deck) {
       });
     },
   });
-}
-(window.__EMILJS_DECKS__ || []).forEach(define);
-document.addEventListener('emiljs:deck', (e) => define(e.detail));
-</script>
-
-- One {.step .fx}
-- Two {.step}
-- Three {.step}
+};
 `;
 
 const dir = mkdtempSync(join(tmpdir(), 'emiljs-behaviors-'));
 const deckPath = join(dir, 'deck.md');
 writeFileSync(deckPath, DECK);
+mkdirSync(join(dir, 'emiljs-extensions', 'fx'), { recursive: true });
+writeFileSync(join(dir, 'emiljs-extensions', 'fx', 'index.js'), INDEX);
+writeFileSync(join(dir, 'emiljs-extensions', 'fx', 'runtime.js'), RUNTIME);
 
 const bin = fileURLToPath(
   new URL('../../../packages/cli/dist/bin.js', import.meta.url),
@@ -69,9 +76,9 @@ const idle = (page: Page) =>
   page.evaluate(() =>
     (
       window as unknown as {
-        __EMILJS_DECKS__: { steps: { idle(): Promise<void> } }[];
+        __decks: { steps: { idle(): Promise<void> } }[];
       }
-    ).__EMILJS_DECKS__[0]!.steps.idle(),
+    ).__decks[0]!.steps.idle(),
   );
 
 test('a press animates, and a change of mind mid-flight reverses from where it is, with no snap', async ({

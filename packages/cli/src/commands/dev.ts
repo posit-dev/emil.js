@@ -18,6 +18,7 @@ import type { Deck, ExtensionRegistry } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
 import { builtinDefaults } from '../builtins.js';
+import { extensionScripts, inlineScriptTag } from '../extension-runtime.js';
 import { forwardExtensionWarnings, loadExtensions } from '../extensions.js';
 import { consoleSink } from '../warnings.js';
 import type { Highlighter } from '../highlight.js';
@@ -52,7 +53,8 @@ export interface DevOptions {
 }
 
 const CLIENT = `import { enhance } from '@emiljs/runtime';
-let deck = document.querySelector('.emiljs') ? enhance(document.querySelector('.emiljs')) : null;
+const extensions = window.__EMILJS_EXTENSIONS__ || [];
+let deck = document.querySelector('.emiljs') ? enhance(document.querySelector('.emiljs'), { extensions }) : null;
 if (import.meta.hot) {
   import.meta.hot.on('emiljs:update', (data) => {
     const themeEl = document.getElementById('emiljs-theme');
@@ -62,7 +64,7 @@ if (import.meta.hot) {
     tpl.innerHTML = data.fragment.trim();
     const fresh = tpl.content.firstElementChild;
     const old = document.querySelector('.emiljs');
-    if (old && fresh) { old.replaceWith(fresh); deck = enhance(fresh); }
+    if (old && fresh) { old.replaceWith(fresh); deck = enhance(fresh, { extensions }); }
   });
 }`;
 
@@ -136,6 +138,12 @@ export function renderDevDocument(
       // Provider fonts load from the provider in dev (no build-time download).
       fontHeadHtml(deck.frontmatter.fonts) +
       `<style id="emiljs-theme">\n${themeCssFor(deck, deckDir, registry)}\n</style>` +
+      // The extensions' runtime halves, as classic scripts that run before the
+      // module below. A change to one needs a page reload (a deck edit only
+      // swaps the slides).
+      extensionScripts(registry)
+        .map((s) => inlineScriptTag(s.text))
+        .join('') +
       `<script type="module">${CLIENT}</script>`,
   });
 }

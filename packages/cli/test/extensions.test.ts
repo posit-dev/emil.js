@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createCli } from '../src/cli.js';
 import { build } from '../src/commands/build.js';
 import { ExtensionLoadError } from '../src/errors.js';
+import { extensionScript } from '../src/extension-runtime.js';
 import {
   loadExtensions,
   normalizeEntries,
@@ -621,6 +622,192 @@ describe.skipIf(!ready)('building a deck with a dot fence', () => {
     expect(html).toContain('<polygon');
   });
 });
+
+describe('extensionScript (the page side of runtime.code)', () => {
+  const entry = (code: string) => ({
+    name: 'counter',
+    code,
+    options: { n: 1, tag: '</script>' },
+    enhancement: true,
+  });
+
+  test('registers the default export on window.__EMILJS_EXTENSIONS__ with its options', () => {
+    const { text, file } = extensionScript(
+      entry('export default (deck, options) => { deck.go(options.n); };'),
+    );
+    expect(file).toBe('extensions/counter.js');
+    expect(text).toContain('window.__EMILJS_EXTENSIONS__');
+    expect(text).not.toMatch(/export\s+default/);
+    // The options are JSON with `<` escaped, so they cannot end an inline script.
+    expect(text).toContain('\\u003c/script>');
+    // Run it the way the page does.
+    const win: { __EMILJS_EXTENSIONS__?: Array<Record<string, unknown>> } = {};
+    new Function('window', text)(win);
+    const [registered] = win.__EMILJS_EXTENSIONS__!;
+    expect(registered).toMatchObject({
+      name: 'counter',
+      options: { n: 1, tag: '</script>' },
+    });
+    const gone: number[] = [];
+    (registered!.run as (d: unknown, o: unknown) => void)(
+      { go: (i: number) => gone.push(i) },
+      { n: 3 },
+    );
+    expect(gone).toEqual([3]);
+  });
+
+  test('a function declaration and a cleanup return work too', () => {
+    const { text } = extensionScript(
+      entry('export default function (deck) {\n  return () => {};\n}\n'),
+    );
+    const win: { __EMILJS_EXTENSIONS__?: Array<Record<string, unknown>> } = {};
+    new Function('window', text)(win);
+    expect(typeof (win.__EMILJS_EXTENSIONS__![0]!.run as () => unknown)()).toBe(
+      'function',
+    );
+  });
+
+  test('runs in strict mode, as a module would', () => {
+    const { text } = extensionScript(
+      entry('export default () => { return this === undefined; };'),
+    );
+    expect(text).toContain("'use strict'");
+    const win: { __EMILJS_EXTENSIONS__?: Array<Record<string, unknown>> } = {};
+    new Function('window', text)(win);
+    // The arrow's `this` is the wrapper's: undefined when strict, the global otherwise.
+    expect((win.__EMILJS_EXTENSIONS__![0]!.run as () => unknown)()).toBe(true);
+  });
+
+  test.each([
+    ['no default export', 'const x = 1;', /exactly one/],
+    [
+      'two default exports',
+      'export default 1;\nexport default 2;',
+      /exactly one/,
+    ],
+    [
+      'an import',
+      "import x from './x.js';\nexport default () => x;",
+      /self-contained/,
+    ],
+    [
+      'another export',
+      'export const a = 1;\nexport default () => {};',
+      /self-contained/,
+    ],
+  ])('rejects %s, naming the extension', (_name, code, why) => {
+    expect(() => extensionScript(entry(code))).toThrow(
+      new RegExp(`extension "counter": runtime.code .*${why.source}`),
+    );
+  });
+});
+
+describe.skipIf(!ready)(
+  'building a deck whose extension has a runtime half',
+  () => {
+    const runtime =
+      "export default (deck, options) => { document.documentElement.dataset.ext = options.label + ':' + deck.total; };";
+    const ext = (extra = '') =>
+      `export default { name: 'tick', apiVersion: 1, runtime: { code: ${JSON.stringify(runtime)}, enhancement: true } ${extra} };`;
+    const deck =
+      '---\nextensions:\n  - name: ./ext/tick.js\n---\n\n# One\n\n<script>alert(1)</script>\n';
+    const frontmatter = (options: string) =>
+      `---\nextensions:\n  - src: ./ext/tick.js\n    options:\n      label: ${options}\n---\n\n# One\n\n***\n\n# Two\n`;
+
+    async function built(options: Record<string, unknown>) {
+      put('ext/tick.js', ext());
+      const input = put('deck.md', frontmatter('hi'));
+      const { registry } = await load([
+        { src: './ext/tick.js', options: { label: 'hi' } },
+      ]);
+      return build(input, {
+        out: join(dir, 'out'),
+        mode: 'deck',
+        extensions: registry,
+        onWarning: () => {},
+        ...options,
+      });
+    }
+
+    test('linked: a script per extension in extensions/, before the runtime', async () => {
+      const out = await built({});
+      const html = readFileSync(out, 'utf8');
+      expect(html).toContain('<script src="extensions/tick.js"></script>');
+      expect(html.indexOf('extensions/tick.js')).toBeLessThan(
+        html.indexOf('emiljs-runtime.js'),
+      );
+      const file = readFileSync(
+        join(dir, 'out', 'extensions', 'tick.js'),
+        'utf8',
+      );
+      expect(file).toContain('window.__EMILJS_EXTENSIONS__');
+      expect(file).toContain('"label":"hi"');
+    });
+
+    test('linked: a script left by an earlier build is removed, a current one kept', async () => {
+      mkdirSync(join(dir, 'out', 'extensions'), { recursive: true });
+      writeFileSync(join(dir, 'out', 'extensions', 'old.js'), '// stale');
+      await built({});
+      expect(existsSync(join(dir, 'out', 'extensions', 'old.js'))).toBe(false);
+      expect(existsSync(join(dir, 'out', 'extensions', 'tick.js'))).toBe(true);
+    });
+
+    test('self-contained: inlined before the runtime, no extra file', async () => {
+      const out = await built({ selfContained: true });
+      const html = readFileSync(out, 'utf8');
+      expect(html).toContain('window.__EMILJS_EXTENSIONS__');
+      expect(existsSync(join(dir, 'out', 'extensions'))).toBe(false);
+      expect(html.indexOf('window.__EMILJS_EXTENSIONS__')).toBeLessThan(
+        html.indexOf('__EMILJS_OPTIONS__') + 100_000,
+      );
+    });
+
+    test('scroll and print builds have no runtime, so no extension script', async () => {
+      for (const mode of ['scroll', 'print'] as const) {
+        const out = await built({ mode, out: join(dir, mode) });
+        expect(readFileSync(out, 'utf8')).not.toContain(
+          '__EMILJS_EXTENSIONS__',
+        );
+      }
+    });
+
+    test("--sanitize: a script in the deck is stripped, the extension script is the page template's own", async () => {
+      put('ext/tick.js', ext());
+      const input = put(
+        'deck.md',
+        deck.replace('name: ./ext/tick.js', 'src: ./ext/tick.js'),
+      );
+      const { registry } = await load([{ src: './ext/tick.js' }]);
+      const out = build(input, {
+        out: join(dir, 'out'),
+        mode: 'deck',
+        sanitize: true,
+        extensions: registry,
+        onWarning: () => {},
+      });
+      const html = readFileSync(out, 'utf8');
+      expect(html).not.toContain('alert(1)');
+      expect(html).toContain('<script src="extensions/tick.js"></script>');
+    });
+
+    test('a runtime.code that is not a single module fails the build, naming it', async () => {
+      put(
+        'ext/tick.js',
+        `export default { name: 'tick', apiVersion: 1, runtime: { code: "import x from 'y'; export default () => x;" } };`,
+      );
+      const input = put('deck.md', frontmatter('hi'));
+      const { registry } = await load([{ src: './ext/tick.js' }]);
+      expect(() =>
+        build(input, {
+          out: join(dir, 'out'),
+          mode: 'deck',
+          extensions: registry,
+          onWarning: () => {},
+        }),
+      ).toThrow(/extension "tick": runtime.code/);
+    });
+  },
+);
 
 describe.skipIf(!ready)('the build command', () => {
   /** Run `emiljs build` and wait for its --json result. */
