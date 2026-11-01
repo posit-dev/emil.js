@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createCli } from '../src/cli.js';
@@ -17,6 +18,7 @@ import {
   normalizeEntries,
   type FirstPartyLoaders,
 } from '../src/extensions.js';
+import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 import type { BuildWarning } from '../src/warnings.js';
 
 let dir: string;
@@ -469,7 +471,16 @@ describe('the built-in defaults (Shiki and KaTeX)', () => {
   });
 });
 
-describe('build() with extensions', () => {
+// build() copies assets from the dist of core, the runtime and the themes, which
+// do not exist when the tests run before the build (the CI `gates` job runs them).
+const ready =
+  existsSync(baseCssPath()) &&
+  existsSync(runtimeBundlePath()) &&
+  existsSync(
+    fileURLToPath(import.meta.resolve('@emiljs/themes/themes/default.css')),
+  );
+
+describe.skipIf(!ready)('build() with extensions', () => {
   const deckSource = (extensions: string) =>
     `---\nextensions:\n${extensions}\n---\n\n# Hi\n\n\`\`\`shout\nhello\n\`\`\`\n`;
 
@@ -537,7 +548,7 @@ describe('build() with extensions', () => {
   });
 });
 
-describe('the build command', () => {
+describe.skipIf(!ready)('the build command', () => {
   /** Run `emiljs build` and wait for its --json result. */
   async function runBuild(args: string[]) {
     const out = vi.spyOn(process.stdout, 'write').mockReturnValue(true);

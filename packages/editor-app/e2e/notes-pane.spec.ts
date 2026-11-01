@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.waitForSelector('.filmstrip-thumb');
   // The pane starts collapsed; open it (it stays open across slides).
   await expect(page.locator('.notes-pane')).not.toHaveAttribute('open', '');
-  await page.getByText('Speaker notes', { exact: true }).click();
+  await page.locator('.notes-pane summary').click();
 });
 
 test('typing notes commits on blur, badges the filmstrip, survives navigation and undoes in one step', async ({
