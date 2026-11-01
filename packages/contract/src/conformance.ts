@@ -20,6 +20,12 @@ export type Renderer = (source: string, mode: Mode) => string;
 export interface ConformanceOptions {
   /** Restrict to a subset of fixtures; defaults to all shipped fixtures. */
   fixtures?: Fixture[];
+  /**
+   * Names of the extensions the renderer supplies to every render. A fixture
+   * that `requires` an extension not listed here is skipped, so a renderer
+   * without extension support (React, for now) still passes the rest.
+   */
+  extensions?: string[];
 }
 
 const MODES: Mode[] = ['scroll', 'deck', 'print'];
@@ -121,10 +127,22 @@ export function runConformance(
   render: Renderer,
   options: ConformanceOptions = {},
 ): void {
-  const fixtures = options.fixtures ?? loadFixtures();
+  const supplied = new Set(options.extensions ?? []);
+  const all = options.fixtures ?? loadFixtures();
+  const missing = (f: Fixture): string[] =>
+    (f.requires?.extensions ?? []).filter((name) => !supplied.has(name));
 
   describe('contract conformance', () => {
-    for (const fixture of fixtures) {
+    for (const fixture of all) {
+      const absent = missing(fixture);
+      if (absent.length) {
+        // Reported as skipped (not silently dropped), so a renderer that forgot
+        // to supply an extension shows up in the test summary.
+        describe.skip(`${fixture.name} (needs extension ${absent.join(', ')})`, () => {
+          test('skipped', () => {});
+        });
+        continue;
+      }
       describe(fixture.name, () => {
         for (const mode of MODES) {
           test(`${mode} DOM matches`, () => {

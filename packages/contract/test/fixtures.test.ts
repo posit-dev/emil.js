@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { listFixtures, loadFixture, loadFixtures } from '../src/fixtures.js';
+import {
+  fixtureExtension,
+  listFixtures,
+  loadFixture,
+  loadFixtures,
+} from '../src/fixtures.js';
 import { normalize } from '../src/normalizer.js';
 
 describe('fixtures are consumable by an external runner', () => {
@@ -59,7 +64,15 @@ describe('fixtures are consumable by an external runner', () => {
       '53-bracketed-span',
       '54-step-numbering',
       '55-step-constructs',
+      '56-extension-fence',
     ]);
+  });
+
+  test('a fixture that needs an extension says which, in requires.json', () => {
+    expect(loadFixture('56-extension-fence').requires).toEqual({
+      extensions: [fixtureExtension.name],
+    });
+    expect(loadFixture('01-single-slide').requires).toBeUndefined();
   });
 
   test.each(loadFixtures())('$name has all six files loadable', (fx) => {

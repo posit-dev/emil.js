@@ -173,6 +173,19 @@ export interface DocumentConfig {
   >;
   /** Fence names that highlight as another language, such as `rmd: markdown`. */
   'shiki-aliases'?: Record<string, string>;
+  /**
+   * Extensions this deck turns on (SPEC A47), in resolution order: a bare name, a
+   * path, or an object with `name` or `src` plus `options`. Document-only.
+   */
+  extensions?: Array<
+    | string
+    | {
+        name?: string;
+        src?: string;
+        options?: Record<string, unknown>;
+        enabled?: boolean;
+      }
+  >;
   /** Default appearance for every callout (SPEC A39); a callout's own `appearance` wins. */
   'callout-appearance'?: 'default' | 'simple' | 'minimal';
   /** `false` hides the icon on every callout (SPEC A39); a callout's own `icon` wins. */

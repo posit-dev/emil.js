@@ -3,6 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "paths": {
+      "@emiljs/extension": ["../extension/src/index.ts"],
       "@emiljs/contract": ["../contract/src/index.ts"],
       "@emiljs/contract/fixtures": ["../contract/src/fixtures.ts"],
       "@emiljs/contract/conformance": ["../contract/src/conformance.ts"],

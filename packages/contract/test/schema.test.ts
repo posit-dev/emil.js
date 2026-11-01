@@ -75,6 +75,36 @@ describe('document schema', () => {
     expect(validate({ 'shiki-aliases': { rmd: 1 } })).toBe(false);
   });
 
+  test('accepts the extensions list in every entry form (A47)', () => {
+    expect(
+      validate({
+        extensions: [
+          'graphviz',
+          './ext/callouts.js',
+          { name: 'charts', options: { palette: 'muted' } },
+          { src: './ext/local', options: {} },
+          { name: 'shiki', enabled: false },
+        ],
+      }),
+    ).toBe(true);
+  });
+
+  test('rejects malformed extensions entries (A47)', () => {
+    expect(validate({ extensions: 'graphviz' })).toBe(false);
+    expect(validate({ extensions: [''] })).toBe(false);
+    expect(validate({ extensions: [{}] })).toBe(false);
+    expect(validate({ extensions: [{ options: {} }] })).toBe(false);
+    // Flat option keys next to `name` are rejected: options live under `options`.
+    expect(validate({ extensions: [{ name: 'charts', palette: 'x' }] })).toBe(
+      false,
+    );
+    // `name` and `src` are alternatives.
+    expect(validate({ extensions: [{ name: 'a', src: './a.js' }] })).toBe(
+      false,
+    );
+    expect(validate({ extensions: [{ name: 'a', options: 'x' }] })).toBe(false);
+  });
+
   test('rejects a bad dir enum', () => {
     expect(validate({ dir: 'sideways' })).toBe(false);
   });

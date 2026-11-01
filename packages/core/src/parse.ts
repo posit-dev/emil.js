@@ -6,6 +6,7 @@
  * (DESIGN 5.6). Markdown is rendered to HTML later, in `emit`.
  */
 import type { DocumentConfig, SlideConfig } from '@emiljs/contract';
+import type { ExtensionRegistry } from './extensions.js';
 import { preparse } from './preparse.js';
 import { blockAnchors } from './render.js';
 import type { Deck, ResolvedSlideConfig, Slide } from './types.js';
@@ -68,7 +69,7 @@ function resolveConfig(
   };
 }
 
-export function parse(src: string): Deck {
+export function parse(src: string, extensions?: ExtensionRegistry): Deck {
   const pre = preparse(src);
 
   const document: DocumentConfig = pre.document ?? {};
@@ -86,7 +87,7 @@ export function parse(src: string): Deck {
       source: raw.body,
       line: raw.line,
       frontmatter: raw.frontmatter,
-      blocks: blockAnchors(raw.body),
+      blocks: blockAnchors(raw.body, extensions),
     };
   });
 

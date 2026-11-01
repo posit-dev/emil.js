@@ -25,6 +25,7 @@ import {
   type MarkdownHooks,
   type StyleEntry,
 } from './render.js';
+import type { ExtensionRegistry } from './extensions.js';
 import type { Deck, EmitOptions, EmitResult, Slide } from './types.js';
 
 function escapeAttr(value: string): string {
@@ -108,6 +109,7 @@ function emitSlide(
   deckLang: string,
   hooks?: MarkdownHooks,
   callouts?: RenderDefaults,
+  extensions?: ExtensionRegistry,
 ): string {
   const classes = slideClasses(slide).join(' ');
   const attrs = [`class="${classes}"`, `id="${slide.id}"`];
@@ -139,6 +141,7 @@ function emitSlide(
     variant,
     hooks,
     callouts,
+    extensions,
   );
   // `.emiljs-surface` is the one generated (non-authored) element inside a
   // slide, carrying the authored content at the fixed basis so it can be
@@ -169,7 +172,16 @@ export function emit(deck: Deck, options: EmitOptions = {}): EmitResult {
   const total = deck.slides.length;
   const slides = deck.slides
     .map((slide, i) =>
-      emitSlide(slide, i, total, sanitize, lang, options.hooks, callouts),
+      emitSlide(
+        slide,
+        i,
+        total,
+        sanitize,
+        lang,
+        options.hooks,
+        callouts,
+        options.extensions,
+      ),
     )
     .join('\n');
 
