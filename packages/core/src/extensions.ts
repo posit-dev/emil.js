@@ -64,6 +64,8 @@ export interface ExtensionReportEntry {
   layouts: string[];
   cssBytes: number;
   hasTemplates: boolean;
+  /** The `layout-name` of each skeleton in the extension's templates. */
+  templateLayouts: string[];
   hasRuntime: boolean;
   /** `runtime.enhancement`: the build half emits complete static HTML. */
   enhancement: boolean;
@@ -287,6 +289,7 @@ export function createExtensionRegistry(
       layouts: [],
       cssBytes: 0,
       hasTemplates: false,
+      templateLayouts: [],
       hasRuntime: false,
       enhancement: ext.runtime?.enhancement === true,
       hasOptionsSchema: ext.optionsSchema !== undefined,
@@ -373,6 +376,7 @@ export function createExtensionRegistry(
         templates.push({ name, text: ext.templates });
         entry.hasTemplates = true;
       }
+      entry.templateLayouts = named ?? [];
       const listed = new Set(ext.vocabulary?.layouts ?? []);
       for (const layout of named ?? []) {
         const prior = layoutOwners.get(layout);
