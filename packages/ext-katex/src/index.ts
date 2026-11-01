@@ -10,6 +10,8 @@
  * by `emiljs build`, the editor and the Quarto format's embedded build, which is
  * what makes a deck render the same through every one of them.
  */
+import { defineExtension } from '@emiljs/extension';
+import type { Extension } from '@emiljs/extension';
 import katex from 'katex';
 
 export interface MathRendererOptions {
@@ -24,6 +26,38 @@ export type RenderMath = (
   tex: string,
   displayMode: boolean,
 ) => string | undefined;
+
+/**
+ * The `katex` extension: `renderMath` over `createMathRenderer`. A formula that
+ * does not parse is reported through `onError` when the host gives one, else
+ * through the hook's `ctx.warn`, and is left as literal text either way.
+ */
+export function katexExtension(
+  options: Pick<MathRendererOptions, 'onError'> = {},
+): Extension {
+  let render: RenderMath | undefined;
+  let warn: ((message: string) => void) | undefined;
+  return defineExtension({
+    name: 'katex',
+    apiVersion: 1,
+    build: {
+      renderMath: (tex, displayMode, ctx) => {
+        // One renderer per extension object, so its macros are never shared
+        // between decks; the warning target is the current hook's context.
+        warn = ctx.warn;
+        render ??= createMathRenderer({
+          onError:
+            options.onError ??
+            ((message, source) =>
+              warn?.(
+                `could not render \`${source.trim().slice(0, 60)}\` (${message}); it is left as text`,
+              )),
+        });
+        return render(tex, displayMode);
+      },
+    },
+  });
+}
 
 export function createMathRenderer(
   options: MathRendererOptions = {},

@@ -131,15 +131,15 @@ importers:
       '@emiljs/core':
         specifier: workspace:*
         version: link:../core
+      '@emiljs/ext-katex':
+        specifier: workspace:*
+        version: link:../ext-katex
+      '@emiljs/ext-shiki':
+        specifier: workspace:*
+        version: link:../ext-shiki
       '@emiljs/extension':
         specifier: workspace:*
         version: link:../extension
-      '@emiljs/highlight-shiki':
-        specifier: workspace:*
-        version: link:../highlight-shiki
-      '@emiljs/math-katex':
-        specifier: workspace:*
-        version: link:../math-katex
       '@emiljs/runtime':
         specifier: workspace:*
         version: link:../runtime
@@ -262,12 +262,12 @@ importers:
       '@emiljs/editor':
         specifier: workspace:*
         version: link:../editor
-      '@emiljs/highlight-shiki':
+      '@emiljs/ext-katex':
         specifier: workspace:*
-        version: link:../highlight-shiki
-      '@emiljs/math-katex':
+        version: link:../ext-katex
+      '@emiljs/ext-shiki':
         specifier: workspace:*
-        version: link:../math-katex
+        version: link:../ext-shiki
       '@emiljs/react':
         specifier: workspace:*
         version: link:../react
@@ -321,20 +321,11 @@ importers:
         specifier: ^8.1.5
         version: 8.1.5(@types/node@24.13.3)(esbuild@0.27.7)(yaml@2.9.0)
 
-  packages/extension:
-    devDependencies:
-      '@types/markdown-it':
-        specifier: ^14.1.2
-        version: 14.1.2
-
-  packages/highlight-shiki:
+  packages/ext-katex:
     dependencies:
-      shiki:
-        specifier: ^3.0.0
-        version: 3.23.0
-
-  packages/math-katex:
-    dependencies:
+      '@emiljs/extension':
+        specifier: workspace:*
+        version: link:../extension
       katex:
         specifier: ^0.16.0
         version: 0.16.47
@@ -345,6 +336,21 @@ importers:
       '@types/katex':
         specifier: ^0.16.0
         version: 0.16.8
+
+  packages/ext-shiki:
+    dependencies:
+      '@emiljs/extension':
+        specifier: workspace:*
+        version: link:../extension
+      shiki:
+        specifier: ^3.0.0
+        version: 3.23.0
+
+  packages/extension:
+    devDependencies:
+      '@types/markdown-it':
+        specifier: ^14.1.2
+        version: 14.1.2
 
   packages/react:
     dependencies:

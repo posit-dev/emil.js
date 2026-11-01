@@ -13,6 +13,7 @@ export default defineConfig({
     alias: [
       { find: '@emiljs/contract', replacement: pkgSrc('contract') },
       { find: '@emiljs/core', replacement: pkgSrc('core') },
+      { find: '@emiljs/extension', replacement: pkgSrc('extension') },
     ],
   },
 });
