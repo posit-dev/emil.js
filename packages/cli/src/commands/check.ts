@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Deck } from '@emiljs/core';
+import type { Deck, ExtensionRegistry } from '@emiljs/core';
 import { NoBrowserError, type BrowserDriver } from '../export/browser.js';
 import { puppeteerDriver } from '../export/driver-puppeteer.js';
 import { measureOverflow, type OverflowFinding } from '../export/overflow.js';
@@ -24,6 +24,8 @@ export interface CheckOptions {
   theme?: string | string[];
   sanitize?: boolean;
   highlighter?: Highlighter;
+  /** The deck's loaded extensions, so the measured build is the one that shipped. */
+  extensions?: ExtensionRegistry;
   /** Override the driver (tests inject a Playwright-backed one). */
   driver?: BrowserDriver;
 }
@@ -113,6 +115,7 @@ export async function checkDeck(
       theme: options.theme,
       sanitize: options.sanitize,
       highlighter: options.highlighter,
+      extensions: options.extensions,
       onWarning: () => {},
     });
     const driver =

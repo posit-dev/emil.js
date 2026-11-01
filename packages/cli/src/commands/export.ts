@@ -20,6 +20,7 @@ import { build } from './build.js';
 import { type BrowserDriver } from '../export/browser.js';
 import { puppeteerDriver } from '../export/driver-puppeteer.js';
 import { fetchProviderFonts } from '../export/fontFetch.js';
+import { loadExtensions } from '../extensions.js';
 import { loadHighlighter } from '../highlight.js';
 import { exportPdf } from '../export/pdf.js';
 import { exportPng } from '../export/png.js';
@@ -61,6 +62,8 @@ export interface ExportOptions {
   fetchFonts?: boolean;
   /** Override the driver (tests inject a Playwright-backed one). */
   driver?: BrowserDriver;
+  /** `false` (the `--no-extensions` flag) skips every third-party extension. */
+  extensions?: boolean;
 }
 
 const DEFAULT_ASPECT = 16 / 9;
@@ -118,6 +121,14 @@ export async function exportDeck(
         source,
         dirname(resolve(input)),
       ),
+      extensions: (
+        await loadExtensions({
+          entries: deck.frontmatter.extensions,
+          deckDir: dirname(resolve(input)),
+          frontmatter: deck.frontmatter as Record<string, unknown>,
+          skipThirdParty: options.extensions === false,
+        })
+      ).registry,
     });
     const url = pathToFileURL(artifact).href;
 

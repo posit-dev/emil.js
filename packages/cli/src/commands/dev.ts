@@ -8,9 +8,11 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emit, fontFaceCss, fontHeadHtml, parse } from '@emiljs/core';
-import type { Deck } from '@emiljs/core';
+import type { Deck, ExtensionRegistry } from '@emiljs/core';
 import { createServer, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { renderDocument } from '../document.js';
+import { forwardExtensionWarnings, loadExtensions } from '../extensions.js';
+import { consoleSink } from '../warnings.js';
 import { loadHighlighter, type Highlighter } from '../highlight.js';
 import { mathHook } from '../math.js';
 import { MIME } from '../export/inline.js';
@@ -39,6 +41,8 @@ const contractEntry = fileURLToPath(import.meta.resolve('@emiljs/contract'));
 export interface DevOptions {
   port?: number;
   open?: boolean;
+  /** `false` (the `--no-extensions` flag) skips every third-party extension. */
+  extensions?: boolean;
 }
 
 const CLIENT = `import { enhance } from '@emiljs/runtime';
@@ -77,15 +81,24 @@ export function themeCssFor(
   );
 }
 
-/** Emit the deck's scroll-mode fragment, highlighting code when the deck asked for it (`shiki: true`). The hook is passed per call, so concurrent decks never share it. */
-function emitFragment(deck: Deck, highlighter?: Highlighter): string {
-  return emit(deck, {
+/** Emit the deck's scroll-mode fragment, highlighting code when the deck asked for it (`shiki: true`). The hook is passed per call, so concurrent decks never share it. A listed extension's hook overrides the built-in one. */
+function emitFragment(
+  deck: Deck,
+  highlighter?: Highlighter,
+  extensions?: ExtensionRegistry,
+): string {
+  const warningsSeen = extensions?.warnings.length ?? 0;
+  const html = emit(deck, {
     mode: 'scroll',
     hooks: {
-      highlightCode: highlighter?.highlightCode,
-      renderMath: mathHook(),
+      highlightCode:
+        extensions?.hooks.highlightCode ?? highlighter?.highlightCode,
+      renderMath: extensions?.hooks.renderMath ?? mathHook(),
     },
+    extensions,
   }).html;
+  forwardExtensionWarnings(extensions, warningsSeen, consoleSink);
+  return html;
 }
 
 /** Render the dev HTML for a parsed deck (base.css inlined, runtime as a module). */
@@ -93,8 +106,9 @@ export function renderDevDocument(
   deck: Deck,
   deckDir: string,
   highlighter?: Highlighter,
+  extensions?: ExtensionRegistry,
 ): string {
-  const fragment = emitFragment(deck, highlighter);
+  const fragment = emitFragment(deck, highlighter, extensions);
   return renderDocument({
     fragment: rewriteThemeRefsForDev(fragment),
     lang: deck.frontmatter.lang ?? 'en',
@@ -129,7 +143,17 @@ export async function createDevServer(
     } catch (err) {
       console.warn(`shiki: ${(err as Error).message}`);
     }
-    return { deck, highlighter };
+    // The deck's extensions, re-read on every render (a fresh import of the
+    // entry file, so an edited extension is picked up). A listed extension that
+    // cannot load throws, as it does in a build; the caller reports it.
+    const { registry: extensions } = await loadExtensions({
+      entries: deck.frontmatter.extensions,
+      deckDir: root,
+      frontmatter: deck.frontmatter as Record<string, unknown>,
+      skipThirdParty: options.extensions === false,
+      fresh: true,
+    });
+    return { deck, highlighter, extensions };
   };
 
   const server = await createServer({
@@ -183,10 +207,11 @@ export async function createDevServer(
             }
             if (path !== '/') return next();
             try {
-              const { deck, highlighter } = await readDeckHighlighted();
+              const { deck, highlighter, extensions } =
+                await readDeckHighlighted();
               const html = await s.transformIndexHtml(
                 '/',
-                renderDevDocument(deck, root, highlighter),
+                renderDevDocument(deck, root, highlighter, extensions),
               );
               res.setHeader('Content-Type', 'text/html');
               res.end(html);
@@ -197,8 +222,17 @@ export async function createDevServer(
         },
         async handleHotUpdate(ctx) {
           if (resolve(ctx.file) === inputPath) {
-            const { deck, highlighter } = await readDeckHighlighted();
-            const fragment = emitFragment(deck, highlighter);
+            let loaded;
+            try {
+              loaded = await readDeckHighlighted();
+            } catch (err) {
+              // A broken extension must not take the server down: say so and
+              // keep the last good page until the next save.
+              console.error(`emiljs: ${(err as Error).message}`);
+              return [];
+            }
+            const { deck, highlighter, extensions } = loaded;
+            const fragment = emitFragment(deck, highlighter, extensions);
             ctx.server.ws.send({
               type: 'custom',
               event: 'emiljs:update',

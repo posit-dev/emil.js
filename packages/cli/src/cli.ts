@@ -20,7 +20,9 @@ import {
 import { fetchProviderFonts } from './export/fontFetch.js';
 import { resolveOgSlide } from './export/og.js';
 import { loadHighlighter } from './highlight.js';
+import { loadExtensions } from './extensions.js';
 import {
+  ExtensionLoadError,
   isFrontmatterError,
   MissingFormatError,
   toErrorPayload,
@@ -62,7 +64,7 @@ async function run(
       process.exitCode = 1;
       return;
     }
-    if (isFrontmatterError(err)) {
+    if (isFrontmatterError(err) || err instanceof ExtensionLoadError) {
       // An authoring mistake, not a crash: one readable line, no stack trace.
       console.error(`emiljs: ${err.message}`);
       process.exitCode = 1;
@@ -129,19 +131,37 @@ export function createCli() {
       '--fetch-fonts',
       'Download provider fonts at build time so the build is offline-safe (default: off)',
     )
+    .option(
+      '--no-extensions',
+      'Skip every third-party extension the deck lists (built-in ones still load)',
+    )
     .action(
       async (
         input: string,
-        options: BuildOptions &
+        cliOptions: Omit<BuildOptions, 'extensions'> &
           JsonOption & {
             browser?: string;
             fetchFonts?: boolean;
             check?: boolean;
+            /** `false` is `--no-extensions`. */
+            extensions?: boolean;
           },
       ) =>
-        run('build', options, async () => {
+        run('build', cliOptions, async () => {
+          const { extensions: extensionsFlag, ...options } = cliOptions;
           const source = readFileSync(input, 'utf8');
           const deck = parse(source);
+          // Extensions load before the synchronous build, like the highlighter.
+          // The sanitizing path is the untrusted one: no third-party module is
+          // imported there.
+          const loaded = await loadExtensions({
+            entries: deck.frontmatter.extensions,
+            deckDir: dirname(resolve(input)),
+            frontmatter: deck.frontmatter as Record<string, unknown>,
+            trusted: !options.sanitize,
+            skipThirdParty: extensionsFlag === false,
+            onWarning: options.onWarning,
+          });
           // The network step is async and opt-in, so it runs here, ahead of the
           // synchronous build, and its result is handed in. So does the
           // highlighter's setup (the deck's `shiki:` key).
@@ -157,9 +177,11 @@ export function createCli() {
             ...options,
             fetchedFonts,
             highlighter,
+            extensions: loaded.registry,
           });
           const written = [outFile];
           const lines = [`Built ${input} -> ${outFile}`];
+          if (loaded.info) lines.push(loaded.info);
 
           // Overflow check (issue #86): warnings only, the build already shipped.
           if (options.check) {
@@ -169,6 +191,7 @@ export function createCli() {
               theme: options.theme,
               sanitize: options.sanitize,
               highlighter,
+              extensions: loaded.registry,
             });
             for (const w of warnings) warn(w);
           }
@@ -193,6 +216,10 @@ export function createCli() {
     .command('dev <input>', 'Serve a deck with live reload (HMR)')
     .option('--port <n>', 'Port to serve on', { default: 5173 })
     .option('--open', 'Open the deck in a browser')
+    .option(
+      '--no-extensions',
+      'Skip every third-party extension the deck lists (built-in ones still load)',
+    )
     .action(async (input: string, options: DevOptions & JsonOption) =>
       run('dev', options, async () => {
         const server = await createDevServer(input, options);
@@ -226,6 +253,10 @@ export function createCli() {
     .option(
       '--fetch-fonts',
       'Download provider fonts at build time (default: load them over the network)',
+    )
+    .option(
+      '--no-extensions',
+      'Skip every third-party extension the deck lists (built-in ones still load)',
     )
     .action(async (input: string, options: ExportOptions & JsonOption) =>
       run('export', options, async () => {

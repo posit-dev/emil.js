@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parse } from '@emiljs/core';
-import type { DocumentConfig } from '@emiljs/core';
+import type { DocumentConfig, ExtensionRegistry } from '@emiljs/core';
 import { getAssets } from './assets.js';
 import { build } from './commands/build.js';
 import type { Highlighter } from './highlight.js';
@@ -49,6 +49,12 @@ export interface BuildDeckOptions {
   theme?: string | string[];
   /** Receives each non-blocking warning (unfilled placeholders, missing files). */
   onWarning?: WarningSink;
+  /**
+   * The deck's extensions, already loaded and composed by the host
+   * (`createExtensionRegistry` from `@emiljs/core`). The embedded build has no
+   * async step and never touches the module loader, so loading is the host's job.
+   */
+  extensions?: ExtensionRegistry;
 }
 
 export function buildDeck(
@@ -74,6 +80,7 @@ export function buildDeck(
       onWarning: options.onWarning,
       ogImage: false,
       highlighter,
+      extensions: options.extensions,
     });
     return { outFile };
   } finally {
