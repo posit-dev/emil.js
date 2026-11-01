@@ -68,6 +68,12 @@ export default defineConfig({
         ),
       },
       {
+        find: '@emiljs/ext-graphviz',
+        replacement: fileURLToPath(
+          new URL('../ext-graphviz/src/index.ts', import.meta.url),
+        ),
+      },
+      {
         find: '@emiljs/ext-katex',
         replacement: fileURLToPath(
           new URL('../ext-katex/src/index.ts', import.meta.url),

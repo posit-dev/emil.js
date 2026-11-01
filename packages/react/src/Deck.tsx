@@ -27,6 +27,7 @@ import type { ReactNode } from 'react';
 import type {
   Deck as DeckModel,
   DocumentConfig,
+  ExtensionRegistry,
   Mode,
   SlideConfig,
 } from '@emiljs/core';
@@ -132,6 +133,13 @@ export interface DeckProps {
   options?: RuntimeOptions;
   /** Trusted (false, default) passes raw HTML; sanitizing applies an allowlist. */
   sanitize?: boolean;
+  /**
+   * The deck's extensions, composed by the host (`createExtensionRegistry` in
+   * `@emiljs/core`): their build halves render every slide, and their
+   * `markdownIt` rules are seen by the parser that finds the editor's blocks.
+   * Their runtime halves go in `options.extensions`.
+   */
+  extensions?: ExtensionRegistry;
   /** Called with the updated `Deck` after a live edit (feeds the editor). */
   onChange?: (deck: DeckModel) => void;
   /**
@@ -142,18 +150,24 @@ export interface DeckProps {
   children?: ReactNode;
 }
 
-const resolve = (source: string | DeckModel): DeckModel =>
-  typeof source === 'string' ? parse(source) : source;
+const resolve = (
+  source: string | DeckModel,
+  extensions?: ExtensionRegistry,
+): DeckModel =>
+  typeof source === 'string' ? parse(source, extensions) : source;
 
 export function Deck({
   source,
   mode = 'scroll',
   options = {},
   sanitize = false,
+  extensions,
   onChange,
   children,
 }: DeckProps): React.JSX.Element {
-  const [deck, setDeck] = useState<DeckModel>(() => resolve(source));
+  const [deck, setDeck] = useState<DeckModel>(() =>
+    resolve(source, extensions),
+  );
 
   // Undo/redo history (issue #130). Plain refs, not state: the stacks
   // themselves don't need to trigger a render, only `canUndo`/`canRedo` do,
@@ -177,7 +191,7 @@ export function Deck({
   useEffect(() => {
     if (sourceRef.current !== source) {
       sourceRef.current = source;
-      setDeck(resolve(source));
+      setDeck(resolve(source, extensions));
       // A different deck's history shouldn't be undoable into from this one.
       pastRef.current = [];
       futureRef.current = [];
@@ -243,7 +257,7 @@ export function Deck({
       slides[index] = {
         ...slide,
         source: nextSource,
-        blocks: blockAnchors(nextSource),
+        blocks: blockAnchors(nextSource, extensions),
       };
       const next: DeckModel = { ...deck, slides };
       commit(next, options?.coalesceKey);
@@ -258,7 +272,11 @@ export function Deck({
       for (const { index, source } of edits) {
         const slide = slides[index];
         if (!slide || slide.source === source) continue;
-        slides[index] = { ...slide, source, blocks: blockAnchors(source) };
+        slides[index] = {
+          ...slide,
+          source,
+          blocks: blockAnchors(source, extensions),
+        };
         changed = true;
       }
       if (changed) commit({ ...deck, slides });
@@ -284,7 +302,7 @@ export function Deck({
       // Round-trip through serialize/parse so the cascade re-resolves
       // (class/variant normalization, `defaults` merge) exactly as a fresh
       // parse would, rather than duplicating that logic here.
-      const next = parse(serialize(draft));
+      const next = parse(serialize(draft), extensions);
       commit(next);
     },
     [deck, commit],
@@ -306,7 +324,7 @@ export function Deck({
       // Round-trip through serialize/parse, same reasoning as
       // editSlideConfig: the cascade (per-slide `defaults` merge, style
       // resolution) re-resolves exactly as a fresh parse would.
-      const next = parse(serialize(draft));
+      const next = parse(serialize(draft), extensions);
       commit(next);
     },
     [deck, commit],
@@ -406,7 +424,7 @@ export function Deck({
       // Round-trip through serialize/parse, same as editSlideConfig: recomputes
       // positional ids/block anchors for the new order in one pass, rather
       // than patching them by hand for every slide the move shifted.
-      const next = parse(serialize(draft));
+      const next = parse(serialize(draft), extensions);
       // Inlined rather than `commit(next)`: `controller.go` below must run
       // between the state update and `onChange`, same ordering as before
       // history support existed.
@@ -435,7 +453,7 @@ export function Deck({
       // Same round-trip as `moveSlide`: the inserted slide's `id`/`config`
       // are placeholders (`@emiljs/core`'s `insertSlideAfter` doc comment),
       // recomputed correctly in one pass here rather than patched by hand.
-      const next = parse(serialize(draft));
+      const next = parse(serialize(draft), extensions);
       pastRef.current.push(deck);
       futureRef.current = [];
       setDeck(next);
@@ -452,7 +470,7 @@ export function Deck({
       const draft = duplicateSlideInDeck(deck, index);
       if (draft === deck) return;
       // Same round-trip and focus-the-new-slide handling as `insertSlideAfter`.
-      const next = parse(serialize(draft));
+      const next = parse(serialize(draft), extensions);
       pastRef.current.push(deck);
       futureRef.current = [];
       setDeck(next);
@@ -466,7 +484,7 @@ export function Deck({
     (index: number) => {
       const draft = removeSlideInDeck(deck, index);
       if (draft === deck) return;
-      const next = parse(serialize(draft));
+      const next = parse(serialize(draft), extensions);
       pastRef.current.push(deck);
       futureRef.current = [];
       setDeck(next);
@@ -547,6 +565,7 @@ export function Deck({
             calloutAppearance={deck.frontmatter['callout-appearance']}
             calloutIcon={deck.frontmatter['callout-icon']}
             notes={renderDefaults(deck.frontmatter).notes}
+            extensions={extensions}
           />
         ))}
         {deckMode && controller.autoplayActive && (

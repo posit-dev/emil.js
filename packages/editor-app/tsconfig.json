@@ -13,6 +13,7 @@
         "../ext-shiki/src/embedded.ts"
       ],
       "@emiljs/ext-katex": ["../ext-katex/src/index.ts"],
+      "@emiljs/ext-graphviz": ["../ext-graphviz/src/index.ts"],
       "@emiljs/runtime": ["../runtime/src/index.ts"],
       "@emiljs/react": ["../react/src/index.ts"],
       "@emiljs/editor": ["../editor/src/index.ts"],

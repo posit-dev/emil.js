@@ -37,6 +37,7 @@ import './find-panel.css';
 import { AddElementMenu } from './AddElementMenu.js';
 import { CanvasViewport } from './CanvasViewport.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
+import { useDeckExtensions } from './deckExtensions.js';
 import { useDeckHighlighter } from './deckHighlight.js';
 import { useDevIntrospection } from './devIntrospection.js';
 import { EditorCanvas } from './EditorCanvas.js';
@@ -350,6 +351,16 @@ export function App(): React.JSX.Element {
     setDeckEpoch((epoch) => epoch + 1);
     // Only a change of the registration remounts; `deck` is read as it is then.
   }, [highlightEpoch]);
+
+  // The deck's first-party extensions (`graphviz`), loaded on demand; the slides
+  // are memoized, so a change of the registry remounts `<Deck>` the same way.
+  const { registry: extensionRegistry, epoch: extensionEpoch } =
+    useDeckExtensions(deck.frontmatter, showStatus);
+  useEffect(() => {
+    if (extensionEpoch === 0) return;
+    setDeckSeed(deck);
+    setDeckEpoch((epoch) => epoch + 1);
+  }, [extensionEpoch]);
 
   /** Enter present mode (issue #134): hides the editing chrome and asks the OS/browser for real fullscreen, best-effort. */
   const enterPresentMode = useCallback((): void => {
@@ -1251,6 +1262,7 @@ export function App(): React.JSX.Element {
                 key={`${presentMode ? 'present' : 'editor'}-${deckEpoch}`}
                 source={deckSeed}
                 mode="deck"
+                extensions={extensionRegistry}
                 options={
                   presentMode
                     ? undefined

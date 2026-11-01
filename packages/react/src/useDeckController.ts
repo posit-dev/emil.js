@@ -39,6 +39,7 @@ import {
   openPresenter,
   prefersReducedMotion,
   resolveKey,
+  runExtensions,
   clearSteps,
   RUNTIME_STYLE_ID,
   StepController,
@@ -46,6 +47,10 @@ import {
   TRANSITION_ATTR,
   INITIAL_NAV,
   type NavConfig,
+  type DeckEvent,
+  type DeckEventPayload,
+  type EmilDeck,
+  type Handler,
   type NavState,
   type Presenter,
   type RuntimeOptions,
@@ -89,6 +94,12 @@ export function useDeckController(
 ): DeckController {
   const [state, setState] = useState<NavState>(INITIAL_NAV);
   const [paused, setPaused] = useState(false);
+
+  // Deck events for extensions' runtime halves (see the effect before `return`).
+  const handlersRef = useRef(new Map<DeckEvent, Set<Handler>>());
+  const emitEvent = (event: DeckEvent, payload: DeckEventPayload): void => {
+    for (const cb of handlersRef.current.get(event) ?? []) cb(payload);
+  };
 
   // The step controller (behaviors, cancellation) lives in a ref: it is created
   // in a layout effect below, once the container exists, and every behavior
@@ -273,8 +284,10 @@ export function useDeckController(
       },
     });
     controllerRef.current = controller;
-    for (const behavior of behaviorsRef.current) controller.api.define(behavior);
-    for (const [el, count] of claimsRef.current) controller.api.claim(el, count);
+    for (const behavior of behaviorsRef.current)
+      controller.api.define(behavior);
+    for (const [el, count] of claimsRef.current)
+      controller.api.claim(el, count);
     bootingRef.current = false;
     prevNavRef.current = null;
     return () => {
@@ -326,6 +339,24 @@ export function useDeckController(
       }
       prevNavRef.current = state;
       controller.commit(cur, state.step, { cause, direction });
+      // The deck events extensions listen to (`ready` for the first reflection),
+      // the same names and payload fields as the vanilla deck.
+      emitEvent(
+        !prev
+          ? 'ready'
+          : prev.index !== state.index
+            ? 'slidechange'
+            : 'stepchange',
+        {
+          index: state.index,
+          total,
+          step: state.step,
+          steps: controller.count(cur),
+          from: prev ? (prev.index === state.index ? prev.step : 0) : undefined,
+          direction,
+          cause,
+        },
+      );
     }
     for (const i of mediaHorizon(state.index, total, mediaDistance)) {
       const s = slides[i];
@@ -381,6 +412,59 @@ export function useDeckController(
     }),
     [],
   );
+
+  // The runtime halves of the deck's extensions (`opts.extensions`), run once
+  // on a deck-shaped adapter over this controller: the same `steps`, `go`, events
+  // and cleanup contract as the vanilla `enhance`.
+  // Keyed by the extension names, not the array identity, so an inline
+  // `extensions: [...]` (a new array each render) or a changing slide count does
+  // not tear the extensions down and re-run them; the latest values are read
+  // through refs.
+  const extensions = opts.extensions;
+  const extensionsRef = useRef(extensions);
+  extensionsRef.current = extensions;
+  const totalRef = useRef(total);
+  totalRef.current = total;
+  const extensionsKey = extensions?.map((e) => e.name).join('\u0000') ?? '';
+  useEffect(() => {
+    const list = extensionsRef.current;
+    if (!enabled || !list || list.length === 0) return;
+    const deckLike: EmilDeck = {
+      destroy() {},
+      go,
+      next,
+      prev,
+      nextStep,
+      prevStep,
+      openPresenter: showPresenter,
+      closePresenter: () => presenterRef.current?.close(),
+      get index() {
+        return stateRef.current.index;
+      },
+      get total() {
+        return totalRef.current;
+      },
+      steps: stepsApi,
+      on(event, cb) {
+        const set = handlersRef.current.get(event) ?? new Set();
+        set.add(cb);
+        handlersRef.current.set(event, set);
+      },
+      off(event, cb) {
+        handlersRef.current.get(event)?.delete(cb);
+      },
+    };
+    runExtensions(deckLike, list);
+    return () => {
+      emitEvent('destroy', {
+        index: stateRef.current.index,
+        total: totalRef.current,
+        step: stateRef.current.step,
+        steps: 0,
+      });
+      handlersRef.current.clear();
+    };
+  }, [enabled, extensionsKey, stepsApi]);
 
   return {
     state,
