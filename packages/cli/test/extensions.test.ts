@@ -20,6 +20,7 @@ import {
   type FirstPartyLoaders,
 } from '../src/extensions.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
+import { resolveTemplateDeck } from '../src/theme.js';
 import type { BuildWarning } from '../src/warnings.js';
 
 let dir: string;
@@ -900,5 +901,89 @@ describe.skipIf(!ready)('the build command', () => {
       const cmd = createCli().commands.find((c) => c.name === name);
       expect(cmd?.options.map((o) => o.rawName)).toContain('--no-extensions');
     }
+  });
+});
+
+describe.skipIf(!ready)('declarative parts: css, vocabulary, templates', () => {
+  const layout = (name: string, body = '## Title') =>
+    `---\nlayout-name: "${name}"\n---\n\n${body}\n`;
+  const templateDeck = (...layouts: string[]) =>
+    `---\n---\n\n${layouts.join('\n***\n\n')}`;
+
+  test('a folder extension style.css is delivered in its own layer, below the theme', async () => {
+    put(
+      'emiljs-extensions/callouts/index.js',
+      "export default { name: 'callouts', apiVersion: 1, vocabulary: { classes: ['callout'] } };",
+    );
+    put(
+      'emiljs-extensions/callouts/style.css',
+      '.callout { border-left: 4px solid; }',
+    );
+    const input = put(
+      'deck.md',
+      '---\nextensions:\n  - callouts\n---\n\n# Hi\n',
+    );
+    const { registry } = await load(['callouts']);
+    expect(registry.vocabulary.classes).toEqual(['callout']);
+    const out = build(input, {
+      out: join(dir, 'out'),
+      mode: 'scroll',
+      extensions: registry,
+      onWarning: () => {},
+    });
+    expect(existsSync(out)).toBe(true);
+    // A linked build writes the stylesheets next to the page.
+    const html = readFileSync(join(dir, 'out', 'theme.css'), 'utf8');
+    expect(html).toContain('@layer emiljs-ext.callouts;');
+    expect(html).toContain(
+      '@layer emiljs-ext.callouts {\n.callout { border-left: 4px solid; }\n}',
+    );
+    // The theme stylesheet comes first and is unlayered, so it wins over the layer.
+    expect(html.indexOf('--emiljs-')).toBeLessThan(
+      html.indexOf('@layer emiljs-ext.callouts;'),
+    );
+  });
+
+  test('layout skeletons merge as baseline, extensions in list order, then the theme', async () => {
+    put(
+      'ext/a.js',
+      `export default { name: 'a', apiVersion: 1, vocabulary: { layouts: ['From A', 'Content'] }, templates: ${JSON.stringify(templateDeck(layout('From A'), layout('Content', '## Replaced by A')))} };`,
+    );
+    const { registry } = await load(['./ext/a.js']);
+    const merged = resolveTemplateDeck('default', dir, registry);
+    const names = [...merged.matchAll(/^layout-name: "?([^"\n]+)"?$/gm)].map(
+      (m) => m[1],
+    );
+    // Baseline layouts keep their order and A's own is appended. The theme comes
+    // last, so its own "Content" skeleton wins over the one A defined.
+    expect(names).toContain('From A');
+    expect(names.indexOf('Content')).toBeLessThan(names.indexOf('From A'));
+    expect(merged).not.toContain('Replaced by A');
+    // Without extension templates the result is the plain baseline-plus-theme deck.
+    expect(resolveTemplateDeck('default', dir)).not.toContain('From A');
+  });
+});
+
+describe('examples/extensions/callouts (css, vocabulary and a template, no code)', () => {
+  const example = fileURLToPath(
+    new URL('../../../examples/extensions/callouts', import.meta.url),
+  );
+
+  test('loads from its folder with every declarative part and no warning', async () => {
+    const { registry } = await loadExtensions({
+      entries: [example],
+      deckDir: dir,
+      frontmatter: {},
+    });
+    const callouts = registry.report.find((e) => e.name === 'callouts');
+    expect(callouts).toMatchObject({
+      name: 'callouts',
+      classes: ['callout', 'callout-warning'],
+      layouts: ['Callout'],
+      hasTemplates: true,
+      hasRuntime: false,
+    });
+    expect(callouts!.cssBytes).toBeGreaterThan(0);
+    expect(registry.warnings).toEqual([]);
   });
 });

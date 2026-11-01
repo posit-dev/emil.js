@@ -29,7 +29,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mergeLayoutSkeletons, parse, serialize } from '@emiljs/core';
+import {
+  mergeExtensionTemplates,
+  mergeLayoutSkeletons,
+  parse,
+  serialize,
+} from '@emiljs/core';
+import type { ExtensionRegistry } from '@emiljs/core';
 import { BUNDLED_THEMES } from '@emiljs/themes';
 import { getAssets } from './assets.js';
 import { ThemeNotFoundError } from './errors.js';
@@ -197,16 +203,23 @@ function resolveTemplatePath(
 export function resolveTemplateDeck(
   theme: string | string[] | undefined,
   deckDir: string,
+  extensions?: Pick<ExtensionRegistry, 'templates'>,
 ): string {
   const sources = normalizeTheme(theme);
   const active = sources[sources.length - 1]!;
   const sharedSource = readFileSync(sharedTemplatePath(), 'utf8');
 
+  // Baseline, then the deck's extensions in list order, then the theme's own.
+  const hasExtensions = (extensions?.templates.length ?? 0) > 0;
+  const baseline = hasExtensions
+    ? mergeExtensionTemplates(parse(sharedSource), extensions!)
+    : undefined;
+
   const ownPath = resolveTemplatePath(active, deckDir);
-  if (!ownPath) return sharedSource;
+  if (!ownPath) return baseline ? serialize(baseline) : sharedSource;
 
   const own = parse(readFileSync(ownPath, 'utf8'));
-  return serialize(mergeLayoutSkeletons(parse(sharedSource), own));
+  return serialize(mergeLayoutSkeletons(baseline ?? parse(sharedSource), own));
 }
 
 /**
