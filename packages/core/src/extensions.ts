@@ -14,7 +14,10 @@ import type {
   ExtensionVocabulary,
 } from '@emiljs/extension';
 import _Ajv2020 from 'ajv/dist/2020.js';
+import { parse } from './parse.js';
 import type { MarkdownHooks } from './render.js';
+import { mergeLayoutSkeletons } from './reorder.js';
+import type { Deck } from './types.js';
 
 const Ajv2020 = _Ajv2020 as unknown as typeof _Ajv2020.default;
 
@@ -76,7 +79,7 @@ export interface ExtensionRegistry {
   markdownIt: ReadonlyArray<(md: MarkdownIt) => void>;
   /** `transformHtml` steps, in list order. */
   transforms: ReadonlyArray<(html: string) => string>;
-  css: ReadonlyArray<{ name: string; css: string }>;
+  css: ReadonlyArray<{ name: string; css: string; builtin?: boolean }>;
   vocabulary: Required<ExtensionVocabulary>;
   templates: ReadonlyArray<{ name: string; text: string }>;
   runtimes: ReadonlyArray<{
@@ -161,7 +164,7 @@ export function createExtensionRegistry(
   const fences = new Map<string, BoundFenceHandler>();
   const markdownIt: Array<(md: MarkdownIt) => void> = [];
   const transforms: Array<(html: string) => string> = [];
-  const css: Array<{ name: string; css: string }> = [];
+  const css: Array<{ name: string; css: string; builtin?: boolean }> = [];
   const templates: Array<{ name: string; text: string }> = [];
   const runtimes: Array<{
     name: string;
@@ -184,6 +187,8 @@ export function createExtensionRegistry(
   // Who owns each single-owner slot, so a second claim can name the first.
   const owners = new Map<string, { name: string; isDefault: boolean }>();
   const seenNames = new Set<string>();
+  // Which extension supplied each template layout (by `layout-name`).
+  const layoutOwners = new Map<string, string>();
 
   const claim = (
     key: string,
@@ -351,12 +356,38 @@ export function createExtensionRegistry(
     }
 
     if (ext.css) {
-      css.push({ name, css: ext.css });
+      css.push({ name, css: ext.css, ...(isDefault ? { builtin: true } : {}) });
       entry.cssBytes = new TextEncoder().encode(ext.css).length;
     }
     if (ext.templates) {
-      templates.push({ name, text: ext.templates });
-      entry.hasTemplates = true;
+      let named: string[] | undefined;
+      try {
+        named = layoutNames(parse(ext.templates));
+      } catch (e) {
+        // Unreadable templates are dropped, so no later re-parse can throw.
+        warnings.push(
+          `extension "${name}": its templates could not be read (${e instanceof Error ? e.message : String(e)})`,
+        );
+      }
+      if (named) {
+        templates.push({ name, text: ext.templates });
+        entry.hasTemplates = true;
+      }
+      const listed = new Set(ext.vocabulary?.layouts ?? []);
+      for (const layout of named ?? []) {
+        const prior = layoutOwners.get(layout);
+        if (prior !== undefined && !isDefault) {
+          warnings.push(
+            `extension "${name}" defines the layout "${layout}", which "${prior}" already defines (last in the list wins)`,
+          );
+        }
+        layoutOwners.set(layout, name);
+        if (!listed.has(layout) && !isDefault) {
+          warnings.push(
+            `extension "${name}": the template layout "${layout}" is not listed in its vocabulary.layouts`,
+          );
+        }
+      }
     }
     if (ext.runtime?.code) {
       runtimes.push({
@@ -405,5 +436,109 @@ export function createExtensionRegistry(
     optionsSchemas,
     warnings,
     report,
+  };
+}
+
+/** The `layout-name` of each named slide in a template deck (SPEC A27), in order. */
+function layoutNames(deck: Deck): string[] {
+  return deck.slides.flatMap((slide) => {
+    const name = slide.frontmatter?.['layout-name'];
+    return typeof name === 'string' ? [name] : [];
+  });
+}
+
+/**
+ * The extensions' stylesheets as one string, each in its own cascade layer
+ * (`emiljs-ext.<name>`), later extensions in the list winning over earlier ones.
+ * Base and theme CSS are unlayered, and unlayered rules beat every layer, so a
+ * theme or the deck can always override an extension without a specificity
+ * fight; an extension cannot override base or theme CSS. Built-in extensions
+ * (Shiki, KaTeX) are emitted unlayered, as they always were, so their output is
+ * unchanged. Layer names keep only `[A-Za-z0-9_-]` (anything else, such as the
+ * `/` in `@scope/pkg` or a `.`, becomes `-`) and are suffixed when two
+ * extensions sanitize to the same name.
+ */
+export function extensionCss(
+  css: ReadonlyArray<{ name: string; css: string; builtin?: boolean }>,
+): string {
+  const used = new Set<string>();
+  const layered: Array<{ layer: string; css: string }> = [];
+  const plain: string[] = [];
+  for (const c of css) {
+    if (c.builtin) {
+      plain.push(c.css);
+      continue;
+    }
+    const base = `emiljs-ext.${c.name.replace(/[^A-Za-z0-9_-]/g, '-')}`;
+    let layer = base;
+    for (let n = 2; used.has(layer); n++) layer = `${base}-${n}`;
+    used.add(layer);
+    layered.push({ layer, css: c.css });
+  }
+  if (layered.length === 0 && plain.length === 0) return '';
+  return [
+    ...(layered.length > 0
+      ? [`@layer ${layered.map((l) => l.layer).join(', ')};`]
+      : []),
+    ...plain,
+    ...layered.map((l) => `@layer ${l.layer} {\n${l.css}\n}`),
+  ].join('\n');
+}
+
+/**
+ * Layer the extensions' layout skeletons onto a baseline template deck, in list
+ * order, by `layout-name` (a same-named skeleton replaces the earlier one in
+ * place). The caller merges the active theme's own skeletons on top of the
+ * result, which gives the order: baseline, extensions, theme.
+ */
+export function mergeExtensionTemplates(
+  base: Deck,
+  extensions: Pick<ExtensionRegistry, 'templates'>,
+): Deck {
+  let merged = base;
+  for (const { text } of extensions.templates) {
+    merged = mergeLayoutSkeletons(merged, parse(text));
+  }
+  return merged;
+}
+
+/**
+ * The document-level `extensions` key's JSON Schema with each loaded
+ * extension's `optionsSchema` applied to the entries that name it, for
+ * deck-aware validation and editor autocomplete. Per deck, so it is built at
+ * load time and never baked into the generated schemas.
+ */
+export function extensionsKeySchema(
+  optionsSchemas: ReadonlyArray<{
+    name: string;
+    schema: Record<string, unknown>;
+  }>,
+): Record<string, unknown> {
+  const forName = optionsSchemas.map(({ name, schema }) => ({
+    if: {
+      properties: { name: { const: name } },
+      required: ['name'],
+    },
+    then: { properties: { options: schema } },
+  }));
+  return {
+    type: 'array',
+    items: {
+      anyOf: [
+        { type: 'string', minLength: 1 },
+        {
+          type: 'object',
+          minProperties: 1,
+          properties: {
+            name: { type: 'string', minLength: 1 },
+            src: { type: 'string', minLength: 1 },
+            options: { type: 'object', additionalProperties: true },
+            enabled: { type: 'boolean' },
+          },
+          // An empty `allOf` is not a valid schema.
+          ...(forName.length > 0 ? { allOf: forName } : {}),
+        },
+      ],
+    },
   };
 }

@@ -56,6 +56,9 @@ export {
 } from './render.js';
 export {
   createExtensionRegistry,
+  extensionCss,
+  extensionsKeySchema,
+  mergeExtensionTemplates,
   SUPPORTED_EXTENSION_API_VERSION,
 } from './extensions.js';
 export type {

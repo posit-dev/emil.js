@@ -17,7 +17,7 @@
  * never imports themes.
  */
 
-export { generateThemeSchema } from './schema.js';
+export { generateThemeSchema, mergeExtensionVocabulary } from './schema.js';
 export type { ThemeVocabulary } from './schema.js';
 export {
   TOKEN_DEFS,

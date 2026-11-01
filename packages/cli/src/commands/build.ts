@@ -19,6 +19,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import {
   createExtensionRegistry,
   emit,
+  extensionCss,
   fontFaceCss,
   fontHeadHtml,
   googleFontCssUrl,
@@ -321,9 +322,9 @@ export function build(input: string, options: BuildOptions = {}): string {
     themeCss,
     fontFaceCss(deck.frontmatter.fonts),
     fetched?.css,
-    // Extension stylesheets (the built-in Shiki's among them). Placed where the
-    // highlighter's was, so the output stays identical; layers come with P4.
-    ...registry.css.map((c) => c.css),
+    // Extension stylesheets, each in its own cascade layer (below the unlayered
+    // theme and deck CSS, in list order among themselves).
+    extensionCss(registry.css),
     aspectCss,
   ]
     .filter(Boolean)

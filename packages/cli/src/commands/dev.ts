@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   createExtensionRegistry,
   emit,
+  extensionCss,
   fontFaceCss,
   fontHeadHtml,
   parse,
@@ -85,7 +86,7 @@ export function themeCssFor(
   // `@font-face` (issue #269), routes through the theme-asset middleware.
   const fontCss = fontFaceCss(deck.frontmatter.fonts);
   return rewriteThemeRefsForDev(
-    [themeCss, fontCss, ...registry.css.map((c) => c.css), aspectCss]
+    [themeCss, fontCss, extensionCss(registry.css), aspectCss]
       .filter(Boolean)
       .join('\n'),
   );

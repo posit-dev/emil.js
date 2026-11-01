@@ -11,6 +11,7 @@
  * with roving-tabindex arrow-key navigation, covered below.
  */
 import { useState } from 'react';
+import { createExtensionRegistry } from '@emiljs/core';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { Deck, useEmilDeck } from '@emiljs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -171,5 +172,37 @@ describe('LayoutPicker', () => {
 
     tiles = screen.getAllByRole('gridcell');
     expect(document.activeElement).toBe(tiles[0]);
+  });
+});
+
+describe('LayoutPicker with extensions', () => {
+  test('an extension layout joins the grid after the baseline', () => {
+    const extensions = createExtensionRegistry([
+      {
+        name: 'callouts',
+        apiVersion: 1,
+        vocabulary: { layouts: ['Callout'] },
+        templates:
+          '---\n---\n\n---\nlayout-name: "Callout"\n---\n\n## {placeholder="Click to add title"}\n',
+      },
+    ]);
+    function WithExtensions(): React.JSX.Element {
+      const [menuEl, setMenuEl] = useState<HTMLDivElement | null>(null);
+      return (
+        <>
+          <div ref={setMenuEl} />
+          <Deck source={SRC}>
+            <LayoutPicker menuEl={menuEl} extensions={extensions} />
+          </Deck>
+        </>
+      );
+    }
+    render(<WithExtensions />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
+    const labels = screen
+      .getAllByRole('gridcell')
+      .map((el) => el.getAttribute('aria-label'));
+    expect(labels).toContain('Callout');
+    expect(labels.indexOf('Title')).toBeLessThan(labels.indexOf('Callout'));
   });
 });

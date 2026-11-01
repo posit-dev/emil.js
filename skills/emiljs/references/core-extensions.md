@@ -105,6 +105,16 @@ emiljs-extensions/callouts/
 
 What `build` can contain: `fences.<lang>` (return HTML, or a falsy value to fall through), `highlightCode`, `renderMath`, `transformHtml` (string in, string out), `markdownIt` (install markdown-it plugins). Each hook gets `ctx` with `options`, `mode` (`trusted` or `untrusted`), `frontmatter` and `warn(message)`.
 
+## CSS, vocabulary and layouts (no code needed)
+
+An extension can be only declarations. `examples/extensions/callouts` is the minimal case: `index.js` (`name`, `apiVersion`, `vocabulary`), `style.css` and `template.md`.
+
+- `css` (`style.css`) is delivered in this extension's own cascade layer, `@layer emiljs-ext.<name>`, with later extensions in the list winning over earlier ones. The theme's and the deck's own CSS are unlayered, so they always beat an extension: a theme can restyle any extension without a specificity fight. An extension cannot override base or theme CSS, so style your own classes rather than fighting an existing rule.
+- `vocabulary` lists the `classes`, `variants` and `layouts` the extension provides. A host merges the classes and variants into the theme's vocabulary with `mergeExtensionVocabulary` (the CLI build does not lint classes, so nothing rejects an unlisted one). Declaring a name another listed extension already declares is a warning naming both.
+- `templates` (`template.md`) is an ordinary deck whose slides carry `layout-name` (SPEC A27), and they appear in the editor's layout picker. Start the file with an empty document frontmatter (`---` then `---`). The picker's order is: the baseline layouts, then each extension in list order, then the theme's own, a same-named layout replacing the earlier one. A layout in `vocabulary.layouts` with no template is fine (the CSS provides it). A template layout that is not listed in `vocabulary.layouts` is a warning.
+- `optionsSchema` validates the extension's `options`; a problem is a warning. The `extensions` frontmatter key can be checked per deck against each loaded extension's schema (`extensionsKeySchema` in `@emiljs/core`).
+- A theme can ship as an extension (its CSS and layouts) and be listed in `extensions:` while `theme:` stays as it is.
+
 ## Rules to follow
 
 - The build half must not use Node built-ins or the filesystem, so it runs the same in the CLI, the editor and Quarto. Escape anything from the source you put in HTML.
@@ -121,7 +131,7 @@ An extension is code that runs in the build, so it runs only on a trusted build:
 
 ## Not supported yet
 
-- `vocabulary` and `templates` are accepted and validated but not delivered to the page yet. `css` is delivered unlayered (layers come later).
+- The `vocabulary.layouts` names are carried and reported but nothing constrains a layout name in a deck.
 - Nothing about Shiki and KaTeX is left for later: they are the built-in extensions (above).
 - `emiljs extensions list` and `inspect`, `emiljs add`, and loading from `node_modules`.
 - In the editor app only the first-party extensions load (today `graphviz`); a local file or folder extension is reported and the deck shows without it.

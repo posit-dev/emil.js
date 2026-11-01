@@ -127,3 +127,39 @@ describe('the runtime half', () => {
     expect(run).not.toHaveBeenCalled();
   });
 });
+
+describe('the css', () => {
+  const styled = (name: string, css: string) =>
+    createExtensionRegistry([{ name, apiVersion: 1, css }]);
+  const tag = () => document.querySelector('style[data-emiljs-extension-css]');
+
+  test('is injected in one layer per extension, and replaced when they change', () => {
+    const { rerender, unmount } = render(
+      <Deck source="# A" extensions={styled('one', '.one{}')} />,
+    );
+    expect(tag()?.textContent).toContain('@layer emiljs-ext.one {\n.one{}\n}');
+    rerender(<Deck source="# A" extensions={styled('two', '.two{}')} />);
+    expect(tag()?.textContent).toContain('emiljs-ext.two');
+    expect(tag()?.textContent).not.toContain('emiljs-ext.one');
+    unmount();
+  });
+
+  test('is removed when the next deck has no extension css', () => {
+    const { rerender, unmount } = render(
+      <Deck source="# A" extensions={styled('one', '.one{}')} />,
+    );
+    expect(tag()).not.toBeNull();
+    rerender(<Deck source="# A" />);
+    expect(tag()).toBeNull();
+    unmount();
+  });
+
+  test('is removed when the deck unmounts', () => {
+    const { unmount } = render(
+      <Deck source="# A" extensions={styled('one', '.one{}')} />,
+    );
+    expect(tag()).not.toBeNull();
+    unmount();
+    expect(tag()).toBeNull();
+  });
+});
