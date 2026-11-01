@@ -1,0 +1,13 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowJs": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@emiljs/runtime/testing": ["../../../packages/runtime/src/testing.ts"],
+      "@emiljs/runtime": ["../../../packages/runtime/src/index.ts"]
+    }
+  },
+  "include": ["test"]
+}
