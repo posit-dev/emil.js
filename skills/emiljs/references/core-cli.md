@@ -4,9 +4,10 @@
 emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--theme name]
                       [--self-contained] [--asset-inline-limit <bytes>] [--no-notes]
                       [--og-image [auto|slide-N]] [--check] [--browser <path>]
-emiljs dev    <input> [--port n] [--open]
+                      [--no-extensions]
+emiljs dev    <input> [--port n] [--open] [--no-extensions]
 emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2] [--steps]
-                      [--out path] [--browser <path>] [--theme name]
+                      [--out path] [--browser <path>] [--theme name] [--no-extensions]
 emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
 emiljs grammar add <lang...> | fetch <deck> | list [query] [--dir grammars] [--quarto]
 ```
@@ -24,6 +25,7 @@ Writes `index.html`, `emiljs.css`, `theme.css`, the deck runtime (for `--mode de
 | `--self-contained` | One `.html` with CSS, runtime and assets inlined. Assets over `--asset-inline-limit` (default 100 KB) stay external and are listed |
 | `--no-notes` | Leave speaker notes out of the output (same as `notes: false` in the frontmatter). They are otherwise in the HTML, hidden, so a shared deck leaks them |
 | `--fetch-fonts` | Download `provider: google` fonts at build time so output works offline |
+| `--no-extensions` | Skip every third-party extension the deck lists (`build`, `dev`, `export`). Use it on a deck from an unknown source. `--sanitize` also never runs them: [core-extensions](core-extensions.md) |
 | `--check` | Warn (never fail) about slides whose content overflows the slide box, with the slide, the block and its `file:line`. Needs a browser; a missing one is a warning |
 
 Per-asset opt-out of inlining: `data-inline="false"` on an `<img>` or `<video>`, or a frontmatter `noInline: [path, ...]`.
