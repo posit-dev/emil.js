@@ -1,7 +1,10 @@
 ---
 title: emil.js showcase
-shiki-langs:
-  - grammars/frob.tmLanguage.json
+extensions:
+  - name: shiki
+    options:
+      langs:
+        - grammars/frob.tmLanguage.json
 defaults:
   footer: "emil.js showcase"
   slide-number: true
@@ -816,15 +819,17 @@ variant: section
 - One printed page per step (`emiljs export --format pdf --steps`) -- a CLI
   flag, not Markdown; covered by `packages/cli/test/export.test.ts`
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented
-- Extensions (`extensions:`, SPEC A46 and A47) -- loaded by the CLI, but
-  there is no built-in extension to show yet (Graphviz is the first, in a
-  later phase), and the editor app, which also runs this deck, does not load
-  them; covered by `packages/cli/test/extensions.test.ts`
+- Third-party extensions (`extensions:`, SPEC A46 and A47) -- loaded by the
+  CLI, but there is no optional built-in extension to show yet (Graphviz is the
+  first, in a later phase), and the editor app, which also runs this deck, does
+  not load them; Shiki and KaTeX are the built-in ones, shown by the code and
+  math slides, and this deck's frontmatter configures Shiki's `langs`; covered by
+  `packages/cli/test/extensions.test.ts`
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been
   chosen yet
-- `shiki-aliases` (SPEC A20) -- covered by tests in `packages/cli/test/highlight.test.ts`
-- `shiki-style: theme.json`, a custom VS Code theme file (SPEC A20) -- it would restyle every code block in the deck, and the editor app cannot read it; covered by tests in `packages/cli/test/highlight.test.ts`
+- The `shiki` extension's `aliases` option (SPEC A20, A47) -- covered by tests in `packages/cli/test/highlight.test.ts`
+- The `shiki` extension's `style: theme.json` option, a custom VS Code theme file (SPEC A20, A47) -- it would restyle every code block in the deck, and the editor app cannot read it; covered by tests in `packages/cli/test/highlight.test.ts`
   rather than a demo slide, to keep this deck's frontmatter free of options
   that only exist for a demo
 - Layout-skeleton decks and `layout-name` (SPEC A27, issue #271) -- a
@@ -849,7 +854,7 @@ style:
 
 ## Syntax highlighting
 
-On by default, with no setting in this deck's frontmatter; `shiki: false` opts out (SPEC A20).
+On by default: Shiki is a built-in extension, and `extensions: [{ name: shiki, enabled: false }]` opts out (SPEC A20, A47).
 
 ```js
 import { parse, emit } from '@emiljs/core';
@@ -882,7 +887,7 @@ style:
 
 ## Your own languages
 
-`shiki-langs` loads a TextMate grammar JSON file from the deck folder:
+The `shiki` extension's `langs` option loads a TextMate grammar JSON file from the deck folder (see this deck's frontmatter):
 
 ```frob
 # a made-up language, from grammars/frob.tmLanguage.json

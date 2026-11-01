@@ -15,7 +15,7 @@ Build one YAML block at the top of the file from the Quarto YAML. Emit only the 
 | `logo` | `defaults: { logo: ... }` | Quarto has no alt key: note that `logo-alt` is missing |
 | `auto-slide` (ms) | `autoplay` (seconds) | Divide by 1000 |
 | `embed-resources: true` | `self-contained: true` | |
-| `highlight-style` | `shiki-style` | Only `github` to `github-light`, `github-dark`, `monokai`, `nord`, `solarized` to `solarized-light`. Anything else: note and leave the default |
+| `highlight-style` | `options.style` of the `shiki` entry in `extensions:` (`extensions: [{ name: shiki, options: { style: ... } }]`) | Only `github` to `github-light`, `github-dark`, `monokai`, `nord`, `solarized` to `solarized-light`. Anything else: note and leave the default |
 | `theme` naming a reveal theme | `theme: dark` or omit | `dark`, `night`, `moon`, `blood` become `dark`. `default`, `simple`, `white`, `beige`, `serif`, `sky`, `league`, `solarized` become the default (omit the key). Always note it |
 | `callout-appearance`, `callout-icon` | same | Pass through |
 | `subtitle`, `author`, `institute`, `date` | none | Written onto the title slide, see below |

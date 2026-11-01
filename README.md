@@ -75,8 +75,8 @@ Optional render hooks:
 
 | Package                   | Purpose                                              |
 | ------------------------- | ---------------------------------------------------- |
-| `@emiljs/highlight-shiki` | Shiki code highlighting (CLI `shiki: true`)          |
-| `@emiljs/math-katex`      | KaTeX math rendering (MathML output)                 |
+| `@emiljs/ext-shiki` | Shiki code highlighting, the built-in `shiki` extension          |
+| `@emiljs/ext-katex`      | KaTeX math rendering (MathML output)                 |
 
 ## Repository layout
 

@@ -32,8 +32,8 @@ Keep `pnpm -r {typecheck,test,lint,build}` + `pnpm format:check` green before pu
 | `@emiljs/cli`      | Build + dev server + export; `emiljs` binary        |
 | `@emiljs/themes`   | Token cascade, bundled themes, class vocabulary     |
 | `@emiljs/react`    | React renderer onto the same contract               |
-| `@emiljs/highlight-shiki` | Shiki `highlightCode` hook for `setMarkdownHooks` (CLI `shiki: true`) |
-| `@emiljs/math-katex` | KaTeX `renderMath` hook (MathML output), always on in the CLI, the editor and the embedded build |
+| `@emiljs/ext-shiki` | The built-in `shiki` extension (`highlightCode`), configured by the deck's `shiki` entry in `extensions:` |
+| `@emiljs/ext-katex` | The built-in `katex` extension (`renderMath`, MathML output), always on in the CLI, the editor and the embedded build |
 | `@emiljs/extension` | Types and `defineExtension` for extensions (dependency-free); the registry that composes them is `createExtensionRegistry` in `@emiljs/core` |
 
 ## Gotchas (see `implementation/CONVENTIONS.md` for the full list)
