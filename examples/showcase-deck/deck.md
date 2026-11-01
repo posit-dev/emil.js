@@ -821,10 +821,14 @@ variant: section
   flag, not Markdown; covered by `packages/cli/test/export.test.ts`
 - Mermaid diagrams, tabsets -- not yet implemented (Graphviz is the `graphviz` extension, shown by its own slide)
 - Third-party extensions (`extensions:`, SPEC A46 and A47) -- loaded by the
-  CLI, but the editor app, which also runs this deck, does not load them (its
-  diagram slide shows a plain code block); Shiki and KaTeX are built in, and
-  this deck lists Graphviz and configures Shiki's `langs`; covered by
-  `packages/cli/test/extensions.test.ts`
+  CLI, but the editor app, which also runs this deck, loads only the first-party
+  ones (it draws the diagram slide, and reports any other); Shiki and KaTeX are
+  built in, and this deck lists Graphviz and configures Shiki's `langs`;
+  covered by `packages/cli/test/extensions.test.ts`
+- An extension's runtime half (`runtime.js`, SPEC A47) -- it adds behavior to
+  a deck-mode page, so it needs a script of its own; the working example is
+  `examples/extensions/step-counter`, covered by its `converge` test and the
+  showcase e2e specs for step behaviors
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been
   chosen yet

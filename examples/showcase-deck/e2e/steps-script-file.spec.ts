@@ -5,41 +5,43 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
-// The documented way to ship your own step behavior: a script file in the
-// deck's `assets/` folder, loaded with a `<script src>` in the deck. It must
-// work in a normal build (the file is copied) and a self-contained one (the
-// file is inlined), with the deck built into a folder other than its source.
+// The documented way to ship your own step behavior: an extension folder next
+// to the deck (`emiljs-extensions/mine/`, an `index.js` plus a `runtime.js`)
+// listed in the deck's `extensions:`. It must work in a normal build (the
+// script is written to `extensions/`) and a self-contained one (it is
+// inlined), with the deck built into a folder other than its source.
 const DECK = `---
-title: Behavior in a file
+title: Behavior as an extension
+extensions:
+  - mine
 ---
 
 # Own behavior
-
-<script src="assets/mine.js"></script>
 
 - Plain
 - Mine {.step .mine}
 `;
 
-// The pattern from docs/reference/step-behaviors.qmd, verbatim.
-const SCRIPT = `
-const define = (deck) =>
+const INDEX = `export default { name: 'mine', apiVersion: 1, runtime: { enhancement: true } };`;
+
+// The pattern from docs/reference/step-behaviors.qmd.
+const RUNTIME = `
+export default (deck) =>
   deck.steps.define({
     match: '.mine',
     apply(member, state) {
       member.el.setAttribute('data-mine', state);
     },
   });
-(window.__EMILJS_DECKS__ || []).forEach(define);
-document.addEventListener('emiljs:deck', (e) => define(e.detail));
 `;
 
 const root = mkdtempSync(join(tmpdir(), 'emiljs-script-file-'));
 const source = join(root, 'src');
-mkdirSync(join(source, 'assets'), { recursive: true });
+mkdirSync(join(source, 'emiljs-extensions', 'mine'), { recursive: true });
 const deckPath = join(source, 'deck.md');
 writeFileSync(deckPath, DECK);
-writeFileSync(join(source, 'assets', 'mine.js'), SCRIPT);
+writeFileSync(join(source, 'emiljs-extensions', 'mine', 'index.js'), INDEX);
+writeFileSync(join(source, 'emiljs-extensions', 'mine', 'runtime.js'), RUNTIME);
 
 const bin = fileURLToPath(
   new URL('../../../packages/cli/dist/bin.js', import.meta.url),
@@ -65,7 +67,7 @@ test.beforeAll(() => {
 const mine = (page: Page) => page.locator('li', { hasText: 'Mine' });
 
 for (const kind of ['linked', 'self-contained'] as const) {
-  test(`a behavior loaded from assets/ runs in a ${kind} build`, async ({
+  test(`a behavior shipped as an extension runs in a ${kind} build`, async ({
     page,
   }) => {
     const errors: string[] = [];

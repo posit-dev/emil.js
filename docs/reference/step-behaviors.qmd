@@ -101,34 +101,36 @@ One behavior ships and is always registered: a step gate whose `for` names a `<v
 
 Each slide has a canvas box, `.emiljs-surface`, laid out once at a fixed size (the `--emiljs-basis`, 1280 px wide by default) and magnified with `transform: scale` to fit the window. So **layout units inside the canvas do not change with the window**: `offsetWidth` and `offsetLeft` are the same on a phone and a projector, and only `getBoundingClientRect` is scaled. An overlay you append to the canvas can be placed in those layout units with no counter-scaling and no hard-coded size. To convert something you measured in the viewport, use `ctx.toSlide(rect)`, or divide by `ctx.scale`.
 
-## From a page script
+## As an extension
 
-The CLI's pages enhance every deck on load. A script on the page reaches the decks through `window.__EMILJS_DECKS__` and, for a deck enhanced later, an `emiljs:deck` event on its container (it bubbles, with the deck as `detail`):
+On a built page a behavior ships as an extension: a folder next to the deck with an `index.js` (the manifest) and a `runtime.js` (the runtime half, one `export default (deck, options) => { ... }`).
 
-```html
-<script>
-  const define = (deck) => deck.steps.define({ match: '.fx', apply(m, state, ctx) { /* ... */ } });
-  (window.__EMILJS_DECKS__ || []).forEach(define);
-  document.addEventListener('emiljs:deck', (e) => define(e.detail));
-</script>
+```js
+// emiljs-extensions/mine/index.js
+export default { name: 'mine', apiVersion: 1, runtime: { enhancement: true } };
 ```
 
-### In a file
-
-To keep the code out of the Markdown, put it in a file in the deck's `assets/` folder and load it with a `<script src>` line in the deck:
-
-```markdown
-<script src="assets/my-steps.js"></script>
-
-- A step this drives {.step .fx}
+```js
+// emiljs-extensions/mine/runtime.js
+export default (deck, options) => {
+  deck.steps.define({ match: '.mine', apply(m, state, ctx) { /* ... */ } });
+};
 ```
 
-with `my-steps.js` holding the snippet above. A normal build copies `assets/` next to the page, and `--self-contained` inlines the file into it, so both kinds of output work. Put the tag anywhere in the deck: the runtime script comes after all the slides, so your listener is registered in time. Two limits:
+```yaml
+extensions:
+  - mine
+```
 
-- A file outside `assets/` is not copied. The tag stays in the page and the file is missing unless the output folder is the deck's own folder.
-- A `<script>` is raw HTML, so it works in a trusted build and is removed by `--sanitize`.
+A normal build writes the script to `extensions/mine.js` next to the page, and `--self-contained` inlines it. Both are placed before the runtime, so the behavior is registered before the deck is enhanced, and both work when the page is opened from disk. A few rules:
 
-There is no frontmatter key or folder convention that loads a behavior for you yet.
+- The file is self-contained: no `import`, and exactly one `export default`. It runs as a classic script, wrapped so its other names stay local.
+- `run` may return a cleanup function, called when the deck is destroyed. One that throws is reported with the extension's name and does not stop the others.
+- It runs only in deck-mode output (not in scroll or print builds, the filmstrip, the presenter preview or the per-step PDF).
+- Keep the build half complete: the slide must read fine as static HTML, and `runtime: { enhancement: true }` says so. The behavior only adds to it.
+- A third-party extension is never loaded under `--sanitize`, so its behavior does not run there.
+
+`examples/extensions/step-counter` is a working example with a `converge` test, which shows the behavior is an absolute function of the step. The old route, a `<script>` in the deck reaching `window.__EMILJS_DECKS__`, is gone.
 
 ### In React and with the ESM API
 
