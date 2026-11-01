@@ -39,7 +39,9 @@ import {
 export {
   DEFAULT_THEME,
   SHIKI_CSS,
+  SHIKI_OPTIONS_SCHEMA,
   fenceLanguages,
+  shikiExtension,
   type ShikiGrammar,
   type ShikiTheme,
   type ShikiHighlighter,
@@ -76,7 +78,7 @@ export function createEmbeddedHighlighter(
   const theme = custom?.name ?? options.theme ?? DEFAULT_THEME;
   if (!custom && !(theme in THEMES)) {
     throw new Error(
-      `shiki-style: "${theme}" is not available in the embedded build ` +
+      `shiki option \`style\`: "${theme}" is not available in the embedded build ` +
         `(available: ${EMBEDDED_THEMES.join(', ')}; or a path to a theme .json file)`,
     );
   }

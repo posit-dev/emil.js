@@ -6,7 +6,7 @@
  * highlighter registration in `deckHighlight.ts` includes it too.
  */
 import { setMarkdownHooks } from '@emiljs/core';
-import { createMathRenderer } from '@emiljs/math-katex';
+import { createMathRenderer } from '@emiljs/ext-katex';
 
 export const renderMath = createMathRenderer();
 

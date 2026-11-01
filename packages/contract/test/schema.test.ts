@@ -51,28 +51,34 @@ describe('document schema', () => {
     expect(validate({ titel: 'typo' })).toBe(false);
   });
 
-  test('accepts the shiki highlighting keys and rejects the old names', () => {
-    expect(validate({ shiki: true, 'shiki-style': 'github-dark' })).toBe(true);
-    expect(validate({ shiki: 'yes' })).toBe(false);
+  test('rejects the removed top-level shiki keys (they moved into the shiki extension entry)', () => {
+    expect(validate({ shiki: true })).toBe(false);
+    expect(validate({ 'shiki-style': 'github-dark' })).toBe(false);
+    expect(validate({ 'shiki-langs': ['grammars/a.json'] })).toBe(false);
+    expect(validate({ 'shiki-aliases': { rmd: 'markdown' } })).toBe(false);
     expect(validate({ highlight: 'shiki' })).toBe(false);
     expect(validate({ 'highlight-style': 'github-dark' })).toBe(false);
   });
 
-  test('accepts shiki-langs paths and objects, and shiki-aliases', () => {
+  test('accepts the shiki extension entry with its options', () => {
     expect(
       validate({
-        shiki: true,
-        'shiki-langs': [
-          'grammars/a.tmLanguage.json',
-          { path: 'grammars/b.json', name: 'b', aliases: ['bee'] },
+        extensions: [
+          {
+            name: 'shiki',
+            enabled: true,
+            options: {
+              style: 'github-dark',
+              langs: [
+                'grammars/a.tmLanguage.json',
+                { path: 'grammars/b.json', name: 'b', aliases: ['bee'] },
+              ],
+              aliases: { rmd: 'markdown' },
+            },
+          },
         ],
-        'shiki-aliases': { rmd: 'markdown' },
       }),
     ).toBe(true);
-    expect(validate({ 'shiki-langs': [{ name: 'no path' }] })).toBe(false);
-    expect(validate({ 'shiki-langs': [{ path: 'a', extra: 1 }] })).toBe(false);
-    expect(validate({ 'shiki-langs': 'grammars/a.json' })).toBe(false);
-    expect(validate({ 'shiki-aliases': { rmd: 1 } })).toBe(false);
   });
 
   test('accepts the extensions list in every entry form (A47)', () => {

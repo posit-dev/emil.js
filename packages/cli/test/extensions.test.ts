@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createCli } from '../src/cli.js';
@@ -17,6 +18,7 @@ import {
   normalizeEntries,
   type FirstPartyLoaders,
 } from '../src/extensions.js';
+import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 import type { BuildWarning } from '../src/warnings.js';
 
 let dir: string;
@@ -45,6 +47,12 @@ const warnings = () => {
   const got: BuildWarning[] = [];
   return { got, onWarning: (w: BuildWarning) => got.push(w) };
 };
+
+/** The extensions the deck listed, without the always-present built-in defaults. */
+const listed = (registry: { report: Array<{ isDefault: boolean }> }) =>
+  registry.report.filter((e) => !e.isDefault) as Array<
+    (typeof registry.report)[number] & { name: string; source: string }
+  >;
 
 const load = (
   entries: unknown,
@@ -102,9 +110,15 @@ describe('normalizeEntries (SPEC A47)', () => {
 });
 
 describe('loadExtensions: resolution', () => {
-  test('no list loads nothing and costs nothing', async () => {
-    expect(await load(undefined)).toEqual({});
-    expect(await load([])).toEqual({});
+  test('no list loads only the built-in defaults, and prints nothing', async () => {
+    for (const entries of [undefined, []]) {
+      const { registry, info, highlighter } = await load(entries);
+      expect(info).toBeUndefined();
+      expect(highlighter).toBeUndefined();
+      expect(registry.report.map((e) => [e.name, e.isDefault])).toEqual([
+        ['katex', true],
+      ]);
+    }
   });
 
   test('a ./ path loads a single-file extension', async () => {
@@ -119,7 +133,7 @@ describe('loadExtensions: resolution', () => {
   test('a path to a folder loads the folder form', async () => {
     put('ext/box/index.js', extSource('box'));
     const { registry } = await load(['./ext/box']);
-    expect(registry!.report[0]).toMatchObject({ name: 'box' });
+    expect(listed(registry)[0]).toMatchObject({ name: 'box' });
   });
 
   test('a bare name resolves in emiljs-extensions/, folder before file', async () => {
@@ -127,7 +141,7 @@ describe('loadExtensions: resolution', () => {
     put('emiljs-extensions/callouts.js', extSource('callouts'));
     put('emiljs-extensions/solo.js', extSource('solo'));
     const { registry, info } = await load(['callouts', 'solo']);
-    expect(registry!.report.map((e) => e.source)).toEqual([
+    expect(listed(registry).map((e) => e.source)).toEqual([
       'emiljs-extensions/callouts',
       'emiljs-extensions/solo.js',
     ]);
@@ -146,7 +160,7 @@ describe('loadExtensions: resolution', () => {
       firstParty,
       onWarning: w.onWarning,
     });
-    expect(registry!.report[0]).toMatchObject({
+    expect(listed(registry)[0]).toMatchObject({
       name: 'graphviz',
       source: 'built-in',
     });
@@ -178,7 +192,7 @@ describe('loadExtensions: resolution', () => {
       { src: './ext/missing.js', enabled: false },
       './ext/a.js',
     ]);
-    expect(registry!.report.map((e) => e.name)).toEqual(['b', 'a']);
+    expect(listed(registry).map((e) => e.name)).toEqual(['b', 'a']);
   });
 
   test('options reach the extension and are validated as warnings', async () => {
@@ -294,7 +308,8 @@ describe('loadExtensions: trust', () => {
       onWarning: w.onWarning,
     });
     expect(existsSync(marker)).toBe(false);
-    expect(result).toEqual({});
+    expect(result.info).toBeUndefined();
+    expect(listed(result.registry)).toEqual([]);
     expect(w.got.map((x) => x.code)).toEqual([
       'EXTENSION_SKIPPED',
       'EXTENSION_SKIPPED',
@@ -305,12 +320,11 @@ describe('loadExtensions: trust', () => {
   test('the untrusted path does not even look for a missing third-party module', async () => {
     // A missing file would be a hard error when trusted; untrusted skips first.
     const w = warnings();
-    await expect(
-      load(['./ext/nope.js', 'nope'], {
-        trusted: false,
-        onWarning: w.onWarning,
-      }),
-    ).resolves.toEqual({});
+    const { registry } = await load(['./ext/nope.js', 'nope'], {
+      trusted: false,
+      onWarning: w.onWarning,
+    });
+    expect(listed(registry)).toEqual([]);
     expect(w.got).toHaveLength(2);
   });
 
@@ -332,7 +346,7 @@ describe('loadExtensions: trust', () => {
       trusted: false,
       onWarning: () => {},
     });
-    expect(registry!.report.map((e) => e.name)).toEqual(['graphviz']);
+    expect(listed(registry).map((e) => e.name)).toEqual(['graphviz']);
     expect(registry!.fences.get('dot')!('')).toBe(
       '<p data-ext-graphviz="untrusted">x</p>',
     );
@@ -351,13 +365,122 @@ describe('loadExtensions: trust', () => {
       skipThirdParty: true,
       onWarning: w.onWarning,
     });
-    expect(registry!.report.map((e) => e.name)).toEqual(['graphviz']);
+    expect(listed(registry).map((e) => e.name)).toEqual(['graphviz']);
     expect(existsSync(marker)).toBe(false);
     expect(w.got[0]!.message).toMatch(/--no-extensions/);
   });
 });
 
-describe('build() with extensions', () => {
+describe('the built-in defaults (Shiki and KaTeX)', () => {
+  const FENCE = '# A\n\n```js\nconst x = 1;\n```\n';
+  const fm = (extensions?: unknown[]) => ({ extensions });
+
+  test('Shiki is registered first when the deck has a fenced language, and not otherwise', async () => {
+    const on = await load(undefined, { source: FENCE, frontmatter: fm() });
+    expect(on.registry.report.map((e) => e.name)).toEqual(['katex', 'shiki']);
+    expect(on.highlighter?.extension.name).toBe('shiki');
+    expect(on.registry.css.map((c) => c.name)).toEqual(['shiki']);
+    expect(on.info).toBeUndefined();
+    const off = await load(undefined, {
+      source: '# A\n\ntext\n',
+      frontmatter: fm(),
+    });
+    expect(off.registry.report.map((e) => e.name)).toEqual(['katex']);
+  });
+
+  test('a shiki entry configures it in place, never adds a second copy, and shows in the info line', async () => {
+    const entries = [{ name: 'shiki', options: { style: 'github-dark' } }];
+    const { registry, info } = await load(entries, {
+      source: FENCE,
+      frontmatter: fm(entries),
+    });
+    expect(registry.report.filter((e) => e.name === 'shiki')).toHaveLength(1);
+    expect(info).toBe('extensions: shiki (built-in)');
+    expect(registry.hooks.highlightCode?.('const x = 1;', 'js')).toContain(
+      'github-dark',
+    );
+  });
+
+  test('enabled: false turns Shiki off; enabled: true loads it with no fence', async () => {
+    const off = [{ name: 'shiki', enabled: false }];
+    const a = await load(off, { source: FENCE, frontmatter: fm(off) });
+    expect(a.registry.report.map((e) => e.name)).toEqual(['katex']);
+    const on = [{ name: 'shiki', enabled: true }];
+    const b = await load(on, { source: '# A\n', frontmatter: fm(on) });
+    expect(b.registry.report.map((e) => e.name)).toEqual(['katex', 'shiki']);
+  });
+
+  test('Shiki loads on the untrusted path too (first-party), with its options', async () => {
+    const entries = [{ name: 'shiki', options: { style: 'github-dark' } }];
+    const { registry } = await load(entries, {
+      source: FENCE,
+      frontmatter: fm(entries),
+      trusted: false,
+    });
+    expect(registry.hooks.highlightCode?.('x', 'js')).toContain('github-dark');
+  });
+
+  test('KaTeX cannot be turned off, and a local folder named like a built-in is ignored', async () => {
+    put('emiljs-extensions/shiki/index.js', extSource('shiki'));
+    const w = warnings();
+    const { registry } = await load(
+      [{ name: 'katex', enabled: false }, 'shiki'],
+      { onWarning: w.onWarning },
+    );
+    expect(registry.report.map((e) => e.name)).toEqual(['katex']);
+    expect(w.got.map((x) => x.code)).toEqual([
+      'EXTENSION_WARNING',
+      'EXTENSION_NAME_RESERVED',
+    ]);
+    expect(w.got[0]!.message).toMatch(/cannot be turned off/);
+  });
+
+  test('a listed extension overrides a default without a conflict warning', async () => {
+    put(
+      'ext/m.js',
+      "export default { name: 'm', apiVersion: 1, build: { renderMath: (t) => '<math>' + t + '</math>' } };",
+    );
+    const w = warnings();
+    const { registry } = await load(['./ext/m.js'], { onWarning: w.onWarning });
+    expect(registry.hooks.renderMath?.('x', false)).toBe('<math>x</math>');
+    expect(w.got).toEqual([]);
+  });
+
+  test('a Shiki setup that fails is an error, or with lenientHighlighter a warning and plain code', async () => {
+    const entries = [{ name: 'shiki', options: { style: 'no-such-theme' } }];
+    const opts = { source: FENCE, frontmatter: fm(entries) };
+    await expect(load(entries, opts)).rejects.toThrow(
+      /extension "shiki": .*no-such-theme/,
+    );
+    const w = warnings();
+    const { registry, highlighter } = await load(entries, {
+      ...opts,
+      lenientHighlighter: true,
+      onWarning: w.onWarning,
+    });
+    expect(highlighter).toBeUndefined();
+    expect(registry.report.map((e) => e.name)).toEqual(['katex']);
+    expect(w.got.map((x) => x.code)).toEqual(['HIGHLIGHT_SETUP_FAILED']);
+  });
+
+  test('a formula that does not parse is a MATH_INVALID warning from the KaTeX default', async () => {
+    const w = warnings();
+    const { registry } = await load(undefined, { onWarning: w.onWarning });
+    expect(registry.hooks.renderMath?.('\\frac{', false)).toBeUndefined();
+    expect(w.got.map((x) => x.code)).toEqual(['MATH_INVALID']);
+  });
+});
+
+// build() copies assets from the dist of core, the runtime and the themes, which
+// do not exist when the tests run before the build (the CI `gates` job runs them).
+const ready =
+  existsSync(baseCssPath()) &&
+  existsSync(runtimeBundlePath()) &&
+  existsSync(
+    fileURLToPath(import.meta.resolve('@emiljs/themes/themes/default.css')),
+  );
+
+describe.skipIf(!ready)('build() with extensions', () => {
   const deckSource = (extensions: string) =>
     `---\nextensions:\n${extensions}\n---\n\n# Hi\n\n\`\`\`shout\nhello\n\`\`\`\n`;
 
@@ -425,7 +548,7 @@ describe('build() with extensions', () => {
   });
 });
 
-describe('the build command', () => {
+describe.skipIf(!ready)('the build command', () => {
   /** Run `emiljs build` and wait for its --json result. */
   async function runBuild(args: string[]) {
     const out = vi.spyOn(process.stdout, 'write').mockReturnValue(true);

@@ -8,10 +8,11 @@
       "@emiljs/contract": ["../contract/src/index.ts"],
       "@emiljs/core": ["../core/src/index.ts"],
       "@emiljs/extension": ["../extension/src/index.ts"],
-      "@emiljs/highlight-shiki/embedded": [
-        "../highlight-shiki/src/embedded.ts"
+      "@emiljs/ext-shiki/setting": ["../ext-shiki/src/setting.ts"],
+      "@emiljs/ext-shiki/embedded": [
+        "../ext-shiki/src/embedded.ts"
       ],
-      "@emiljs/math-katex": ["../math-katex/src/index.ts"],
+      "@emiljs/ext-katex": ["../ext-katex/src/index.ts"],
       "@emiljs/runtime": ["../runtime/src/index.ts"],
       "@emiljs/react": ["../react/src/index.ts"],
       "@emiljs/editor": ["../editor/src/index.ts"],

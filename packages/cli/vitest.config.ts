@@ -13,14 +13,18 @@ export default defineConfig({
       { find: '@emiljs/contract', replacement: pkgSrc('contract') },
       { find: '@emiljs/core', replacement: pkgSrc('core') },
       { find: '@emiljs/extension', replacement: pkgSrc('extension') },
-      { find: '@emiljs/math-katex', replacement: pkgSrc('math-katex') },
+      { find: '@emiljs/ext-katex', replacement: pkgSrc('ext-katex') },
       {
-        find: '@emiljs/highlight-shiki/embedded',
-        replacement: pkgSrc('highlight-shiki', 'embedded.ts'),
+        find: '@emiljs/ext-shiki/setting',
+        replacement: pkgSrc('ext-shiki', 'setting.ts'),
       },
       {
-        find: '@emiljs/highlight-shiki',
-        replacement: pkgSrc('highlight-shiki'),
+        find: '@emiljs/ext-shiki/embedded',
+        replacement: pkgSrc('ext-shiki', 'embedded.ts'),
+      },
+      {
+        find: '@emiljs/ext-shiki',
+        replacement: pkgSrc('ext-shiki'),
       },
       { find: '@emiljs/runtime', replacement: pkgSrc('runtime') },
       // Bare specifier only; the `@emiljs/themes/themes/*.css` subpath must hit

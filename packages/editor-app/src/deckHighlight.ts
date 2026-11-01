@@ -1,41 +1,41 @@
 /**
- * Syntax highlighting for the canvas (on by default, `shiki: false` opts out; issues #407, #418). The highlight
+ * Syntax highlighting for the canvas (on by default, `enabled: false` on the deck's `shiki` extension entry opts out; issues #407, #418). The highlight
  * hook is core's module-level singleton (`setMarkdownHooks`, SPEC A20), so the
  * editor registers it here and re-renders the slides when it changes. It uses
  * the embedded highlighter (synchronous, a fixed set of languages and themes),
  * loaded on demand so a deck without fenced code never fetches the grammars.
  *
  * One editor window shows one deck, so the singleton is enough; a deck's own
- * `shiki-langs` grammar files are not read here (they live in the deck folder).
+ * `langs` grammar files of the `shiki` entry are not read here (they live in the deck folder).
  */
 import { useEffect, useRef, useState } from 'react';
 import { setMarkdownHooks } from '@emiljs/core';
 import type { DocumentConfig } from '@emiljs/core';
+import { shikiSetting } from '@emiljs/ext-shiki/setting';
 import { renderMath } from './deckMath.js';
 
 const STYLE_ID = 'emiljs-shiki';
 
-type HighlightKeys = Pick<
-  DocumentConfig,
-  'shiki' | 'shiki-style' | 'shiki-aliases' | 'theme'
->;
+type HighlightKeys = Pick<DocumentConfig, 'extensions' | 'theme'>;
 
 /**
  * The setup a deck asks for, as a stable string (the parsed frontmatter changes
  * identity on every edit), or `null` for no highlighting. Highlighting is on by
- * default (`shiki: false` opts out), but a deck with no fenced code (`hasCode`
- * false) never loads the highlighter. The style follows a dark theme.
+ * default (`enabled: false` on the `shiki` entry opts out), but a deck with no
+ * fenced code (`hasCode` false) never loads the highlighter. The style
+ * follows a dark theme.
  */
 export function highlightKey(
   frontmatter: HighlightKeys,
   hasCode = true,
 ): string | null {
-  if (frontmatter.shiki === false) return null;
-  if (frontmatter.shiki !== true && !hasCode) return null;
+  const { enabled, options } = shikiSetting(frontmatter.extensions);
+  if (enabled === false) return null;
+  if (enabled !== true && !hasCode) return null;
   const theme = [frontmatter.theme ?? []].flat().at(-1);
   return JSON.stringify([
-    frontmatter['shiki-style'] ?? (theme === 'dark' ? 'github-dark' : null),
-    frontmatter['shiki-aliases'] ?? null,
+    options.style ?? (theme === 'dark' ? 'github-dark' : null),
+    options.aliases ?? null,
   ]);
 }
 
@@ -85,7 +85,7 @@ export function useDeckHighlighter(
       string | null,
       Record<string, string> | null,
     ];
-    void import('@emiljs/highlight-shiki/embedded')
+    void import('@emiljs/ext-shiki/embedded')
       .then(({ createEmbeddedHighlighter }) => {
         if (cancelled) return;
         const shiki = createEmbeddedHighlighter({

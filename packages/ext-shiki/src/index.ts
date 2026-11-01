@@ -1,5 +1,5 @@
 /**
- * `@emiljs/highlight-shiki`: Shiki syntax highlighting as a `highlightCode`
+ * `@emiljs/ext-shiki`: Shiki syntax highlighting as a `highlightCode`
  * hook for `@emiljs/core`'s `setMarkdownHooks` (SPEC A20).
  *
  * The hook is synchronous (markdown-it's `highlight` option is), but Shiki's
@@ -37,7 +37,9 @@ import {
 export {
   DEFAULT_THEME,
   SHIKI_CSS,
+  SHIKI_OPTIONS_SCHEMA,
   fenceLanguages,
+  shikiExtension,
   type ShikiGrammar,
   type ShikiTheme,
   type ShikiHighlighter,
@@ -54,7 +56,7 @@ export async function createShikiHighlighter(
   const theme = custom?.name ?? options.theme ?? DEFAULT_THEME;
   if (!custom && !(theme in bundledThemes)) {
     throw new Error(
-      `shiki-style: "${theme}" is not a Shiki theme (see https://shiki.style/themes)`,
+      `shiki option \`style\`: "${theme}" is not a Shiki theme (see https://shiki.style/themes)`,
     );
   }
   const deckLangs = options.langs ?? [];

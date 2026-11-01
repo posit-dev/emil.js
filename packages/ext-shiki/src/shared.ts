@@ -2,6 +2,8 @@
  * What the full and the embedded entries share: the stylesheet, fence scanning,
  * and the `highlightCode` hook built over any Shiki highlighter.
  */
+import { defineExtension } from '@emiljs/extension';
+import type { Extension } from '@emiljs/extension';
 
 export const DEFAULT_THEME = 'github-light';
 
@@ -73,6 +75,68 @@ export const SHIKI_CSS = `.emiljs .slide pre.shiki {
   background: none;
 }
 `;
+
+/**
+ * JSON Schema for the options a deck gives the `shiki` extension
+ * (`extensions: [{ name: shiki, options: { style, langs, aliases } }]`). The
+ * names are the former `shiki-style`, `shiki-langs` and `shiki-aliases` keys
+ * without the prefix.
+ */
+export const SHIKI_OPTIONS_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    style: {
+      type: 'string',
+      description:
+        'The Shiki color theme: a theme name such as `github-dark` (default `github-light`), or a path (a value with a path separator or a `.json` suffix) to a VS Code theme JSON file, relative to the deck.',
+    },
+    langs: {
+      type: 'array',
+      description:
+        "Extra languages for fenced code, as TextMate grammar JSON files by path relative to the deck. A string is the path; an object adds the language `name` and `aliases` the fences use when the grammar's own are not wanted.",
+      items: {
+        anyOf: [
+          { type: 'string' },
+          {
+            type: 'object',
+            required: ['path'],
+            additionalProperties: false,
+            properties: {
+              path: { type: 'string' },
+              name: { type: 'string' },
+              aliases: { type: 'array', items: { type: 'string' } },
+            },
+          },
+        ],
+      },
+    },
+    aliases: {
+      type: 'object',
+      description:
+        'Fence names that highlight as another language, for example `rmd: markdown`. The target must be a bundled or `langs` language.',
+      additionalProperties: { type: 'string' },
+    },
+  },
+} as const;
+
+/**
+ * The `shiki` extension over a ready highlighter: its sync `highlightCode`
+ * and the stylesheet that goes with it. The async setup (loading grammars) and
+ * reading the deck's `options` is the host's job, because it touches the
+ * filesystem; the extension itself is isomorphic.
+ */
+export function shikiExtension(highlighter: ShikiHighlighter): Extension {
+  return defineExtension({
+    name: 'shiki',
+    apiVersion: 1,
+    optionsSchema: SHIKI_OPTIONS_SCHEMA as unknown as Record<string, unknown>,
+    css: highlighter.css,
+    build: {
+      highlightCode: (code, lang) => highlighter.highlightCode(code, lang),
+    },
+  });
+}
 
 /** The language ids found in a Markdown source's fenced code blocks. */
 export function fenceLanguages(markdown: string): string[] {

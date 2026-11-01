@@ -19,7 +19,6 @@ import {
 } from './commands/export.js';
 import { fetchProviderFonts } from './export/fontFetch.js';
 import { resolveOgSlide } from './export/og.js';
-import { loadHighlighter } from './highlight.js';
 import { loadExtensions } from './extensions.js';
 import {
   ExtensionLoadError,
@@ -151,28 +150,25 @@ export function createCli() {
           const { extensions: extensionsFlag, ...options } = cliOptions;
           const source = readFileSync(input, 'utf8');
           const deck = parse(source);
-          // Extensions load before the synchronous build, like the highlighter.
-          // The sanitizing path is the untrusted one: no third-party module is
+          // Extensions load before the synchronous build, and so does the
+          // built-in highlighter's async setup (the deck's `shiki` entry). The
+          // sanitizing path is the untrusted one: no third-party module is
           // imported there.
           const loaded = await loadExtensions({
             entries: deck.frontmatter.extensions,
             deckDir: dirname(resolve(input)),
+            source,
             frontmatter: deck.frontmatter as Record<string, unknown>,
             trusted: !options.sanitize,
             skipThirdParty: extensionsFlag === false,
             onWarning: options.onWarning,
           });
           // The network step is async and opt-in, so it runs here, ahead of the
-          // synchronous build, and its result is handed in. So does the
-          // highlighter's setup (the deck's `shiki:` key).
+          // synchronous build, and its result is handed in.
           const fetchedFonts = options.fetchFonts
             ? await fetchProviderFonts(deck)
             : undefined;
-          const highlighter = await loadHighlighter(
-            deck.frontmatter,
-            source,
-            dirname(resolve(input)),
-          );
+          const { highlighter } = loaded;
           const outFile = build(input, {
             ...options,
             fetchedFonts,

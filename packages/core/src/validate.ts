@@ -47,6 +47,17 @@ function nearestKey(key: string, known: string[]): string | undefined {
   return best;
 }
 
+/** Keys that moved into an extension's entry (SPEC A47), with where they went. */
+const MOVED_KEYS: Record<string, string> = {
+  shiki:
+    'highlighting is the `shiki` extension: use `extensions: [{ name: shiki, enabled: false }]` to turn it off, or `enabled: true` to load it even without a language fence',
+  'shiki-style': 'use `extensions: [{ name: shiki, options: { style: ... } }]`',
+  'shiki-langs':
+    'use `extensions: [{ name: shiki, options: { langs: [...] } }]`',
+  'shiki-aliases':
+    'use `extensions: [{ name: shiki, options: { aliases: { ... } } }]`',
+};
+
 function format(errors: typeof validateDocumentSchema.errors): string {
   return (errors ?? [])
     .map((e) => {
@@ -55,6 +66,9 @@ function format(errors: typeof validateDocumentSchema.errors): string {
       const key = String(
         (e.params as { additionalProperty: string }).additionalProperty,
       );
+      if (Object.hasOwn(MOVED_KEYS, key)) {
+        return `${where} has unknown key "${key}" (it moved: ${MOVED_KEYS[key]})`;
+      }
       const props = (e.parentSchema as { properties?: object } | undefined)
         ?.properties;
       const suggestion = nearestKey(key, Object.keys(props ?? {}));

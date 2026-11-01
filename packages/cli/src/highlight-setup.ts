@@ -1,80 +1,86 @@
 /**
- * What reading a deck's highlighting keys involves, with no Shiki in it: the
- * `Highlighter` shape, and reading `shiki-langs` grammar files and
- * `shiki-aliases` from the deck folder. It is its own module because the
- * embedded single-file build imports it, and `highlight.ts` has a dynamic
- * `import('@emiljs/highlight-shiki')` that would make that bundle split into
- * chunk files and pull in every Shiki language.
+ * What reading a deck's `shiki` extension entry involves, with no Shiki in it:
+ * the `Highlighter` shape, and reading the entry's `langs` grammar files and
+ * `aliases` from the deck folder. It is its own module because the embedded
+ * single-file build imports it, and `highlight.ts` has a dynamic
+ * `import('@emiljs/ext-shiki')` that would make that bundle split into chunk
+ * files and pull in every Shiki language.
  */
 import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import type { DocumentConfig } from '@emiljs/core';
+import type { Extension } from '@emiljs/extension';
+import { shikiSetting } from '@emiljs/ext-shiki/setting';
 import type {
   ShikiGrammar,
   ShikiHighlighter,
   ShikiTheme,
-} from '@emiljs/highlight-shiki';
+} from '@emiljs/ext-shiki';
 import type { BuildWarning } from './warnings.js';
 
-/** A ready highlighter: the sync core hook plus the stylesheet it needs. */
+/**
+ * A ready highlighter: the `shiki` extension (its sync `highlightCode` hook and
+ * stylesheet, registered as a built-in default) plus what setup found.
+ */
 export interface Highlighter {
-  highlightCode: (code: string, lang: string) => string | undefined;
-  css?: string;
+  extension: Extension;
   /** Fence languages in the deck that stay plain blocks (see `ShikiHighlighter`). */
   unavailable?: string[];
   /** Problems found while setting up (a grammar that would not load, a broken alias); `build()` reports each. */
   warnings?: BuildWarning[];
 }
 
-/** The frontmatter keys the highlighter reads. */
-export type HighlightKeys = Pick<
-  DocumentConfig,
-  'shiki' | 'shiki-style' | 'shiki-langs' | 'shiki-aliases'
->;
+export { shikiSetting };
+export type { ShikiOptions, ShikiSetting } from '@emiljs/ext-shiki/setting';
+
+/** The frontmatter the highlighter reads: the `extensions:` list. */
+export type HighlightKeys = Pick<DocumentConfig, 'extensions'>;
 
 /** Bundled themes that are dark, so a default-on highlighter picks a dark Shiki style for them. */
 const DARK_THEMES = new Set(['dark']);
 
 /**
- * How a deck's highlighting is on: `explicit` (`shiki: true`), `implicit` (no
- * `shiki` key, at least one fence names a language: the default), or `off`
- * (`shiki: false`, or nothing to highlight, so no highlighter is ever created).
- * Every tool that resolves `shiki` goes through this, so they cannot drift.
+ * How a deck's highlighting is on: `explicit` (`enabled: true` on the `shiki`
+ * entry), `implicit` (no `enabled`, at least one fence names a language: the
+ * default), or `off` (`enabled: false`, or nothing to highlight, so no
+ * highlighter is ever created). Every tool that resolves it goes through this,
+ * so they cannot drift.
  */
 export function highlightMode(
   frontmatter: HighlightKeys & Pick<DocumentConfig, 'theme'>,
   source: string,
 ): 'explicit' | 'implicit' | 'off' {
-  if (frontmatter.shiki === true) return 'explicit';
-  if (frontmatter.shiki === false) return 'off';
+  const { enabled } = shikiSetting(frontmatter.extensions);
+  if (enabled === true) return 'explicit';
+  if (enabled === false) return 'off';
   return /^[ \t]*(?:`{3,}|~{3,})[ \t]*\{?\.?[\w#+.-]+/m.test(source)
     ? 'implicit'
     : 'off';
 }
 
-/** A `shiki-style` that is a theme file (a path separator or a `.json` suffix) rather than a bundled theme name. */
+/** A `style` that is a theme file (a path separator or a `.json` suffix) rather than a bundled theme name. */
 export function isThemePath(style: string): boolean {
   return /[\\/]/.test(style) || style.toLowerCase().endsWith('.json');
 }
 
 /**
- * The bundled Shiki style to use: the deck's `shiki-style` name, else one
- * matching its theme (the last `theme:` entry wins). A `shiki-style` that is a
- * file is `HighlightSetup.theme`'s business, so it is skipped here and a failed
- * file falls back to the theme-matching style.
+ * The bundled Shiki style to use: the entry's `style` name, else one matching
+ * the deck's theme (the last `theme:` entry wins). A `style` that is a file is
+ * `HighlightSetup.theme`'s business, so it is skipped here and a failed file
+ * falls back to the theme-matching style.
  */
 export function shikiStyleFor(
   frontmatter: HighlightKeys & Pick<DocumentConfig, 'theme'>,
 ): string | undefined {
-  const style = frontmatter['shiki-style'];
+  const style = shikiSetting(frontmatter.extensions).options.style;
   if (style && !isThemePath(style)) return style;
   const theme = [frontmatter.theme ?? []].flat().at(-1);
   return theme && DARK_THEMES.has(theme) ? 'github-dark' : undefined;
 }
 
-/** What a deck's `shiki-style` file, `shiki-langs` and `shiki-aliases` resolved to. */
+/** What a deck's `style` file, `langs` and `aliases` resolved to. */
 export interface HighlightSetup {
-  /** The deck's own theme, when `shiki-style` is a readable theme file. */
+  /** The deck's own theme, when `style` is a readable theme file. */
   theme?: ShikiTheme;
   grammars: ShikiGrammar[];
   aliases: Record<string, string>;
@@ -84,7 +90,7 @@ export interface HighlightSetup {
 function themeWarning(path: string, reason: string): BuildWarning {
   return {
     code: 'HIGHLIGHT_THEME_INVALID',
-    message: `shiki-style: could not load "${path}" (${reason}); using the default theme`,
+    message: `shiki option \`style\`: could not load "${path}" (${reason}); using the default theme`,
   };
 }
 
@@ -127,7 +133,7 @@ function readTheme(
 function grammarWarning(path: string, reason: string): BuildWarning {
   return {
     code: 'HIGHLIGHT_GRAMMAR_INVALID',
-    message: `shiki-langs: could not load "${path}" (${reason}); its fences render as plain blocks`,
+    message: `shiki option \`langs\`: could not load "${path}" (${reason}); its fences render as plain blocks`,
   };
 }
 
@@ -140,16 +146,17 @@ export function readHighlightSetup(
   frontmatter: HighlightKeys,
   deckDir: string,
 ): HighlightSetup {
+  const options = shikiSetting(frontmatter.extensions).options;
   const grammars: ShikiGrammar[] = [];
   const warnings: BuildWarning[] = [];
   let theme: ShikiTheme | undefined;
-  const style = frontmatter['shiki-style'];
+  const style = options.style;
   if (style && isThemePath(style)) {
     const read = readTheme(style, deckDir);
     if ('theme' in read) theme = read.theme;
     else warnings.push(read.warning);
   }
-  for (const entry of frontmatter['shiki-langs'] ?? []) {
+  for (const entry of options.langs ?? []) {
     const spec = typeof entry === 'string' ? { path: entry } : entry;
     let json: unknown;
     try {
@@ -191,7 +198,7 @@ export function readHighlightSetup(
   return {
     theme,
     grammars,
-    aliases: frontmatter['shiki-aliases'] ?? {},
+    aliases: options.aliases ?? {},
     warnings,
   };
 }
@@ -199,6 +206,7 @@ export function readHighlightSetup(
 /** Folds the adapter's findings and the setup's problems into one `Highlighter`. */
 export function toHighlighter(
   shiki: ShikiHighlighter,
+  extension: Extension,
   setup: HighlightSetup,
   mode: 'explicit' | 'implicit' = 'explicit',
 ): Highlighter {
@@ -207,13 +215,12 @@ export function toHighlighter(
     warnings.push({
       code: 'HIGHLIGHT_ALIAS_UNAVAILABLE',
       message:
-        `shiki-aliases: target language not available, alias ignored: ` +
+        `shiki option \`aliases\`: target language not available, alias ignored: ` +
         shiki.brokenAliases.join(', '),
     });
   }
   return {
-    highlightCode: shiki.highlightCode,
-    css: shiki.css,
+    extension,
     // A deck that never asked for highlighting is not warned about its languages.
     unavailable: mode === 'explicit' ? shiki.unavailable : [],
     warnings,

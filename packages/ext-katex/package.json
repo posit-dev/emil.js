@@ -1,5 +1,5 @@
 {
-  "name": "@emiljs/math-katex",
+  "name": "@emiljs/ext-katex",
   "version": "0.1.0",
   "description": "KaTeX math for emil.js: a synchronous renderMath hook for @emiljs/core that writes MathML.",
   "license": "MIT",
@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@emiljs/extension": "workspace:*",
     "katex": "^0.16.0"
   },
   "devDependencies": {

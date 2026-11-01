@@ -86,6 +86,21 @@ describe('parse', () => {
     );
   });
 
+  test('a removed shiki key says where it moved', () => {
+    expect(() => parse(`---\nshiki: true\n---\n\n# x\n`)).toThrow(
+      /unknown key "shiki" \(it moved: .*extensions: \[\{ name: shiki, enabled: false \}\]/,
+    );
+    expect(() => parse(`---\nshiki-style: github-dark\n---\n\n# x\n`)).toThrow(
+      /unknown key "shiki-style" \(it moved: use `extensions: \[\{ name: shiki, options: \{ style: \.\.\. \} \}\]`\)/,
+    );
+    expect(() => parse(`---\nshiki-langs: [a.json]\n---\n\n# x\n`)).toThrow(
+      /options: \{ langs:/,
+    );
+    expect(() => parse(`---\nshiki-aliases: {a: b}\n---\n\n# x\n`)).toThrow(
+      /options: \{ aliases:/,
+    );
+  });
+
   test('names an unknown key and suggests the nearest known one', () => {
     expect(() => parse(`---\ntitel: Hi\n---\n\n# x\n`)).toThrow(
       /unknown key "titel" \(did you mean "title"\?\)/,

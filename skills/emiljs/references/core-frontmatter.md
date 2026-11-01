@@ -15,10 +15,6 @@ Two levels of YAML: the **document** block (first `---` block in the file) and a
 | `autoplay` | `false`, `true`, or seconds | Auto-advance in deck mode |
 | `self-contained` | boolean | One portable `.html` |
 | `ogImage` | `auto`, `slide-N`, number, or boolean | Social card, needs a browser at build time |
-| `shiki` | boolean | Highlighting is on by default; `false` opts out |
-| `shiki-style` | Shiki theme name or a VS Code theme `.json` path | Default follows the theme |
-| `shiki-langs` | list of grammar JSON paths, or `{ path, name, aliases }` | Extra languages |
-| `shiki-aliases` | map, e.g. `rscript: r` | Fence names that highlight as another language |
 | `extensions` | list of names, paths, or `{ name \| src, options, enabled }` | Extensions this deck turns on, in order (later wins a conflict). `emiljs build`, `dev` and `export` load them; a listed one that cannot load fails the build: [core-extensions](core-extensions.md) |
 | `callout-appearance` | `default`, `simple` or `minimal` | Default look of every callout; a callout's own `appearance` wins: [core-syntax](core-syntax.md) |
 | `callout-icon` | boolean | `false` hides the icon on every callout; a callout's own `icon` wins |

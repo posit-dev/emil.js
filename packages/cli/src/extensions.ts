@@ -20,14 +20,21 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createExtensionRegistry } from '@emiljs/core';
-import type { ExtensionInput, ExtensionRegistry } from '@emiljs/core';
+import type {
+  DocumentConfig,
+  ExtensionInput,
+  ExtensionRegistry,
+} from '@emiljs/core';
 import { loadExtensionFolder } from '@emiljs/extension';
 import type {
   Extension,
   ExtensionEntry,
   ExtensionFileReader,
 } from '@emiljs/extension';
+import { BUILT_IN_NAMES, builtinDefaults } from './builtins.js';
 import { ExtensionLoadError } from './errors.js';
+import { loadHighlighter } from './highlight.js';
+import type { HighlightKeys, Highlighter } from './highlight-setup.js';
 import { consoleSink, type WarningSink } from './warnings.js';
 
 /** First-party extensions by bare name, each loaded on demand. */
@@ -36,9 +43,11 @@ export type FirstPartyLoaders = Readonly<
 >;
 
 /**
- * The extensions this CLI ships. The names are reserved (a deck folder cannot
- * shadow them) and they are the only ones that load on the untrusted path.
- * Shiki and KaTeX join here when they move onto the extension API.
+ * The optional extensions this CLI ships (listed by name in a deck). The names
+ * are reserved (a deck folder cannot shadow them) and they are the only ones
+ * that load on the untrusted path. The always-present defaults, Shiki and
+ * KaTeX, are not here: they are registered by `builtinDefaults` and a deck
+ * configures them in place (`BUILT_IN_NAMES`).
  */
 export const FIRST_PARTY: FirstPartyLoaders = {};
 
@@ -46,6 +55,12 @@ export interface LoadExtensionsOptions {
   /** The deck's `extensions:` list (document frontmatter), if any. */
   entries: readonly ExtensionEntry[] | undefined;
   deckDir: string;
+  /**
+   * The deck's Markdown, so the built-in Shiki default can load only the
+   * languages the fences use (and is skipped when there is nothing to
+   * highlight). Without it Shiki is not registered.
+   */
+  source?: string;
   /** The deck's document frontmatter, handed to extension hooks read-only. */
   frontmatter: Record<string, unknown>;
   /** `false` on the untrusted (sanitizing) path: no third-party module is imported. Default `true`. */
@@ -55,14 +70,18 @@ export interface LoadExtensionsOptions {
   /** Override the bundled first-party set (tests). */
   firstParty?: FirstPartyLoaders;
   onWarning?: WarningSink;
+  /** The dev server: a Shiki setup that fails is a warning and the code stays plain, not an error. */
+  lenientHighlighter?: boolean;
   /** Bypass Node's module cache for the entry file (the dev server re-reads edited extensions). */
   fresh?: boolean;
 }
 
 export interface LoadedExtensions {
-  /** `undefined` when no extension ended up loaded, so a plain deck pays nothing. */
-  registry?: ExtensionRegistry;
-  /** One line saying what loaded and from where, for the CLI to print. */
+  /** The built-in defaults plus everything the deck listed. */
+  registry: ExtensionRegistry;
+  /** The built-in Shiki's setup findings (a grammar that would not load, languages it cannot highlight); `build()` reports them. */
+  highlighter?: Highlighter;
+  /** One line saying what the deck listed loaded and from where, for the CLI to print. Absent when it listed nothing. */
   info?: string;
 }
 
@@ -173,20 +192,42 @@ export async function loadExtensions(
   const fresh = options.fresh === true;
   const local = join(options.deckDir, 'emiljs-extensions');
 
+  /** A local folder or file named like a built-in is ignored, with a warning. */
+  function warnIfShadowed(name: string): void {
+    const shadow = [join(local, name), join(local, `${name}.js`)];
+    if (shadow.some((p) => isDir(p) || isFile(p))) {
+      warn({
+        code: 'EXTENSION_NAME_RESERVED',
+        message: `extension "${name}" is built in; the emiljs-extensions/${name} next to the deck is ignored (use ./emiljs-extensions/${name} to replace it)`,
+      });
+    }
+  }
+
   const inputs: ExtensionInput[] = [];
+  const listedBuiltIns = new Set<string>();
   for (const entry of normalizeEntries(options.entries)) {
+    const isBuiltIn =
+      entry.kind === 'name' &&
+      (BUILT_IN_NAMES as readonly string[]).includes(entry.ref);
+    if (isBuiltIn) {
+      // A default: the entry configures it in place (shiki reads its own
+      // entry, see `shikiSetting`) and never adds a second copy.
+      listedBuiltIns.add(entry.ref);
+      if (entry.ref === 'katex' && !entry.enabled) {
+        warn({
+          code: 'EXTENSION_WARNING',
+          message: 'extension "katex" cannot be turned off; math is always on',
+        });
+      }
+      warnIfShadowed(entry.ref);
+      continue;
+    }
     if (!entry.enabled) continue;
     const isFirstParty =
       entry.kind === 'name' && Object.hasOwn(firstParty, entry.ref);
 
     if (entry.kind === 'name' && isFirstParty) {
-      const shadow = [join(local, entry.ref), join(local, `${entry.ref}.js`)];
-      if (shadow.some((p) => isDir(p) || isFile(p))) {
-        warn({
-          code: 'EXTENSION_NAME_RESERVED',
-          message: `extension "${entry.ref}" is built in; the emiljs-extensions/${entry.ref} next to the deck is ignored (use ./emiljs-extensions/${entry.ref} to replace it)`,
-        });
-      }
+      warnIfShadowed(entry.ref);
       try {
         inputs.push({
           extension: await firstParty[entry.ref]!(),
@@ -247,12 +288,31 @@ export async function loadExtensions(
     }
   }
 
-  if (inputs.length === 0) return {};
+  // Shiki is a first-party extension, so it loads on the untrusted path too.
+  let highlighter: Highlighter | undefined;
+  if (options.source !== undefined) {
+    try {
+      highlighter = await loadHighlighter(
+        options.frontmatter as HighlightKeys & Pick<DocumentConfig, 'theme'>,
+        options.source,
+        options.deckDir,
+      );
+    } catch (err) {
+      if (!options.lenientHighlighter) {
+        fail(`extension "shiki": ${(err as Error).message}`, err);
+      }
+      warn({
+        code: 'HIGHLIGHT_SETUP_FAILED',
+        message: `shiki: ${(err as Error).message}`,
+      });
+    }
+  }
   let registry: ExtensionRegistry;
   try {
     registry = createExtensionRegistry(inputs, {
       mode: trusted ? 'trusted' : 'untrusted',
       frontmatter: options.frontmatter,
+      defaults: builtinDefaults({ highlighter, warn }),
     });
   } catch (err) {
     fail((err as Error).message, err);
@@ -260,20 +320,15 @@ export async function loadExtensions(
   for (const message of registry.warnings) {
     warn({ code: 'EXTENSION_WARNING', message });
   }
-  const info = `extensions: ${registry.report
-    .map((e) => `${e.name} (${e.source})`)
-    .join(', ')}`;
-  return { registry, info };
+  // A deck that lists nothing prints nothing: the defaults are always there.
+  const shown = registry.report.filter(
+    (e) => !e.isDefault || listedBuiltIns.has(e.name),
+  );
+  const info =
+    shown.length > 0
+      ? `extensions: ${shown.map((e) => `${e.name} (${e.source})`).join(', ')}`
+      : undefined;
+  return { registry, highlighter, info };
 }
 
-/** Forwards what extension hooks reported (`ctx.warn`) after `from` as build warnings. */
-export function forwardExtensionWarnings(
-  registry: ExtensionRegistry | undefined,
-  from: number,
-  warn: WarningSink,
-): void {
-  if (!registry) return;
-  for (const message of registry.warnings.slice(from)) {
-    warn({ code: 'EXTENSION_WARNING', message });
-  }
-}
+export { forwardExtensionWarnings } from './extension-warnings.js';

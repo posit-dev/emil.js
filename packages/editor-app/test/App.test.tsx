@@ -52,7 +52,7 @@ const {
   },
 }));
 
-// The default deck sets `shiki: true`, and the highlighter loading mid-test
+// The default deck has fenced code, so Shiki is on, and the highlighter loading mid-test
 // would remount `<Deck>` (closing open menus); deckHighlight.test.tsx covers it.
 vi.mock('../src/deckHighlight.js', () => ({ useDeckHighlighter: () => 0 }));
 

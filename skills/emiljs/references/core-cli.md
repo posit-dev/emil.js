@@ -52,7 +52,7 @@ PPTX limits: no inline run formatting, CSS effects, tables, SVG, or highlighting
 
 ## Highlighting grammars
 
-`emiljs grammar fetch deck.md` downloads TextMate grammars for fence languages the deck uses that have none yet, and prints `shiki-langs:` lines to paste. It is the only command besides `--fetch-fonts` that uses the network, and only when you run it. See [code-highlighting](code-highlighting.md).
+`emiljs grammar fetch deck.md` downloads TextMate grammars for fence languages the deck uses that have none yet, and prints an `extensions:` entry with `options.langs` to paste. It is the only command besides `--fetch-fonts` that uses the network, and only when you run it. See [code-highlighting](code-highlighting.md).
 
 ## Embedding
 

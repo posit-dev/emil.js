@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.waitForSelector('.filmstrip-thumb');
   // The pane starts collapsed; open it (it stays open across slides).
   await expect(page.locator('.notes-pane')).not.toHaveAttribute('open', '');
-  await page.getByText('Speaker notes', { exact: true }).click();
+  await page.locator('.notes-pane summary').click();
 });
 
 test('typing notes commits on blur, badges the filmstrip, survives navigation and undoes in one step', async ({
@@ -53,7 +53,12 @@ test('Present, then S, opens the React presenter view with the typed notes', asy
   // Left focused and uncommitted on purpose: entering present mode must
   // commit the draft (the pane commits on unmount).
   await page.getByLabel('Speaker notes for slide 2').fill('Say hello first.');
-  await page.getByRole('button', { name: 'Present' }).click();
+  // On a narrow window the control sits behind the toolbar's overflow menu.
+  const present = page.getByRole('button', { name: 'Present', exact: true });
+  if (!(await present.isVisible())) {
+    await page.getByRole('button', { name: 'More actions' }).click();
+  }
+  await present.click();
 
   const deck = page.locator('.emiljs');
   await deck.focus();

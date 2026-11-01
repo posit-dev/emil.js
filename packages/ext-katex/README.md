@@ -1,6 +1,6 @@
-# @emiljs/math-katex
+# @emiljs/ext-katex
 
-[KaTeX](https://katex.org) math for emil.js, as a `renderMath` hook for `@emiljs/core` (SPEC A20, A36). Core detects `$...$` and `$$...$$` and bundles no renderer; this is the one every emil.js tool uses, so a deck's formulas come out the same from `emiljs build`, `dev`, `export`, the editor and the Quarto `emiljs` format.
+[KaTeX](https://katex.org) math for emil.js: the built-in `katex` extension (`katexExtension`, on `@emiljs/extension`), whose `renderMath` hook `@emiljs/core` applies (SPEC A20, A36). Core detects `$...$` and `$$...$$` and bundles no renderer; this is the one every emil.js tool uses, so a deck's formulas come out the same from `emiljs build`, `dev`, `export`, the editor and the Quarto `emiljs` format.
 
 ## In a deck
 
@@ -20,11 +20,15 @@ The rules are Pandoc's, so a document means the same in Quarto: an opening `$` h
 
 KaTeX runs in `mathml` mode: MathML only, no styled spans, no stylesheet and no fonts. Browsers and PDF export render it natively, and it passes the sanitizer's MathML allow-list (SPEC A35), which KaTeX's HTML output would not. `\href` and the other trust-gated commands are off.
 
+## As an extension
+
+`katexExtension({ onError? })` is an `apiVersion: 1` extension named `katex` with a `build.renderMath` hook. A formula that does not parse stays text and is reported through `onError` when the host gives one (the CLI maps it to `MATH_INVALID`), else through the hook's `ctx.warn`. It is always registered as a built-in default and cannot be turned off, so a listed extension that claims `renderMath` overrides it without a conflict warning. It is isomorphic: a test bundles it for the browser and runs it under Node and Deno.
+
 ## Programmatic
 
 ```ts
 import { renderMarkdown } from '@emiljs/core';
-import { createMathRenderer } from '@emiljs/math-katex';
+import { createMathRenderer } from '@emiljs/ext-katex';
 
 const renderMath = createMathRenderer({
   macros: { '\\R': '\\mathbb{R}' },

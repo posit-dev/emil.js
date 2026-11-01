@@ -10,62 +10,82 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from '@emiljs/core';
+import type { ExtensionEntry } from '@emiljs/extension';
 import { describe, expect, test } from 'vitest';
 import { build } from '../src/commands/build.js';
 import {
   loadHighlighter,
   readHighlightSetup,
   type HighlightKeys,
+  type Highlighter,
 } from '../src/highlight.js';
 import { loadEmbeddedHighlighter } from '../src/embedded/highlight.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 
 const FENCE = '```js\nconst x = 1;\n```\n\n```python\nx = 1\n```\n';
 
+/** The deck frontmatter that configures the built-in shiki extension. */
+const shiki = (
+  entry: { enabled?: boolean; options?: Record<string, unknown> } = {},
+): { extensions: ExtensionEntry[] } => ({
+  extensions: [{ name: 'shiki', ...entry }],
+});
+
+/** The highlighter's hook and stylesheet, which now live on its extension. */
+const code = (h: Highlighter | undefined, text: string, lang: string) =>
+  h?.extension.build?.highlightCode?.(text, lang, {
+    options: {},
+    mode: 'trusted',
+    frontmatter: {},
+    warn: () => {},
+  });
+
 describe('loadHighlighter', () => {
   test('on by default when the deck has a fence with a language', async () => {
     const h = await loadHighlighter({}, FENCE, '.');
-    expect(h?.highlightCode('const x = 1;', 'js')).toContain('github-light');
+    expect(code(h, 'const x = 1;', 'js')).toContain('github-light');
   });
 
-  test('none for `shiki: false`, or a deck with no fenced code', async () => {
-    expect(await loadHighlighter({ shiki: false }, FENCE, '.')).toBeUndefined();
+  test('none when the shiki entry is disabled, or a deck with no fenced code', async () => {
+    expect(
+      await loadHighlighter(shiki({ enabled: false }), FENCE, '.'),
+    ).toBeUndefined();
     expect(await loadHighlighter({}, '# Hi\n\nText\n', '.')).toBeUndefined();
     expect(
       await loadHighlighter({}, '```\nno language\n```\n', '.'),
     ).toBeUndefined();
   });
 
-  test('the default style follows a dark theme; shiki-style still wins', async () => {
+  test('the default style follows a dark theme; the style option still wins', async () => {
     const dark = await loadHighlighter({ theme: 'dark' }, FENCE, '.');
-    expect(dark?.highlightCode('const x = 1;', 'js')).toContain('github-dark');
+    expect(code(dark, 'const x = 1;', 'js')).toContain('github-dark');
     const own = await loadHighlighter(
-      { theme: 'dark', 'shiki-style': 'github-light' },
+      { theme: 'dark', ...shiki({ options: { style: 'github-light' } }) },
       FENCE,
       '.',
     );
-    expect(own?.highlightCode('const x = 1;', 'js')).toContain('github-light');
+    expect(code(own, 'const x = 1;', 'js')).toContain('github-light');
   });
 
-  test('unavailable languages are only reported when the deck set `shiki: true`', async () => {
+  test('unavailable languages are only reported when the shiki entry has `enabled: true`', async () => {
     const src = '```zzz\nx\n```\n';
     expect((await loadHighlighter({}, src, '.'))?.unavailable).toEqual([]);
     expect(
-      (await loadHighlighter({ shiki: true }, src, '.'))?.unavailable,
+      (await loadHighlighter(shiki({ enabled: true }), src, '.'))?.unavailable,
     ).toEqual(['zzz']);
   });
 
-  test('shiki loads the languages the deck uses and honors shiki-style', async () => {
+  test('shiki loads the languages the deck uses and honors the style option', async () => {
     const h = await loadHighlighter(
-      { shiki: true, 'shiki-style': 'github-dark' },
+      shiki({ enabled: true, options: { style: 'github-dark' } }),
       FENCE,
       '.',
     );
-    expect(h?.highlightCode('const x = 1;', 'js')).toContain('github-dark');
-    expect(h?.highlightCode('x = 1', 'python')).toContain('shiki');
+    expect(code(h, 'const x = 1;', 'js')).toContain('github-dark');
+    expect(code(h, 'x = 1', 'python')).toContain('shiki');
     // Not used by the deck, so not loaded: falls back to plain rendering.
-    expect(h?.highlightCode('fn main() {}', 'rust')).toBeUndefined();
-    expect(h?.css).toContain('pre.shiki');
+    expect(code(h, 'fn main() {}', 'rust')).toBeUndefined();
+    expect(h?.extension.css).toContain('pre.shiki');
   });
 });
 
@@ -91,12 +111,14 @@ describe('readHighlightSetup', () => {
       'other.json': FROB,
     });
     const { grammars, warnings } = readHighlightSetup(
-      {
-        'shiki-langs': [
-          'grammars/frob.json',
-          { path: 'other.json', name: 'frob2', aliases: ['fb'] },
-        ],
-      },
+      shiki({
+        options: {
+          langs: [
+            'grammars/frob.json',
+            { path: 'other.json', name: 'frob2', aliases: ['fb'] },
+          ],
+        },
+      }),
       dir,
     );
     expect(warnings).toEqual([]);
@@ -111,9 +133,11 @@ describe('readHighlightSetup', () => {
       'ok.json': FROB,
     });
     const { grammars, warnings } = readHighlightSetup(
-      {
-        'shiki-langs': ['nope.json', 'bad.json', 'nameless.json', 'ok.json'],
-      },
+      shiki({
+        options: {
+          langs: ['nope.json', 'bad.json', 'nameless.json', 'ok.json'],
+        },
+      }),
       dir,
     );
     expect(grammars.map((g) => g.name)).toEqual(['frob']);
@@ -137,18 +161,22 @@ const HOUSE = JSON.stringify({
   ],
 });
 
-describe('shiki-style as a theme file', () => {
+describe('the style option as a theme file', () => {
   test('a path or .json suffix is a file; a bare name is not', () => {
     const dir = folder({ 'themes/house.json': HOUSE, 'house.json': HOUSE });
     expect(
-      readHighlightSetup({ 'shiki-style': 'themes/house.json' }, dir).theme
+      readHighlightSetup(
+        shiki({ options: { style: 'themes/house.json' } }),
+        dir,
+      ).theme?.name,
+    ).toBe('house');
+    expect(
+      readHighlightSetup(shiki({ options: { style: 'house.json' } }), dir).theme
         ?.name,
     ).toBe('house');
     expect(
-      readHighlightSetup({ 'shiki-style': 'house.json' }, dir).theme?.name,
-    ).toBe('house');
-    expect(
-      readHighlightSetup({ 'shiki-style': 'github-dark' }, dir).theme,
+      readHighlightSetup(shiki({ options: { style: 'github-dark' } }), dir)
+        .theme,
     ).toBeUndefined();
   });
 
@@ -157,7 +185,8 @@ describe('shiki-style as a theme file', () => {
       'mine.json': JSON.stringify({ tokenColors: [] }),
     });
     expect(
-      readHighlightSetup({ 'shiki-style': 'mine.json' }, dir).theme?.name,
+      readHighlightSetup(shiki({ options: { style: 'mine.json' } }), dir).theme
+        ?.name,
     ).toBe('mine');
   });
 
@@ -172,7 +201,7 @@ describe('shiki-style as a theme file', () => {
       ['odd.json', '`tokenColors` or `colors`'],
     ] as const) {
       const { theme, warnings } = readHighlightSetup(
-        { 'shiki-style': path },
+        shiki({ options: { style: path } }),
         dir,
       );
       expect(theme).toBeUndefined();
@@ -194,17 +223,23 @@ describe('shiki-style as a theme file', () => {
     ],
   ])('%s highlights with the deck theme, or falls back', async (_n, load) => {
     const dir = folder({ 'house.json': HOUSE });
-    const own = await load({ 'shiki-style': 'house.json' }, FENCE, dir);
-    const html = own?.highlightCode('const x = 1;', 'js') ?? '';
+    const own = await load(
+      shiki({ options: { style: 'house.json' } }),
+      FENCE,
+      dir,
+    );
+    const html = code(own, 'const x = 1;', 'js') ?? '';
     expect(html).toContain('house');
     expect(html).toContain('#102030');
     expect(html).toContain('#FF00AA');
     expect(own?.warnings).toEqual([]);
 
-    const broken = await load({ 'shiki-style': 'nope.json' }, FENCE, dir);
-    expect(broken?.highlightCode('const x = 1;', 'js')).toContain(
-      'github-light',
+    const broken = await load(
+      shiki({ options: { style: 'nope.json' } }),
+      FENCE,
+      dir,
     );
+    expect(code(broken, 'const x = 1;', 'js')).toContain('github-light');
     expect(broken?.warnings?.map((w) => w.code)).toEqual([
       'HIGHLIGHT_THEME_INVALID',
     ]);
@@ -223,22 +258,20 @@ describe.each([
       loadEmbeddedHighlighter(fm, src, dir),
   ],
 ])("%s with the deck's own languages", (_name, load) => {
-  const fm: HighlightKeys = {
-    shiki: true,
-    'shiki-langs': ['frob.json'],
-    'shiki-aliases': { rscript: 'r', broken: 'nosuchlang' },
-  };
+  const fm: HighlightKeys = shiki({
+    enabled: true,
+    options: {
+      langs: ['frob.json'],
+      aliases: { rscript: 'r', broken: 'nosuchlang' },
+    },
+  });
   const src =
     '```frob\nfrobnicate the widget\n```\n\n```rscript\nx <- 1\n```\n';
 
   test('highlights the grammar and the alias, and reports a broken alias', async () => {
     const h = await load(fm, src, folder({ 'frob.json': FROB }));
-    expect(h?.highlightCode('frobnicate', 'frob')).toContain(
-      '<pre class="shiki',
-    );
-    expect(h?.highlightCode('x <- 1', 'rscript')).toContain(
-      '<pre class="shiki',
-    );
+    expect(code(h, 'frobnicate', 'frob')).toContain('<pre class="shiki');
+    expect(code(h, 'x <- 1', 'rscript')).toContain('<pre class="shiki');
     expect(h?.unavailable).toEqual([]);
     expect(h?.warnings?.map((w) => w.code)).toEqual([
       'HIGHLIGHT_ALIAS_UNAVAILABLE',
@@ -248,7 +281,7 @@ describe.each([
 
   test('a grammar that cannot be read leaves its fences plain, with warnings', async () => {
     const h = await load(fm, src, folder({}));
-    expect(h?.highlightCode('frobnicate', 'frob')).toBeUndefined();
+    expect(code(h, 'frobnicate', 'frob')).toBeUndefined();
     expect(h?.unavailable).toEqual(['frob']);
     expect(h?.warnings?.map((w) => w.code)).toContain(
       'HIGHLIGHT_GRAMMAR_INVALID',
@@ -267,21 +300,24 @@ describe.each([
     async (fm: HighlightKeys & { theme?: string }, src: string) =>
       loadEmbeddedHighlighter(fm, src, '.'),
   ],
-])('%s and shiki-style', (_name, load) => {
+])('%s and the style option', (_name, load) => {
   const style = async (fm: HighlightKeys & { theme?: string }) =>
-    (await load(fm, FENCE))?.highlightCode('const x = 1;', 'js');
+    code(await load(fm, FENCE), 'const x = 1;', 'js');
 
-  test('shiki-style picks the theme, github-light without one', async () => {
+  test('the style option picks the theme, github-light without one', async () => {
     expect(await style({})).toContain('shiki github-light');
-    expect(await style({ 'shiki-style': 'github-dark' })).toContain(
+    expect(await style(shiki({ options: { style: 'github-dark' } }))).toContain(
       'shiki github-dark',
     );
   });
 
-  test('the default follows a dark theme, and shiki-style overrides it', async () => {
+  test('the default follows a dark theme, and the style option overrides it', async () => {
     expect(await style({ theme: 'dark' })).toContain('shiki github-dark');
     expect(
-      await style({ theme: 'dark', 'shiki-style': 'github-light' }),
+      await style({
+        theme: 'dark',
+        ...shiki({ options: { style: 'github-light' } }),
+      }),
     ).toContain('shiki github-light');
   });
 });
@@ -300,9 +336,11 @@ describe.skipIf(!ready)('build with a highlighter', () => {
   }
 
   test('highlights fences and ships the stylesheet', async () => {
-    const { input, out } = deck('title: T\nshiki: true');
+    const { input, out } = deck(
+      'title: T\nextensions:\n  - name: shiki\n    enabled: true',
+    );
     const highlighter = await loadHighlighter(
-      { shiki: true },
+      shiki({ enabled: true }),
       readFileSync(input, 'utf8'),
       dirname(input),
     );
@@ -314,8 +352,10 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     );
   });
 
-  test('shiki-style reaches the built HTML', async () => {
-    const { input, out } = deck('title: T\nshiki-style: github-dark');
+  test('the style option reaches the built HTML', async () => {
+    const { input, out } = deck(
+      'title: T\nextensions:\n  - name: shiki\n    options:\n      style: github-dark',
+    );
     const source = readFileSync(input, 'utf8');
     const highlighter = await loadHighlighter(
       parse(source).frontmatter,
@@ -327,11 +367,11 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     expect(html).not.toContain('github-light');
   });
 
-  test('shiki-aliases highlight an alias fence in the built HTML', async () => {
+  test('the aliases option highlights an alias fence in the built HTML', async () => {
     const dir = folder({});
     writeFileSync(
       join(dir, 'deck.md'),
-      '---\nshiki-aliases:\n  rscript: r\n---\n\n# A\n\n```rscript\nx <- 1\n```\n',
+      '---\nextensions:\n  - name: shiki\n    options:\n      aliases:\n        rscript: r\n---\n\n# A\n\n```rscript\nx <- 1\n```\n',
     );
     const source = readFileSync(join(dir, 'deck.md'), 'utf8');
     const highlighter = await loadHighlighter(
@@ -349,7 +389,7 @@ describe.skipIf(!ready)('build with a highlighter', () => {
   test('without a highlighter fences stay plain, and the hook does not leak', async () => {
     const { input, out } = deck('title: T');
     const highlighter = await loadHighlighter(
-      { shiki: true },
+      shiki({ enabled: true }),
       readFileSync(input, 'utf8'),
       dirname(input),
     );
@@ -362,7 +402,7 @@ describe.skipIf(!ready)('build with a highlighter', () => {
   test("--sanitize keeps the token span colors but strips the <pre>'s own style (SPEC A20, A43)", async () => {
     const { input, out } = deck('title: T');
     const highlighter = await loadHighlighter(
-      { shiki: true },
+      shiki({ enabled: true }),
       readFileSync(input, 'utf8'),
       dirname(input),
     );
@@ -378,14 +418,14 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     const dir = folder({ 'frob.json': FROB });
     writeFileSync(
       join(dir, 'deck.md'),
-      '---\nshiki: true\nshiki-langs: [frob.json, missing.json]\n---\n\n# G\n\n```frob\nfrobnicate\n```\n',
+      '---\nextensions:\n  - name: shiki\n    enabled: true\n    options:\n      langs: [frob.json, missing.json]\n---\n\n# G\n\n```frob\nfrobnicate\n```\n',
     );
     const source = readFileSync(join(dir, 'deck.md'), 'utf8');
     const highlighter = await loadHighlighter(
-      {
-        shiki: true,
-        'shiki-langs': ['frob.json', 'missing.json'],
-      },
+      shiki({
+        enabled: true,
+        options: { langs: ['frob.json', 'missing.json'] },
+      }),
       source,
       dir,
     );
@@ -402,10 +442,10 @@ describe.skipIf(!ready)('build with a highlighter', () => {
   test('a theme file from the deck folder colors the built page, and a bad one warns and falls back', async () => {
     const dir = folder({ 'themes/house.json': HOUSE });
     const run = async (style: string) => {
-      const deck = `---\nshiki-style: ${style}\n---\n\n# T\n\n\`\`\`js\nconst x = 1;\n\`\`\`\n`;
+      const deck = `---\nextensions:\n  - name: shiki\n    options:\n      style: ${style}\n---\n\n# T\n\n\`\`\`js\nconst x = 1;\n\`\`\`\n`;
       writeFileSync(join(dir, 'deck.md'), deck);
       const highlighter = await loadHighlighter(
-        { 'shiki-style': style },
+        shiki({ options: { style } }),
         deck,
         dir,
       );
@@ -437,10 +477,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const bin = resolve(here, '../dist/bin.js');
 const bundle = resolve(here, '../dist/emiljs-build.mjs');
 const THEME_DECK =
-  '---\nshiki-style: themes/house.json\n---\n\n# T\n\n```js\nconst x = 1;\n```\n';
+  '---\nextensions:\n  - name: shiki\n    options:\n      style: themes/house.json\n---\n\n# T\n\n```js\nconst x = 1;\n```\n';
 
 describe.skipIf(!existsSync(bin))(
-  'the built emiljs binary with a shiki-style theme file',
+  'the built emiljs binary with a style theme file',
   () => {
     test('highlights with the deck theme', () => {
       const dir = folder({
@@ -463,7 +503,7 @@ describe.skipIf(!existsSync(bin))(
 );
 
 describe.skipIf(!existsSync(bundle))(
-  'emiljs-build.mjs with a shiki-style theme file',
+  'emiljs-build.mjs with a style theme file',
   () => {
     test('highlights with the deck theme, with no dependencies beside it', async () => {
       const dir = folder({

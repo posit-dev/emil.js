@@ -56,7 +56,7 @@ describe.skipIf(!ready)(
 
     test('shiki: a highlighter colors fenced code and ships its stylesheet', async () => {
       const source =
-        '---\ntitle: T\nshiki: true\n---\n\n```js\nconst x = 1;\n```\n';
+        '---\ntitle: T\nextensions:\n  - name: shiki\n    enabled: true\n---\n\n```js\nconst x = 1;\n```\n';
       const deck = parse(source);
       const highlighter = await loadHighlighter(
         deck.frontmatter,
@@ -71,7 +71,7 @@ describe.skipIf(!ready)(
       );
     });
 
-    test('shiki-style picks the theme, and the default follows a dark theme', async () => {
+    test('the shiki style option picks the theme, and the default follows a dark theme', async () => {
       const fence = '\n\n```js\nconst x = 1;\n```\n';
       const render = async (frontmatter: string) => {
         const source = `---\n${frontmatter}\n---${fence}`;
@@ -84,11 +84,15 @@ describe.skipIf(!ready)(
         return renderDevDocument(deck, process.cwd(), highlighter);
       };
       expect(await render('title: T')).toContain('shiki github-light');
-      expect(await render('shiki-style: github-dark')).toContain(
-        'shiki github-dark',
-      );
+      expect(
+        await render(
+          'extensions:\n  - name: shiki\n    options:\n      style: github-dark',
+        ),
+      ).toContain('shiki github-dark');
       expect(await render('theme: dark')).toContain('shiki github-dark');
-      expect(await render('shiki: false')).not.toContain('class="shiki');
+      expect(
+        await render('extensions:\n  - name: shiki\n    enabled: false'),
+      ).not.toContain('class="shiki');
     });
   },
 );

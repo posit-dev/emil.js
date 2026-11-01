@@ -1,22 +1,37 @@
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { parse } from '@emiljs/core';
 import { TOKENS } from '@emiljs/themes';
 import { build } from '../src/commands/build.js';
+import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 import { newDeck, newTheme, themeSource } from '../src/commands/new.js';
+
+const built =
+  existsSync(baseCssPath()) &&
+  existsSync(runtimeBundlePath()) &&
+  existsSync(
+    fileURLToPath(import.meta.resolve('@emiljs/themes/themes/default.css')),
+  );
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'emiljs-new-'));
 
 describe('new deck', () => {
-  test('writes deck.md and assets/, and the deck builds', () => {
+  test('writes deck.md and assets/', () => {
     const dir = join(tmp(), 'my-talk');
     const written = newDeck(dir);
     expect(written).toContain(join(dir, 'deck.md'));
     expect(existsSync(join(dir, 'assets'))).toBe(true);
     const source = readFileSync(join(dir, 'deck.md'), 'utf8');
     expect(parse(source).frontmatter).toMatchObject({ title: 'my-talk' });
+  });
+
+  // build() needs the dist of core, the runtime and the themes (post-build only).
+  test.skipIf(!built)('the new deck builds', () => {
+    const dir = join(tmp(), 'my-talk');
+    newDeck(dir);
     const out = build(join(dir, 'deck.md'), { out: join(dir, 'dist') });
     expect(existsSync(out)).toBe(true);
   });

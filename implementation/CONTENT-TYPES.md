@@ -60,7 +60,7 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 ## Code
 
 - **Fenced code blocks (no highlighting)** — Core. _Quarto MD basics, reveal.js, Slidev._ Round-trips today; verify the language info-string is preserved as a class for a later highlighter to key off.
-- **Syntax highlighting** — Hook shipped; Shiki wired into the CLI via `shiki: true` (`@emiljs/highlight-shiki`, issue #23). _Quarto reveal.js, reveal.js, Slidev._ `setMarkdownHooks({ highlightCode })` (SPEC A20, `packages/core/src/render.ts`) is implemented, tested (`packages/core/test/markdown-hooks.test.ts`), and wired into markdown-it's native `options.highlight`. Deliberately renderer-agnostic — no highlighter is bundled or chosen; that choice is tracked separately as [issue #23](https://github.com/EmilHvitfeldt/emil.js/issues/23) (which already leans Shiki, explicitly not locked in).
+- **Syntax highlighting** — Hook shipped; Shiki wired into the CLI as the built-in `shiki` extension (`@emiljs/ext-shiki`, issue #23). _Quarto reveal.js, reveal.js, Slidev._ `setMarkdownHooks({ highlightCode })` (SPEC A20, `packages/core/src/render.ts`) is implemented, tested (`packages/core/test/markdown-hooks.test.ts`), and wired into markdown-it's native `options.highlight`. Deliberately renderer-agnostic — no highlighter is bundled or chosen; that choice is tracked separately as [issue #23](https://github.com/EmilHvitfeldt/emil.js/issues/23) (which already leans Shiki, explicitly not locked in).
 - **Code line-number highlighting (`code-line-numbers`)** — Needs hook + highlighter. _Quarto reveal.js._ Depends on issue #23's highlighter choice (most highlighters emit per-line wrapper elements needed for this).
 - **Code filenames / captions** — Needs mapping. _Quarto MD basics._ Likely an attribute on the fence info-string, independent of highlighting.
 - **Scrollable code blocks** — Needs mapping. _Quarto reveal.js._ Themes/CSS concern once the block shape is settled.
@@ -68,7 +68,7 @@ Incremental lists (`.incremental`) are deferred, out of this doc's scope for now
 
 ## Math and diagrams
 
-- **Inline math (`$...$`) and display math (`$$...$$`)** — Supported. _Quarto MD basics, reveal.js, Slidev._ Core detects the delimiters with Pandoc's rules and calls the `renderMath` hook (SPEC A36, issues #191, #388); `@emiljs/math-katex` (KaTeX, MathML-only output) is registered by every tool, so a deck renders identically through `emiljs build`, the editor and Quarto. The output passes the sanitizer (SPEC A35, issue #190).
+- **Inline math (`$...$`) and display math (`$$...$$`)** — Supported. _Quarto MD basics, reveal.js, Slidev._ Core detects the delimiters with Pandoc's rules and calls the `renderMath` hook (SPEC A36, issues #191, #388); `@emiljs/ext-katex` (KaTeX, MathML-only output) is registered by every tool, so a deck renders identically through `emiljs build`, the editor and Quarto. The output passes the sanitizer (SPEC A35, issue #190).
 - **MathML (`<math>`, inline or in a `{=html}` fence)** — Supported, hand-written. A conservative MathML subset passes the sanitizer (SPEC A35).
 - **Custom TeX macros** — Needs a deck setting. _Quarto MD basics._ `createMathRenderer` takes `macros`, but no frontmatter key feeds it yet.
 - **Mermaid diagrams** — Needs hook. _Quarto MD basics, Slidev._ Fenced-code-with-language-tag pattern, same shape as highlighting hook; renders to inline `svg` — sanitizer needs an `svg`-safe allow-list, a bigger surface than the current tag list.

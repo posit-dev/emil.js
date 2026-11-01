@@ -97,7 +97,7 @@ variant: section
 
 | Feature | Usage | Reference |
 |---------|-------|-----------|
-| Code highlighting | fenced blocks, `shiki-style`, `shiki-langs` | [code-highlighting](references/code-highlighting.md) |
+| Code highlighting | fenced blocks, the `shiki` entry in `extensions:` (`style`, `langs`, `aliases`) | [code-highlighting](references/code-highlighting.md) |
 | Math | `$x^2$` and `$$ ... $$` (KaTeX, MathML) | [core-syntax](references/core-syntax.md) |
 | Underline, color, highlight | `[text]{style="color: red"}` bracketed span, any CSS property | [core-syntax](references/core-syntax.md) |
 | Steps | `{.step}` and `{.step at=2}` stepped reveal in deck mode | [core-steps](references/core-steps.md) |

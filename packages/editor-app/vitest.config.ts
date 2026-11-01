@@ -50,15 +50,27 @@ export default defineConfig({
       { find: '@emiljs/contract', replacement: contractSrc('index.ts') },
       { find: '@emiljs/core', replacement: coreSrc('index.ts') },
       {
-        find: '@emiljs/highlight-shiki/embedded',
+        find: '@emiljs/ext-shiki/setting',
         replacement: fileURLToPath(
-          new URL('../highlight-shiki/src/embedded.ts', import.meta.url),
+          new URL('../ext-shiki/src/setting.ts', import.meta.url),
         ),
       },
       {
-        find: '@emiljs/math-katex',
+        find: '@emiljs/extension',
         replacement: fileURLToPath(
-          new URL('../math-katex/src/index.ts', import.meta.url),
+          new URL('../extension/src/index.ts', import.meta.url),
+        ),
+      },
+      {
+        find: '@emiljs/ext-shiki/embedded',
+        replacement: fileURLToPath(
+          new URL('../ext-shiki/src/embedded.ts', import.meta.url),
+        ),
+      },
+      {
+        find: '@emiljs/ext-katex',
+        replacement: fileURLToPath(
+          new URL('../ext-katex/src/index.ts', import.meta.url),
         ),
       },
       { find: '@emiljs/runtime', replacement: runtimeSrc('index.ts') },

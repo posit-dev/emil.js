@@ -163,19 +163,11 @@ export interface DocumentConfig {
   aspect?: number;
   /** Generate + link a social card from one slide: `auto`/`true` (slide 1), `slide-N`, or a number. */
   ogImage?: boolean | number | string;
-  /** Highlight fenced code with Shiki at build time (issue #23, SPEC A20). On by default for tools that resolve it: `false` opts out. A build-tool option; core ships no highlighter. */
-  shiki?: boolean;
-  /** The Shiki color theme: a name (default `github-light`, or `github-dark` under `theme: dark`), or a path to a VS Code theme `.json` file relative to the deck. */
-  'shiki-style'?: string;
-  /** Extra Shiki languages as TextMate grammar JSON files, by path relative to the deck; an object sets the `name` and `aliases` fences use. */
-  'shiki-langs'?: Array<
-    string | { path: string; name?: string; aliases?: string[] }
-  >;
-  /** Fence names that highlight as another language, such as `rmd: markdown`. */
-  'shiki-aliases'?: Record<string, string>;
   /**
    * Extensions this deck turns on (SPEC A47), in resolution order: a bare name, a
-   * path, or an object with `name` or `src` plus `options`. Document-only.
+   * path, or an object with `name` or `src` plus `options`. Document-only. An
+   * entry named `shiki` configures the built-in highlighter (`options` `style`,
+   * `langs`, `aliases`; `enabled: false` turns it off).
    */
   extensions?: Array<
     | string

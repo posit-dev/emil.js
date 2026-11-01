@@ -1,5 +1,5 @@
 {
-  "name": "@emiljs/highlight-shiki",
+  "name": "@emiljs/ext-shiki",
   "version": "0.1.0",
   "description": "Shiki syntax highlighting for emil.js: a synchronous highlightCode hook for @emiljs/core's setMarkdownHooks.",
   "license": "MIT",
@@ -12,18 +12,23 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./setting": {
+      "types": "./dist/setting.d.ts",
+      "import": "./dist/setting.js"
+    },
     "./embedded": {
       "types": "./dist/embedded.d.ts",
       "import": "./dist/embedded.js"
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts src/embedded.ts --format esm --dts --clean",
+    "build": "tsup src/index.ts src/embedded.ts src/setting.ts --format esm --dts --clean",
     "test": "vitest run",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@emiljs/extension": "workspace:*",
     "shiki": "^3.0.0"
   },
   "publishConfig": {

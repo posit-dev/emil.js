@@ -1,10 +1,13 @@
 import { mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { parse } from '@emiljs/core';
 import { describe, expect, it } from 'vitest';
+import { shikiSetting } from '../src/highlight.js';
 import {
   addGrammars,
   fetchGrammars,
+  frontmatterFor,
   listGrammars,
   parseCatalogSource,
 } from '../src/grammar.js';
@@ -98,8 +101,9 @@ describe('addGrammars', () => {
     expect(lock['tm-grammars']).toMatch(/^\d+\.\d+\.\d+$/);
     expect(lock.grammars.zig.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(res.written).toHaveLength(3);
-    expect(res.lines).toContain('shiki-langs:');
-    expect(res.lines).toContain(`  - ${dir}/zig.json`);
+    expect(res.lines).toContain('extensions:');
+    expect(res.lines).toContain('      langs:');
+    expect(res.lines).toContain(`        - ${dir}/zig.json`);
   });
 
   it('also downloads embedded languages, and resolves aliases', async () => {
@@ -120,7 +124,8 @@ describe('addGrammars', () => {
     });
     expect(existsSync(join(dir, 'cpp.json'))).toBe(true);
     expect(existsSync(join(dir, 'python.json'))).toBe(false);
-    expect(res.lines).toContain('    shiki-langs:');
+    expect(res.lines).toContain('    extensions:');
+    expect(res.lines).toContain('          langs:');
   });
 
   it('reports unknown names and falls back when a license cannot be fetched', async () => {
@@ -153,6 +158,27 @@ describe('addGrammars', () => {
   });
 });
 
+describe('the frontmatter grammar prints', () => {
+  it('parses back to the shiki entry, in both targets', () => {
+    const entries = [
+      { name: 'zig', aliases: ['zg'], license: 'MIT' },
+      { name: 'frob', license: 'MIT' },
+    ] as Parameters<typeof frontmatterFor>[0];
+    const plain = frontmatterFor(entries, 'grammars', 'emiljs');
+    expect(
+      shikiSetting(
+        parse(`---\n${plain.join('\n')}\n---\n\n# x\n`).frontmatter.extensions,
+      ).options.langs,
+    ).toEqual([
+      { path: 'grammars/zig.json', aliases: ['zg'] },
+      'grammars/frob.json',
+    ]);
+    const quarto = frontmatterFor(entries, 'grammars', 'quarto');
+    expect(quarto.slice(0, 2)).toEqual(['format:', '  emiljs:']);
+    expect(quarto[2]).toBe('    extensions:');
+  });
+});
+
 describe('fetchGrammars', () => {
   it('downloads only the fence languages the target lacks', async () => {
     const root = tmp();
@@ -168,7 +194,7 @@ describe('fetchGrammars', () => {
     });
     expect(existsSync(join(root, 'grammars', 'zig.json'))).toBe(true);
     expect(existsSync(join(root, 'grammars', 'python.json'))).toBe(false);
-    expect(res.lines).toContain('      - grammars/zig.json');
+    expect(res.lines).toContain('            - grammars/zig.json');
   });
 
   it('does nothing when no fence needs a grammar', async () => {

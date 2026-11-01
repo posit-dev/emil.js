@@ -414,12 +414,16 @@ describe.skipIf(!built)('exportDeck highlighting', () => {
     return html;
   }
 
-  test('is highlighted by default, and shiki-style and a dark theme pick the theme', async () => {
+  test('is highlighted by default, and the style option and a dark theme pick the theme', async () => {
     expect(await artifactFor('title: T')).toContain('shiki github-light');
-    expect(await artifactFor('shiki-style: github-dark')).toContain(
-      'shiki github-dark',
-    );
+    expect(
+      await artifactFor(
+        'extensions:\n  - name: shiki\n    options:\n      style: github-dark',
+      ),
+    ).toContain('shiki github-dark');
     expect(await artifactFor('theme: dark')).toContain('shiki github-dark');
-    expect(await artifactFor('shiki: false')).not.toContain('class="shiki');
+    expect(
+      await artifactFor('extensions:\n  - name: shiki\n    enabled: false'),
+    ).not.toContain('class="shiki');
   });
 });

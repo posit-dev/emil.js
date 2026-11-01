@@ -70,7 +70,7 @@ An extension is code that runs in the build, so it runs only on a trusted build:
 ## Not supported yet
 
 - `css`, `vocabulary`, `templates` and `runtime` are accepted and validated but not delivered to the page yet.
-- Configuring Shiki and KaTeX as extensions: highlighting still uses the `shiki*` keys ([code-highlighting](code-highlighting.md)).
+- Nothing about Shiki and KaTeX is left for later: they are the built-in extensions (above).
 - `emiljs extensions list` and `inspect`, `emiljs add`, loading from `node_modules`, and extensions in the editor app.
 
 See [core-frontmatter](core-frontmatter.md) for the `extensions` key and [core-cli](core-cli.md) for the flags.

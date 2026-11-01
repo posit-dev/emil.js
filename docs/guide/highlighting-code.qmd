@@ -2,16 +2,21 @@
 title: "Highlighting code"
 ---
 
-Fenced code blocks that name a language are highlighted by default. emil.js's core ships no highlighter, and the CLI wires up [Shiki](https://shiki.style) for you through `@emiljs/highlight-shiki`. Shiki highlights at build time, so the finished deck is static HTML with no highlighting script.
+Fenced code blocks that name a language are highlighted by default. emil.js's core ships no highlighter, and the CLI wires up [Shiki](https://shiki.style) for you through `@emiljs/ext-shiki`. Shiki highlights at build time, so the finished deck is static HTML with no highlighting script.
 
 ## Turn it on
 
-Nothing to do: highlighting is on. Set `shiki: false` in the deck's frontmatter to opt out and get plain, unhighlighted `<pre><code>` blocks. A deck with no fenced code never loads the highlighter.
+Nothing to do: highlighting is on. Shiki is a built-in extension, so you configure it with an entry named `shiki` in the deck's `extensions:` list. `enabled: false` on that entry opts out and gives plain, unhighlighted `<pre><code>` blocks. A deck with no fenced code never loads the highlighter.
+
+```yaml
+extensions:
+  - name: shiki
+    enabled: false
+```
 
 ````md
 ---
 title: My talk
-shiki: true
 ---
 
 ## A slide with code
@@ -21,25 +26,30 @@ cars <- mtcars |> subset(cyl == 4)
 ```
 ````
 
-That is all. `emiljs build` and `emiljs export` highlight every fenced block that names a language. A block with no language, or one Shiki doesn't know, stays a plain block. Because a deck that never asked for highlighting is not warned about languages it could not highlight, the `HIGHLIGHT_LANG_UNAVAILABLE` warning below only appears when the deck sets `shiki: true` explicitly.
+That is all. `emiljs build` and `emiljs export` highlight every fenced block that names a language. A block with no language, or one Shiki doesn't know, stays a plain block. Because a deck that never asked for highlighting is not warned about languages it could not highlight, the `HIGHLIGHT_LANG_UNAVAILABLE` warning below only appears when the `shiki` entry has `enabled: true`, which also loads Shiki for a deck with no fenced code.
 
 ## Pick a theme
 
-`shiki-style` is any [Shiki theme](https://shiki.style/themes) name. The default is `github-light`, or `github-dark` when the deck uses the `dark` theme.
+The `style` option is any [Shiki theme](https://shiki.style/themes) name. The default is `github-light`, or `github-dark` when the deck uses the `dark` theme.
 
 ```yaml
-shiki: true
-shiki-style: github-dark
+extensions:
+  - name: shiki
+    options:
+      style: github-dark
 ```
 
 Shiki keeps its own background for a highlighted block, because a theme's token colors are chosen for that background. The block gets the same padding and rounded corners as a plain code block, plus a faint border so a white background is still visible on a white slide.
 
 ### Your own theme
 
-`shiki-style` can also be a path, relative to the deck, to a VS Code color theme JSON file (the shape theme extensions ship, with `tokenColors` and `colors`). A value with a path separator or a `.json` suffix is read as a file; anything else is a Shiki theme name.
+`style` can also be a path, relative to the deck, to a VS Code color theme JSON file (the shape theme extensions ship, with `tokenColors` and `colors`). A value with a path separator or a `.json` suffix is read as a file; anything else is a Shiki theme name.
 
 ```yaml
-shiki-style: themes/house.json
+extensions:
+  - name: shiki
+    options:
+      style: themes/house.json
 ```
 
 The file is read from the deck folder at build time, so it works in `emiljs build` and in the single-file embeddable build alike, and adds nothing to the bundle. The theme is registered under the file's `name`, or under its file name when it has none. The block keeps the theme's own background and token colors, as with any Shiki theme.
@@ -48,12 +58,14 @@ A file that is missing, not valid JSON, or without `tokenColors` or `colors` is 
 
 ## Add a language
 
-Shiki knows several hundred languages, and you do not list them: the build loads the ones your fences use. For a language Shiki does not have, point `shiki-langs` at a TextMate grammar, a JSON file in the shape VS Code extensions ship. Paths are relative to the deck.
+Shiki knows several hundred languages, and you do not list them: the build loads the ones your fences use. For a language Shiki does not have, point the `langs` option at a TextMate grammar, a JSON file in the shape VS Code extensions ship. Paths are relative to the deck.
 
 ```yaml
-shiki: true
-shiki-langs:
-  - grammars/zig.json
+extensions:
+  - name: shiki
+    options:
+      langs:
+        - grammars/zig.json
 ```
 
 Write the fence with the grammar's own `name`:
@@ -67,8 +79,11 @@ const x: u32 = 1;
 If the grammar's name is not the one you want in your fences, or you want more names for it, use the object form.
 
 ```yaml
-shiki-langs:
-  - { path: grammars/frob.json, name: frob, aliases: [fb] }
+extensions:
+  - name: shiki
+    options:
+      langs:
+        - { path: grammars/frob.json, name: frob, aliases: [fb] }
 ```
 
 ### Where to get a grammar
@@ -79,7 +94,7 @@ The [`tm-grammars`](https://www.npmjs.com/package/tm-grammars) package publishes
 emiljs grammar add zig
 ```
 
-This writes `grammars/zig.json` and `grammars/zig.LICENSE` (grammars carry different licenses, so each one's is kept beside it) and prints the `shiki-langs:` lines to paste into your frontmatter. It never edits the deck. A grammar that embeds other languages (julia needs C++) brings those along. To grab every language your fences use that has no grammar yet, run `emiljs grammar fetch deck.md`, and to search the names, `emiljs grammar list zig`. For the single-file build that Quarto uses, add `--quarto`: it only has 14 languages built in, so it fetches the rest and prints the lines under `format: emiljs:`.
+This writes `grammars/zig.json` and `grammars/zig.LICENSE` (grammars carry different licenses, so each one's is kept beside it) and prints the `extensions:` entry to paste into your frontmatter. It never edits the deck. A grammar that embeds other languages (julia needs C++) brings those along. To grab every language your fences use that has no grammar yet, run `emiljs grammar fetch deck.md`, and to search the names, `emiljs grammar list zig`. For the single-file build that Quarto uses, add `--quarto`: it only has 14 languages built in, so it fetches the rest and prints the entry under `format: emiljs:`.
 
 These are the only commands that use the network, and only when you run them; builds never do. The release of `tm-grammars` is pinned and recorded with a checksum per file in `grammars/grammars.lock.json`, so running it again gives the same files.
 
@@ -87,15 +102,18 @@ A grammar must have `name` and `scopeName`. If it embeds another language (HTML 
 
 ## Alias a fence name
 
-`shiki-aliases` makes a fence name highlight as another language, with no file needed.
+The `aliases` option makes a fence name highlight as another language, with no file needed.
 
 ```yaml
-shiki-aliases:
-  rscript: r
-  jsonc: json
+extensions:
+  - name: shiki
+    options:
+      aliases:
+        rscript: r
+        jsonc: json
 ```
 
-The target has to be a language that is loaded: one Shiki knows, or one from `shiki-langs`.
+The target has to be a language that is loaded: one Shiki knows, or one from `langs`.
 
 ## Warnings
 
@@ -104,16 +122,16 @@ Problems never fail the build. The fence stays a plain block and the build print
 | Code | Meaning |
 |---|---|
 | `HIGHLIGHT_LANG_UNAVAILABLE` | A fence uses a language that is not available, so it renders as a plain block. Names that mean "no highlighting" (`text`, `plain`) are not reported. |
-| `HIGHLIGHT_THEME_INVALID` | The `shiki-style` theme file is missing, is not valid JSON, or has neither `tokenColors` nor `colors`. |
-| `HIGHLIGHT_GRAMMAR_INVALID` | A `shiki-langs` file is missing, is not valid JSON, or has no `name` and `scopeName`. |
-| `HIGHLIGHT_ALIAS_UNAVAILABLE` | A `shiki-aliases` target is not a loaded language, so the alias is ignored. |
+| `HIGHLIGHT_THEME_INVALID` | The `style` theme file is missing, is not valid JSON, or has neither `tokenColors` nor `colors`. |
+| `HIGHLIGHT_GRAMMAR_INVALID` | A `langs` file is missing, is not valid JSON, or has no `name` and `scopeName`. |
+| `HIGHLIGHT_ALIAS_UNAVAILABLE` | An `aliases` target is not a loaded language, so the alias is ignored. |
 
 ## Where it works
 
 - `emiljs build` and `emiljs export`: yes, with every Shiki language and theme.
-- The single-file embeddable build (`emiljs-build.mjs`, which other tools embed): yes, but a single file cannot load grammars on demand, so it carries a fixed set of languages (bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml, yaml) and two named themes (`github-light`, `github-dark`; a `shiki-style` theme file works too). `shiki-langs` and `shiki-aliases` work the same there, and add nothing to the file.
-- `emiljs dev`: yes, the same as `emiljs build`, including `shiki-langs`, and it follows your edits to the fences and the `shiki` keys.
-- The editor app: yes, with the single-file build's fixed set of languages and two themes (it loads them the first time a deck has a fenced block). `shiki-aliases` work, but `shiki-langs` files are not read yet, so a deck's own languages stay plain blocks there. A `shiki-style` theme file is not read there yet. An unavailable `shiki-style` shows a message and leaves the code plain.
+- The single-file embeddable build (`emiljs-build.mjs`, which other tools embed): yes, but a single file cannot load grammars on demand, so it carries a fixed set of languages (bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml, yaml) and two named themes (`github-light`, `github-dark`; a `style` theme file works too). `langs` and `aliases` work the same there, and add nothing to the file.
+- `emiljs dev`: yes, the same as `emiljs build`, including `langs`, and it follows your edits to the fences and the `shiki` entry.
+- The editor app: yes, with the single-file build's fixed set of languages and two themes (it loads them the first time a deck has a fenced block). `aliases` work, but `langs` files are not read yet, so a deck's own languages stay plain blocks there. A `style` theme file is not read there yet. An unavailable `style` shows a message and leaves the code plain.
 - Quarto: `format: emiljs` is not available yet.
 
 ## Limits
