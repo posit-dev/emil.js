@@ -1,0 +1,36 @@
+{
+  "name": "@emiljs/extension",
+  "version": "0.1.0",
+  "description": "Types and defineExtension for emil.js extensions. Dependency-free at runtime.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@types/markdown-it": "^14.1.2"
+  },
+  "peerDependenciesMeta": {
+    "@types/markdown-it": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

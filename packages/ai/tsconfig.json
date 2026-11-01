@@ -6,6 +6,7 @@
     "paths": {
       "@emiljs/contract": ["../contract/src/index.ts"],
       "@emiljs/core": ["../core/src/index.ts"],
+      "@emiljs/extension": ["../extension/src/index.ts"],
       "@emiljs/themes": ["../themes/src/index.ts"]
     }
   },

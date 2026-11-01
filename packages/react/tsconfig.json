@@ -10,6 +10,7 @@
       "@emiljs/contract/normalizer": ["../contract/src/normalizer.ts"],
       "@emiljs/contract/fixtures": ["../contract/src/fixtures.ts"],
       "@emiljs/core": ["../core/src/index.ts"],
+      "@emiljs/extension": ["../extension/src/index.ts"],
       "@emiljs/runtime": ["../runtime/src/index.ts"]
     }
   },
