@@ -54,6 +54,17 @@ export {
   IFRAME_SANDBOX,
   setMarkdownHooks,
 } from './render.js';
+export {
+  createExtensionRegistry,
+  SUPPORTED_EXTENSION_API_VERSION,
+} from './extensions.js';
+export type {
+  BoundFenceHandler,
+  CreateExtensionRegistryOptions,
+  ExtensionInput,
+  ExtensionRegistry,
+  ExtensionReportEntry,
+} from './extensions.js';
 export { slideNotes, setSlideNotes, hasSlideNotes } from './notes.js';
 export type {
   BackgroundMedia,

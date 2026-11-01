@@ -34,171 +34,198 @@ import type { IOptions } from 'sanitize-html';
 import { markdownItBracketedSpan } from './bracketed-span.js';
 import { assertSafeToken, assertSafeValue } from './css-safety.js';
 import { markdownItMath, type MathEnv, type RenderMath } from './math.js';
+import type { BoundFenceHandler, ExtensionRegistry } from './extensions.js';
 import type { Deck, ElementPosition, Slide } from './types.js';
 
-const md = new MarkdownIt('commonmark', { html: true, typographer: true });
-// The `commonmark` preset's rule allow-list omits several GFM/CommonMark-adjacent
-// rules entirely (not merely disabled — absent from `components.*.rules`), so
-// `typographer: true` alone does nothing until `replacements`/`smartquotes`
-// (the two core rules it gates) are explicitly re-enabled alongside `table` and
-// `strikethrough`. Quarto-parity scope (implementation/CONTENT-TYPES.md): these
-// are content Quarto's Markdown-basics docs support that emil.js should too.
-md.enable(['table', 'strikethrough', 'replacements', 'smartquotes']);
-// No built-in markdown-it rule exists for these (unlike the `md.enable(...)`
-// group above), so they're plugins rather than an options flip. Defaults are
-// used throughout: task-list checkboxes render disabled (this is static,
-// read-only slide content, not an interactive todo list).
-md.use(markdownItTaskLists);
-md.use(markdownItDeflist);
-md.use(markdownItSup);
-md.use(markdownItSub);
-// `$...$` / `$$...$$` (SPEC A36): detection only, rendering is the `renderMath` hook.
-md.use(markdownItMath);
-// `[text]{style="color: red"}` (SPEC A43): the `[text]` half; the `{...}` is
-// read onto the span by `markdown-it-attrs` below.
-md.use(markdownItBracketedSpan);
-// Unrestricted config, matching the only real-world precedent found (Quarto's
-// `apps/vscode-markdownit` registers it the same way): `markdown-it-attrs` is
-// not the attribute-key trust boundary, `sanitize()` below is. The one
-// exception, `style`, is handled by `attachBlockAnchors` merging with rather
-// than overwriting an author-set value (issue #82 plan, decision 5).
-md.use(markdownItAttrs, {});
+/** What the renderer rules read off markdown-it's `env`: math, and an extension registry's fence handlers. */
+interface RenderEnv extends MathEnv {
+  fences?: ReadonlyMap<string, BoundFenceHandler>;
+}
 
-// Fenced-div wrapper syntax (issue #117): `::: {.panes}` … `:::` opens/closes
-// a `<div>`, colon-count-nested Pandoc-style. `markdown-it-container`'s own
-// closing-line scan already requires the close marker's colon count to be >=
-// the open's, so nested fences (`:::::` outer, `:::` inner) resolve correctly
-// with no extra bookkeeping on our side. `validate` accepts any fence line
-// (including a bare `:::` with no attributes) since this is a single generic
-// wrapper, not Quarto's named-container-per-type model; `render` skips the
-// plugin's default behavior of stamping the registered name on as a literal
-// class (would otherwise put `class="div"` on every wrapper) and just renders
-// the token normally. The fence line's trailing `{.class #id}` string needs
-// no bespoke parsing: `markdown-it-container` sets `block: true` plus `info`
-// on the opening token exactly like markdown-it's own `fence` rule does for
-// code fences, and markdown-it-attrs's "fenced code blocks" pattern matches
-// on that shape generically (`block: true` + a `{...}`-terminated `info`),
-// not on the `fence` token type specifically — so it already applies here,
-// for free, with the same unrestricted-on-the-trusted-path behavior as every
-// other element (issue #82's decision; sanitize() below is the real trust
-// boundary, not markdown-it-attrs).
-const renderContainerDiv: RenderRule = (tokens, idx, options, _env, slf) =>
-  slf.renderToken(tokens, idx, options);
-md.use(markdownItContainer, 'div', {
-  validate: () => true,
-  render: renderContainerDiv,
-});
+// A factory rather than a module-level statement list so a deck that enables an
+// extension with a `markdownIt` installer gets its own instance: the installer's
+// rules never leak into the shared one (see `markdownFor`).
+function createMarkdownIt(): MarkdownIt {
+  const md = new MarkdownIt('commonmark', { html: true, typographer: true });
+  // The `commonmark` preset's rule allow-list omits several GFM/CommonMark-adjacent
+  // rules entirely (not merely disabled — absent from `components.*.rules`), so
+  // `typographer: true` alone does nothing until `replacements`/`smartquotes`
+  // (the two core rules it gates) are explicitly re-enabled alongside `table` and
+  // `strikethrough`. Quarto-parity scope (implementation/CONTENT-TYPES.md): these
+  // are content Quarto's Markdown-basics docs support that emil.js should too.
+  md.enable(['table', 'strikethrough', 'replacements', 'smartquotes']);
+  // No built-in markdown-it rule exists for these (unlike the `md.enable(...)`
+  // group above), so they're plugins rather than an options flip. Defaults are
+  // used throughout: task-list checkboxes render disabled (this is static,
+  // read-only slide content, not an interactive todo list).
+  md.use(markdownItTaskLists);
+  md.use(markdownItDeflist);
+  md.use(markdownItSup);
+  md.use(markdownItSub);
+  // `$...$` / `$$...$$` (SPEC A36): detection only, rendering is the `renderMath` hook.
+  md.use(markdownItMath);
+  // `[text]{style="color: red"}` (SPEC A43): the `[text]` half; the `{...}` is
+  // read onto the span by `markdown-it-attrs` below.
+  md.use(markdownItBracketedSpan);
+  // Unrestricted config, matching the only real-world precedent found (Quarto's
+  // `apps/vscode-markdownit` registers it the same way): `markdown-it-attrs` is
+  // not the attribute-key trust boundary, `sanitize()` below is. The one
+  // exception, `style`, is handled by `attachBlockAnchors` merging with rather
+  // than overwriting an author-set value (issue #82 plan, decision 5).
+  md.use(markdownItAttrs, {});
 
-// Pandoc's bare-word shorthand: `::: notes` means `::: {.notes}` (a single
-// word with no braces is one class). This is what Pandoc and Quarto write for
-// a div with one class and nothing else. Runs before markdown-it-attrs reads
-// the `{...}` forms, which have braces and so never match.
-md.core.ruler.before('curly_attributes', 'container_bare_class', (state) => {
-  for (const token of state.tokens) {
-    if (token.type !== 'container_div_open') continue;
-    const info = token.info.trim();
-    if (/^[^\s{}]+$/.test(info)) token.attrJoin('class', info);
-  }
-});
+  // Fenced-div wrapper syntax (issue #117): `::: {.panes}` … `:::` opens/closes
+  // a `<div>`, colon-count-nested Pandoc-style. `markdown-it-container`'s own
+  // closing-line scan already requires the close marker's colon count to be >=
+  // the open's, so nested fences (`:::::` outer, `:::` inner) resolve correctly
+  // with no extra bookkeeping on our side. `validate` accepts any fence line
+  // (including a bare `:::` with no attributes) since this is a single generic
+  // wrapper, not Quarto's named-container-per-type model; `render` skips the
+  // plugin's default behavior of stamping the registered name on as a literal
+  // class (would otherwise put `class="div"` on every wrapper) and just renders
+  // the token normally. The fence line's trailing `{.class #id}` string needs
+  // no bespoke parsing: `markdown-it-container` sets `block: true` plus `info`
+  // on the opening token exactly like markdown-it's own `fence` rule does for
+  // code fences, and markdown-it-attrs's "fenced code blocks" pattern matches
+  // on that shape generically (`block: true` + a `{...}`-terminated `info`),
+  // not on the `fence` token type specifically — so it already applies here,
+  // for free, with the same unrestricted-on-the-trusted-path behavior as every
+  // other element (issue #82's decision; sanitize() below is the real trust
+  // boundary, not markdown-it-attrs).
+  const renderContainerDiv: RenderRule = (tokens, idx, options, _env, slf) =>
+    slf.renderToken(tokens, idx, options);
+  md.use(markdownItContainer, 'div', {
+    validate: () => true,
+    render: renderContainerDiv,
+  });
 
-// Pandoc's raw-block syntax (SPEC A34): a fenced block whose info string is
-// exactly `{=html}` is raw HTML, passed through verbatim like an `html_block`.
-// Unlike a bare `<div>…</div>` (CommonMark's html_block), a fence has no
-// "ends at the first blank line" rule, so the HTML may contain blank lines,
-// which is what generated HTML (highlighted code, MathML, widgets) needs.
-// Converting the token, rather than adding a renderer rule, means every
-// consumer of the token stream (block anchors, asset extraction, the sanitizer,
-// the editor's block ranges) already treats it as the raw HTML it is. This runs
-// right after `block`, before `markdown-it-attrs`, so the `{=html}` info string
-// is never read as an attribute list.
-md.core.ruler.after('block', 'emiljs_raw_html_fence', (state) => {
-  for (const token of state.tokens) {
-    if (token.type === 'fence' && token.info.trim() === '{=html}') {
-      token.type = 'html_block';
-      token.tag = '';
-      token.info = '';
-      token.markup = '';
-      token.meta = { rawFence: true };
+  // Pandoc's bare-word shorthand: `::: notes` means `::: {.notes}` (a single
+  // word with no braces is one class). This is what Pandoc and Quarto write for
+  // a div with one class and nothing else. Runs before markdown-it-attrs reads
+  // the `{...}` forms, which have braces and so never match.
+  md.core.ruler.before('curly_attributes', 'container_bare_class', (state) => {
+    for (const token of state.tokens) {
+      if (token.type !== 'container_div_open') continue;
+      const info = token.info.trim();
+      if (/^[^\s{}]+$/.test(info)) token.attrJoin('class', info);
     }
-  }
-});
+  });
 
-// A top-level `{=html}` fence is anchored (SPEC A12, A34) so the editor can
-// select and move it: its raw content is wrapped in a `<div>` that carries the
-// anchor. A bare HTML block, or a fence nested in a div or list, has no element
-// to attach an attribute to and stays verbatim.
-const defaultHtmlBlock = md.renderer.rules.html_block!;
-md.renderer.rules.html_block = (tokens, idx, options, env, slf) => {
-  const token = tokens[idx]!;
-  const html = defaultHtmlBlock(tokens, idx, options, env, slf);
-  if (!token.meta?.rawFence || !token.attrs?.length) return html;
-  return `<div${slf.renderAttrs(token)}>\n${html}</div>\n`;
-};
-
-// markdown-it's own `renderInlineAsText` (which the default `image` rule
-// uses to compute an `<img alt="...">` value, stripping markup per the
-// CommonMark spec) has no `code_inline` case: inline code's content is
-// silently dropped rather than kept as plain text, unlike every other
-// inline token kind (bold/italic markup is similarly stripped, but the text
-// *inside* it still comes through as a nested `text` token -- inline code is
-// a single self-contained token with no nested `text` child, so there's
-// nothing else to fall back to). `![alt with \`code\` in it](src)` would
-// otherwise render as `alt="alt with  in it"`, silently losing the word.
-md.renderer.renderInlineAsText = function (tokens, options, env) {
-  let result = '';
-  for (const token of tokens) {
-    if (token.type === 'code_inline' || token.type === 'math_inline') {
-      result += token.content;
-    } else if (token.children) {
-      result += this.renderInlineAsText(token.children, options, env);
-    } else if (
-      token.type === 'text' ||
-      token.type === 'html_inline' ||
-      token.type === 'html_block'
-    ) {
-      result += token.content;
-    } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
-      result += '\n';
+  // Pandoc's raw-block syntax (SPEC A34): a fenced block whose info string is
+  // exactly `{=html}` is raw HTML, passed through verbatim like an `html_block`.
+  // Unlike a bare `<div>…</div>` (CommonMark's html_block), a fence has no
+  // "ends at the first blank line" rule, so the HTML may contain blank lines,
+  // which is what generated HTML (highlighted code, MathML, widgets) needs.
+  // Converting the token, rather than adding a renderer rule, means every
+  // consumer of the token stream (block anchors, asset extraction, the sanitizer,
+  // the editor's block ranges) already treats it as the raw HTML it is. This runs
+  // right after `block`, before `markdown-it-attrs`, so the `{=html}` info string
+  // is never read as an attribute list.
+  md.core.ruler.after('block', 'emiljs_raw_html_fence', (state) => {
+    for (const token of state.tokens) {
+      if (token.type === 'fence' && token.info.trim() === '{=html}') {
+        token.type = 'html_block';
+        token.tag = '';
+        token.info = '';
+        token.markup = '';
+        token.meta = { rawFence: true };
+      }
     }
-  }
-  return result;
-};
+  });
 
-// markdown-it puts a fence's attributes (its `data-emiljs-anchor`, an authored
-// `{.class}`) on the `<code>` of a plain block, but a highlighter's own
-// `<pre ...>` output is returned as-is with them dropped. Put them on that
-// `<pre>` instead, so a highlighted block is still anchored for the editor.
-const defaultFence = md.renderer.rules.fence!;
-md.renderer.rules.fence = (tokens, idx, options, env, slf) => {
-  const html = defaultFence(tokens, idx, options, env, slf);
-  const token = tokens[idx]!;
-  // A plain block is `<pre><code ...attrs>`; only a highlighter's own `<pre` differs.
-  if (
-    !token.attrs?.length ||
-    !html.startsWith('<pre') ||
-    html.startsWith('<pre><code')
-  ) {
-    return html;
-  }
-  // The highlighter's `<pre>` usually has its own `class` (Shiki's `shiki
-  // <theme>`); a second `class` attribute would be ignored by the browser, so
-  // fold the authored classes into it instead.
-  const authored = token.attrGet('class');
-  const open = /^<pre\b[^>]*>/.exec(html)?.[0] ?? '';
-  const existing = /\sclass="([^"]*)"/.exec(open);
-  if (authored && existing) {
-    // `renderAttrs` only reads `attrs`, so a bare object stands in for a Token.
-    const rest = {
-      attrs: token.attrs!.filter(([name]) => name !== 'class'),
-    } as Token;
-    const merged = open.replace(
-      existing[0],
-      ` class="${existing[1]} ${md.utils.escapeHtml(authored)}"`,
+  // A top-level `{=html}` fence is anchored (SPEC A12, A34) so the editor can
+  // select and move it: its raw content is wrapped in a `<div>` that carries the
+  // anchor. A bare HTML block, or a fence nested in a div or list, has no element
+  // to attach an attribute to and stays verbatim.
+  const defaultHtmlBlock = md.renderer.rules.html_block!;
+  md.renderer.rules.html_block = (tokens, idx, options, env, slf) => {
+    const token = tokens[idx]!;
+    const html = defaultHtmlBlock(tokens, idx, options, env, slf);
+    if (!token.meta?.rawFence || !token.attrs?.length) return html;
+    return `<div${slf.renderAttrs(token)}>\n${html}</div>\n`;
+  };
+
+  // markdown-it's own `renderInlineAsText` (which the default `image` rule
+  // uses to compute an `<img alt="...">` value, stripping markup per the
+  // CommonMark spec) has no `code_inline` case: inline code's content is
+  // silently dropped rather than kept as plain text, unlike every other
+  // inline token kind (bold/italic markup is similarly stripped, but the text
+  // *inside* it still comes through as a nested `text` token -- inline code is
+  // a single self-contained token with no nested `text` child, so there's
+  // nothing else to fall back to). `![alt with \`code\` in it](src)` would
+  // otherwise render as `alt="alt with  in it"`, silently losing the word.
+  md.renderer.renderInlineAsText = function (tokens, options, env) {
+    let result = '';
+    for (const token of tokens) {
+      if (token.type === 'code_inline' || token.type === 'math_inline') {
+        result += token.content;
+      } else if (token.children) {
+        result += this.renderInlineAsText(token.children, options, env);
+      } else if (
+        token.type === 'text' ||
+        token.type === 'html_inline' ||
+        token.type === 'html_block'
+      ) {
+        result += token.content;
+      } else if (token.type === 'softbreak' || token.type === 'hardbreak') {
+        result += '\n';
+      }
+    }
+    return result;
+  };
+
+  // markdown-it puts a fence's attributes (its `data-emiljs-anchor`, an authored
+  // `{.class}`) on the `<code>` of a plain block, but a highlighter's own
+  // `<pre ...>` output is returned as-is with them dropped. Put them on that
+  // `<pre>` instead, so a highlighted block is still anchored for the editor.
+  const defaultFence = md.renderer.rules.fence!;
+  md.renderer.rules.fence = (tokens, idx, options, env, slf) => {
+    const token = tokens[idx]!;
+    // An extension's fence handler (`build.fences`) runs before the highlighter; a
+    // falsy return falls through. Its output replaces the whole `<pre>`, so, like
+    // a top-level `{=html}` fence, it sits in a wrapper that carries the block's
+    // anchor and authored attributes (a fence nested in a list has none).
+    const handler = (env as RenderEnv | undefined)?.fences?.get(
+      (token.info.trim().split(/[\s{]/)[0] ?? '').toLowerCase(),
     );
-    return `<pre${slf.renderAttrs(rest)}${merged.slice('<pre'.length)}${html.slice(open.length)}`;
-  }
-  return `<pre${slf.renderAttrs(token)}${html.slice('<pre'.length)}`;
-};
+    const custom = handler?.(token.content);
+    if (custom) {
+      return token.attrs?.length
+        ? `<div${slf.renderAttrs(token)}>\n${custom}\n</div>\n`
+        : `${custom}\n`;
+    }
+    const html = defaultFence(tokens, idx, options, env, slf);
+    // A plain block is `<pre><code ...attrs>`; only a highlighter's own `<pre` differs.
+    if (
+      !token.attrs?.length ||
+      !html.startsWith('<pre') ||
+      html.startsWith('<pre><code')
+    ) {
+      return html;
+    }
+    // The highlighter's `<pre>` usually has its own `class` (Shiki's `shiki
+    // <theme>`); a second `class` attribute would be ignored by the browser, so
+    // fold the authored classes into it instead.
+    const authored = token.attrGet('class');
+    const open = /^<pre\b[^>]*>/.exec(html)?.[0] ?? '';
+    const existing = /\sclass="([^"]*)"/.exec(open);
+    if (authored && existing) {
+      // `renderAttrs` only reads `attrs`, so a bare object stands in for a Token.
+      const rest = {
+        attrs: token.attrs!.filter(([name]) => name !== 'class'),
+      } as Token;
+      const merged = open.replace(
+        existing[0],
+        ` class="${existing[1]} ${md.utils.escapeHtml(authored)}"`,
+      );
+      return `<pre${slf.renderAttrs(rest)}${merged.slice('<pre'.length)}${html.slice(open.length)}`;
+    }
+    return `<pre${slf.renderAttrs(token)}${html.slice('<pre'.length)}`;
+  };
+  return md;
+}
+
+const md = createMarkdownIt();
 
 /**
  * The pluggable transform slot for content core deliberately doesn't bundle
@@ -461,6 +488,9 @@ const SANITIZE_OPTIONS: IOptions = {
       // `at`, `count`, `for` and `reveal` become known `data-step-*` names;
       // anything else under the prefix is the author's own per-step payload.
       'data-step-*',
+      // An extension's own attributes, `data-ext-<name>` (SPEC A46). Only the
+      // namespace is allowed: the tags and values around them still have to pass.
+      'data-ext-*',
       'data-emiljs-anchor',
       'data-emiljs-positioned',
       'data-emiljs-hidden',
@@ -1491,6 +1521,11 @@ function isAnchoredBlock(token: Token): boolean {
  * otherwise rendered here (the `<section>` itself already carries it).
  * `hooks` apply to this call only and win, member by member, over the ones
  * `setMarkdownHooks` registered; nothing is written to shared state.
+ * `extensions` is a registry from `createExtensionRegistry` (SPEC A46): its
+ * fence handlers run before the highlighter, its hooks sit below `hooks` (which
+ * still win, member by member), its markdown-it installers get a private parser
+ * and its `transformHtml` steps run last, before the sanitizer, so on the
+ * untrusted path all extension output is sanitized like everything else.
  */
 export function renderMarkdown(
   source: string,
@@ -1498,8 +1533,17 @@ export function renderMarkdown(
   variant: string | null = null,
   hooks?: MarkdownHooks,
   callouts: RenderDefaults = {},
+  extensions?: ExtensionRegistry,
 ): string {
-  const tokens = md.parse(source, {});
+  const parser = extensions ? markdownFor(extensions) : md;
+  const effective: MarkdownHooks | undefined = extensions
+    ? {
+        ...extensions.hooks,
+        ...(hooks?.highlightCode && { highlightCode: hooks.highlightCode }),
+        ...(hooks?.renderMath && { renderMath: hooks.renderMath }),
+      }
+    : hooks;
+  const tokens = parser.parse(source, {});
   wrapImageCaptions(tokens);
   transformCallouts(tokens, callouts);
   transformTabsets(tokens);
@@ -1510,17 +1554,48 @@ export function renderMarkdown(
   retagStrikethrough(tokens);
   attachBlockAnchors(tokens);
   attachContentRoles(tokens, variant);
-  const options = hooks?.highlightCode
-    ? { ...md.options, highlight: toHighlight(hooks) }
-    : md.options;
-  const env: MathEnv = { renderMath: hooks?.renderMath ?? defaultRenderMath };
-  const html = md.renderer.render(tokens, options, env);
+  // The shared parser carries the `setMarkdownHooks` default in its own options;
+  // a private one is built without it, so it is carried over here.
+  const options = {
+    ...parser.options,
+    highlight: effective?.highlightCode
+      ? toHighlight(effective)
+      : md.options.highlight,
+  };
+  const env: RenderEnv = {
+    renderMath: effective?.renderMath ?? defaultRenderMath,
+  };
+  if (extensions?.fences.size) env.fences = extensions.fences;
+  let html = parser.renderer.render(tokens, options, env);
+  for (const transform of extensions?.transforms ?? []) html = transform(html);
   return doSanitize ? sanitize(html) : html;
 }
 
-/** The block anchor/line-range map for a slide body (contract SPEC A12). */
-export function blockAnchors(source: string): BlockAnchor[] {
-  const tokens = md.parse(source, {});
+// A deck that enables an extension with a `markdownIt` installer gets a private
+// parser (the installer's rules must not leak into the shared one or into another
+// deck). One per registry, built on first use.
+const privateParsers = new WeakMap<ExtensionRegistry, MarkdownIt>();
+function markdownFor(extensions: ExtensionRegistry): MarkdownIt {
+  if (!extensions.markdownIt.length) return md;
+  let parser = privateParsers.get(extensions);
+  if (!parser) {
+    parser = createMarkdownIt();
+    for (const install of extensions.markdownIt) install(parser);
+    privateParsers.set(extensions, parser);
+  }
+  return parser;
+}
+
+/**
+ * The block anchor/line-range map for a slide body (contract SPEC A12). Pass the
+ * deck's `extensions` registry so the blocks are computed from the same token
+ * stream `renderMarkdown` renders (an extension's `markdownIt` rules apply).
+ */
+export function blockAnchors(
+  source: string,
+  extensions?: ExtensionRegistry,
+): BlockAnchor[] {
+  const tokens = (extensions ? markdownFor(extensions) : md).parse(source, {});
   wrapImageCaptions(tokens);
   processAttributeTokens(tokens);
   return attachBlockAnchors(tokens);
@@ -1645,8 +1720,11 @@ function inlineText(token: Token | undefined): string {
  * the `{...}` attribute syntax are all handled by the real parser) instead of
  * a tool re-deriving that with its own pattern matching.
  */
-export function inspectSlide(source: string): SlideInspection {
-  const tokens = md.parse(source, {});
+export function inspectSlide(
+  source: string,
+  extensions?: ExtensionRegistry,
+): SlideInspection {
+  const tokens = (extensions ? markdownFor(extensions) : md).parse(source, {});
   wrapImageCaptions(tokens);
   processAttributeTokens(tokens);
 
@@ -1798,9 +1876,13 @@ function blockKind(tokens: Token[], i: number): SlideBlockKind {
 export function nestedTextRegions(
   source: string,
   block: BlockAnchor,
+  extensions?: ExtensionRegistry,
 ): Array<{ startLine: number; endLine: number }> {
   const lines = source.split('\n').slice(block.startLine, block.endLine);
-  const tokens = md.parse(lines.join('\n'), {});
+  const tokens = (extensions ? markdownFor(extensions) : md).parse(
+    lines.join('\n'),
+    {},
+  );
   const regions: Array<{ startLine: number; endLine: number }> = [];
   for (const token of tokens) {
     if (token.type === 'html_block') continue;

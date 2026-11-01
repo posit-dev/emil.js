@@ -13,6 +13,7 @@ import type {
   SlideConfig,
   WritingMode,
 } from '@emiljs/contract';
+import type { ExtensionRegistry } from './extensions.js';
 import type { BlockAnchor, MarkdownHooks } from './render.js';
 
 export type {
@@ -83,6 +84,11 @@ export interface EmitOptions {
   sanitize?: boolean;
   /** Markdown hooks for this emit only; they win over `setMarkdownHooks` and leave no shared state behind. */
   hooks?: MarkdownHooks;
+  /**
+   * An extension registry (`createExtensionRegistry`, SPEC A46) for this emit.
+   * Its hooks sit below `hooks`, which wins member by member.
+   */
+  extensions?: ExtensionRegistry;
 }
 
 export interface EmitResult {
