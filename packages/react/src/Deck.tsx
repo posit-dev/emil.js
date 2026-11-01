@@ -35,6 +35,7 @@ import {
   blockAnchors,
   containerStyleEntries,
   duplicateSlide as duplicateSlideInDeck,
+  extensionCss,
   insertBlock as insertBlockInSource,
   insertSlideAfter as insertSlideAfterInDeck,
   mapIndexAfterMove,
@@ -74,6 +75,8 @@ import { useDeckController } from './useDeckController.js';
  * (one document, one frontmatter).
  */
 const THEME_STYLE_ID = 'emiljs-theme-css';
+/** The `<style>` the deck's extensions' layered CSS is upserted under. */
+const EXTENSION_STYLE_ATTR = 'data-emiljs-extension-css';
 
 /** Edits sharing a `coalesceKey` closer together than this merge into one undo step. */
 const COALESCE_WINDOW_MS = 1000;
@@ -383,6 +386,21 @@ export function Deck({
   useEffect(() => {
     injectThemeCss(vocabulary, themeKey === '' ? [] : themeKey.split('\n'));
   }, [vocabulary, themeKey]);
+
+  // The extensions' stylesheets, each in its own cascade layer (below the
+  // unlayered theme CSS above). Replaced when the extensions change and removed
+  // when there are none, so one deck's extension CSS does not linger for the next.
+  const layeredExtensionCss = extensions ? extensionCss(extensions.css) : '';
+  useEffect(() => {
+    if (layeredExtensionCss === '') return;
+    // One element per mounted Deck (so two Decks do not share one), removed when
+    // the CSS changes or the Deck unmounts.
+    const style = document.createElement('style');
+    style.setAttribute(EXTENSION_STYLE_ATTR, '');
+    style.textContent = layeredExtensionCss;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, [layeredExtensionCss]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   // `rootRef.current` alone wouldn't reliably reach `ctx` below: it's a plain

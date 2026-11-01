@@ -1313,7 +1313,10 @@ export function App(): React.JSX.Element {
                       selectedChild={selectedChild}
                       onSelectedChildChange={setSelectedChild}
                     />
-                    <LayoutPicker menuEl={rightEl} />
+                    <LayoutPicker
+                      menuEl={rightEl}
+                      extensions={extensionRegistry}
+                    />
                     <AddElementMenu
                       menuEl={rightEl}
                       onSelectChange={setSelected}

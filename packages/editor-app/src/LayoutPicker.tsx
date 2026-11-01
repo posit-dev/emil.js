@@ -37,9 +37,14 @@
  * apart.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Deck as DeckModel, Slide as SlideModel } from '@emiljs/core';
+import type {
+  Deck as DeckModel,
+  ExtensionRegistry,
+  Slide as SlideModel,
+} from '@emiljs/core';
 import {
   containerStyleEntries,
+  mergeExtensionTemplates,
   mergeLayoutSkeletons,
   parse,
 } from '@emiljs/core';
@@ -90,9 +95,12 @@ function namedLayouts(
 
 export function LayoutPicker({
   menuEl,
+  extensions,
 }: {
   /** Portal target in the menu bar's rightmost slot (`MenuBar`'s `endRef`), shared with `AddElementMenu`. */
   menuEl: HTMLDivElement | null;
+  /** The deck's extensions: their layout skeletons sit between the baseline and the theme's own. */
+  extensions?: ExtensionRegistry;
 }): React.JSX.Element | null {
   const { deck, index, insertSlideAfter } = useEmilDeck();
   const [open, setOpen] = useState(false);
@@ -100,14 +108,14 @@ export function LayoutPicker({
   const containerRef = useRef<HTMLDivElement>(null);
   const tileRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const templateDeck = useMemo(
-    () =>
-      mergeLayoutSkeletons(
-        parse(SHARED_TEMPLATE_SOURCE),
-        parse(DEFAULT_TEMPLATE_SOURCE),
-      ),
-    [],
-  );
+  const templateDeck = useMemo(() => {
+    // Baseline, then the deck's extensions in list order, then the theme.
+    const baseline = parse(SHARED_TEMPLATE_SOURCE);
+    return mergeLayoutSkeletons(
+      extensions ? mergeExtensionTemplates(baseline, extensions) : baseline,
+      parse(DEFAULT_TEMPLATE_SOURCE),
+    );
+  }, [extensions]);
   const layouts = useMemo(() => namedLayouts(templateDeck), [templateDeck]);
 
   // Resets the roving tile to the first one and moves real DOM focus onto it
