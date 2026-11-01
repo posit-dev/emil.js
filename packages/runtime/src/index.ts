@@ -15,6 +15,7 @@ export const SUPPORTED_CONTRACT_VERSION = CONTRACT_VERSION;
 export type RuntimeMode = Mode;
 
 export { enhance, Deck } from './deck.js';
+export { runExtensions, type RuntimeExtension } from './extensions.js';
 export type {
   DeckEvent,
   DeckEventPayload,
