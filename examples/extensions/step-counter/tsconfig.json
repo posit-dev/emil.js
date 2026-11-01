@@ -7,7 +7,7 @@
     "paths": {
       "@emiljs/contract": ["../../../packages/contract/src/index.ts"],
       "@emiljs/extension": ["../../../packages/extension/src/index.ts"],
-      "@emiljs/core":["../../../packages/core/src/index.ts"],
+      "@emiljs/core": ["../../../packages/core/src/index.ts"],
       "@emiljs/runtime/testing": ["../../../packages/runtime/src/testing.ts"],
       "@emiljs/runtime": ["../../../packages/runtime/src/index.ts"]
     }
