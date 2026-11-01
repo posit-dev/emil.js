@@ -19,6 +19,7 @@ Two levels of YAML: the **document** block (first `---` block in the file) and a
 | `shiki-style` | Shiki theme name or a VS Code theme `.json` path | Default follows the theme |
 | `shiki-langs` | list of grammar JSON paths, or `{ path, name, aliases }` | Extra languages |
 | `shiki-aliases` | map, e.g. `rscript: r` | Fence names that highlight as another language |
+| `extensions` | list of names, paths, or `{ name \| src, options, enabled }` | Extensions this deck turns on, in order (later wins a conflict). The schema accepts it now; the build tool that loads them (CLI loader) is not available yet, so do not rely on it in a build |
 | `callout-appearance` | `default`, `simple` or `minimal` | Default look of every callout; a callout's own `appearance` wins: [core-syntax](core-syntax.md) |
 | `callout-icon` | boolean | `false` hides the icon on every callout; a callout's own `icon` wins |
 | `notes` | boolean | `false` removes every `::: notes` block from the output: [core-syntax](core-syntax.md) |
