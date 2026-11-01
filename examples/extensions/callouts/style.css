@@ -1,0 +1,11 @@
+/* In this extension's own cascade layer, below the theme: the theme and the deck
+   can override any of it without raising specificity. */
+.callout {
+  border-inline-start: 0.35em solid currentColor;
+  padding: 0.5em 1em;
+  margin-block: 1em;
+}
+
+.callout-warning {
+  border-inline-start-style: double;
+}

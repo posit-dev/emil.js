@@ -91,6 +91,15 @@ importers:
         specifier: ^8.1.5
         version: 8.1.5(@types/node@24.13.3)(esbuild@0.27.7)(yaml@2.9.0)
 
+  examples/extensions/callouts:
+    devDependencies:
+      '@emiljs/cli':
+        specifier: workspace:*
+        version: link:../../../packages/cli
+      '@emiljs/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+
   examples/extensions/step-counter:
     devDependencies:
       '@emiljs/cli':
