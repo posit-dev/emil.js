@@ -816,6 +816,10 @@ variant: section
 - One printed page per step (`emiljs export --format pdf --steps`) -- a CLI
   flag, not Markdown; covered by `packages/cli/test/export.test.ts`
 - Mermaid/Graphviz diagrams, tabsets -- not yet implemented
+- Extensions (`extensions:`, SPEC A46 and A47) -- loaded by the CLI, but
+  there is no built-in extension to show yet (Graphviz is the first, in a
+  later phase), and the editor app, which also runs this deck, does not load
+  them; covered by `packages/cli/test/extensions.test.ts`
 - Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
   demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been
   chosen yet

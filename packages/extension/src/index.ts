@@ -6,6 +6,9 @@
  */
 import type MarkdownIt from 'markdown-it';
 
+export { ExtensionFolderError, loadExtensionFolder } from './folder.js';
+export type { ExtensionFileReader } from './folder.js';
+
 /** The extension API version this build of emil.js supports. */
 export const EXTENSION_API_VERSION = 1;
 

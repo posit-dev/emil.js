@@ -22,8 +22,9 @@ import {
   parse,
   providerFonts,
 } from '@emiljs/core';
-import type { Deck, Mode } from '@emiljs/core';
+import type { Deck, ExtensionRegistry, Mode } from '@emiljs/core';
 import { renderDocument, type CssSource } from '../document.js';
+import { forwardExtensionWarnings } from '../extensions.js';
 import type { Highlighter } from '../highlight.js';
 import { mathHook } from '../math.js';
 import {
@@ -109,6 +110,13 @@ export interface BuildOptions {
    * stylesheet rides in the theme CSS.
    */
   highlighter?: Highlighter;
+  /**
+   * The deck's loaded extensions (see `loadExtensions`, which resolves the
+   * `extensions:` key). Loading is async, so like the highlighter the caller
+   * runs it first. Warnings the extensions' hooks raise while building are
+   * reported through `onWarning`.
+   */
+  extensions?: ExtensionRegistry;
 }
 
 /** Warn when self-contained left assets external, so the claim stays honest. */
@@ -277,14 +285,21 @@ export function build(input: string, options: BuildOptions = {}): string {
 
   for (const w of options.highlighter?.warnings ?? []) warn(w);
   warnUnavailableLanguages(options.highlighter?.unavailable ?? [], warn);
+  const registry = options.extensions;
+  const warningsSeen = registry?.warnings.length ?? 0;
   const { html: fragment } = emit(deck, {
     mode: emittedMode,
     sanitize: options.sanitize ?? false,
+    // A listed extension's hook overrides the built-in one (the built-ins are
+    // conceptually the first entries of the list).
     hooks: {
-      highlightCode: options.highlighter?.highlightCode,
-      renderMath: mathHook(warn),
+      highlightCode:
+        registry?.hooks.highlightCode ?? options.highlighter?.highlightCode,
+      renderMath: registry?.hooks.renderMath ?? mathHook(warn),
     },
+    extensions: registry,
   });
+  forwardExtensionWarnings(registry, warningsSeen, warn);
   warnPlaceholders(findPlaceholders(fragment), warn);
 
   // Resolve the active theme (CLI override wins over frontmatter) and combine

@@ -32,7 +32,16 @@ export {
 export { parseRange } from './export/range.js';
 export { loadHighlighter, type Highlighter } from './highlight.js';
 export {
+  FIRST_PARTY,
+  loadExtensions,
+  normalizeEntries,
+  type FirstPartyLoaders,
+  type LoadedExtensions,
+  type LoadExtensionsOptions,
+} from './extensions.js';
+export {
   EmiljsError,
+  ExtensionLoadError,
   ThemeNotFoundError,
   InvalidRangeError,
   InvalidOgImageError,

@@ -26,6 +26,7 @@
   "dependencies": {
     "@emiljs/contract": "workspace:*",
     "@emiljs/core": "workspace:*",
+    "@emiljs/extension": "workspace:*",
     "@emiljs/highlight-shiki": "workspace:*",
     "@emiljs/math-katex": "workspace:*",
     "@emiljs/runtime": "workspace:*",

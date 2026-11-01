@@ -86,6 +86,18 @@ export class StepsFormatError extends EmiljsError {
   }
 }
 
+/**
+ * An extension the deck lists (`extensions:`) could not be loaded: not found, a
+ * bad `apiVersion`, a module that throws, or an entry in the wrong shape. The
+ * build fails rather than skipping it, so a stale deck is never silently wrong.
+ */
+export class ExtensionLoadError extends EmiljsError {
+  constructor(message: string, options: EmiljsErrorOptions = {}) {
+    super('EXTENSION_LOAD_FAILED', message, options);
+    this.name = 'ExtensionLoadError';
+  }
+}
+
 /** The shape of the JSON object printed to stderr on failure under `--json`. */
 export interface ErrorPayload {
   ok: false;

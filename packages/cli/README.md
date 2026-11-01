@@ -8,11 +8,12 @@ The Node command-line front-end for emil.js: build a Markdown deck to static HTM
 emiljs build  <input> [--out dir] [--mode scroll|deck|print] [--sanitize] [--theme name]
                       [--self-contained] [--asset-inline-limit <bytes>] [--no-notes]
                       [--og-image [auto|slide-N]] [--check] [--browser <path>]
+                      [--no-extensions]
 
-emiljs dev    <input> [--port n] [--open]
+emiljs dev    <input> [--port n] [--open] [--no-extensions]
 
 emiljs export <input> --format pdf|png|pptx [--range 1-3,5] [--scale 2] [--steps]
-                      [--out path] [--browser <path>] [--theme name]
+                      [--out path] [--browser <path>] [--theme name] [--no-extensions]
 emiljs export <input> --og-image [auto|slide-N] [--out path] [--browser <path>]
 
 emiljs grammar add <lang...> | fetch <deck> | list [query]
@@ -51,6 +52,25 @@ shiki-aliases:
 ```
 
 The grammars are read from the deck folder at build time, so this works the same in `emiljs build` and in the embedded build, and adds nothing to the bundle. A grammar that is missing, not valid JSON or without `name` and `scopeName` is a `HIGHLIGHT_GRAMMAR_INVALID` warning and its fences stay plain; an alias whose target is not loaded is a `HIGHLIGHT_ALIAS_UNAVAILABLE` warning. A grammar that embeds other languages needs those loaded too (list them in `shiki-langs`).
+
+## Extensions
+
+A deck turns extensions on with the `extensions:` frontmatter list (SPEC A47), in the order it wants them applied. An entry is a bare name, a `./` or `/` path from the deck, or an object with `name` or `src` plus `options` (checked against the extension's own schema):
+
+```yaml
+extensions:
+  - callouts # emiljs-extensions/callouts/ or emiljs-extensions/callouts.js
+  - ./tools/shout.js # a file, or a folder with an index.js
+  - { name: charts, options: { palette: muted } }
+```
+
+An extension is either a single `.js` ES module that default-exports `defineExtension({ name, apiVersion: 1, ... })` (from `@emiljs/extension`), or a folder: `index.js` plus optional `style.css`, `runtime.js` and `template.md`, which fill the extension's `css`, `runtime.code` and `templates`. Setting the same field in `index.js` and in its sibling file is an error. The build half (`build.fences`, `build.highlightCode`, `build.renderMath`, `build.transformHtml`, `build.markdownIt`) is applied by every command that renders the deck (`build`, `dev`, `export`, `build --check`), and what was loaded prints as one `extensions: name (source), ...` line after `emiljs build`. `css`, `vocabulary`, `templates` and `runtime` are read and validated but not delivered to the page yet.
+
+- **Resolution.** A bare name is looked up among the built-in extensions first, then in `emiljs-extensions/` next to the deck (a folder before a file). Built-in names are reserved: a local folder or file with one is ignored with an `EXTENSION_NAME_RESERVED` warning, and a `./` path deliberately replaces one. There is no `node_modules` lookup.
+- **Failures.** A listed extension that is not found, has a missing or unsupported `apiVersion`, throws when loaded, or is listed twice fails the build with `EXTENSION_LOAD_FAILED`, naming it. Conflicts (two listed extensions claiming the same fence language or hook, last wins), bad `options` and anything an extension reports with `ctx.warn` are `EXTENSION_WARNING` warnings.
+- **Trust.** An extension is code that runs in your build, so `extensions:` runs only on a trusted build. Under `--sanitize` no third-party module is ever imported (importing runs its top-level code): it is skipped with an `EXTENSION_SKIPPED` warning, and only built-in extensions load. `--no-extensions` does the same for any build you do not want to run an unknown deck's extensions in (`build`, `dev` and `export`). The output of an extension that does run still passes through the sanitizer under `--sanitize`.
+- **Precedence.** A listed extension's `highlightCode` or `renderMath` overrides the built-in Shiki and KaTeX hooks, as the later entry in the list does.
+- **`dev`.** The extensions are re-read on every render, with a fresh import of the entry file, so an edited extension is picked up on the next save of the deck. A file the extension imports is still cached, and editing an extension file alone does not trigger a reload yet. An extension that fails to load is logged and the last good page stays.
 
 ## build
 
@@ -111,7 +131,7 @@ buildDeck({
 });
 ```
 
-CSS and the runtime are always inlined, warnings arrive as `{ code, message }` instead of going to the console, and no social card, network request or sanitizing is involved. `pnpm --filter @emiljs/cli build` also produces `dist/emiljs-build.mjs`, the same function bundled with everything it needs (including the CSS, runtime and bundled themes) into one ESM file that runs on Node or Deno with no `node_modules`; `pnpm --filter @emiljs/cli embed:release` collects it with a SHA-256, `VERSION` and license files for a GitHub release.
+CSS and the runtime are always inlined, warnings arrive as `{ code, message }` instead of going to the console, and no social card, network request or sanitizing is involved. Pass `extensions` (a registry from `createExtensionRegistry` in `@emiljs/core`) to build with the deck's extensions: the embedded build never loads modules itself, so resolving and importing them is the host's job. `pnpm --filter @emiljs/cli build` also produces `dist/emiljs-build.mjs`, the same function bundled with everything it needs (including the CSS, runtime and bundled themes) into one ESM file that runs on Node or Deno with no `node_modules`; `pnpm --filter @emiljs/cli embed:release` collects it with a SHA-256, `VERSION` and license files for a GitHub release.
 
 The bundle highlights code too: a deck with fenced code gets the same Shiki markup as `emiljs build`, byte for byte for the languages and themes both have. A single file cannot load grammars on demand, so the bundle carries a fixed set (about +1 MB): bash, css, diff, html, javascript, json, markdown, python, r, sql, toml, typescript, xml and yaml (with their aliases, such as `js` and `yml`), and the `github-light` and `github-dark` themes. Another fence language renders as a plain block and is reported in a `HIGHLIGHT_LANG_UNAVAILABLE` warning; another `shiki-style` is an error naming the available ones. The library's own `buildDeck` does not highlight; only the bundle's does.
 
