@@ -1,0 +1,26 @@
+---
+title: "Shortcuts and gestures"
+---
+
+Every keyboard shortcut, and every mouse and trackpad gesture with the modifier keys that change it. Both tables are generated from the editor's own definitions, so they list what the editor actually does. The editor shows the same lists in the app: press <kbd>?</kbd> (or <kbd>Cmd/Ctrl+/</kbd>) to open the cheat sheet.
+
+::: {.callout-note title="Cmd, Ctrl and Alt"}
+**Cmd/Ctrl** means Cmd on macOS and Ctrl on Windows and Linux. **Alt** is Option on macOS. The cheat sheet inside the editor shows the keys for your platform.
+:::
+
+## Keyboard shortcuts
+
+Some shortcuts only work in the desktop app, where a native menu carries them. A browser tab has no menu, so it gets toolbar buttons for those actions instead (see [The window](window.qmd#desktop-app-and-browser-tab)). A shortcut that depends on focus says where the focus has to be.
+
+{{< include _shortcuts.md >}}
+
+## Mouse and trackpad
+
+A gesture is something you do with the pointer. The **Modifier** column lists a key you hold while doing it, and the rows for the same gesture without a modifier show what it does when you hold nothing. You can press or release a modifier in the middle of a drag, and the result follows it straight away.
+
+{{< include _gestures.md >}}
+
+## Related
+
+- [Selecting and moving](selecting-and-moving.qmd) and [Resizing and rotating](resizing-and-rotating.qmd) for the gestures in context
+- [Zoom, grid and guides](alignment.qmd) for panning, zooming and snapping

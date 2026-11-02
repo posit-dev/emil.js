@@ -1,0 +1,77 @@
+---
+title: "Slides and layouts"
+---
+
+Adding, arranging and finding slides.
+
+::: {.callout-note title="Modifier keys on this page"}
+- <kbd>Alt</kbd> with <kbd>Up</kbd> or <kbd>Down</kbd> moves the focused slide in the filmstrip up or down.
+- <kbd>Cmd/Ctrl</kbd> with <kbd>C</kbd>, <kbd>X</kbd>, <kbd>V</kbd> and <kbd>D</kbd> copies, cuts, pastes and duplicates the focused slide.
+- <kbd>Cmd/Ctrl+K</kbd> opens Go to slide, and <kbd>Cmd/Ctrl+F</kbd> opens Find.
+- <kbd>Shift</kbd> with <kbd>Enter</kbd> in the Find box steps to the previous match.
+:::
+
+## The filmstrip
+
+The **Slides** tab of the sidebar is the filmstrip. Click a thumbnail to go to that slide.
+
+- **Add**, **Copy** and **Delete** above the thumbnails add a blank slide after the current one, copy it, or remove it. The last remaining slide cannot be deleted.
+- **Drag** a thumbnail up or down to move the slide.
+- With a thumbnail **focused**, <kbd>Up</kbd> and <kbd>Down</kbd> go to the previous and next slide, <kbd>Alt+Up</kbd> and <kbd>Alt+Down</kbd> move it, <kbd>Cmd/Ctrl+C</kbd>, <kbd>Cmd/Ctrl+X</kbd> and <kbd>Cmd/Ctrl+V</kbd> copy, cut and paste a slide (pasted after the focused one, inside the editor only), <kbd>Cmd/Ctrl+D</kbd> duplicates it, and <kbd>Delete</kbd> or <kbd>Backspace</kbd> removes it.
+
+Right-click a thumbnail for a menu.
+
+![The right-click menu on a slide thumbnail: Duplicate, Lock slide, Hide slide and Delete](images/filmstrip-menu.png)
+
+- **Hide slide** keeps the slide in the deck but skips it when you present and print. A hidden slide shows dimmed in the filmstrip. Choose **Show slide** to bring it back.
+- **Lock slide** protects a slide you have finished. Every block on it acts locked, its other properties become read-only, **Add element** and image drop and paste are off, and the filmstrip will not delete it. The thumbnail shows a lock badge. Choose **Unlock slide** to edit again. It is saved as `locked: true` in the slide's frontmatter.
+
+## Add a layout
+
+**Add layout** in the top bar inserts a new slide, after the current one, from a layout: a skeleton of placeholders ready to fill in.
+
+![The layout picker with ten layouts: Title, Content, Title with Picture, Section Header, Two Content, Comparison, Statement, Quote, Title Only and Blank](images/add-layout-picker.png)
+
+The layouts come from the deck's theme, so a theme or an [extension](../guide/extensions.qmd) can offer its own. The bundled theme has ten. A theme's layout files (`.template.md`) are plain Markdown, which the editor reads and inserts.
+
+The new slide is full of prompts such as "Click to add title".
+
+![A new Two Content slide with its placeholders: Click to add title and two Click to add text blocks](images/placeholders.png)
+
+Press <kbd>Tab</kbd> to start filling them in one after another. See [Placeholders](text.qmd#placeholders).
+
+## Class and variant
+
+A slide's **Variant** and **Class** set how it is laid out. Both are plain words in the slide's frontmatter that the theme's CSS responds to, and the controls are a quick way to set them.
+
+- **Variant** is a dropdown of the layout variants (`title`, `section`, `content`, `statement`, `media`). Choose **None** to clear it, or **Custom...** to type your own theme's words.
+- **Class** opens a panel of checkboxes: **Location** (`top-left`, `top`, `center`, `bottom-right` and the rest of the grid), **Edge behavior** (`pin-slide`, `bleed-*`, `full-bleed`, `allow-overflow`) and **Image fit** (`fit-cover`, `fit-contain`, `fit-slide`), plus an **Other classes** box for any class of your own.
+
+![The Class panel, open, with checkboxes grouped as Location, Edge behavior and Image fit, and an Other classes text box](images/class-menu.png)
+
+See [Classes](../reference/classes.qmd) and [Variants](../reference/variants.qmd) for what each one does.
+
+## Go to slide
+
+<kbd>Cmd/Ctrl+K</kbd> opens a **Go to slide** palette. Type a slide number, or words from a slide's title or text (every word has to match), and the canvas previews the highlighted result as you arrow through the list.
+
+![The Go to slide palette with the word route typed, listing slide 4 Route and slide 2 Why walk, with the match highlighted](images/go-to-slide.png)
+
+<kbd>Enter</kbd> stays on the highlighted slide. <kbd>Escape</kbd>, <kbd>Cmd/Ctrl+K</kbd> again, or a click outside returns you to the slide you started on.
+
+## Find and replace
+
+<kbd>Cmd/Ctrl+F</kbd> opens **Find**, a panel over the editor that searches the text of every slide's blocks. It does not search Markdown syntax: the `:::` fences, heading and list markers, `{...}` attributes, or the brackets and address of a link or image.
+
+![The Find panel with the word walk typed, showing 1 of 2 matches, the match options, and the match highlighted on the slide](images/find-panel.png)
+
+- **Aa** matches case, **ab** matches whole words, and **.\*** treats the search as a regular expression.
+- The list shows every match. <kbd>Enter</kbd> or the arrow buttons step through them, and choosing one goes to its slide and selects its block. <kbd>Shift+Enter</kbd> steps backward.
+- **Replace** (or <kbd>Cmd/Ctrl+Alt+F</kbd>) adds a replace row. **Replace** swaps the current match, and **Replace all** swaps every match in the deck as a single undo step. In regular expression mode, `$1` and `$&` work in the replacement.
+- <kbd>Escape</kbd> closes the panel.
+
+## Related
+
+- [Notes and presenting](notes-and-presenting.qmd) for hidden slides and the order you present in
+- [Adding elements](elements.qmd) for what goes on a slide
+- [Writing a deck](../guide/writing-a-deck.qmd) for the Markdown behind slides, frontmatter and layouts

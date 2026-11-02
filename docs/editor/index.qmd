@@ -1,0 +1,60 @@
+---
+title: "The editor"
+---
+
+The emil.js editor is a canvas-based slide editor. You work on the slides themselves: click a block to select it, drag it, resize it, double-click it to type. Every change is written back to the deck's plain Markdown file, so the deck stays a normal emil.js document that you can also edit by hand, diff in git, or build with the [CLI](../frontends/cli.qmd).
+
+This guide is task by task. If you only want a list of keys and mouse gestures, go straight to [Shortcuts and gestures](shortcuts.qmd).
+
+## Run it
+
+The editor lives in the emil.js repository, in `packages/editor-app`. It is the same app in two forms: a **desktop app** (a native window with menus, folder access and saving) and a **browser tab** (a development preview).
+
+```sh
+# A browser tab, started from the repository root.
+pnpm --filter @emiljs/editor-app dev
+
+# The desktop app. This needs a Rust toolchain in addition to Node and pnpm.
+pnpm --filter @emiljs/editor-app tauri dev
+```
+
+Open decks from disk and save them with the desktop app. A browser tab has no access to your folders yet, so it always opens a built-in demo deck, which is enough to try everything in the editing guides. [The window](window.qmd#desktop-app-and-browser-tab) lists what differs.
+
+## A first look
+
+![The editor window with its eight regions numbered: the top bar in three parts, the sidebar tabs, the filmstrip, the canvas, the zoom control and the speaker notes bar](images/window-tour.png)
+
+1. **Styling controls**: the deck's global style and the current slide's class, variant, background, logo and style.
+2. **The contextual toolbar**: formatting for whatever you have selected, such as text formatting or table editing.
+3. **Actions**: undo, redo, deselect, reset position, **Add layout** and **Add element**, plus the view buttons in a browser tab.
+4. **Sidebar tabs**: switch between the **Slides** and **Elements** lists.
+5. **The filmstrip**: a thumbnail of every slide. Click one to go to it.
+6. **The canvas**: the current slide, where you select and move blocks.
+7. **Zoom**: the zoom slider and **Reset view**.
+8. **Speaker notes**: a pane for the current slide's notes.
+
+Each part is described in [The window](window.qmd).
+
+## How editing works
+
+- **The slide is the document.** What you see on the canvas is the real slide, drawn the way the finished deck draws it, so there is no separate preview to check.
+- **Everything is Markdown.** The editor changes the text of the deck's source. Moving a block writes `left` and `top` attributes, locking it writes `locked=true`, and typing changes the words. [View source](window.qmd#speaker-notes-and-source-panes) shows the Markdown beside the canvas as you work.
+- **Positions are a share of the slide.** Positions and sizes are percentages of the slide, and a slide never reflows, so a block stays where you put it on every screen and in print. See [The Stable Canvas](../guide/stable-canvas.qmd).
+- **Undo is complete.** Every edit, including a burst of arrow-key nudges or a find and replace across the deck, is one undo step.
+
+## Modifier keys
+
+Many gestures change when you hold a key. Each page lists the ones that matter for its task in a **Modifier keys** box, and [Shortcuts and gestures](shortcuts.qmd) has them all in one table.
+
+- **Shift** usually means "constrain" or "do it more": add to the selection, free an image's ratio, snap a rotation, nudge by a larger step.
+- **Alt** (Option on macOS) skips snapping for a drag.
+- **Cmd/Ctrl** means Cmd on macOS and Ctrl on Windows and Linux.
+
+## Where to go next
+
+- [The window](window.qmd): what every part of the editor is for.
+- [Selecting and moving](selecting-and-moving.qmd) and [Resizing and rotating](resizing-and-rotating.qmd): working with blocks on a slide.
+- [Editing text](text.qmd): typing, formatting and tables.
+- [Slides and layouts](slides.qmd), [Adding elements](elements.qmd) and [Backgrounds and style](backgrounds.qmd): building a deck.
+- [Zoom, grid and guides](alignment.qmd): lining things up.
+- [Notes and presenting](notes-and-presenting.qmd) and [Files and saving](files.qmd): finishing and sharing.

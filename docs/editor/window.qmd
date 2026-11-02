@@ -1,0 +1,68 @@
+---
+title: "The window"
+---
+
+A tour of the editor window: the top bar, the filmstrip and sidebar, the canvas, and the panes under and beside it. The numbered picture is on the [overview page](index.qmd#a-first-look).
+
+## The top bar
+
+The bar has three fixed sections. Selecting a block never moves anything in them, so a control is always where you left it.
+
+![The top bar while a heading is being edited: styling controls on the left, the text formatting toolbar in the middle, actions on the right](images/top-bar.png)
+
+1. **Styling controls** (left): **Global style** (the deck's theme tokens), and the current slide's **Class**, **Variant**, **Background**, **Logo** and **Slide style**. Variant is a dropdown of the bundled layout variants (`title`, `section`, `content`, `statement` and `media`) with **None** to clear it and **Custom...** to type your own theme's words. See [Slides and layouts](slides.qmd#class-and-variant) and [Backgrounds and style](backgrounds.qmd).
+2. **The contextual toolbar** (middle): formatting for the selected block. It reads "Select an element to format it" when nothing is selected, shows the [text toolbar](text.qmd#the-formatting-toolbar) while you edit text, the [table toolbar](text.qmd#tables) in a table, and image controls (**Replace image**, alt text, opacity, flips, **Crop**) when an image is selected.
+3. **Actions** (right): **Undo** and **Redo**, **Deselect**, **Reset position**, **Add layout** and **Add element**. A browser tab, which has no menu bar, also shows **Sidebar**, **View source**, **Present** and **Shortcuts** buttons here.
+
+Each section wraps onto a second row before it gives anything up. When a window is too narrow for everything, the least important controls move into that section's **...** menu and come back as the window widens. They work the same inside the menu.
+
+## The filmstrip and sidebar
+
+The sidebar on the left has two tabs, **Slides** and **Elements**. Switch with the tabs, or with <kbd>Cmd/Ctrl+1</kbd> and <kbd>Cmd/Ctrl+2</kbd> in the desktop app. Hide and show the whole sidebar with <kbd>Cmd/Ctrl+\\</kbd> (desktop), and drag its right edge to resize it. The size is remembered.
+
+- **Slides** is the **filmstrip**: a thumbnail of each slide, with **Add**, **Copy** and **Delete** buttons above it. Slides that have speaker notes show a **Notes** badge. Right-click a thumbnail for more, including hiding and locking a slide. See [Slides and layouts](slides.qmd#the-filmstrip).
+- **Elements** lists the blocks on the current slide in stacking order, with buttons to rearrange them and, on each row, toggles to lock, hide or delete a block. See [Selecting and moving](selecting-and-moving.qmd#stacking-order).
+
+![The Elements tab, widened, with the Arrange buttons on top and a row's lock, hide and delete buttons showing](images/elements-tab.png)
+
+::: {.callout-tip}
+The default sidebar is narrow, and the Elements rows show their lock, hide and delete buttons beside the label. If the labels look cramped, drag the sidebar's right edge wider.
+:::
+
+## The canvas
+
+The canvas shows the current slide. Click a block to select it, drag it to move it, double-click to edit its text.
+
+The zoom control at the bottom right sets the zoom from 25% to 400%, and **Reset view** (disabled while the view is already at the default) returns to 100% and centered. You can also zoom with <kbd>Cmd/Ctrl</kbd> and the scroll wheel or a trackpad pinch, and pan with a plain scroll, two-finger swipe, or <kbd>Space</kbd> and drag. The slide never reflows, so dragging and resizing work at any zoom. [Zoom, grid and guides](alignment.qmd) has the details.
+
+## Speaker notes and source panes
+
+- **Speaker notes** is a pane under the canvas that edits the current slide's notes. Click the bar to open it. See [Notes and presenting](notes-and-presenting.qmd).
+- **View source** shows the whole deck's Markdown in a pane to the right of the canvas, kept in step with the canvas as you edit and undo. Moving the caret into another slide's text goes to that slide, and going to another slide scrolls the pane to it. Drag its left edge to resize it. Toggle it with <kbd>Cmd/Ctrl+U</kbd> in the desktop app, or the **View source** button in a browser tab. <kbd>Escape</kbd> closes it. The pane is read-only: edit on the canvas.
+
+## Desktop app and browser tab
+
+The two forms are the same editor, but they differ in how they reach files and menus.
+
+| | Desktop app | Browser tab |
+|---|---|---|
+| Opens | Your deck folders (**File > Open Folder**), recent decks, a launch screen | A built-in demo deck |
+| Saving | **File > Save**, autosave, **Save as...**, zip export and import | Nothing is saved to disk |
+| Menus | A native menu bar: **File**, **Edit**, **View** and **Slide** | No menu bar: the actions are buttons in the bar's right section |
+| View settings | The **View** menu (zoom, rulers, grid, guides) | Keyboard shortcuts for the same toggles |
+
+The desktop menu bar carries these entries, and the keyboard shortcuts for most of them are in [Shortcuts and gestures](shortcuts.qmd#keyboard-shortcuts).
+
+| Menu | Entries |
+|---|---|
+| File | New Deck, Open Folder, Open Recent, Switch Deck, Save, Save As, Autosave, Export Zip, Import Zip, Check Assets |
+| Edit | Undo, Redo, Cut, Copy, Paste, Select All, Find, Find and Replace, Deselect, Reset Position |
+| View | Zoom In, Zoom Out, Actual Size, Show Slides, Show Elements, Toggle Sidebar, View Source, Present, Keyboard Shortcuts, and the rulers, grid and guides toggles |
+| Slide | Previous Slide, Next Slide |
+
+Press <kbd>?</kbd> in either form to open the keyboard shortcuts cheat sheet, which also lists the [mouse and trackpad gestures](shortcuts.qmd#mouse-and-trackpad).
+
+## Related
+
+- [Selecting and moving](selecting-and-moving.qmd)
+- [Files and saving](files.qmd) for the desktop app's file handling

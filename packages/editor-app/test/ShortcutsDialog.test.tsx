@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ShortcutsDialog } from '../src/ShortcutsDialog.js';
 import { COMMANDS, type Command } from '../src/shortcuts/registry.js';
+import { GESTURES } from '../src/shortcuts/gestures.js';
 
 describe('ShortcutsDialog', () => {
   afterEach(cleanup);
@@ -28,9 +29,22 @@ describe('ShortcutsDialog', () => {
     const bindable = (COMMANDS as readonly Command[]).filter(
       (c) => c.keys.length > 0 && (!c.native || c.web || c.external),
     );
-    expect(document.querySelectorAll('dt')).toHaveLength(bindable.length);
+    expect(
+      document.querySelectorAll('dl:not([data-gestures]) dt'),
+    ).toHaveLength(bindable.length);
     // Menu-only commands (Save, Zoom in, ...) do not work outside the desktop app.
     expect(screen.queryByText('Zoom in')).toBeNull();
     expect(screen.getByText('Find')).toBeTruthy();
+  });
+
+  it('lists the mouse and trackpad gestures from the gesture table', () => {
+    render(<ShortcutsDialog onClose={() => {}} />);
+    const section = screen.getByRole('region', { name: 'Mouse and trackpad' });
+    expect(section.querySelectorAll('dt')).toHaveLength(GESTURES.length);
+    expect(
+      screen.getByText(
+        'Add it to the selection, or remove it if it is already in it',
+      ),
+    ).toBeTruthy();
   });
 });

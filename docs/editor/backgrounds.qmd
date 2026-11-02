@@ -1,0 +1,65 @@
+---
+title: "Backgrounds and style"
+---
+
+Slide backgrounds, deck and slide styling, and logos.
+
+::: {.callout-note title="Modifier keys on this page"}
+<kbd>Shift</kbd> and drag a corner while you are adjusting an image background locks the image's aspect ratio. It is free by default here, unlike a picture block, which keeps its ratio unless you hold <kbd>Shift</kbd>.
+:::
+
+## Backgrounds
+
+The **Background** control sets the current slide's background. Its dropdown has four kinds:
+
+- **Color**: a flat color.
+- **Gradient**: a linear or radial gradient.
+- **Image**: a picture, given by a path or address.
+- **Raw CSS**: any CSS background value, for anything the other three cannot say.
+
+**Clear** removes the background. The small swatch next to the control previews what is set.
+
+![The Background panel for an image background: kind set to Image, a Clear button, the image address, and an Adjust position and size button](images/background-menu.png)
+
+### Framing an image background
+
+**Adjust position and size** puts the background image under direct control. A frame with four corner handles appears around the image on the canvas.
+
+![The slide while adjusting an image background: a dashed frame with corner handles around the image, a Done adjusting button in the panel, and Reset framing and Done buttons below](images/background-framing.png)
+
+- Drag the image to move it.
+- Drag a corner to resize it. The ratio is free by default, and holding <kbd>Shift</kbd> locks it.
+- **Reset framing** removes the framing you set.
+- **Done**, **Done adjusting** or <kbd>Escape</kbd> finishes.
+
+The framing is saved in the slide's frontmatter as `background-position` and `background-size`, both in percent of the slide. The image is free to be larger than the slide or to sit partly off an edge.
+
+## Global style and slide style
+
+Style is a set of named **tokens**, such as colors, that the theme's CSS reads. Two controls edit them, at two scopes.
+
+**Global style** edits the whole deck. Its panel has the **Theme** dropdown, the deck's **Logo**, and a field for each token, such as `bg`, `fg`, `accent` and `muted`, with a color swatch to set them.
+
+![The Global style panel: a Theme dropdown set to default, a Logo path box, and color fields for the bg, bg-image, fg, accent and muted tokens](images/global-style-menu.png)
+
+**Slide style** edits the same tokens for the current slide only. A token set here overrides the deck's value on this slide and nowhere else. A field left empty uses the deck's value.
+
+Tokens are saved in frontmatter, in the deck's `style:` block and in a slide's own `style:` block. For what each token does, see [Style tokens](../reference/tokens.qmd) and [Themes](../reference/themes.qmd).
+
+## Logo
+
+The deck can have a logo that shows on its slides, set in **Global style**. The slide's **Logo** control chooses what this slide does with it:
+
+- **Same as document** uses the deck's logo. The panel says which, or that the document has none.
+- **Custom** uses a logo of its own for this slide.
+- **Hidden** shows no logo on this slide.
+
+## Fonts
+
+A deck can declare fonts in its `fonts:` frontmatter: a local `.woff2` file served from the deck folder, or a font from a provider such as Google Fonts, which needs the network. The editor draws them on the canvas. There is no font picker or font upload in the editor yet, so add fonts by editing the frontmatter. **Check assets** counts a declared font file as used and reports a missing one.
+
+## Related
+
+- [Slides and layouts](slides.qmd#class-and-variant) for a slide's class and variant
+- [Themes](../reference/themes.qmd) and [Style tokens](../reference/tokens.qmd)
+- [Highlighting code](../guide/highlighting-code.qmd): code in a deck is highlighted on the canvas too

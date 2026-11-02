@@ -9,9 +9,7 @@
       "@emiljs/core": ["../core/src/index.ts"],
       "@emiljs/extension": ["../extension/src/index.ts"],
       "@emiljs/ext-shiki/setting": ["../ext-shiki/src/setting.ts"],
-      "@emiljs/ext-shiki/embedded": [
-        "../ext-shiki/src/embedded.ts"
-      ],
+      "@emiljs/ext-shiki/embedded": ["../ext-shiki/src/embedded.ts"],
       "@emiljs/ext-katex": ["../ext-katex/src/index.ts"],
       "@emiljs/ext-graphviz": ["../ext-graphviz/src/index.ts"],
       "@emiljs/runtime": ["../runtime/src/index.ts"],
@@ -20,5 +18,5 @@
       "@emiljs/themes": ["../themes/src/index.ts"]
     }
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "docs-shots/*.ts"]
 }

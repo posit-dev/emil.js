@@ -1,0 +1,72 @@
+---
+title: "Zoom, grid and guides"
+---
+
+Tools for lining things up: zoom and pan, rulers, the grid, guides and smart guides.
+
+::: {.callout-note title="Modifier keys on this page"}
+- <kbd>Alt</kbd> while you drag skips every kind of snapping for that drag.
+- <kbd>Cmd/Ctrl</kbd> and scroll, or a trackpad pinch, zooms about the pointer.
+- <kbd>Space</kbd> and drag pans the canvas.
+- <kbd>Shift</kbd> with an arrow key moves a focused guide by ten units.
+:::
+
+All of the toggles on this page are shortcuts in the browser, which has no View menu, and menu items in the desktop app. They are all in the [shortcuts list](shortcuts.qmd#keyboard-shortcuts).
+
+## Zoom and pan
+
+The zoom slider at the bottom right of the canvas sets the zoom from 25% to 400%. In the desktop app, **View > Zoom In**, **Zoom Out** and **Actual Size** do the same (<kbd>Cmd/Ctrl+=</kbd>, <kbd>Cmd/Ctrl+-</kbd> and <kbd>Cmd/Ctrl+0</kbd>).
+
+![The editor zoomed out to 50 percent: the slide is small in the middle of the canvas and the zoom control reads 50%](images/zoomed-out.png)
+
+- <kbd>Cmd/Ctrl</kbd> with the scroll wheel, or a pinch on a trackpad, zooms about the pointer, so the point under it stays put.
+- A plain scroll, or a two-finger swipe, pans.
+- <kbd>Space</kbd> and drag pans, and so does dragging with the middle mouse button.
+- **Reset view**, next to the slider, returns to 100% and centered. It is disabled while the view is already there.
+
+The slide never reflows, so dragging and resizing work at any zoom. Present mode ignores zoom and pan.
+
+## Rulers
+
+<kbd>Cmd/Ctrl+.</kbd> toggles **rulers**: one above the slide and one beside it. They are labelled in **canvas units**, the 1280-wide basis the slide is built on, not in percent or screen pixels. That is the number a guide or a position is measured in, whatever the zoom.
+
+![The slide with rulers along its top and left edges, and a grid of faint lines every 80 units](images/rulers-grid.png)
+
+## Grid and snapping
+
+<kbd>Cmd/Ctrl+'</kbd> toggles a **grid**, drawn over the slide. By default there is a line every 80 canvas units. In the desktop app, **View > Grid Step** offers 20, 40, 80 and 160. A browser tab keeps whatever the step was last set to. Lines that would be closer than 10 pixels apart on screen are not drawn.
+
+<kbd>Cmd/Ctrl+Shift+'</kbd> turns on **snap to grid**. A block you move or resize is pulled onto the nearest grid line when it comes within a few pixels. This works for a single block and for a multi-selection's group move and frame resize alike. The grid does not have to be visible for snapping to work, and rotating never snaps.
+
+Rulers, grid and snap to grid are off until you turn them on.
+
+## Guides
+
+A **guide** is a line you place yourself, which blocks snap to. With rulers on, drag from the top ruler onto the slide for a horizontal guide, or from the left ruler for a vertical one. The label shows the guide's position in canvas units as you drag.
+
+![A horizontal guide being pulled down from the top ruler, labelled 216, lying across the slide](images/guide-drag.png)
+
+- Drag a guide to move it. Drop it back on a ruler, or off the slide, to remove it.
+- A focused guide moves with the arrow keys (<kbd>Shift</kbd> for ten units) and is removed with <kbd>Delete</kbd>.
+- <kbd>Cmd/Ctrl+;</kbd> shows or hides the guides (and snapping to them), and <kbd>Cmd/Ctrl+Shift+.</kbd> clears them all. Clearing is disabled when there are none.
+
+Blocks snap to guides exactly as they do to the grid. Hold <kbd>Alt</kbd> to skip them.
+
+Guides belong to the deck folder. They are saved in `.emiljs/editor.json` beside the deck, never in the deck's Markdown, so they do not appear in the slides, in print or in an export. Without an open folder they last only for the session.
+
+## Smart guides
+
+**Smart guides** are on by default (<kbd>Cmd/Ctrl+Shift+;</kbd> toggles them). When you move or resize a block, it snaps to the slide's edges and center, and to the edges and centers of the other blocks, and draws a line from the block you are moving to the one it lines up with.
+
+![A picture being dragged, with a pink smart guide showing its top edge in line with the list's top edge](images/move-smart-guides.png)
+
+When you move a block, smart guides also snap to **equal spacing**. Drop a block between two others, or the same distance past a pair as they are apart, and the gaps match: the matching gaps are drawn with their size in canvas units. Resizing snaps to the lines but not to spacing.
+
+## Where the settings are kept
+
+The toggles are remembered. With a deck folder open, they are saved for that folder in `.emiljs/editor.json`, next to the guides, and override your editor-wide setting there. With no folder open they use the editor-wide setting, which is kept across launches.
+
+## Related
+
+- [Selecting and moving](selecting-and-moving.qmd) and [Resizing and rotating](resizing-and-rotating.qmd)
+- [The Stable Canvas](../guide/stable-canvas.qmd) for why a slide's units do not change with the screen

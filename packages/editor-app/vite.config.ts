@@ -35,8 +35,30 @@ const showcaseDeckFolder = path.join(
   'showcase-deck',
 );
 
-export default defineConfig({
+const appDir = path.dirname(fileURLToPath(import.meta.url));
+
+// `vite build --mode docs` builds the app the docs screenshots are taken of
+// (`pnpm docs:shots`, `docs-shots/`): the starter deck, which the web build
+// otherwise reads from the showcase deck, is swapped for the docs deck, and the
+// docs deck's own assets are served instead of `public/`. It is a build-time
+// alias, so nothing about it exists in the shipped bundle.
+const SHOWCASE_IMPORT = '../../../examples/showcase-deck/deck.md?raw';
+
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  resolve: {
+    alias:
+      mode === 'docs'
+        ? [
+            {
+              find: SHOWCASE_IMPORT,
+              replacement: path.join(appDir, 'docs-shots/deck/deck.md?raw'),
+            },
+          ]
+        : [],
+  },
+  publicDir:
+    mode === 'docs' ? path.join(appDir, 'docs-shots/deck/public') : 'public',
   // Also expose `EMILJS_EDITOR_*` env vars to the app, so
   // `EMILJS_EDITOR_CLOSE_GUARD=1 tauri dev` reaches `closeGuard.ts` as
   // `import.meta.env.EMILJS_EDITOR_CLOSE_GUARD` (Vite hides unprefixed vars).
@@ -46,7 +68,7 @@ export default defineConfig({
     __SHOWCASE_DECK_FOLDER__: JSON.stringify(showcaseDeckFolder),
   },
   build: {
-    outDir: 'dist',
+    outDir: mode === 'docs' ? 'dist-docs' : 'dist',
   },
   // Tauri's tauri.conf.json hardcodes devUrl to http://localhost:5173; without
   // strictPort, Vite silently picks a different port when 5173 is taken and
@@ -61,4 +83,4 @@ export default defineConfig({
       ignored: ['**/src-tauri/**'],
     },
   },
-});
+}));

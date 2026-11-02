@@ -9,6 +9,8 @@
     "build": "vite build",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "docs:shots:run": "rm -rf docs-shots/.out && vite build --mode docs && playwright test -c playwright.docs.config.ts",
+    "docs:shots": "pnpm docs:shots:run && node docs-shots/sync.mjs",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri"

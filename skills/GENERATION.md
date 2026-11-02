@@ -4,7 +4,7 @@ How the `emiljs` agent skill pack relates to the source of truth, and how to kee
 
 ## Source
 
-**Written against commit:** `1d4c8e1` (main, 2026-10-31)
+**Written against commit:** `1d4c8e1` (main, 2026-10-31), plus `editor-roundtrip` against `8dc10ce` (2026-11-02)
 
 | Source | Feeds |
 |--------|-------|
@@ -14,6 +14,7 @@ How the `emiljs` agent skill pack relates to the source of truth, and how to kee
 | `packages/themes/src/tokens.ts` | `theme-vocabulary` (generated), `style-tokens`, `layout-variants` |
 | `packages/themes/src/vocabulary.css` | `layout-variants`, `layout-columns-rows` |
 | `packages/cli/README.md` | `core-cli`, `code-highlighting`, `style-tokens` (fonts) |
+| `packages/editor/src/blocks.ts`, `packages/editor-app/README.md`, `docs/editor/files.qmd` | `editor-roundtrip` |
 | `examples/showcase-deck/deck.md` | worked examples across all references |
 
 ## Structure
@@ -36,6 +37,7 @@ References are prefixed by category:
 - `layout-*`: variants, classes, columns and rows, positioning
 - `style-*`: tokens, themes, fonts
 - `code-*`: code highlighting
+- `editor-*`: how the editor edits the same deck
 - `a11y-*`: accessibility authoring
 - `i18n-*`: language, direction, translation
 - `theme-vocabulary.md`: generated, never edited by hand
@@ -114,3 +116,4 @@ A construct's mapping that needs a new example goes in the smallest example that
 | 2026-10-30 | 01d64a2 | Added the `emiljs-from-quarto` pack (issue #500) |
 | 2026-10-31 | 2bdf591 | Steps: renamed from fragments, added `core-steps` (state hooks, `count`, `for`, `reveal`) |
 | 2026-10-31 | 1d4c8e1 | Steps: behavior API (`steps-behaviors`), per-step print pages, step effects (`fade`, `highlight-current`) and video clips; `emiljs-from-quarto` maps `fade-in` and `highlight-current-*` |
+| 2026-11-02 | 8dc10ce | Added `editor-roundtrip` (the editor user guide, issue #533): what the editor writes into a deck and what to keep when editing it too |
