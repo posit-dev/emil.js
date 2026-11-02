@@ -665,7 +665,7 @@ export function DragResizeOverlay({
         drag.handle!,
         lines,
         threshold,
-        shiftKey && drag.canLockAspectRatio,
+        !shiftKey && drag.canLockAspectRatio,
       );
       return { boxes: { [drag.anchor]: box }, hits, gaps: [] };
     }
@@ -711,14 +711,12 @@ export function DragResizeOverlay({
   }
 
   /**
-   * `shiftKey` (issue #205) is the opt-in into an image's locked aspect
-   * ratio: free resize by default, matching the long-standing "hold Shift
-   * to constrain proportions" convention most general-canvas tools share
-   * (PowerPoint, Google Slides, Keynote, Figma, `quarto-revealjs-editable`),
-   * rather than Canva's minority locked-by-default/Shift-to-distort
-   * direction. Read fresh off each pointermove/pointerup event rather than
-   * latched at pointerdown, so toggling Shift mid-drag takes effect
-   * immediately, the same way it does in every tool above.
+   * `shiftKey` (issue #205) is the opt-out of an image's locked aspect
+   * ratio: an image resizes proportionally by default and holding Shift
+   * frees it (Canva's locked-by-default/Shift-to-distort direction). Other
+   * block kinds always resize freely. Read fresh off each
+   * pointermove/pointerup event rather than latched at pointerdown, so
+   * toggling Shift mid-drag takes effect immediately.
    */
   function currentBox(
     drag: DragState,
@@ -748,7 +746,7 @@ export function DragResizeOverlay({
           dx,
           dy,
           drag.minSize,
-          shiftKey && drag.canLockAspectRatio,
+          !shiftKey && drag.canLockAspectRatio,
         );
   }
 
