@@ -1,7 +1,9 @@
 project:
   type: website
   output-dir: _site
-  pre-render: node scripts/build-example-decks.mjs
+  pre-render:
+    - node scripts/build-example-decks.mjs
+    - node --no-warnings scripts/build-editor-shortcuts.mjs
   resources:
     - examples/decks/
   render:

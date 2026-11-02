@@ -9,13 +9,71 @@
 import { useEffect } from 'react';
 import { isTauriRuntime } from './storage/tauriAdapter.js';
 import {
+  GESTURE_GROUPS,
+  formatGestureModifiers,
+  gesturesIn,
+} from './shortcuts/gestures.js';
+import {
   COMMANDS,
   GROUPS,
+  detectPlatform,
   formatBinding,
   isBindable,
   matchesCommand,
   type Command,
 } from './shortcuts/registry.js';
+
+/** The mouse and trackpad gestures section (`shortcuts/gestures.ts`), which has no keys of its own to match. */
+function GestureList(): React.JSX.Element {
+  const platform = detectPlatform();
+  return (
+    <section aria-label="Mouse and trackpad">
+      <h3 style={{ fontSize: '0.9rem', margin: '0 0 0.25rem' }}>
+        Mouse and trackpad
+      </h3>
+      {GESTURE_GROUPS.map((group) => (
+        <div key={group}>
+          <h4
+            style={{
+              fontSize: '0.8rem',
+              margin: '0.5rem 0 0.25rem',
+              fontWeight: 600,
+              color: '#555',
+            }}
+          >
+            {group}
+          </h4>
+          <dl
+            data-gestures=""
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.2fr)',
+              gap: '0.25rem 1rem',
+              margin: 0,
+              fontSize: '0.85rem',
+            }}
+          >
+            {gesturesIn(group).map((g) => (
+              <div key={g.id} style={{ display: 'contents' }}>
+                <dt>
+                  {g.modifiers.length > 0 && (
+                    <>
+                      <kbd>
+                        {formatGestureModifiers(g.modifiers, platform)}
+                      </kbd>{' '}
+                    </>
+                  )}
+                  {g.action}
+                </dt>
+                <dd style={{ margin: 0 }}>{g.effect}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </section>
+  );
+}
 
 /** The commands shown in the cheat sheet under `group`, in registry order. */
 function groupCommands(group: string, tauri: boolean): Command[] {
@@ -119,6 +177,7 @@ export function ShortcutsDialog({
             </dl>
           </section>
         ))}
+        <GestureList />
       </div>
     </div>
   );
