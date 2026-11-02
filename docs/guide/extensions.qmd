@@ -1,0 +1,304 @@
+---
+title: "Extensions"
+---
+
+An extension adds something to a deck without changing emil.js itself: a code fence of its own language (a diagram, a chart), styling and class names, layout skeletons for the editor, or a behavior that runs on the finished page. A deck opts in by listing extensions in its frontmatter, and the same extension gives identical output in the CLI, the editor and the Quarto `emiljs` format.
+
+An extension is code that runs in your build, so [read what you install](#trust).
+
+## What an extension can provide
+
+An extension is made of independent parts. Use only the ones you need, and an extension with no code at all is fine.
+
+| Part | What it does | File in a folder extension |
+|------|--------------|----------------------------|
+| `build` | Build-time hooks: fenced code blocks of a language, syntax highlighting, math, a final HTML transform, markdown-it plugins | `index.js` |
+| `css` | Styling, delivered in the extension's own cascade layer | `style.css` |
+| `vocabulary` | The class, variant and layout names the extension provides | `index.js` |
+| `templates` | Layout skeletons that show up in the editor's layout picker | `template.md` |
+| `runtime` | A script that adds behavior to the built page (for example a [step behavior](../reference/step-behaviors.qmd)) | `runtime.js` |
+| `optionsSchema` | A JSON Schema that checks the deck's `options` for this extension | `index.js` |
+
+## Turn one on
+
+List the extensions a deck uses under `extensions:` in the document frontmatter.
+
+```yaml
+---
+extensions:
+  - graphviz # built in, opt in
+  - callouts # emiljs-extensions/callouts/ or emiljs-extensions/callouts.js next to the deck
+  - ./tools/shout.js # a file, or a folder with an index.js
+  - { name: charts, options: { palette: muted } }
+---
+```
+
+- A bare name is a built-in extension, else `emiljs-extensions/<name>/` or `emiljs-extensions/<name>.js` next to the deck.
+- A path starts with `./` or `/` and is relative to the deck. `ext/a.js` (no `./`) is an error.
+- An entry can be an object: `name` (or `src` for a path) plus `options`. Options always go under `options:`, so `{ name: charts, palette: muted }` is rejected.
+- The list order is the order the extensions apply. If two claim the same fence language or hook, the later one wins and the build warns.
+- A listed extension that cannot be loaded fails the build. It is never skipped silently.
+
+### Built-in extensions
+
+| Name | What it does | Turned on by |
+|------|--------------|--------------|
+| `shiki` | Syntax highlighting ([Highlighting code](highlighting-code.qmd)) | On by default, `enabled: false` turns it off |
+| `katex` | `$$...$$` and `$...$` math as MathML | Always on |
+| `graphviz` | A `dot` fence drawn as inline SVG | List it: `extensions: [graphviz]` |
+
+### Diagrams with graphviz
+
+With `graphviz` listed, a `dot` fence is drawn at build time:
+
+````md
+```dot
+// alt: Markdown becomes HTML through emil.js
+digraph { rankdir=LR; Markdown -> "emil.js" -> HTML }
+```
+````
+
+- The result is static SVG in the surrounding text color (it follows a dark theme), so it prints and exports as vector. No script runs on the page.
+- It is a `<figure role="img">` with a text alternative. By default the alternative is generated from the graph (its nodes and edges). A `// alt: ...` line at the top of the fence replaces it: write one when the diagram means more than its labels do.
+- Options are `engine` (`dot` by default, also `neato`, `fdp`, `sfdp`, `circo`, `twopi`, `osage`, `patchwork`) and `inheritColors: false` (Graphviz's own black on white).
+
+  ```yaml
+  extensions:
+    - { name: graphviz, options: { engine: neato } }
+  ```
+
+- A DOT syntax error is a warning naming the extension, and the fence stays a plain code block.
+- It works under `--sanitize` and in the editor app, but not in the Quarto `emiljs` format, which warns and leaves the `dot` fence as a code block.
+
+## Install one from GitHub
+
+```sh
+emiljs add org/name@tag
+```
+
+`emiljs add` downloads the repository and writes it to `emiljs-extensions/<name>/`, where `<name>` is the lower-cased repository name (`--as <name>` picks another). It prints the line to add to `extensions:`, and it records the commit and checksums in `emiljs-extensions/extensions.lock.json`.
+
+- The repository root is the extension folder: an `index.js` and the optional `style.css`, `runtime.js` and `template.md`.
+- Nothing it downloads is run, so open `index.js` and read it before you list the extension.
+- Running it again over an existing folder needs `--force`.
+- Commit `emiljs-extensions/`, so a build needs no network and everyone who has the project gets the same extension.
+
+To publish your own, push its folder as the root of a repository and tag a release.
+
+## Required structure
+
+An extension is one of:
+
+- **A file**, for example `emiljs-extensions/shout.js`, whose default export is the extension.
+- **A folder** with an `index.js` whose default export is the extension. The other files in the folder fill the matching parts.
+
+```text
+emiljs-extensions/callouts/
+  index.js     default export: { name, apiVersion, vocabulary, build, optionsSchema, runtime }
+  style.css    becomes `css`
+  runtime.js   becomes `runtime.code`
+  template.md  becomes `templates`
+```
+
+Set each part in one place only: a sibling file and the same field in `index.js` is an error.
+
+The default export has two required fields:
+
+- `name`: lower case letters, digits and hyphens, unique within a deck. It names your CSS layer, your markup namespace and every message about your extension.
+- `apiVersion`: `1`. A host that does not support it refuses the extension.
+
+Everything else is optional. `version` is free text shown by `emiljs extensions list`.
+
+## Write one
+
+### A fence handler
+
+A single file that turns a `shout` fence into loud text:
+
+```js
+// emiljs-extensions/shout.js
+import { defineExtension } from '@emiljs/extension';
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export default defineExtension({
+  name: 'shout',
+  apiVersion: 1,
+  build: {
+    fences: {
+      shout: (code) =>
+        `<p class="ext-shout-line" data-ext-shout="loud">${esc(code.trim().toUpperCase())}</p>`,
+    },
+  },
+});
+```
+
+`defineExtension` only gives you types and returns what you pass, and `@emiljs/extension` has no dependencies, so an extension never depends on emil.js's own packages. The import is optional: a plain `export default { name, apiVersion, ... }` works the same, as the `callouts` example does.
+
+Use it from a deck:
+
+````md
+---
+extensions: [shout]
+---
+
+## Loud
+
+```shout
+this is not a drill
+```
+````
+
+### The build hooks
+
+Every hook gets a `ctx` with:
+
+| Field | Meaning |
+|-------|---------|
+| `options` | This extension's `options` entry from the deck, checked against `optionsSchema` |
+| `mode` | `trusted` (your own build) or `untrusted` (the sanitizing path) |
+| `frontmatter` | The deck's document frontmatter, read-only |
+| `warn(message)` | A non-blocking warning, reported with your extension's name |
+
+What `build` can contain:
+
+| Hook | Signature | Notes |
+|------|-----------|-------|
+| `fences.<lang>` | `(code, ctx) => html` | Return HTML, or a falsy value to fall through to highlighting and the plain code block |
+| `highlightCode` | `(code, lang, ctx) => html \| undefined` | Highlight a fenced block (`lang` is `''` for none) |
+| `renderMath` | `(tex, displayMode, ctx) => html \| undefined` | Render `$...$` (`displayMode` false) or `$$...$$` (true) |
+| `transformHtml` | `(html, ctx) => html` | A last string-to-string pass over a slide's rendered content. There is no DOM |
+| `markdownIt` | `(md, ctx) => void` | Install markdown-it plugins. Give the tokens you create `map` source positions so the editor can write edits back |
+
+### CSS, vocabulary and layouts, with no code
+
+An extension can be only declarations. `examples/extensions/callouts` in the repository is the minimal case, three small files:
+
+```js
+// index.js
+export default {
+  name: 'callouts',
+  apiVersion: 1,
+  vocabulary: {
+    classes: ['callout', 'callout-warning'],
+    layouts: ['Callout'],
+  },
+};
+```
+
+```css
+/* style.css */
+.callout {
+  border-inline-start: 0.35em solid currentColor;
+  padding: 0.5em 1em;
+  margin-block: 1em;
+}
+
+.callout-warning {
+  border-inline-start-style: double;
+}
+```
+
+```md
+<!-- template.md: an ordinary deck whose slides carry `layout-name` -->
+---
+---
+
+---
+layout-name: "Callout"
+---
+
+## {placeholder="Click to add title"}
+
+{.callout placeholder="Click to add the callout text"}
+```
+
+- **`css`** goes into the extension's own cascade layer, `@layer emiljs-ext.<name>`. Later extensions in the list win over earlier ones. The theme's and the deck's own CSS are unlayered, so they always beat an extension: a theme can restyle any extension without a specificity fight. An extension cannot override base or theme CSS, so style your own classes instead of fighting an existing rule.
+- **`vocabulary`** lists the `classes`, `variants` and `layouts` the extension provides, so the schema and the editor's completion know them. Declaring a name that another listed extension already declares is a warning naming both.
+- **`templates`** (`template.md`) is an ordinary deck whose slides carry `layout-name` (see the [layout skeleton format](building-a-template-package.qmd)). They appear in the editor's layout picker. Start the file with an empty document frontmatter (`---` then `---`). The picker lists the baseline layouts, then each extension in list order, then the theme's own, and a layout of the same name replaces the earlier one. A template layout that is not named in `vocabulary.layouts` is a warning, and a vocabulary layout with no template is fine when the CSS provides it.
+- **`optionsSchema`** is a JSON Schema for the extension's `options`. A problem is a warning.
+- A **theme** can ship as an extension (its CSS and layouts) and be listed in `extensions:` while `theme:` stays as it is.
+
+### A runtime half, for behavior on the page
+
+`runtime.js` (or `runtime.code` in `index.js`) is one self-contained module that adds behavior to a built deck, such as a custom [step behavior](../reference/step-behaviors.qmd):
+
+```js
+// emiljs-extensions/step-counter/runtime.js
+export default (deck, options) => {
+  const label = options.label ?? 'Step';
+  deck.steps.define({
+    match: '.counted',
+    apply(member, state) {
+      member.el.setAttribute('data-counted', state);
+    },
+    settle(change, members) {
+      const shown = members.filter((m) => m.state !== 'before').length;
+      const el = change.slide.querySelector('[data-step-counter]');
+      if (el) el.textContent = `${label} ${shown} of ${members.length}`;
+    },
+  });
+};
+```
+
+```js
+// emiljs-extensions/step-counter/index.js
+export default {
+  name: 'step-counter',
+  apiVersion: 1,
+  optionsSchema: {
+    type: 'object',
+    additionalProperties: false,
+    properties: { label: { type: 'string' } },
+  },
+  runtime: { enhancement: true },
+};
+```
+
+- It exports one function, `(deck, options) => { ... }`, and may return a cleanup function that runs when the deck is destroyed.
+- It is written as a classic script before the runtime (`extensions/<name>.js` next to the page, or inline with `--self-contained`), in deck-mode output only, so it works when the page is opened from disk.
+- It has no `import`, and exactly one `export default`, or the build fails naming the extension.
+- Declare `runtime: { enhancement: true }`. The build half (and your Markdown) must already give complete static HTML, and the runtime only enhances it, so a printed or scrolled deck is still correct. `emiljs extensions inspect` notes a runtime half that does not declare it.
+- Make the result an absolute function of the state it is given, so stepping fast, away and back, or jumping all end in the same page. `examples/extensions/step-counter` has a test that proves it.
+
+## Rules to follow
+
+- **The build half is isomorphic.** It must not use Node built-ins or the filesystem, so it runs the same in the CLI, the editor and Quarto. Escape anything from the source that you put into HTML.
+- **Namespace your markup.** Use `data-ext-<name>` attributes and `ext-<name>-*` classes, and never `emiljs-` or `data-emiljs-`, which belong to the contract.
+- **A fence handler's output replaces the code block.** The block keeps its anchor through a wrapper `div`, so the editor can still select it.
+- **Output still goes through the sanitizer under `--sanitize`.** Use only already-allowed tags, plus `data-ext-*`.
+- **Give a text alternative** to anything you draw. Accessibility is the point of emil.js, and an extension that emits an unlabelled image undoes it.
+
+## See what a build includes
+
+```sh
+emiljs extensions list deck.md
+emiljs extensions inspect deck.md
+emiljs extensions inspect ./emiljs-extensions/callouts
+```
+
+`list` prints the extensions a build of that deck would use (built-in defaults first, then each listed one, with its source and what it provides) and the warnings, without building. `inspect` prints every part of an extension, and takes a deck, a name or a `./` path. Both take `--json`.
+
+In `emiljs dev`, editing a local extension (its files, or a module it imports) reloads the page. A mistake is printed while the last good page stays.
+
+## Where extensions run
+
+| Where | Local extensions | Notes |
+|-------|------------------|-------|
+| `emiljs build`, `dev`, `export` | Yes | `build --check` loads them too |
+| Quarto `format: emiljs` | Yes | Reads `emiljs-extensions/` next to the document, with the same loader. `shiki` and `katex` are built in, `graphviz` is not available |
+| Editor app | First-party only | A local file or folder extension is reported and the deck shows without it |
+
+## Trust
+
+An extension is code that runs in the build, so it only runs on a trusted build:
+
+- `--sanitize` never imports a third-party extension. It is skipped with a warning, and the built-in ones still load.
+- `--no-extensions` skips every third-party extension on `build`, `dev` and `export`. Use it on a deck from a source you do not know.
+- `emiljs add` never runs what it downloads. Read `index.js` first.
+
+## Not supported yet
+
+- Loading from `node_modules`, and publishing to npm.
+- The `vocabulary.layouts` names are carried and reported, but nothing checks a layout name in a deck against them.
+- Loading local extensions in the editor app.

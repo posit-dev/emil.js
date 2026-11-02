@@ -103,7 +103,7 @@ Each slide has a canvas box, `.emiljs-surface`, laid out once at a fixed size (t
 
 ## As an extension
 
-On a built page a behavior ships as an extension: a folder next to the deck with an `index.js` (the manifest) and a `runtime.js` (the runtime half, one `export default (deck, options) => { ... }`).
+On a built page a behavior ships as an extension: a folder next to the deck with an `index.js` (the manifest) and a `runtime.js` (the runtime half, one `export default (deck, options) => { ... }`). The [Extensions guide](../guide/extensions.qmd) covers the whole extension system.
 
 ```js
 // emiljs-extensions/mine/index.js
