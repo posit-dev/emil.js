@@ -24,28 +24,7 @@ extensions:
 | Name | What it does | Turned on by |
 |------|--------------|--------------|
 | `shiki` | Syntax highlighting ([code-highlighting](code-highlighting.md)) | Default; `enabled: false` turns it off |
-| `katex` | `$...# Extensions
-
-An extension is a JS module that adds build-time behavior to a deck, such as rendering a code fence of its own language. A deck lists the ones it uses in the document frontmatter. Extensions run in `emiljs build`, `dev`, `export` and `build --check`.
-
-## Turn one on
-
-```yaml
----
-extensions:
-  - callouts # emiljs-extensions/callouts/ or emiljs-extensions/callouts.js next to the deck
-  - ./tools/shout.js # a file, or a folder with an index.js
-  - { name: charts, options: { palette: muted } }
----
-```
-
-- A bare name is a built-in extension, else `emiljs-extensions/<name>/` or `emiljs-extensions/<name>.js` next to the deck.
-- A path starts with `./` or `/` and is relative to the deck. `ext/a.js` (no `./`) is an error.
-- Options always go under `options:`. `{ name: charts, palette: muted }` is rejected.
-- List order is the order they apply. If two claim the same fence language or hook, the later one wins and the build warns.
-- A listed extension that cannot be loaded fails the build. It is never skipped silently.
-
- and `$...$` math as MathML | Always on |
+| `katex` | `$$...$$` and `$...$` math as MathML | Always on |
 | `graphviz` | A `dot` fence drawn as inline SVG ([diagrams](#diagrams-graphviz)) | List it: `extensions: [graphviz]` |
 
 ### Diagrams (graphviz)
@@ -65,7 +44,7 @@ digraph { rankdir=LR; Markdown -> "emil.js" -> HTML }
     - { name: graphviz, options: { engine: neato } }
   ```
 - A DOT syntax error is a warning naming the extension, and the fence stays a plain code block.
-- It works under `--sanitize` (the SVG is reduced to inert shapes and text) and in the editor app, but not in the Quarto `emiljs` format yet.
+- It works under `--sanitize` (the SVG is reduced to inert shapes and text) and in the editor app, but not in the Quarto `emiljs` format, which warns and leaves the `dot` fence as a code block (the embedded build has no graphviz).
 
 ## Write one
 
@@ -125,7 +104,7 @@ An extension can be only declarations. `examples/extensions/callouts` is the min
 
 ## Rules to follow
 
-- The build half must not use Node built-ins or the filesystem, so it runs the same in the CLI, the editor and Quarto. Escape anything from the source you put in HTML.
+- The build half must not use Node built-ins or the filesystem, so it runs the same in the CLI, the editor and Quarto (the Quarto `emiljs` format loads `emiljs-extensions/` folders next to the document with the same loader). Escape anything from the source you put in HTML.
 - Markup an extension emits uses `data-ext-<name>` attributes and `ext-<name>-*` classes. Never `emiljs-` or `data-emiljs-`.
 - A fence handler's output replaces the code block. The block keeps its anchor through a wrapper `div`, so the editor can still select it.
 - Under `--sanitize` the output still goes through the sanitizer: use only already-allowed tags, plus `data-ext-*`.
