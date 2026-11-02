@@ -115,6 +115,10 @@ An extension can be only declarations. `examples/extensions/callouts` is the min
 - `optionsSchema` validates the extension's `options`; a problem is a warning. The `extensions` frontmatter key can be checked per deck against each loaded extension's schema (`extensionsKeySchema` in `@emiljs/core`).
 - A theme can ship as an extension (its CSS and layouts) and be listed in `extensions:` while `theme:` stays as it is.
 
+## Install one from GitHub
+
+`emiljs add org/name@tag` writes the repository (its root is the extension folder: `index.js` plus optional `style.css`, `runtime.js`, `template.md`) to `emiljs-extensions/<name>/`, where `<name>` is the lower-cased repository name (`--as <name>` to change it), then list that name in `extensions:`. It prints the line to add, records the commit and checksums in `emiljs-extensions/extensions.lock.json`, and does not run anything it downloads, so read `index.js` first (an extension is code that runs in your build). Re-running needs `--force`. Commit `emiljs-extensions/` so a build needs no network. To publish one, push its folder as a repository root and tag it.
+
 ## See what a build includes
 
 `emiljs extensions list deck.md` prints the extensions a build of that deck would use (built-in defaults first, then each listed one, with its source and what it provides) and the warnings, without building. `emiljs extensions inspect deck.md` (or a name or `./` path) prints every slot and notes a runtime half without `runtime.enhancement: true`. Both take `--json`. In `emiljs dev`, editing a local extension (its files, or a module it imports) reloads the page, and a mistake is printed while the last good page stays.
@@ -137,7 +141,7 @@ An extension is code that runs in the build, so it runs only on a trusted build:
 
 - The `vocabulary.layouts` names are carried and reported but nothing constrains a layout name in a deck.
 - Nothing about Shiki and KaTeX is left for later: they are the built-in extensions (above).
-- `emiljs add`, and loading from `node_modules`.
+- Loading from `node_modules`, and publishing to npm.
 - In the editor app only the first-party extensions load (today `graphviz`); a local file or folder extension is reported and the deck shows without it.
 
 See [core-frontmatter](core-frontmatter.md) for the `extensions` key and [core-cli](core-cli.md) for the flags.

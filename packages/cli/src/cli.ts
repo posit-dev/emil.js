@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { cac } from 'cac';
 import { parse } from '@emiljs/core';
+import { addExtension } from './add.js';
 import { build, type BuildOptions } from './commands/build.js';
 import { checkDeck } from './commands/check.js';
 import { newDeck, newTheme } from './commands/new.js';
@@ -26,6 +27,7 @@ import { fetchProviderFonts } from './export/fontFetch.js';
 import { resolveOgSlide } from './export/og.js';
 import { loadExtensions } from './extensions.js';
 import {
+  ExtensionInstallError,
   ExtensionLoadError,
   isFrontmatterError,
   MissingFormatError,
@@ -66,7 +68,11 @@ async function run(
       process.exitCode = 1;
       return;
     }
-    if (isFrontmatterError(err) || err instanceof ExtensionLoadError) {
+    if (
+      isFrontmatterError(err) ||
+      err instanceof ExtensionLoadError ||
+      err instanceof ExtensionInstallError
+    ) {
       // An authoring mistake, not a crash: one readable line, no stack trace.
       console.error(`emiljs: ${err.message}`);
       process.exitCode = 1;
@@ -333,6 +339,38 @@ export function createCli() {
             lines:
               action === 'list' ? formatList(report) : formatInspect(report),
             data: { ...report },
+          };
+        }),
+    );
+
+  cli
+    .command(
+      'add <spec>',
+      'Install an extension from GitHub into emiljs-extensions/: org/name or org/name@tag',
+    )
+    .option('--dir <dir>', 'Where extensions are installed', {
+      default: 'emiljs-extensions',
+    })
+    .option('--force', 'Replace an extension that is already installed')
+    .option(
+      '--as <name>',
+      "Install under this name instead of the repository's",
+    )
+    .action(
+      async (
+        spec: string,
+        options: JsonOption & { dir: string; force?: boolean; as?: string },
+      ) =>
+        run('add', options, async () => {
+          const result = await addExtension(spec, {
+            dir: options.dir,
+            force: options.force,
+            as: options.as,
+          });
+          return {
+            written: result.written,
+            lines: result.lines,
+            data: { name: result.name, commit: result.commit },
           };
         }),
     );
