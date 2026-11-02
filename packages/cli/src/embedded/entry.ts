@@ -19,8 +19,16 @@ export type { BuildDeckOptions };
 export function buildDeck(options: BuildDeckOptions): { outFile: string } {
   return buildDeckWith(options, loadEmbeddedHighlighter);
 }
+// What a host that loads the deck's extensions itself needs (the embedded build
+// never touches the module loader): the entry list read as the CLI reads it, and
+// the folder-form reader the CLI uses, over a reader the host supplies.
+export { normalizeEntries } from '../extension-entries.js';
+export type { NormalizedEntry } from '../extension-entries.js';
+export { loadExtensionFolder } from '@emiljs/extension';
+export type { ExtensionFileReader } from '@emiljs/extension';
 export {
   EmiljsError,
+  ExtensionLoadError,
   ThemeNotFoundError,
   toErrorPayload,
   type ErrorPayload,
