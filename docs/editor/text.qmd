@@ -2,12 +2,66 @@
 title: "Editing text"
 ---
 
-Editing the text of a block in place.
+Editing the text of a block in place, on the slide, with the same fonts and layout the finished deck uses.
+
+::: {.callout-note title="Modifier keys on this page"}
+<kbd>Shift</kbd> with <kbd>Tab</kbd> jumps to the previous empty placeholder instead of the next one. Nothing else on this page changes with a modifier.
+:::
 
 ## Start and stop editing
 
+To edit a block's text, double-click it, or select it and press <kbd>Enter</kbd> or <kbd>F2</kbd>. The text becomes editable where it is and the middle of the top bar switches to the formatting toolbar.
+
+An empty image placeholder has no text to edit, so double-clicking it (or clicking it again once it is selected) opens a file picker instead. See [Adding elements](elements.qmd#images).
+
+You leave editing by clicking outside the block, selecting another block, or pressing <kbd>Escape</kbd>. There is no cancel: leaving always keeps what you typed, and <kbd>Cmd/Ctrl+Z</kbd> undoes it. The text is written back into the slide's Markdown when you leave, as one undo step.
+
+A heading is a single line, so <kbd>Enter</kbd> in a heading finishes editing instead of adding a line break.
+
+Pasted text is always inserted as plain text, so formatting from a web page or a word processor does not carry over.
+
 ## The formatting toolbar
+
+While you edit text, the middle section of the top bar shows the text toolbar.
+
+![The text toolbar with seven numbered controls: block type, bold, text color, link, text alignment, font size and indent](images/text-toolbar.png)
+
+1. **Block type**: switch the block between a paragraph and a heading level. The block is rewritten as that kind of block and stays in edit mode.
+2. **Bold**, **Italic**, **Strikethrough** and **Underline**. They toggle for the selected text, or for what you type next.
+3. **Text color** and **Highlight color**: opens a color picker. **Clear text styling** removes inline styling from the selected text.
+4. **Inline code** and **Link**: turn the selection into code or add a link.
+5. **Align left**, **Align center** and **Align right** align the block's text.
+6. **Font size**: a number box. Typing in it does not leave edit mode.
+7. **Outdent list item** and **Indent list item**, for the item the caret is in.
+
+Formatting is saved in the slide's Markdown. Bold, italic, strikethrough, code and links are saved in their Markdown forms. Underline, color and highlight, which Markdown has no syntax for, are saved as inline styled spans. See [Supported Markdown](../guide/supported-markdown.qmd) for the syntax the deck uses.
+
+On a narrow window the toolbar's less important controls move into a **More text formatting** menu and work the same there.
 
 ## Placeholders
 
+A slide made from a [layout](slides.qmd#add-a-layout) starts with placeholders such as "Click to add title". A placeholder is a block with a prompt instead of text.
+
+- Edit it like any other block. The prompt disappears with your first keystroke.
+- Press <kbd>Tab</kbd> to jump straight to the next empty placeholder on the slide, or <kbd>Shift+Tab</kbd> for the previous one. It wraps around at either end.
+- In a single-line placeholder such as a title, <kbd>Enter</kbd> finishes the text and moves on to the next placeholder.
+
+Together these let you fill in a whole slide from the keyboard without touching the mouse.
+
 ## Tables
+
+A table is edited cell by cell. Double-click a cell to edit it, and the toolbar changes to the table toolbar.
+
+![The table toolbar: insert a row above or below, delete a row, insert a column left or right, delete a column, and align all columns left, center or right](images/table-toolbar.png)
+
+- **Row** buttons insert a row above, insert a row below, or delete the current row.
+- **Col** buttons do the same for columns.
+- The three alignment buttons align every column of the table left, center or right.
+
+Add a table to a slide from **Add element > Table**. A table can be moved but not resized: its size follows its content.
+
+## Related
+
+- [Selecting and moving](selecting-and-moving.qmd)
+- [Adding elements](elements.qmd)
+- [Find and replace](slides.qmd#find-and-replace) for changing text across the whole deck

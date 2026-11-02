@@ -19,7 +19,7 @@ A short deck about a long walk
 - It needs almost no gear
 - Every route has a different story
 
-::: {left=58 top=22 width=36 height=56}
+::: {left=58 top=24 width=36}
 ![A mountain range at dusk](assets/vista.svg)
 :::
 

@@ -2,16 +2,88 @@
 title: "Selecting and moving"
 ---
 
-How to select blocks on a slide and move them around.
+How to select blocks on a slide and move them around. A **block** is one piece of a slide: a heading, a list, a paragraph, a picture, a table or a columns layout. Anything you select, move or restyle is a block.
+
+::: {.callout-note title="Modifier keys on this page"}
+- <kbd>Shift</kbd> and click adds a block to the selection, or removes it.
+- <kbd>Alt</kbd> and drag moves a block without snapping to the grid, guides or other blocks.
+- <kbd>Shift</kbd> with an arrow key nudges by a larger step.
+- <kbd>Cmd/Ctrl</kbd> with <kbd>A</kbd>, <kbd>C</kbd>, <kbd>X</kbd>, <kbd>V</kbd>, <kbd>D</kbd>, <kbd>[</kbd> and <kbd>]</kbd> selects all, copies, cuts, pastes, duplicates and restacks.
+:::
 
 ## Selecting
 
+Click a block to select it. A selected block gets a dashed outline, four corner handles and a round rotation handle above it.
+
 ![A picture selected on a slide, with a dashed outline, four corner handles and a rotation handle](images/selected-block.png)
+
+To select more than one block:
+
+- <kbd>Shift</kbd> and click each block. Clicking a selected block again with <kbd>Shift</kbd> held removes it from the selection.
+- Drag on empty slide space to draw a box. Every block the box touches is selected when you let go.
+- Press <kbd>Cmd/Ctrl+A</kbd> to select every block on the slide.
+
+![A selection box being drawn across the lower part of a slide, over the last bullet of a list and the bottom of a picture](images/marquee-select.png)
+
+A group of blocks gets one outline with four handles around all of them. Dragging moves the whole group, and dragging a corner [scales it](resizing-and-rotating.qmd#resizing).
+
+![Two blocks selected together, a list and a picture, inside one frame with four corner handles](images/multi-selection.png)
+
+To clear the selection, press <kbd>Escape</kbd>, press the **Deselect** button in the top bar, or click empty space outside the slide.
+
+In a **Columns** or **Rows** block, the first click selects the whole block, and clicking it again selects the column or row under the pointer. See [Adding elements](elements.qmd#columns-and-rows).
 
 ## Moving
 
+Drag a block to move it. With several blocks selected they move together and keep their positions relative to each other.
+
+While you drag, the editor shows lines where the block lines up with the slide's edges and center, or with the edges and centers of other blocks, and snaps to them. The pink line in the picture is a **smart guide**: here the top of the picture lines up with the top of the list.
+
+![A picture being dragged over a slide, with a pink smart guide showing its top edge in line with the list's top edge](images/move-smart-guides.png)
+
+Snapping can get in the way when you want a block just a little off a line. Hold <kbd>Alt</kbd> while you drag to move freely for that drag. [Zoom, grid and guides](alignment.qmd) explains the guides, the grid and every snapping aid.
+
+For small moves, select a block and press an arrow key. Each press nudges the block a small step, and <kbd>Shift</kbd> with an arrow moves it further. A burst of presses is a single undo step.
+
+A moved block is written into the slide's Markdown as `left` and `top` (a share of the slide), wrapping a bare block in a `:::` fenced div if it needs one. **Reset position** (the circular arrow in the top bar, or in the right-click menu) removes that and puts the block back in the normal flow.
+
+### Aligning and distributing
+
+The right-click menu on a block has **Align left**, **Align center**, **Align right**, **Align top**, **Align middle** and **Align bottom**. One selected block aligns to the slide. Several selected blocks align to the edges or center of the selection. With several selected the menu also has **Distribute horizontally** and **Distribute vertically**, which space the blocks evenly and need three or more blocks.
+
+![The right-click menu on a picture: Crop, Replace image, the six Align commands, Duplicate, Reset position and Delete](images/context-menu.png)
+
+The menu changes with what you clicked. A picture also offers **Crop** and **Replace image**, a table offers **Edit table**, and an empty image placeholder offers **Choose image**. Right-clicking empty slide space offers **Paste** and **Add element**.
+
 ## Stacking order
+
+Blocks that overlap are drawn in source order, so a block lower in the list covers one above it. To change that, select a block and use <kbd>Cmd/Ctrl+]</kbd> to bring it forward and <kbd>Cmd/Ctrl+[</kbd> to send it backward. Add <kbd>Shift</kbd> to go all the way to the front or the back.
+
+The **Elements** tab lists the blocks on the slide in that order. Its four **Arrange** buttons (bring to front, bring forward, send backward, send to back) do the same. With a row focused, <kbd>Alt+Up</kbd> and <kbd>Alt+Down</kbd> move it one step, and <kbd>Alt+Shift+Up</kbd> and <kbd>Alt+Shift+Down</kbd> jump to the back or the front.
+
+![The Elements tab, widened, with the Arrange buttons on top and a row's lock, hide and delete buttons showing](images/elements-tab.png)
+
+Stacking is just source order, so these commands reorder the blocks in the slide's Markdown.
 
 ## Copy, cut, paste and duplicate
 
+With a block (or several) selected:
+
+- <kbd>Cmd/Ctrl+C</kbd> copies it, <kbd>Cmd/Ctrl+X</kbd> cuts it and <kbd>Cmd/Ctrl+V</kbd> pastes a copy at the end of the current slide. Go to another slide first to paste there. A positioned block is nudged so the copy does not sit exactly on top of the original. Copying works inside the editor only.
+- <kbd>Cmd/Ctrl+D</kbd> duplicates it.
+- <kbd>Delete</kbd> or <kbd>Backspace</kbd> removes it.
+
 ## Locking and hiding
+
+Two toggles on each row of the Elements tab change how a block behaves. They show when you hover the row or focus it, and stay visible once switched on.
+
+- **Lock** keeps a block in place. A locked block can be selected but not moved, resized, edited or deleted until you unlock it. This suits backgrounds and decoration you do not want to nudge by accident. It is saved as `{locked=true}` on the block, without wrapping or moving it. A theme's layout can mark its logos and shapes locked, so slides made from it keep them fixed while the placeholders stay editable.
+- **Hide** keeps a block in place but stops drawing it, so nothing around it shifts. While you edit, a hidden block shows dimmed so you can still select it. A hidden block is not drawn when presenting or printing.
+
+To lock or hide a whole slide, right-click it in the filmstrip. See [Slides and layouts](slides.qmd#the-filmstrip).
+
+## Related
+
+- [Resizing and rotating](resizing-and-rotating.qmd)
+- [Zoom, grid and guides](alignment.qmd)
+- [Shortcuts and gestures](shortcuts.qmd) for every key and gesture in one place

@@ -4,8 +4,57 @@ title: "Resizing and rotating"
 
 How to resize and rotate blocks, and which modifier keys change the behavior.
 
+::: {.callout-note title="Modifier keys on this page"}
+- <kbd>Shift</kbd> and drag a corner of an **image** to resize it freely. An image keeps its aspect ratio by default.
+- <kbd>Shift</kbd> and drag a corner of a **multi-selection's frame** to keep the frame's proportions.
+- <kbd>Shift</kbd> and drag the **rotation handle** to snap to 15 degree steps.
+- <kbd>Alt</kbd> and drag any handle to skip snapping for that drag.
+:::
+
 ## Resizing
+
+Select a block and drag one of its four corner handles. The block changes size and the opposite corner stays put.
+
+How a block resizes depends on what it is:
+
+- **An image keeps its aspect ratio.** Dragging a corner scales the picture, so it is never stretched by accident. Hold <kbd>Shift</kbd> to free the ratio and give the box any proportions.
+- **Text and other blocks resize freely.** They cannot be made smaller than their content needs: a text block is never narrower than its longest word or shorter than its text at that width.
+- **A table has no resize or rotation handles.** Its size follows its cells, so you can move it but not resize or rotate it.
+
+The two pictures below are the same drag with and without <kbd>Shift</kbd>. Without it, the box stays in proportion to the picture. With it, the box takes the shape of the drag.
+
+![A picture being resized from its bottom-right corner without Shift: the dashed box keeps the picture's proportions](images/resize-image-locked.png)
+
+![The same drag with Shift held: the dashed box is free to take new proportions and is taller than the picture](images/resize-image-free.png)
+
+You can press or release <kbd>Shift</kbd> in the middle of a drag and the box follows straight away.
+
+### Resizing several blocks
+
+With more than one block selected there is one frame around the group. Drag a corner to scale all of the blocks together, each keeping its place inside the frame. Hold <kbd>Shift</kbd> to keep the frame's own proportions while you scale.
+
+A group has no rotation handle: you rotate one block at a time.
+
+### Sizes in the Markdown
+
+A resized block is written as `width` and `height` attributes, as a share of the slide, next to its `left` and `top`. Because they are a share of the slide, the block scales with the slide on any screen and in print.
 
 ## Rotating
 
+A single selected block has a round handle floating above its top edge. Drag it around the block to rotate the block about its own center.
+
+Hold <kbd>Shift</kbd> to snap the rotation to 15 degree steps, which makes it easy to land on a straight 30, 45 or 90 degrees.
+
+![A picture being rotated with Shift held, snapped to a 30 degree tilt, with its handles turned to match](images/rotate-snap.png)
+
+A rotated block is saved as a `rotate` attribute in degrees. Rotation never snaps to the grid or guides, and [smart guides](alignment.qmd#smart-guides) use a rotated block's outer edges.
+
 ## Starting over
+
+**Reset position** (the circular arrow in the top bar, or in the right-click menu) removes a block's position, size and rotation attributes and puts it back in the normal flow of the slide. It is one undo step, so it is safe to try. <kbd>Cmd/Ctrl+Z</kbd> brings the block back to where it was.
+
+## Related
+
+- [Selecting and moving](selecting-and-moving.qmd)
+- [Zoom, grid and guides](alignment.qmd) for snapping while you resize
+- [Shortcuts and gestures](shortcuts.qmd)

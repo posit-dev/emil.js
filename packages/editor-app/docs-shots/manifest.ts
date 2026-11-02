@@ -7,6 +7,20 @@
  * point at a picture nothing produces and a picture cannot be left behind
  * unused. Keep it sorted.
  */
-export const SHOT_NAMES = ['selected-block', 'top-bar', 'window-tour'] as const;
+export const SHOT_NAMES = [
+  'context-menu',
+  'elements-tab',
+  'marquee-select',
+  'move-smart-guides',
+  'multi-selection',
+  'resize-image-free',
+  'resize-image-locked',
+  'rotate-snap',
+  'selected-block',
+  'table-toolbar',
+  'text-toolbar',
+  'top-bar',
+  'window-tour',
+] as const;
 
 export type ShotName = (typeof SHOT_NAMES)[number];

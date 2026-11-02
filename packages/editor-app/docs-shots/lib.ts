@@ -111,7 +111,11 @@ const ANNOTATION_ATTR = 'data-docs-shot-annotation';
  * Anchoring to locators rather than pixel positions is what keeps a picture
  * right when the UI moves.
  */
-export async function annotate(page: Page, marks: Mark[]): Promise<void> {
+export async function annotate(
+  page: Page,
+  marks: Mark[],
+  options: { size?: number } = {},
+): Promise<void> {
   const items = [];
   for (const mark of marks) {
     const box = await mark.target.boundingBox();
@@ -124,7 +128,7 @@ export async function annotate(page: Page, marks: Mark[]): Promise<void> {
     });
   }
   await page.evaluate(
-    ({ items, attr }) => {
+    ({ items, attr, size }) => {
       const accent = '#d9480f';
       for (const { n, box, outline, anchor } of items) {
         if (outline) {
@@ -147,7 +151,6 @@ export async function annotate(page: Page, marks: Mark[]): Promise<void> {
         const badge = document.createElement('div');
         badge.setAttribute(attr, '');
         badge.textContent = String(n);
-        const size = 26;
         const cornerX = anchor.endsWith('right') ? box.x + box.width : box.x;
         const cornerY = anchor.startsWith('bottom')
           ? box.y + box.height
@@ -161,7 +164,7 @@ export async function annotate(page: Page, marks: Mark[]): Promise<void> {
           borderRadius: '50%',
           background: accent,
           color: '#fff',
-          font: '700 15px/26px system-ui, sans-serif',
+          font: `700 ${Math.round(size * 0.58)}px/${size}px system-ui, sans-serif`,
           textAlign: 'center',
           boxShadow: '0 0 0 2px #fff',
           pointerEvents: 'none',
@@ -170,7 +173,7 @@ export async function annotate(page: Page, marks: Mark[]): Promise<void> {
         document.body.append(badge);
       }
     },
-    { items, attr: ANNOTATION_ATTR },
+    { items, attr: ANNOTATION_ATTR, size: options.size ?? 26 },
   );
 }
 
