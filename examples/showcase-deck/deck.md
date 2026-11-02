@@ -13,48 +13,19 @@ style:
   quote-color: "#0f766e"
 ---
 
+---
+variant: title
+footer: "variant: title"
+---
+
 # emil.js showcase
-
-A tour of (almost) everything the grammar of slides can do -- also the deck
-the canvas editor opens with (`pnpm --filter @emiljs/editor-app tauri dev`),
-grown into a tech-demo and debugging tool. Not exhaustive: slides further
-down call out what's deliberately left out, and why.
-
-***
-
-# Welcome to the emil.js canvas editor
-
-Click a block, drag or resize it, or double-click to edit its text.
-
-***
-
-# Second slide
-
-- Try dragging this list
-
-***
-
-# Third slide
-
-Drag a thumbnail in the filmstrip to reorder slides.
-
-***
-
-# Fourth slide
-
-- Reordering writes back through the parser
-- The deck's Markdown source updates to match
-
-***
-
-# Fifth slide
-
-Thanks for trying the editor. Everything below is the rest of the showcase.
+A tour of what Markdown slides can do
 
 ***
 
 ---
 variant: section
+footer: "variant: section"
 ---
 
 # Layout variants
@@ -63,52 +34,49 @@ variant: section
 
 ---
 variant: title
+footer: "variant: title"
 ---
 
 # emil.js
-A grammar for slide styling and layout
+Accessible HTML slides from Markdown
 
 ***
 
 ---
 variant: statement
+footer: "variant: statement"
 ---
 
 > Ship it anyway and the pager goes off at 3am.
 
 ***
 
-## A quote outside `statement`
-
-> The same blockquote, undecorated by a hero-text variant, renders as the
-> `quote` content role at ordinary body size -- distinguished from a plain
-> paragraph by color/font-family alone.
->
-> -- Emil
-
-***
-
 ---
 variant: media
+footer: "variant: media"
 ---
 
 ![A wide vista, full-bleed and cropped to fill the slide](assets/city.svg){.full-bleed .fit-cover}
 
 ***
 
-## Two columns
+---
+variant: section
+footer: "variant: section"
+---
 
-The split comes from the bundled `.columns`/`.column` primitive below.
+# Classes
 
-:::: {.columns}
-::: {.column}
-Left column, ordinary prose.
-:::
+***
 
-::: {.column width=30}
-Right column, narrower via `width` on the child block.
-:::
-::::
+## One name, two scopes
+
+A class sets placement, and the same names work at two scopes:
+
+- **On a slide**: `class: center` in its frontmatter aligns the slide's whole content block
+- **On an element**: `{.top-right}` pins just that element
+
+The location grid is `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom` and `bottom-right`.
 
 ***
 
@@ -116,16 +84,51 @@ Right column, narrower via `width` on the child block.
 class: center
 ---
 
-## Centered slide
+## Slide-wide: `class: center`
 
-A per-slide `class: center` (SPEC A5) centers the slide's content block, vertically and horizontally.
+The frontmatter of this slide says `class: center`, so the whole content block sits in the middle, vertically and horizontally.
 
-The same location grid has `top-left`, `top`, `top-right`, `left`, `right` and the `bottom*` anchors.
+***
+
+---
+class: bottom-right
+---
+
+## Slide-wide: `class: bottom-right`
+
+Same mechanism, a different spot.
+
+***
+
+## On an element
+
+This paragraph stays in the normal flow, while the two below are pinned by a class each: `{.top-right}` and `{.bottom-left}`.
+
+A badge pinned to the top right. {.top-right}
+
+Pinned to the bottom left. {.bottom-left}
+
+***
+
+## Edge classes
+
+- `pin-slide`: flush to the slide box
+- `bleed-*`: one edge flush
+- `full-bleed`: fills the slide
+
+They compose with a location.
+
+The picture: `{.right .bleed-right}`
+
+::: {.right .bleed-right width=30}
+![A wide vista, centered on the right edge of the slide and bleeding off it](assets/city.svg)
+:::
 
 ***
 
 ---
 variant: section
+footer: "variant: section"
 ---
 
 # Content types
@@ -149,9 +152,18 @@ This is ~~wrong~~ correct. Water is H~2~O and E = mc^2^.
 
 ***
 
+## Quotes
+
+> A blockquote renders as the `quote` content role at ordinary body size,
+> distinguished from a plain paragraph by color and font family alone.
+>
+> -- Emil
+
+***
+
 ## Underline, color and highlight
 
-Markdown has no syntax for these, so they are bracketed spans (SPEC A43) with a `style`: [underlined]{style="text-decoration: underline"}, [colored]{style="color: #c0392b"} and [highlighted]{style="background-color: #fff3a3"} text, or [all three at once]{style="text-decoration: underline; color: #c0392b; background-color: #fff3a3"}.
+Markdown has no syntax for these, so they are bracketed spans with a `style`: [underlined]{style="text-decoration: underline"}, [colored]{style="color: #c0392b"} and [highlighted]{style="background-color: #fff3a3"} text, or [all three at once]{style="text-decoration: underline; color: #c0392b; background-color: #fff3a3"}.
 
 Any CSS property works, such as [wide letter spacing]{style="letter-spacing: 0.2em"}. The text toolbar writes these for you.
 
@@ -161,7 +173,7 @@ Any CSS property works, such as [wide letter spacing]{style="letter-spacing: 0.2
 
 - [x] Ship tables, strikethrough, and typographer
 - [x] Ship task lists, definition lists, and sup/sub
-- [ ] Ship the math emitter hook (tracked: issue #191)
+- [x] Ship the math emitter hook
 
 Term
 : A definition list entry.
@@ -171,11 +183,7 @@ Term
 
 ## Placeholder blocks: empty headings
 
-A `placeholder` attribute marks a block as unfilled scaffolding (SPEC A25):
-the heading below is empty, so the editor shows its prompt text as chrome
-instead of literal boilerplate. A block with real content ignores the
-attribute entirely -- content always wins over a prompt that was never
-cleared.
+A `placeholder` attribute marks a block as unfilled scaffolding. The heading below is empty, so the editor shows its prompt as chrome instead of literal text. A block with real content ignores the attribute.
 
 ### {placeholder="Click to add a subtitle"}
 
@@ -183,52 +191,15 @@ cleared.
 
 ## Placeholder blocks: empty images
 
-The same mechanism covers an image's `src` (SPEC A26): the picture below has
-no source yet, so it renders as an unfilled picture slot rather than a
-broken image, leaving its `alt` text (here, the prompt itself) intact.
+The same mechanism covers an image's `src`: the picture below has no source yet, so it renders as an unfilled picture slot rather than a broken image, and its `alt` text stays intact.
 
 ![Click to add a picture](){placeholder="Click to add a picture"}
-
-***
-
-## Fill an image placeholder (issue #318)
-
-![Click to add a picture](){placeholder="Click to add a picture"}
-
-***
-
-## Theme-bundled default assets
-
-A theme package can ship its own default/placeholder assets (issue #270): a
-bundled `assets/` directory sibling to its CSS entry, referenced from any
-deck via the `theme:<ref>` scheme -- resolved against the *active* theme,
-the same "last source wins" rule `theme:` frontmatter cascading follows.
-Unlike SPEC A26's empty-`src` placeholder, this is a real image the author
-can still replace like any other.
-
-![a theme-bundled placeholder picture](theme:placeholder-photo.jpg)
-
-***
-
-## How `theme:` assets resolve
-
-The active theme (here, the bundled `default` theme's own
-`default.assets/placeholder-photo.jpg`) already supplies something sensible
-to show, the way a layout skeleton's picture placeholder can ship pre-filled
-rather than an empty box. `@emiljs/cli` resolves it at build time (copied
-into `theme-assets/` for a linked build, inlined as a `data:` URI for
-`--self-contained`); a `theme:` ref the active theme has no matching asset
-for warns, non-blocking, the same as an unfilled placeholder (SPEC A25/A26).
 
 ***
 
 ## Image captions
 
-An image-only paragraph immediately followed by a `{.caption}`-marked
-paragraph merges into one `<figure>`/`<figcaption>` (SPEC A29, issue #85).
-`.caption` is consumed, not passed through as a literal class; `alt` (on the
-image) and the caption text stay independent -- a screen reader still reads
-the `alt`, and the caption is the separate, sighted text below the image.
+An image-only paragraph followed by a `{.caption}` paragraph merges into one `<figure>`/`<figcaption>`. The image's `alt` and the caption stay independent: a screen reader still reads the `alt`.
 
 ![a theme-bundled placeholder picture](theme:placeholder-photo.jpg)
 
@@ -239,7 +210,7 @@ A theme-bundled placeholder, captioned {.caption}
 ## Aside
 
 ::: {.aside}
-An aside: a fenced div with an `.aside` class (SPEC A14 + A5), no new mechanism.
+An aside: a fenced div with an `.aside` class.
 :::
 
 The aside above is set smaller and lighter and pinned to the bottom of the
@@ -257,10 +228,6 @@ A note: a fenced div with a bundled `.callout-*` class.
 ## Tip with a title
 A first-child heading becomes the title.
 :::
-
-***
-
-## Callouts: more types
 
 ::: {.callout-warning title="Title from an attribute"}
 The `title` attribute works too.
@@ -296,19 +263,11 @@ A caution.
 `appearance="minimal"`: a colored rule only, and no title unless you give one.
 :::
 
-The document keys `callout-appearance` and `callout-icon` set these for every callout.
-
-***
-
-## Callouts: important and icon
-
-::: {.callout-important}
-Important, with its icon.
-:::
-
 ::: {.callout-important icon=false}
 `icon=false`: no icon.
 :::
+
+The document keys `callout-appearance` and `callout-icon` set these for every callout.
 
 ***
 
@@ -329,20 +288,10 @@ Quarto's own syntax, so a Quarto tabset renders the same way.
 
 ## Speaker notes
 
-This slide carries notes you cannot see: a `::: notes` fenced div (SPEC A42),
-the same syntax as Quarto and reveal.js. They are hidden in every mode, print
-included, and a screen reader does not read them.
-
-Press **S** to open the presenter view: the current slide, a preview of what
-the next click shows, these notes, a timer and a slide overview. `show-notes:
-true` in the document frontmatter shows the notes on each slide instead;
-`notes: false` removes them from the output.
+This slide has notes you cannot see. Press **S** to open the presenter view.
 
 ::: notes
-These are the speaker notes for this slide. They are **Markdown**.
-
-- Point out that nothing on the slide shows them
-- They appear in the presenter view, which follows the deck both ways
+These are the speaker notes for this slide.
 :::
 
 ***
@@ -352,17 +301,13 @@ These are the speaker notes for this slide. They are **Markdown**.
 <iframe src="assets/embed.html" width="480" height="120">
 </iframe>
 
-Raw `<video src="..." controls><source .../></video>` works the same way
-(SPEC A21); omitted here since this package ships no sample video asset.
+Raw `<video src="..." controls><source .../></video>` works the same way.
 
 ***
 
 ## Math
 
-Write TeX between dollar signs (SPEC A36): inline like $x^2$, or as a block
-between `$$` lines. A price such as $5 stays text. KaTeX renders it to MathML,
-the same markup from `emiljs build`, the editor and Quarto, and it survives
-sanitizing (SPEC A35).
+Inline like $x^2$, or as a block:
 
 $$
 x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
@@ -376,9 +321,7 @@ $$
 
 ## Labelled equations
 
-A `{#eq-...}` after the closing `$$` makes the block linkable, and
-`number=` prints its number (SPEC A41). Quarto's `format: emiljs` writes both
-for `{#eq-x}` equations and resolves `@eq-x`.
+An `{#eq-...}` id and `number=` after the closing `$$`:
 
 $$
 E = mc^2
@@ -386,11 +329,7 @@ $$ {#eq-energy number=1}
 
 ***
 
-## Raw HTML with blank lines
-
-A bare HTML block ends at the first blank line. Pandoc's raw fence, an info
-string of exactly `{=html}` (SPEC A34), ends at its closing fence instead, so
-generated HTML keeps its blank lines:
+## Raw HTML
 
 ````md
 ```{=html}
@@ -410,7 +349,21 @@ generated HTML keeps its blank lines:
 </div>
 ```
 
-It is trusted-mode only, like any raw HTML.
+***
+
+## Two columns
+
+The split comes from the bundled `.columns`/`.column` primitive below.
+
+:::: {.columns}
+::: {.column}
+Left column, ordinary prose.
+:::
+
+::: {.column width=30}
+Right column, narrower via `width` on the child block.
+:::
+::::
 
 ***
 
@@ -436,43 +389,89 @@ No JS height patch is needed, unlike reveal.js's version.
 
 ***
 
-## Typography: lists and links
+---
+variant: section
+footer: "variant: section"
+---
 
-- Bullets take the accent color, with a hanging indent
-  - Nested levels step down in size
-  - [A link keeps its underline](https://example.com), so color is never the only cue
-- Spacing comes from the `gap` token, not browser margins
-
-1. Ordered markers are bold with tabular numerals
-2. Two-digit numbers still line up
+# Code and diagrams
 
 ***
 
-## Typography: a numeric table
+---
+style:
+  font-size: 1.55%
+  gap: 0.4em
+---
 
-| Region        | Q3 revenue | Growth | Churn |
-| :------------ | ---------: | -----: | ----: |
-| North America |      $4.2M |   +14% |  1.8% |
-| Europe        |      $2.9M |    +9% |  2.4% |
-| Asia Pacific  |      $1.7M |   +21% |  3.1% |
+## Syntax highlighting
 
-A heavy rule under the header and hairlines between rows, with no fills, so it prints as it looks.
+On by default: Shiki is a built-in extension, and `extensions: [{ name: shiki, enabled: false }]` opts out.
+
+```js
+import { parse, emit } from '@emiljs/core';
+
+export function render(source, mode = 'scroll') {
+  const deck = parse(source);
+  const { html } = emit(deck, { mode });
+  return deck.slides.length > 0 ? html : '';
+}
+```
+
+```r
+cars <- mtcars |>
+  subset(cyl == 4) |>
+  transform(kpl = mpg * 0.425)
+
+summary(cars$kpl)
+```
+
+```nosuchlang
+an unknown language stays plain
+```
 
 ***
 
-## Typography: code, keys and marks
+---
+style:
+  font-size: 2%
+---
 
-Inline `code`, the key <kbd>Ctrl</kbd> + <kbd>C</kbd>, and a <mark>marked phrase</mark> sit a step below the text around them.
+## Your own languages
 
-```python
-def greet(name: str) -> str:
-    return f"Hello, {name}"
+The `shiki` extension's `langs` option loads a TextMate grammar JSON file from the deck folder (see this deck's frontmatter):
+
+```frob
+# a made-up language, from grammars/frob.tmLanguage.json
+frobnicate the widget 3 times and then
+repeat: "polish" until 0.5
+```
+
+***
+
+---
+style:
+  font-size: 2%
+---
+
+## Diagrams with Graphviz
+
+A `dot` fence is drawn at build time by the built-in `graphviz` extension (listed in this deck's frontmatter). It is static SVG in the surrounding text color, and a text alternative is generated from the graph (a `// alt:` line replaces it):
+
+```dot
+digraph {
+  rankdir=LR;
+  node [shape=box];
+  Markdown -> "emil.js" -> HTML;
+  "emil.js" -> Diagrams [label="extensions"];
+}
 ```
 
 ***
 
 ---
 variant: section
+footer: "variant: section"
 ---
 
 # Styling and tokens
@@ -487,23 +486,9 @@ style:
 
 ## Per-slide style tokens
 
-This heading's color comes from a per-slide `style: { h2-color }` override,
-beating the fallback chain (`h2-color` -> `header-color` -> `fg`). The
-document-level `quote-color` set in this deck's own frontmatter still applies
-to any quote that doesn't set its own -- same cascade, just at a different
-level.
+This heading's color is a per-slide `h2-color`.
 
-> A quote on this slide, colored by the document-level `quote-color`.
-
-***
-
-## Background image
-
-::: {.aside}
-The slide after this one sets `background: url(assets/city.svg)` in its own
-frontmatter (SPEC A3) -- an image or CSS gradient backdrop, distinct from the
-`style: { bg }` flat-color token.
-:::
+> This quote's color is a document-level `quote-color`.
 
 ***
 
@@ -514,6 +499,8 @@ style:
 ---
 
 # Background-image slide
+
+This slide sets `background: url(assets/city.svg)` in its own frontmatter: an image or CSS gradient backdrop, distinct from the `style: { bg }` flat-color token.
 
 ***
 
@@ -528,7 +515,7 @@ style:
 # Framed background
 
 The image is placed with `background-position` (its top-left, as a percent of
-the slide box) and `background-size` (SPEC A3); the editor's "Adjust position
+the slide box) and `background-size`; the editor's "Adjust position
 and size" drags and resizes it on the canvas.
 
 ***
@@ -541,34 +528,13 @@ style:
 
 # Layered backgrounds
 
-A slide's `background:` (SPEC A3) is a verbatim CSS image list with the first layer on top, so it can stack layers itself. This slide darkens `assets/city.svg` with a gradient layer. A theme stacks layers for every slide with the `bg-image` token (SPEC A38), and a slide's own `background:` replaces that whole list.
-
-***
-
-## Video and iframe backgrounds
-
-A slide can put a muted, looping video or an `https` page behind its content
-(SPEC A37). Shown as source here, since this package ships no sample video and
-an iframe background must be `https`:
-
-```yaml
----
-background-video: assets/loop.mp4
----
-```
-
-```yaml
----
-background-iframe: https://example.com/embed
----
-```
-
-Both are decorative, non-interactive and hidden in print.
+A slide's `background:` is a verbatim CSS image list with the first layer on top, so it can stack layers itself. This slide darkens `assets/city.svg` with a gradient layer. A theme stacks layers for every slide with the `bg-image` token, and a slide's own `background:` replaces that whole list.
 
 ***
 
 ---
 variant: section
+footer: "variant: section"
 ---
 
 # Positioning and steps
@@ -577,29 +543,40 @@ variant: section
 
 ## Per-block position
 
-::: {left=5 top=15 width=40 height=30}
-Positioned block one (SPEC A13): `left`/`top`/`width`/`height` on a fenced
-div, consumed as `--emiljs-pos-*` custom properties.
+::: {left=5 top=25 width=40 height=30}
+`left=5 top=25`
+
+`width=40 height=30`
 :::
 
 ::: {left=55 top=55 width=40 height=30}
-Positioned block two, same mechanism, different coordinates.
+`left=55 top=55`
+
+`width=40 height=30`
 :::
 
-::: {left=5 top=55 width=30 height=25 rotate=-12}
-![A wide vista, rotated to show off the `rotate` attribute](assets/city.svg)
+***
+
+## Rotate and opacity
+
+::: {left=8 top=30 width=38 height=45 rotate=-12}
+![A wide vista, rotated with the `rotate` attribute](assets/city.svg)
 :::
 
-::: {left=70 top=5 width=25 height=20 opacity=0.4}
-Faded block (issue #208): `opacity` on the same fenced div, consumed as `--emiljs-pos-o`.
+::: {left=58 top=40 width=34 height=25 opacity=0.4}
+`opacity=0.4`
 :::
 
-::: {left=70 top=30 width=25 height=20 flip=both}
-![A wide vista, mirrored both ways to show off the `flip` attribute](assets/city.svg)
+***
+
+## Flip and crop
+
+::: {left=8 top=35 width=30 height=35 flip=both}
+![A wide vista, mirrored both ways with the `flip` attribute](assets/city.svg)
 :::
 
-::: {left=70 top=55 width=25 height=20 crop=25,0,25,0}
-![A wide vista, cropped to show off the `crop` attribute (issue #209)](assets/city.svg)
+::: {left=58 top=35 width=30 height=35 crop=25,0,25,0}
+![A wide vista, cropped with the `crop` attribute](assets/city.svg)
 :::
 
 ***
@@ -622,7 +599,7 @@ Faded block (issue #208): `opacity` on the same fenced div, consumed as `--emilj
 </style>
 
 ::: {.step count=3 .demo-count}
-One element over three steps: `count=3` (SPEC A45). Its bar grows with `--emiljs-step-local`.
+One element over three steps: `count=3`. Its bar grows with `--emiljs-step-local`.
 :::
 
 Always visible, restyled by state: `reveal=none`. {.step reveal=none .demo-kept}
@@ -676,21 +653,12 @@ One press plays seconds 0 to 2, the next 3 to 5. Stepping back rewinds.
 
 ***
 
-## Linking to a step
-
-In a built page the address follows the deck: `#s3` is slide 3, and `#s3/2` is slide 3 at step 2.
-
-- Open it from a shared link and it lands there, without animation
-- A step past the slide's last is clamped to its last
-- Step 0 is left out, so `#s3` still means the start of slide 3
-
-***
-
 ---
 variant: section
+footer: "variant: section"
 ---
 
-# Document chrome, i18n, and themes
+# Document chrome and i18n
 
 ***
 
@@ -700,8 +668,8 @@ date: "2024-01-01"
 
 ## Footer, date, and slide-number chrome
 
-This deck's `defaults:` set a document-wide footer and slide number (SPEC
-A24), visible on every slide so far. This slide adds a per-slide `date` on
+This deck's `defaults:` set a document-wide footer and slide number,
+visible on every slide so far. This slide adds a per-slide `date` on
 top of that, so its footer bar shows all three: footer text, date, and slide
 number.
 
@@ -711,12 +679,9 @@ number.
 footer: false
 ---
 
-## Opting out of the whole footer bar
+## No footer bar
 
-`footer: false` doesn't just blank the footer text -- it drops the entire
-generated `.emiljs-footer` element for this slide, slide number included.
-`date: false` is narrower: it suppresses only the date, leaving footer text
-and slide number alone.
+`footer: false` drops the whole bar, slide number included.
 
 ***
 
@@ -727,11 +692,7 @@ logo-alt: "emil.js showcase logo"
 
 ## Logo chrome
 
-A per-slide `logo` (SPEC A30) emits a generated `img.emiljs-logo`, anchored to
-the bottom-right corner by default. Like footer/date/slide-number, it's
-usually set once via document `defaults` and cascaded to every slide, with a
-per-slide `logo: false` opt-out; `logo-alt` is optional (an unset logo is
-decorative, `alt=""`) since a logo is branding chrome, not content.
+A `logo` sits in the bottom right corner.
 
 ***
 
@@ -749,7 +710,7 @@ This single slide overrides the document's `lang: en` with `lang: ar` /
 
 ## Hiding a block
 
-The line below is hidden with `{hidden=true}` (issue #173). It keeps its
+The line below is hidden with `{hidden=true}`. It keeps its
 space, so nothing else moves, but it is not drawn and assistive tech skips it.
 
 This sentence is hidden and you cannot see it. {hidden=true}
@@ -765,7 +726,7 @@ writing-mode: vertical-rl
 
 # 縦書きタイトル
 
-A per-slide `writing-mode: vertical-rl` override (issue #81): this slide's
+A per-slide `writing-mode: vertical-rl` override: this slide's
 text flows top-to-bottom, columns progressing right-to-left, while every
 other slide in this deck keeps the document's default `horizontal-tb`. A
 document-level `writing-mode:` key applies the same override deck-wide (see
@@ -773,159 +734,10 @@ document-level `writing-mode:` key applies the same override deck-wide (see
 
 ***
 
-## Themes
-
-This deck uses the bundled `default` theme. Three bundled themes ship
-(`default`, `dark`, `editorial`), selected via `theme: <name>`; a deck can
-also point at a local CSS file (`theme: ./themes/brand.css`), an npm
-package, or layer several (`theme: [dark, ./themes/brand.css]`, last wins).
-See `examples/reference-deck/deck-{dark,editorial,custom,layered}.md` for a
-live example of each.
-
-***
-
-## Build/export options (not visible in this rendering)
-
-- `self-contained: true` (or `--self-contained`) -- one portable `.html`
-  with CSS/runtime/assets inlined
-- `ogImage: auto` (or `--og-image`) -- a generated 1200x630 social card plus
-  `<meta>` og/twitter tags
-- CLI flags export to PDF, PNG, and PPTX
-
-***
-
-## More build/export options
-
-- `vocabulary: false` frontmatter opts a whole document out of the bundled
-  class vocabulary (location grid, edge-clipping, `.columns`/`.rows`, etc.)
-- This deck itself sets a widescreen `aspect: 1.7778` in its frontmatter
-  (SPEC A11's `--emiljs-aspect`)
-
-***
-
 ---
-variant: section
+variant: title
+footer: "variant: title"
 ---
-
-# Not built yet
-
-***
-
-## Deliberately not demonstrated here
-
-- Custom TeX macros for math -- the `renderMath` hook has no macro setting in a deck yet
-- Markdown sugar for incremental lists (`.incremental`) -- issue #185
-- Script behaviors on steps (`deck.steps.define`) -- a runtime API, not
-  Markdown; covered by `e2e/steps-behaviors.spec.ts`
-- One printed page per step (`emiljs export --format pdf --steps`) -- a CLI
-  flag, not Markdown; covered by `packages/cli/test/export.test.ts`
-- Mermaid diagrams, tabsets -- not yet implemented (Graphviz is the `graphviz` extension, shown by its own slide)
-- Third-party extensions (`extensions:`, SPEC A46 and A47) -- loaded by the
-  CLI, but the editor app, which also runs this deck, loads only the first-party
-  ones (it draws the diagram slide, and reports any other); Shiki and KaTeX are
-  built in, and this deck lists Graphviz and configures Shiki's `langs`;
-  covered by `packages/cli/test/extensions.test.ts`
-- An extension's runtime half (`runtime.js`, SPEC A47) -- it adds behavior to
-  a deck-mode page, so it needs a script of its own; the working example is
-  `examples/extensions/step-counter`, covered by its `converge` test and the
-  showcase e2e specs for step behaviors
-- An extension's CSS, vocabulary and layout templates (`style.css`, `vocabulary`,
-  `template.md`, SPEC A47) -- they come from an extension folder next to the
-  deck, which the editor app cannot load; the working example is
-  `examples/extensions/callouts`, covered by `packages/cli/test/extensions.test.ts`
-- Self-hosted fonts (`fonts:`, SPEC A31, issue #227) -- implemented, but a
-  demo needs a bundled OFL-licensed `.woff2` in this folder, which hasn't been
-  chosen yet
-- The `shiki` extension's `aliases` option (SPEC A20, A47) -- covered by tests in `packages/cli/test/highlight.test.ts`
-- The `shiki` extension's `style: theme.json` option, a custom VS Code theme file (SPEC A20, A47) -- it would restyle every code block in the deck, and the editor app cannot read it; covered by tests in `packages/cli/test/highlight.test.ts`
-  rather than a demo slide, to keep this deck's frontmatter free of options
-  that only exist for a demo
-- Layout-skeleton decks and `layout-name` (SPEC A27, issue #271) -- a
-  theme-authoring/tooling convention, not an author-facing Markdown
-  construct, so it has no demo slide here by design
-- `locked=true` on a block (SPEC A13, issue #172) -- an editor-only hint with
-  no rendered effect (it is stripped from the output), so there is nothing
-  visible to demonstrate; it only changes what the editor lets you do
-- `locked: true` slide frontmatter (SPEC A32, issue #172) -- the same
-  editor-only hint for a whole slide, likewise never rendered
-- `hidden: true` slide frontmatter (SPEC A33, issue #173) -- it has a rendered
-  effect, but that effect is the slide disappearing from presenting, print and
-  scroll, so a demo slide would just vanish from this deck
-
-***
-
----
-style:
-  font-size: 1.55%
-  gap: 0.4em
----
-
-## Syntax highlighting
-
-On by default: Shiki is a built-in extension, and `extensions: [{ name: shiki, enabled: false }]` opts out (SPEC A20, A47).
-
-```js
-import { parse, emit } from '@emiljs/core';
-
-export function render(source, mode = 'scroll') {
-  const deck = parse(source);
-  const { html } = emit(deck, { mode });
-  return deck.slides.length > 0 ? html : '';
-}
-```
-
-```r
-cars <- mtcars |>
-  subset(cyl == 4) |>
-  transform(kpl = mpg * 0.425)
-
-summary(cars$kpl)
-```
-
-```nosuchlang
-an unknown language stays plain
-```
-
-***
-
----
-style:
-  font-size: 2%
----
-
-## Your own languages
-
-The `shiki` extension's `langs` option loads a TextMate grammar JSON file from the deck folder (see this deck's frontmatter):
-
-```frob
-# a made-up language, from grammars/frob.tmLanguage.json
-frobnicate the widget 3 times and then
-repeat: "polish" until 0.5
-```
-
-***
-
----
-style:
-  font-size: 2%
----
-
-## Diagrams with Graphviz
-
-A `dot` fence is drawn at build time by the built-in `graphviz` extension (listed in this deck's frontmatter, SPEC A46, A47). It is static SVG in the surrounding text color, and a text alternative is generated from the graph (a `// alt:` line replaces it):
-
-```dot
-digraph {
-  rankdir=LR;
-  node [shape=box];
-  Markdown -> "emil.js" -> HTML;
-  "emil.js" -> Diagrams [label="extensions"];
-}
-```
-
-***
 
 # That's the showcase
-
-Most of what's landed, in one deck. Open this file's source
-(`examples/showcase-deck/deck.md`) to see every trigger syntax used above.
+Open this file's source to see every syntax used above
