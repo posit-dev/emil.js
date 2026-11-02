@@ -112,6 +112,7 @@ variant: section
 | Placeholders | `{placeholder="Click to add a title"}` | [core-syntax](references/core-syntax.md) |
 | Footer, date, slide number, logo | `defaults:` with `footer`, `date`, `slide-number`, `logo` | [core-frontmatter](references/core-frontmatter.md) |
 | Hide a block or slide | `{hidden=true}`, slide `hidden: true` | [core-syntax](references/core-syntax.md) |
+| Decks the editor also edits | what the editor writes (`left`/`top`, `locked=true`, `hidden=true`, ...), what to keep, `deck-copy.md` conflicts | [editor-roundtrip](references/editor-roundtrip.md) |
 
 ### Accessibility and Language
 

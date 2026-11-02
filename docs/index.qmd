@@ -43,6 +43,8 @@ emiljs build deck.md --out dist
 
 Head to the [Guide](guide/getting-started.qmd) to go deeper.
 
+Prefer to work on the slides themselves? The [editor](editor/index.qmd) is a canvas slide editor that writes every change back to the same Markdown file.
+
 ## Develop
 
 emil.js is a pnpm/TypeScript monorepo (Node ≥24 and pnpm):
