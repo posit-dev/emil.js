@@ -1,0 +1,15 @@
+---
+title: "Selecting and moving"
+---
+
+How to select blocks on a slide and move them around.
+
+## Selecting
+
+## Moving
+
+## Stacking order
+
+## Copy, cut, paste and duplicate
+
+## Locking and hiding

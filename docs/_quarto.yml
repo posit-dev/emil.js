@@ -7,6 +7,7 @@ project:
   render:
     - '*.qmd'
     - guide/
+    - editor/
     - frontends/
     - reference/
     - examples/*.qmd
@@ -20,6 +21,8 @@ website:
     left:
       - text: Guide
         href: guide/getting-started.qmd
+      - text: Editor
+        href: editor/index.qmd
       - text: Front-ends
         href: frontends/cli.qmd
       - text: Reference
@@ -29,9 +32,33 @@ website:
     right:
       - icon: github
         href: https://github.com/EmilHvitfeldt/emil.js
+  # The editor section has its own sidebar, listed explicitly so the order is
+  # the reading order. Quarto gives a page the first sidebar that lists it, so
+  # the editor sidebar must come before the catch-all one.
   sidebar:
-    style: floating
-    contents: auto
+    - id: editor
+      title: Editor
+      style: floating
+      contents:
+        - editor/index.qmd
+        - editor/window.qmd
+        - editor/selecting-and-moving.qmd
+        - editor/resizing-and-rotating.qmd
+        - editor/text.qmd
+        - editor/slides.qmd
+        - editor/elements.qmd
+        - editor/backgrounds.qmd
+        - editor/alignment.qmd
+        - editor/notes-and-presenting.qmd
+        - editor/files.qmd
+        - editor/shortcuts.qmd
+    - id: site
+      style: floating
+      contents:
+        - examples/index.qmd
+        - auto: frontends/*
+        - auto: guide/*
+        - auto: reference/*
 
 format:
   html:

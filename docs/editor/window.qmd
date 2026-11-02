@@ -1,0 +1,15 @@
+---
+title: "The window"
+---
+
+A tour of the editor window: the top bar, the filmstrip and sidebar, the canvas, and the panes under and beside it.
+
+## The top bar
+
+## The filmstrip and sidebar
+
+## The canvas
+
+## Speaker notes and source panes
+
+## Desktop app and browser tab

@@ -1,0 +1,9 @@
+---
+title: "Shortcuts and gestures"
+---
+
+Every keyboard shortcut, and the mouse and trackpad gestures with their modifier keys.
+
+## Keyboard shortcuts
+
+## Mouse and trackpad

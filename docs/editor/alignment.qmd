@@ -1,0 +1,15 @@
+---
+title: "Zoom, grid and guides"
+---
+
+Tools for lining things up: zoom and pan, rulers, the grid, guides and smart guides.
+
+## Zoom and pan
+
+## Rulers
+
+## Grid and snapping
+
+## Guides
+
+## Smart guides

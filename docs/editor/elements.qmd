@@ -1,0 +1,15 @@
+---
+title: "Adding elements"
+---
+
+Adding text, images, video, columns and other blocks to a slide.
+
+## Add element
+
+## Images
+
+## Video
+
+## Columns and rows
+
+## The Elements tab

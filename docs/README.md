@@ -23,6 +23,7 @@ quarto render docs/
 
 - `_quarto.yml` configures the website (navbar, sidebar, theme).
 - The `pre-render` step (`scripts/build-example-decks.mjs`) runs the emil.js CLI over `examples/reference-deck/*.md` and writes self-contained decks to `examples/decks/`, which the Examples page embeds via `<iframe>`.
+- The **Editor** section (`editor/`) is the user guide for `@emiljs/editor-app`. It has its own sidebar in `_quarto.yml`, listed explicitly so the order is the reading order, and the other sections share a catch-all sidebar that lists only their own folders. Add a new editor page to both `project.render`'s folder (automatic) and the `editor` sidebar's `contents`.
 - Build output (`_site/`, `.quarto/`) and the generated decks (`examples/decks/`) are git-ignored.
 
 ## Publishing

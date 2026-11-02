@@ -1,0 +1,13 @@
+---
+title: "Editing text"
+---
+
+Editing the text of a block in place.
+
+## Start and stop editing
+
+## The formatting toolbar
+
+## Placeholders
+
+## Tables

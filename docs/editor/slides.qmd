@@ -1,0 +1,15 @@
+---
+title: "Slides and layouts"
+---
+
+Adding, arranging and finding slides.
+
+## The filmstrip
+
+## Add a layout
+
+## Class and variant
+
+## Go to slide
+
+## Find and replace

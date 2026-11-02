@@ -1,0 +1,11 @@
+---
+title: "Notes and presenting"
+---
+
+Speaker notes, present mode and the presenter view.
+
+## Speaker notes
+
+## Present
+
+## Presenter view

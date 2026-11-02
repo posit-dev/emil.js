@@ -1,0 +1,13 @@
+---
+title: "Backgrounds and style"
+---
+
+Slide backgrounds, deck and slide styling, and logos.
+
+## Backgrounds
+
+## Global style and slide style
+
+## Logo
+
+## Fonts
