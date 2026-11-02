@@ -481,11 +481,9 @@ describe('DragResizeOverlay', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  test('holding Shift resizes an image proportionally, locked to the box’s own ratio (#205)', () => {
-    // Free-by-default/Shift-to-lock, matching the "hold Shift to constrain
-    // proportions" convention most general-canvas tools share (PowerPoint,
-    // Google Slides, Keynote, Figma, quarto-revealjs-editable) -- see
-    // DragResizeOverlay's currentBox doc comment. The locked ratio comes
+  test('an image resizes proportionally by default, locked to the box’s own ratio (#205)', () => {
+    // Locked-by-default/Shift-to-free -- see DragResizeOverlay's
+    // currentBox doc comment. The locked ratio comes
     // from the box's own current shape (w/h) at gesture start, not the
     // image's natural pixel dimensions, matching quarto-revealjs-editable's
     // `capabilities.js` resize capability.
@@ -507,13 +505,11 @@ describe('DragResizeOverlay', () => {
       clientX: 100,
       clientY: 100000,
       pointerId: 2,
-      shiftKey: true,
     });
     fireEvent.pointerUp(handle, {
       clientX: 100,
       clientY: 100000,
       pointerId: 2,
-      shiftKey: true,
     });
 
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -530,7 +526,7 @@ describe('DragResizeOverlay', () => {
     expect(h).toBeCloseTo(freeW / ratio, 2);
   });
 
-  test('shrinking an image via a corner with Shift held keeps both axes locked to the ratio (#205)', () => {
+  test('shrinking an image via a corner keeps both axes locked to the ratio (#205)', () => {
     // Regression: the generic content-minimum floor (`beginDrag`'s `minSize`,
     // meant to keep a *text* block's resize from clipping wrapped content)
     // pinned an image's height floor to wherever the gesture started --
@@ -557,13 +553,11 @@ describe('DragResizeOverlay', () => {
       clientX: -1200,
       clientY: -10,
       pointerId: 2,
-      shiftKey: true,
     });
     fireEvent.pointerUp(handle, {
       clientX: -1200,
       clientY: -10,
       pointerId: 2,
-      shiftKey: true,
     });
 
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -580,7 +574,7 @@ describe('DragResizeOverlay', () => {
     expect(w).toBeLessThan(100);
   });
 
-  test('an image resizes freely by default, without Shift held (#205)', () => {
+  test('an image resizes freely while Shift is held (#205)', () => {
     const IMG_SRC = '![alt](pic.png)\n';
     const onChange = vi.fn();
     render(
@@ -591,14 +585,24 @@ describe('DragResizeOverlay', () => {
 
     const handle = screen.getByLabelText('Resize b0 se');
     fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 2 });
-    fireEvent.pointerMove(handle, { clientX: 100, clientY: 10, pointerId: 2 });
-    fireEvent.pointerUp(handle, { clientX: 100, clientY: 10, pointerId: 2 });
+    fireEvent.pointerMove(handle, {
+      clientX: 100,
+      clientY: 10,
+      pointerId: 2,
+      shiftKey: true,
+    });
+    fireEvent.pointerUp(handle, {
+      clientX: 100,
+      clientY: 10,
+      pointerId: 2,
+      shiftKey: true,
+    });
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const source = onChange.mock.calls[0]![0].slides[0].source as string;
     const h = positionAttr(source, 'height');
     // Free resize: h tracks dy directly (10 + 1.3889%), nowhere near the
-    // ratio-locked value an identical drag produces with Shift held (above),
+    // ratio-locked value an identical drag produces without Shift (above),
     // since dy is ignored entirely while locked.
     const dyPct = (10 / SLIDE_RECT.height) * 100;
     expect(h).toBeCloseTo(10 + dyPct, 2);
