@@ -4,8 +4,43 @@ title: "Notes and presenting"
 
 Speaker notes, present mode and the presenter view.
 
+::: {.callout-note title="Keys on this page"}
+<kbd>Cmd/Ctrl+Shift+Enter</kbd> starts presenting in the desktop app, and <kbd>Escape</kbd> leaves present mode. While presenting, <kbd>S</kbd> opens the presenter view.
+:::
+
 ## Speaker notes
+
+Each slide can have notes for the person presenting it. A **Speaker notes** pane under the canvas edits the notes of the current slide. Click its bar to open it.
+
+![The Speaker notes pane open under the canvas, holding the notes for the current slide](images/notes-pane.png)
+
+The notes are Markdown, stored in the slide as a `::: notes` block. The text is written into the slide when the box loses focus, as one undo step. Empty the box and the block is removed.
+
+Slides that have notes show a **Notes** badge in the filmstrip, so you can see at a glance which ones do.
 
 ## Present
 
+**Present** runs the deck from the current slide, full screen, the way your audience would see it.
+
+- In the desktop app, use **View > Present** or <kbd>Cmd/Ctrl+Shift+Enter</kbd>.
+- In a browser tab, use **Present** in the top bar. At a narrow window it is in the **...** menu.
+
+![Present mode: the slide fills the window on a black background, with no editor chrome](images/present-mode.png)
+
+Present mode shows the deck as your audience sees it, with the editor's chrome gone. It ignores the editor's zoom and pan. A [hidden slide](slides.qmd#the-filmstrip) is skipped, as it is in print. Press <kbd>Escape</kbd> to return to editing.
+
+While you present, the deck's own navigation applies, so the keys you use in an exported deck work here too.
+
 ## Presenter view
+
+In present mode, <kbd>S</kbd> opens the **presenter view**: a second window with the next slide as a preview, your speaker notes and a timer. It is only offered while presenting, not while editing, so typing an "s" in a block never opens it.
+
+::: {.callout-warning}
+The presenter view opens as a popup window. It has not been tried in the desktop app, whose window may not allow the popup.
+:::
+
+## Related
+
+- [Slides and layouts](slides.qmd#the-filmstrip) for hiding a slide
+- [Printing and PDF](../guide/printing-pdf.qmd) for getting the deck onto paper
+- [Writing a deck](../guide/writing-a-deck.qmd) for notes in the Markdown

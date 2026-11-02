@@ -4,12 +4,70 @@ title: "Adding elements"
 
 Adding text, images, video, columns and other blocks to a slide.
 
+::: {.callout-note title="Modifier keys on this page"}
+- <kbd>Shift</kbd> with an arrow key moves a focused column splitter by a larger step.
+- <kbd>Shift</kbd> and drag a corner of an image resizes it freely. See [Resizing and rotating](resizing-and-rotating.qmd).
+:::
+
 ## Add element
+
+**Add element** in the top bar opens a menu of the kinds of block you can add.
+
+![The Add element menu: Heading, Paragraph, List, Table, Columns, Rows, Grid and Image](images/add-element-menu.png)
+
+- **Heading**, **Paragraph** and **List** add a text block, ready to edit.
+- **Table** adds a table. See [Tables](text.qmd#tables).
+- **Columns**, **Rows** and **Grid** each open a short list to choose a size: 2, 3 or 4 columns, 2, 3 or 4 rows, or a 2 by 2, 2 by 3 or 3 by 3 grid. They add a layout block you fill with other blocks. See [Columns and rows](#columns-and-rows).
+- **Image** opens a file picker and inserts the picture you choose as a new block.
+- **Video** is offered as well in the desktop app, when a deck folder is open. See [Video](#video).
+
+The new block goes at the end of the slide. With a column or row selected, **Add element** inserts inside it, and offers **Columns** (nested) but not **Rows** or **Grid**.
 
 ## Images
 
+There are several ways to put a picture on a slide, and each ends with an image block you can move and resize.
+
+- **Add element > Image** opens the file picker and inserts the picked image.
+- **Drop an image file onto the slide** and it lands where you let go: centered on the drop point, sized to fit and kept on the slide. Several files cascade from there. A drop beside the slide appends the image in the normal flow of the slide.
+- **Paste an image** to append it in flow.
+- **An empty image placeholder** (from a [layout](slides.qmd#add-a-layout)) can be filled by dropping or pasting onto it, by double-clicking it (or clicking it again once selected), or with **Add image** in the image toolbar.
+
+When the deck's folder already holds other images, every one of these paths first offers a thumbnail library of them, so you can reuse a picture instead of importing it again. **Import new file...** (or having no images yet) falls through to the operating system's file dialog.
+
+### The image toolbar
+
+Select a picture and the middle of the top bar shows its controls.
+
+![The image toolbar with five numbered controls: replace image, alt text, opacity, flip horizontal and crop](images/image-toolbar.png)
+
+1. **Replace image** swaps the picture and keeps its place and size.
+2. **Alt text** is the description screen readers read. It is a normal labelled text box, saved when you leave it. It takes focus on its own right after you fill a placeholder, since that is the next thing to do. Every picture needs one: see [Accessibility](../guide/accessibility.qmd).
+3. **Opacity** fades the picture. There is no handle for it on the canvas, so this slider is the only place to set it.
+4. **Flip horizontal** and **Flip vertical** mirror the picture. Turn both on to mirror it both ways.
+5. **Crop** opens crop handles on the picture itself.
+
+Opacity, flip and crop are saved as the `opacity`, `flip` and `crop` attributes on the image.
+
 ## Video
+
+In the desktop app, with a deck folder open, **Add element** also lists **Video**. It copies the video file you choose into the deck's `assets/` folder and adds a raw `<video ... controls>` block. A browser tab, which has no folder, does not offer it.
 
 ## Columns and rows
 
+**Columns** places blocks side by side and **Rows** stacks them. Each column or row holds its own blocks, including more columns. A **Grid** is rows of columns, which gives a table-like layout of cells you fill with anything.
+
+Click a **Columns** or **Rows** block once to select the whole block. Click it again to select the column or row under the pointer, and the middle of the bar shows its attributes (for example `.column`, or `.column width=30`).
+
+![The second column of a Columns block selected: a dashed outline around it, a splitter between the two columns, and a Column attributes field in the top bar](images/columns-selected.png)
+
+The splitter between a selected column or row and its neighbor changes the two widths. Drag it, or focus it and use the arrow keys (<kbd>Shift</kbd> for a larger step). The widths are saved as their `width` attributes.
+
 ## The Elements tab
+
+The **Elements** tab of the sidebar lists every block on the current slide, in stacking order, with its kind and the start of its text. Click a row to select the block, which is also the easiest way to select a block that sits under another one. The buttons on a row lock, hide or delete the block, and the buttons above the list restack it. See [Selecting and moving](selecting-and-moving.qmd#stacking-order).
+
+## Related
+
+- [Editing text](text.qmd)
+- [Slides and layouts](slides.qmd) for starting a slide from a layout
+- [Supported Markdown](../guide/supported-markdown.qmd) for the Markdown each block is saved as

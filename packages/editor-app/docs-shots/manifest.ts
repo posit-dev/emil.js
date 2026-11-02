@@ -8,19 +8,37 @@
  * unused. Keep it sorted.
  */
 export const SHOT_NAMES = [
+  'add-element-menu',
+  'add-layout-picker',
+  'background-framing',
+  'background-menu',
+  'class-menu',
+  'columns-selected',
   'context-menu',
   'elements-tab',
+  'filmstrip-menu',
+  'find-panel',
+  'global-style-menu',
+  'go-to-slide',
+  'guide-drag',
+  'image-toolbar',
   'marquee-select',
   'move-smart-guides',
   'multi-selection',
+  'notes-pane',
+  'placeholders',
+  'present-mode',
   'resize-image-free',
   'resize-image-locked',
   'rotate-snap',
+  'rulers-grid',
   'selected-block',
   'table-toolbar',
   'text-toolbar',
   'top-bar',
+  'view-source',
   'window-tour',
+  'zoomed-out',
 ] as const;
 
 export type ShotName = (typeof SHOT_NAMES)[number];

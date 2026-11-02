@@ -38,7 +38,16 @@ export async function goToSlide(page: Page, n: number): Promise<void> {
   await expect(canvasSlide(page)).toBeVisible();
 }
 
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface Region {
+  /** An explicit rectangle, in CSS pixels from the window's top left, for a popup whose own box is not an element. */
+  clip?: Rect;
   /** The element(s) the image is cropped to (their union); the whole window when omitted. */
   of?: Locator | Locator[];
   /** Extra room around the region, in CSS pixels. */
@@ -87,7 +96,8 @@ export async function shot(
     path: path.join(OUT_DIR, `${name}.png`),
     animations: 'disabled',
     caret: 'hide',
-    clip: region.of ? await regionBox(page, region) : undefined,
+    clip:
+      region.clip ?? (region.of ? await regionBox(page, region) : undefined),
   });
 }
 

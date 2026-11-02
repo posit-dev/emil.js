@@ -2,12 +2,67 @@
 title: "Files and saving"
 ---
 
-Opening, saving and exporting decks.
+Opening, saving and exporting decks. This page is about the **desktop app**, which is the form that works on files. A browser tab has no folder access yet: it always opens a built-in demo deck and saves nothing to disk.
+
+::: {.callout-note title="Keys on this page"}
+<kbd>Cmd/Ctrl+O</kbd> opens a folder, <kbd>Cmd/Ctrl+N</kbd> starts a new deck, <kbd>Cmd/Ctrl+S</kbd> saves and <kbd>Cmd/Ctrl+Shift+S</kbd> saves a copy to a new folder (**Save as...**).
+:::
+
+## What a deck is on disk
+
+A deck is a **folder**. Its `deck.md` is the deck, in the same Markdown the [CLI](../frontends/cli.qmd) builds. Next to it are the files it uses: pictures and video in `assets/`, style sheets, fonts, and the editor's own settings in `.emiljs/editor.json` (guides and view settings, never part of the deck).
+
+Because the deck is a plain Markdown file in a plain folder, you can edit it in any other tool, keep it in git, or hand it to an AI assistant, and open it in the editor again.
+
+[View source](window.qmd#speaker-notes-and-source-panes) shows the Markdown the editor writes, beside the canvas.
+
+![The editor with the View source pane open on the right, showing the deck's Markdown, including a block with left, top and width attributes](images/view-source.png)
 
 ## Open and create
 
+- **File > Open Folder** (<kbd>Cmd/Ctrl+O</kbd>) picks a folder, reads its `deck.md` and lists the files the deck refers to.
+- **File > New Deck** (<kbd>Cmd/Ctrl+N</kbd>) creates a new project folder with a blank `deck.md`.
+- **File > Switch Deck** lists the decks in the open folder, with the current one checked, when a folder has more than one.
+- **File > Open Recent** lists your recent decks.
+
+When there is nothing to reopen, the app shows a **launch screen** with **New deck**, **Open folder**, **Try the demo** and your recent decks (up to ten). A deck that has gone missing shows a "not found" mark and a **Remove** button, and **Clear recents** empties the list. Otherwise the app reopens where you left off: the last deck, slide and sidebar tab, and the window's size and position.
+
+In an installed app, `.md` files can be opened with it (**Open With**, or dropped on the dock icon on macOS). On Windows and Linux, a file or folder passed on the command line opens too, and when the app is already running it hands the path to that window.
+
 ## Save
+
+<kbd>Cmd/Ctrl+S</kbd> (**File > Save**) writes the deck back to its `deck.md`. A status label in the top bar reads **Saved**, **Unsaved changes**, **Saving...** or **Save failed**, and the window's title shows the file, its folder and a marker while changes are unsaved. Undoing back to the saved state clears the marker.
+
+- **Autosave** (**File > Autosave**, on by default and remembered) saves two seconds after you stop editing and as soon as the window loses focus. With it on, opening another folder, closing and quitting save first and only ask if that fails.
+- With autosave off, **Open folder**, closing the window and quitting ask whether to **Save**, **Don't save** or **Cancel** when there are unsaved changes.
+- **Save as...** (<kbd>Cmd/Ctrl+Shift+S</kbd>) copies the whole project into a new folder you name, and keeps editing there. It copies the deck, its files, style sheets, fonts and the editor settings, but not other decks. A folder that already has files is refused rather than merged into.
+
+### When the file changed on disk
+
+Every save first checks the file on disk. If something else changed it since you opened it, such as an AI assistant, git or another editor, nothing is written and a dialog offers:
+
+- **Reload from disk**: take the other change and drop yours.
+- **Save as copy**: write yours to `deck-copy.md` next to it.
+- **Overwrite**: replace the other change with yours.
+
+Autosave waits until you choose. Writes go through a temporary file and a rename, so a crash in the middle of saving cannot leave a half-written deck.
 
 ## Export and import
 
+- **File > Export Zip...** saves the whole project (decks, files, style sheets, fonts and editor settings) to a `.zip` you choose, to share or back up.
+- **File > Import Zip...** unpacks a project zip into a new folder and opens it. It never unpacks into a folder that already has files, and it refuses a zip with unsafe paths or with no deck in it.
+
+To get slides as HTML, PDF or images, build the deck with the [CLI](../frontends/cli.qmd) or [print it](../guide/printing-pdf.qmd).
+
 ## Checking assets
+
+**File > Check Assets...** compares what the deck refers to with what is in the folder, and lists any **broken reference** (a picture the deck names that is not there) and any **orphaned file** (a file nothing uses). Fonts the deck declares count as used. Run it before you share a deck.
+
+## Not built yet
+
+Dropping a folder on the window, and renaming or duplicating a deck file, are not in the editor yet.
+
+## Related
+
+- [The window](window.qmd#desktop-app-and-browser-tab) for how the two forms differ
+- [Writing a deck](../guide/writing-a-deck.qmd) for the Markdown file itself
