@@ -24,28 +24,7 @@ extensions:
 | Name | What it does | Turned on by |
 |------|--------------|--------------|
 | `shiki` | Syntax highlighting ([code-highlighting](code-highlighting.md)) | Default; `enabled: false` turns it off |
-| `katex` | `$...# Extensions
-
-An extension is a JS module that adds build-time behavior to a deck, such as rendering a code fence of its own language. A deck lists the ones it uses in the document frontmatter. Extensions run in `emiljs build`, `dev`, `export` and `build --check`.
-
-## Turn one on
-
-```yaml
----
-extensions:
-  - callouts # emiljs-extensions/callouts/ or emiljs-extensions/callouts.js next to the deck
-  - ./tools/shout.js # a file, or a folder with an index.js
-  - { name: charts, options: { palette: muted } }
----
-```
-
-- A bare name is a built-in extension, else `emiljs-extensions/<name>/` or `emiljs-extensions/<name>.js` next to the deck.
-- A path starts with `./` or `/` and is relative to the deck. `ext/a.js` (no `./`) is an error.
-- Options always go under `options:`. `{ name: charts, palette: muted }` is rejected.
-- List order is the order they apply. If two claim the same fence language or hook, the later one wins and the build warns.
-- A listed extension that cannot be loaded fails the build. It is never skipped silently.
-
- and `$...$` math as MathML | Always on |
+| `katex` | `$$...$$` and `$...$` math as MathML | Always on |
 | `graphviz` | A `dot` fence drawn as inline SVG ([diagrams](#diagrams-graphviz)) | List it: `extensions: [graphviz]` |
 
 ### Diagrams (graphviz)
