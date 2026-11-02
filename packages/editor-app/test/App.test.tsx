@@ -290,8 +290,11 @@ describe('App', () => {
   test('the native Slide, View and Edit menu events drive the canvas', () => {
     render(<App />);
     const current = (n: number): boolean =>
-      screen.getByLabelText(`Slide ${n}`).getAttribute('aria-current') ===
-      'true';
+      // A thumbnail's label gains a suffix (", section", ", locked", ...)
+      // depending on the showcase deck's slide, so match on the number only.
+      screen
+        .getByLabelText(new RegExp(`^Slide ${n}(,|$)`))
+        .getAttribute('aria-current') === 'true';
     const zoom = (): string => screen.getByText(/^\d+%$/).textContent ?? '';
 
     expect(menuEnabled('editor-prev-slide')).toBe(false);
