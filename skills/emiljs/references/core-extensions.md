@@ -65,7 +65,7 @@ digraph { rankdir=LR; Markdown -> "emil.js" -> HTML }
     - { name: graphviz, options: { engine: neato } }
   ```
 - A DOT syntax error is a warning naming the extension, and the fence stays a plain code block.
-- It works under `--sanitize` (the SVG is reduced to inert shapes and text) and in the editor app, but not in the Quarto `emiljs` format yet.
+- It works under `--sanitize` (the SVG is reduced to inert shapes and text) and in the editor app, but not in the Quarto `emiljs` format, which warns and leaves the `dot` fence as a code block (the embedded build has no graphviz).
 
 ## Write one
 
@@ -125,7 +125,7 @@ An extension can be only declarations. `examples/extensions/callouts` is the min
 
 ## Rules to follow
 
-- The build half must not use Node built-ins or the filesystem, so it runs the same in the CLI, the editor and Quarto. Escape anything from the source you put in HTML.
+- The build half must not use Node built-ins or the filesystem, so it runs the same in the CLI, the editor and Quarto (the Quarto `emiljs` format loads `emiljs-extensions/` folders next to the document with the same loader). Escape anything from the source you put in HTML.
 - Markup an extension emits uses `data-ext-<name>` attributes and `ext-<name>-*` classes. Never `emiljs-` or `data-emiljs-`.
 - A fence handler's output replaces the code block. The block keeps its anchor through a wrapper `div`, so the editor can still select it.
 - Under `--sanitize` the output still goes through the sanitizer: use only already-allowed tags, plus `data-ext-*`.

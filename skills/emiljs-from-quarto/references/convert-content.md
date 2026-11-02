@@ -161,7 +161,7 @@ augment(forested_fit, new_data = forested_train)
 
 A chunk that makes an interactive widget (an htmlwidget, a countdown timer, a plot library) prints something too: `CHUNK_OUTPUT_MISSING`, and say it is interactive in the todo.
 
-`{dot}` becomes a plain ```` ```dot ```` fence (drop the braces and any chunk options) and the deck frontmatter gets `extensions:` with `- graphviz` (add the list, or the item, if it is missing). If the chunk had a `fig-alt` option, put it first in the fence as a `// alt: ...` line. This works with `emiljs build`; the Quarto `emiljs` format does not run the `graphviz` extension yet.
+`{dot}` becomes a plain ```` ```dot ```` fence (drop the braces and any chunk options) and the deck frontmatter gets `extensions:` with `- graphviz` (add the list, or the item, if it is missing). If the chunk had a `fig-alt` option, put it first in the fence as a `// alt: ...` line. This works with `emiljs build`; the Quarto `emiljs` format has no `graphviz` extension (it warns and keeps the fence as code).
 
 `{ojs}`, `{mermaid}`, `{observable}`: no fence, a `DIAGRAM_BLOCK` todo. emil.js has no block for them. The source stays in the `.qmd`.
 
