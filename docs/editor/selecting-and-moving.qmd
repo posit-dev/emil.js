@@ -6,6 +6,8 @@ How to select blocks on a slide and move them around.
 
 ## Selecting
 
+![A picture selected on a slide, with a dashed outline, four corner handles and a rotation handle](images/selected-block.png)
+
 ## Moving
 
 ## Stacking order

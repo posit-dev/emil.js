@@ -8,4 +8,6 @@ The emil.js editor is a canvas-based slide editor. You work on the slides themse
 
 ## A first look
 
+![The editor window with its eight regions numbered: the top bar in three parts, the sidebar tabs, the filmstrip, the canvas, the zoom control and the speaker notes bar](images/window-tour.png)
+
 ## Where to go next

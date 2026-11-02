@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="A pair of hiking boots">
+  <rect width="400" height="400" fill="#e8efe6"/>
+  <path d="M110 90h70l8 120 90 20c24 6 36 22 36 46v24H90V90z" fill="#8a5a3c"/>
+  <path d="M90 300h224v24H90z" fill="#3b2a20"/>
+  <path d="M110 120h70M110 150h74M110 180h78" stroke="#e8efe6" stroke-width="8" stroke-linecap="round"/>
+</svg>

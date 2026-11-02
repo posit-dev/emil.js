@@ -12,7 +12,8 @@
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "docs:shots": "pnpm --filter @emiljs/editor-app docs:shots"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",

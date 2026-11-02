@@ -6,6 +6,8 @@ A tour of the editor window: the top bar, the filmstrip and sidebar, the canvas,
 
 ## The top bar
 
+![The top bar while a heading is being edited: styling controls on the left, the text formatting toolbar in the middle, actions on the right](images/top-bar.png)
+
 ## The filmstrip and sidebar
 
 ## The canvas

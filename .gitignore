@@ -21,5 +21,8 @@ docs/examples/decks
 /*.pptx
 /og-image.png
 
+# Raw output of `pnpm docs:shots`, before sync.mjs copies the changed images into docs/editor/images
+packages/editor-app/docs-shots/.out
+
 # editor-app's dev-only scratch deck folder (emptied and re-seeded on every `tauri dev` launch)
 packages/editor-app/dev-deck

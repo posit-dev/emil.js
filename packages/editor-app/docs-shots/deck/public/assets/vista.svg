@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="A mountain range at dusk">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#27406b"/>
+      <stop offset="0.65" stop-color="#e58a5b"/>
+      <stop offset="1" stop-color="#f4c98a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <circle cx="470" cy="190" r="46" fill="#fbe3b0"/>
+  <polygon points="0,400 0,250 90,170 170,255 260,150 360,270 450,190 540,265 640,200 640,400" fill="#3b4a6b"/>
+  <polygon points="0,400 0,320 110,255 200,330 300,240 410,340 520,270 640,335 640,400" fill="#1f2a44"/>
+</svg>
