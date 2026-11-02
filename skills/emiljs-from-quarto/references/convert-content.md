@@ -129,7 +129,7 @@ A fence with a language copies as is. A Pandoc attribute fence is rewritten to t
 
 becomes a fence ending in ` ```python `. `code-line-numbers` with specific lines, or reveal's `1|3-4` stepping (including `"1|"`), is a `LINE_HIGHLIGHT` todo. `filename`, `code-copy`, `code-fold`, `code-overflow`: note.
 
-**Code that shows Quarto source** (a fence containing `:::` lines, `---` or `##`) is common in teaching decks. Copy it as a fence, using one more backtick than the longest run inside it. At the top level of a slide that is safe. **Inside a fenced div (a column, a callout) it is not**: the first `:::` line in the fence closes the div early ([#501](https://github.com/EmilHvitfeldt/emil.js/issues/501)). Until that is fixed, put such a block in the div as a 4-space indented code block (it loses highlighting), or move the fence out of the div. Check the built HTML for a stray `<pre><code>:::`.
+**Code that shows Quarto source** (a fence containing `:::` lines, `---` or `##`) is common in teaching decks. Copy it as a fence, using one more backtick than the longest run inside it. A fence is opaque to the fenced-div parser, so this is safe at the top level of a slide and inside a fenced div (a column, a callout) alike.
 
 A raw `<div>` or `<span>` block that contains Markdown (common for escaped or pre-formatted text) breaks at the first blank line in emil.js. Rewrite it as a fenced div, or as a fence when it only shows source code.
 

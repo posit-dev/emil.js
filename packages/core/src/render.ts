@@ -33,6 +33,7 @@ import Token from 'markdown-it/lib/token.mjs';
 import type { IOptions } from 'sanitize-html';
 import { markdownItBracketedSpan } from './bracketed-span.js';
 import { assertSafeToken, assertSafeValue } from './css-safety.js';
+import { installFencedDivRule } from './fenced-div.js';
 import { markdownItMath, type MathEnv, type RenderMath } from './math.js';
 import type { BoundFenceHandler, ExtensionRegistry } from './extensions.js';
 import type { Deck, ElementPosition, Slide } from './types.js';
@@ -98,6 +99,9 @@ function createMarkdownIt(): MarkdownIt {
     validate: () => true,
     render: renderContainerDiv,
   });
+  // The plugin's own block rule closes a div on the first `:::` line, even one
+  // inside a code fence (issue #501); swap in one whose close scan skips fences.
+  installFencedDivRule(md);
 
   // Pandoc's bare-word shorthand: `::: notes` means `::: {.notes}` (a single
   // word with no braces is one class). This is what Pandoc and Quarto write for
