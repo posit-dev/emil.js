@@ -36,6 +36,11 @@
   align-items: stretch;
 }
 
+/* Speaker notes have their own panel; their row stays in the DOM (drag-reorder indexes rows by block position) but is not shown. */
+.element-list-row-wrap[hidden] {
+  display: none;
+}
+
 .element-list-row-wrap:hover .element-list-row-delete,
 .element-list-row-wrap:focus-within .element-list-row-delete,
 .element-list-row-wrap:hover .element-list-row-lock,

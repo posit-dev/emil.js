@@ -99,6 +99,123 @@ describe('ElementList', () => {
     );
   });
 
+  test('issue #541: a positioned or captioned image is labeled Image, not Container', () => {
+    const src = `::: {left=8 top=35 width=30 height=35}\n![A vista](a.svg)\n:::\n\n![Cap](b.svg)\n\nA caption {.caption}\n`;
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getAllByLabelText('Image block')).toHaveLength(2);
+    expect(screen.queryByLabelText('Container block')).toBeNull();
+  });
+
+  test('an `.aside` block is labeled Aside, not Container', () => {
+    const src = `text one\n\n::: {.aside}\nAn aside.\n:::\n`;
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getByLabelText('Aside block')).not.toBeNull();
+    expect(screen.queryByLabelText('Container block')).toBeNull();
+  });
+
+  test('every `.callout-*` block is labeled Callout, not Container', () => {
+    const src = `::: {.callout-note}\nA note.\n:::\n\n::: {.callout-tip}\n## Tip\nBody.\n:::\n\n::: {.callout-warning title="T"}\nWarn.\n:::\n`;
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getAllByLabelText('Callout block')).toHaveLength(3);
+    expect(screen.queryByLabelText('Block block')).toBeNull();
+    expect(screen.queryByLabelText('Container block')).toBeNull();
+  });
+
+  test('a collapsible callout (a `<details>`) is labeled Callout', () => {
+    const src = `::: {.callout-note collapse="true"}\n## Starts collapsed\nBody.\n:::\n\n::: {.callout-tip collapse="false"}\n## Starts expanded\nBody.\n:::\n`;
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getAllByLabelText('Callout block')).toHaveLength(2);
+    expect(screen.queryByLabelText('Block block')).toBeNull();
+  });
+
+  test('a display-math block is labeled Math, not Container', () => {
+    const src =
+      '```{=html}\n<span class="katex"><math display="block"><mi>x</mi></math></span>\n```\n\n```{=html}\n<math display="block"><mi>y</mi></math>\n```\n\n```{=html}\n<math display="block"><mi>z</mi></math><span class="emiljs-equation-number">(1)</span>\n```\n';
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getAllByLabelText('Math block')).toHaveLength(3);
+    expect(screen.queryByLabelText('Container block')).toBeNull();
+  });
+
+  test('a raw HTML block (fence or bare) is labeled HTML, not Container', () => {
+    const src =
+      '```{=html}\n<div class="raw-demo"><strong>Raw</strong></div>\n```\n\n<div>bare</div>\n';
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getAllByLabelText('HTML block')).toHaveLength(2);
+    expect(screen.queryByLabelText('Container block')).toBeNull();
+  });
+
+  test('a block holding only a video or audio is labeled by the media', () => {
+    const src =
+      '<video id="v" src="a.webm" controls></video>\n\n<audio src="a.mp3" controls>\n</audio>\n\ntext\n';
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getByLabelText('Video block')).not.toBeNull();
+    expect(screen.getByLabelText('Audio block')).not.toBeNull();
+    expect(screen.getByLabelText('Paragraph block')).not.toBeNull();
+  });
+
+  test('a Graphviz diagram is labeled Graphviz diagram, not HTML or Container', () => {
+    const src =
+      '```{=html}\n<figure class="ext-graphviz-figure" data-ext-graphviz="dot" role="img" aria-label="A to B"><svg></svg></figure>\n```\n';
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getByLabelText('Graphviz diagram block')).not.toBeNull();
+    expect(screen.queryByLabelText('HTML block')).toBeNull();
+    expect(screen.queryByLabelText('Container block')).toBeNull();
+  });
+
+  test('a generic positioned div is named by its first child', () => {
+    const src =
+      '::: {left=5 top=25 width=40 height=30}\ntext\n\nmore\n:::\n\n::: {left=55 top=55 width=40 height=30}\n- a\n- b\n:::\n';
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getByLabelText('Paragraph container block')).not.toBeNull();
+    expect(screen.getByLabelText('List container block')).not.toBeNull();
+  });
+
+  test('an empty step gate is not listed, a step with content is', () => {
+    const src =
+      '::: {#t}\ntarget\n:::\n\n::: {.step for="#t"}\n:::\n\n::: {.step}\nreal step\n:::\n';
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(within(elementList()).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  test('a tabset is labeled Tabset, not Container', () => {
+    const src = `::: {.panel-tabset}\n### One\nA.\n\n### Two\nB.\n:::\n`;
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getByLabelText('Tabset block')).not.toBeNull();
+    expect(screen.queryByLabelText('Container block')).toBeNull();
+  });
+
+  test('columns and rows are labeled by their class', () => {
+    const src = `:::: {.columns}\n::: {.column}\nL\n:::\n::::\n\n:::: {.rows}\n::: {.row}\nR\n:::\n::::\n`;
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.getByLabelText('Columns block')).not.toBeNull();
+    expect(screen.getByLabelText('Rows block')).not.toBeNull();
+    expect(screen.queryByLabelText('Container block')).toBeNull();
+  });
+
+  test('a speaker-notes block is not listed: it has its own panel', () => {
+    const src = `text one\n\n::: notes\nSay this aloud.\n:::\n\ntext two\n`;
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    const rows = within(elementList()).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(
+      screen.queryByRole('listitem', { name: /Speaker notes/ }),
+    ).toBeNull();
+    expect(screen.queryByLabelText('Container block')).toBeNull();
+  });
+
   test('issue #263: the preview strips Markdown syntax instead of showing raw source', () => {
     const src = `- [x] Ship tables\n`;
     render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);

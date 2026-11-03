@@ -97,6 +97,22 @@ const TAG_LABELS: Record<string, string> = {
   DIV: 'Container',
 };
 
+/**
+ * Labels for a fenced div by its bundled class, so a recognizable construct
+ * is not listed as a generic "Container". The editor sees the authored div
+ * (`notes`); the rendered output uses `emiljs-notes` (SPEC A42).
+ */
+const CLASS_LABELS: Record<string, string> = {
+  aside: 'Aside',
+  notes: 'Speaker notes',
+  'emiljs-notes': 'Speaker notes',
+  'panel-tabset': 'Tabset',
+  columns: 'Columns',
+  column: 'Column',
+  rows: 'Rows',
+  row: 'Row',
+};
+
 /** A short, non-pictographic glyph distinguishing a row's type at a glance, matched to its `TAG_LABELS`/`labelFor` label rather than the DOM tag directly (so "Image" -- a `<p>` wrapping only an `<img>` -- gets its own icon distinct from "Paragraph"). */
 const TYPE_ICONS: Record<string, string> = {
   Heading: 'H',
@@ -108,16 +124,148 @@ const TYPE_ICONS: Record<string, string> = {
   'Code block': '</>',
   Container: '▢',
   Image: '▣',
+  Math: '∑',
+  HTML: '<>',
+  Video: '▶',
+  Audio: '♪',
+  Embed: '⧉',
+  'Graphviz diagram': '⬡',
+  Aside: '◫',
+  Callout: '!',
+  'Speaker notes': '✎',
+  Tabset: '⊟',
+  Columns: '⫴',
+  Column: '▯',
+  Rows: '☰',
+  Row: '▬',
 };
 
 export function iconFor(label: string): string {
+  // "<kind> container" (a `<div>` named by its first child) keeps the
+  // container icon.
+  if (label.endsWith(' container')) return TYPE_ICONS.Container!;
   return TYPE_ICONS[label] ?? '•';
+}
+
+/**
+ * A positioned image (`::: {left=8 top=35}` around `![](...)`) is a `<div>`
+ * whose only element child is an image paragraph, and a captioned image
+ * (SPEC A29) is a `<figure>` holding an `<img>` plus a `<figcaption>`. Both
+ * read as "Image" in the list. Label-only: `isImageElement` stays strict
+ * because the formatting toolbar and text editing share it.
+ */
+function isWrappedImage(el: Element): boolean {
+  if (el.tagName === 'DIV') {
+    return el.children.length === 1 && isImageElement(el.children[0]!);
+  }
+  if (el.tagName === 'FIGURE') {
+    return (
+      el.getAttribute('role') !== 'img' &&
+      el.querySelector(':scope > img, :scope > p > img') !== null
+    );
+  }
+  return false;
+}
+
+/**
+ * A display-math block (`$$...$$`, SPEC A36) is an anchored wrapper `<div>`
+ * around the renderer's MathML, either a bare `<math>` or KaTeX's
+ * `<span class="katex"><math>`, plus an equation-number span when labelled.
+ * Hand-written MathML in a `{=html}` fence has the same shape.
+ */
+function isDisplayMath(el: Element): boolean {
+  if (el.tagName !== 'DIV') return false;
+  // A labelled equation (`{#eq-x number=1}`, SPEC A41) adds a number span
+  // beside the formula.
+  const parts = Array.from(el.children).filter(
+    (c) => !c.classList.contains('emiljs-equation-number'),
+  );
+  if (parts.length !== 1) return false;
+  const child = parts[0]!;
+  return (
+    child.tagName.toLowerCase() === 'math' ||
+    (child.tagName === 'SPAN' && child.querySelector('math') !== null)
+  );
+}
+
+const MEDIA_LABELS: Record<string, string> = {
+  VIDEO: 'Video',
+  AUDIO: 'Audio',
+  IFRAME: 'Embed',
+};
+
+/**
+ * A block whose only content is a media element: a one-line `<video ...>
+ * </video>` is inline HTML, so it arrives as a `<p>` around the element, and a
+ * multi-line one arrives in the anchored raw-HTML wrapper `<div>` (SPEC A34).
+ */
+function mediaLabel(el: Element): string | null {
+  if (el.tagName !== 'P' && el.tagName !== 'DIV') return null;
+  if (el.children.length !== 1 || el.textContent?.trim()) return null;
+  return MEDIA_LABELS[el.children[0]!.tagName] ?? null;
+}
+
+/**
+ * An empty step gate (`::: {.step for="#x"}` with nothing inside, SPEC A45) is
+ * a step with no content of its own: it only drives another element's state,
+ * so it is not listed.
+ */
+function isEmptyStepGate(el: Element | null): boolean {
+  return (
+    !!el &&
+    el.tagName === 'DIV' &&
+    el.hasAttribute('data-step') &&
+    el.children.length === 0 &&
+    !el.textContent?.trim()
+  );
 }
 
 /** A human label for a block's type, read off its live DOM node's tag (a `<p>` wrapping only an `<img>` is labeled "Image" rather than "Paragraph"). */
 export function labelFor(el: Element | null): string {
   if (!el) return 'Block';
-  if (isImageElement(el)) return 'Image';
+  if (isImageElement(el) || isWrappedImage(el)) return 'Image';
+  if (isDisplayMath(el)) return 'Math';
+  const media = mediaLabel(el);
+  if (media) return media;
+  // The `graphviz` extension's diagram (`<figure data-ext-graphviz>`, SPEC
+  // A46), bare or inside the anchored wrapper `<div>` a fence handler gets.
+  if (
+    el.matches('[data-ext-graphviz]') ||
+    el.querySelector(':scope > [data-ext-graphviz]')
+  ) {
+    return 'Graphviz diagram';
+  }
+  if (el.tagName === 'ASIDE') return 'Speaker notes';
+  if (el.tagName === 'DIV' || el.tagName === 'DETAILS') {
+    for (const cls of el.classList) {
+      const label = CLASS_LABELS[cls];
+      if (label) return label;
+      // Bundled callouts: `.callout-note`, `.callout-tip`, ... (a `collapse=`
+      // callout is a `<details>`, not a `<div>`).
+      if (cls.startsWith('callout-')) return 'Callout';
+    }
+  }
+  // A raw HTML block (SPEC A34) renders inside a wrapper `<div>` carrying
+  // only the anchor. The DOM does not mark where the wrapper came from, so a
+  // `<div>` with no class, id or style is read as raw HTML.
+  if (
+    el.tagName === 'DIV' &&
+    el.classList.length === 0 &&
+    !el.id &&
+    !el.hasAttribute('style')
+  ) {
+    return 'HTML';
+  }
+  // Any other `<div>` (a positioned `::: {left=5 top=25}`, a custom class) is
+  // a generic container, named by what its first child is: "Paragraph
+  // container", "List container", and so on.
+  const first = el.tagName === 'DIV' ? el.firstElementChild : null;
+  if (first) {
+    const inner = labelFor(first);
+    if (inner !== 'Container' && inner !== 'Block') {
+      return `${inner} container`;
+    }
+  }
   return TAG_LABELS[el.tagName] ?? 'Block';
 }
 
@@ -511,7 +659,12 @@ export function ElementList({
           const childClass = structuralChildClass(slide.source, block);
           return (
             <Fragment key={block.anchor}>
-              <div className="element-list-row-wrap">
+              <div
+                className="element-list-row-wrap"
+                hidden={
+                  label === 'Speaker notes' || isEmptyStepGate(el) || undefined
+                }
+              >
                 <button
                   type="button"
                   role="listitem"
