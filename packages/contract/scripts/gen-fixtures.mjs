@@ -48,10 +48,12 @@ const fixtures = {
     input: `# Steps\n\n<ul>\n<li data-step>First</li>\n<li data-step data-step-at="2">Second</li>\n</ul>\n`,
     body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Steps</h1>
+<div data-emiljs-anchor="b1">
 <ul>
 <li data-step>First</li>
 <li data-step data-step-at="2">Second</li>
 </ul>
+</div>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
@@ -272,9 +274,11 @@ const fixtures = {
     input: `# Video\n\n<video src="clip.mp4" controls>\n<source src="clip.webm" type="video/webm">\n</video>\n`,
     body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Video</h1>
+<div data-emiljs-anchor="b1">
 <video src="clip.mp4" controls>
 <source src="clip.webm" type="video/webm">
 </video>
+</div>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
@@ -282,8 +286,10 @@ const fixtures = {
     input: `# Embed\n\n<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315" allowfullscreen>\n</iframe>\n`,
     body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
 <h1 data-emiljs-anchor="b0">Embed</h1>
+<div data-emiljs-anchor="b1">
 <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315" allowfullscreen>
 </iframe>
+</div>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
