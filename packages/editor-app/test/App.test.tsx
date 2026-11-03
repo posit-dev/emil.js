@@ -287,8 +287,11 @@ describe('App', () => {
     expect(screen.getByRole('slider', { name: 'Zoom level' })).not.toBeNull();
   });
 
-  test('the native Slide, View and Edit menu events drive the canvas', () => {
+  test('the native Slide, View and Edit menu events drive the canvas', async () => {
     render(<App />);
+    // The filmstrip fills in after the first render; next-slide is a no-op
+    // until there is a second slide (issue #513).
+    await screen.findByLabelText(/^Slide 2(,|$)/);
     const current = (n: number): boolean =>
       // A thumbnail's label gains a suffix (", section", ", locked", ...)
       // depending on the showcase deck's slide, so match on the number only.
@@ -583,8 +586,13 @@ describe('App', () => {
       await waitFor(() => {
         expect(screen.getByText(/Save failed: disk full/)).not.toBeNull();
       });
-      expect(saveIndicator().dataset.saveState).toBe('error');
-      expect(saveEnabled()).toBe(true);
+      // The status text, the indicator and the native Save item's enabled flag
+      // (pushed from an effect, after the 'saving' -> 'error' transition) land
+      // in separate renders, so wait for them rather than read them at once.
+      await waitFor(() => {
+        expect(saveIndicator().dataset.saveState).toBe('error');
+        expect(saveEnabled()).toBe(true);
+      });
     });
 
     test('the native File > Save menu event saves, and File > Open Folder opens', async () => {
