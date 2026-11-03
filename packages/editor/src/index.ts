@@ -9,6 +9,23 @@ import { CONTRACT_VERSION } from '@emiljs/contract';
 /** The contract version this build of the editor targets. */
 export const SUPPORTED_CONTRACT_VERSION = CONTRACT_VERSION;
 
+export {
+  createTranslator,
+  DEFAULT_LOCALE,
+  I18nProvider,
+  negotiateLocale,
+  primaryLanguage,
+  registerMessages,
+  SUPPORTED_LOCALES,
+  useT,
+} from './i18n/index.js';
+export type {
+  Catalog,
+  EditorMessageKey,
+  I18nProviderProps,
+  MessageParams,
+  Translator,
+} from './i18n/index.js';
 export { SlidePropertyEditor } from './SlidePropertyEditor.js';
 export type {
   FieldWrapper,

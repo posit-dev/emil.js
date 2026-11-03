@@ -60,6 +60,7 @@ import {
   type BlockType,
 } from './blockType.js';
 import { getElementKind } from './elementKind.js';
+import { useT } from './i18n/index.js';
 import { findSlideEl } from './useBlockBoxes.js';
 import { elementToMarkdown } from './richText.js';
 import {
@@ -228,6 +229,7 @@ export function BlockTextEditor({
   onDone,
   onAdvance,
 }: BlockTextEditorProps): React.JSX.Element | null {
+  const { t } = useT();
   const { deck, rootEl, index: navIndex, editSlide } = useEmilDeck();
   const activeIndex = index ?? navIndex;
   const maybeSlide = deck.slides[activeIndex];
@@ -747,13 +749,13 @@ export function BlockTextEditor({
 
   return (
     <form
-      aria-label="Slide block text"
+      aria-label={t('blockText.label')}
       onSubmit={(e) => e.preventDefault()}
       style={{ display: 'grid', gap: '0.5rem' }}
     >
       {slide.blocks.map((block) => (
         <label key={`${slide.id}-${block.anchor}`}>
-          {`Block ${block.anchor}`}
+          {t('blockText.block', { anchor: block.anchor })}
           <textarea
             defaultValue={blockText(slide.source, block)}
             onBlur={(e) => commitField(block, e.target.value)}
