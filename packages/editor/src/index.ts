@@ -16,6 +16,8 @@ export type {
 } from './SlidePropertyEditor.js';
 export { DocumentThemeEditor } from './DocumentThemeEditor.js';
 export type { DocumentThemeEditorProps } from './DocumentThemeEditor.js';
+export { ThemePopover } from './ThemePopover.js';
+export type { ThemePopoverProps } from './ThemePopover.js';
 export { TokenFieldGrid } from './TokenFieldGrid.js';
 export type { TokenFieldGridProps } from './TokenFieldGrid.js';
 export {

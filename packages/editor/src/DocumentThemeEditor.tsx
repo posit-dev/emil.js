@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { useEmilDeck } from '@emiljs/react';
 import { BUNDLED_THEMES } from '@emiljs/themes';
 import { LogoField, type LogoCommit } from './LogoField.js';
+import { ThemePopover } from './ThemePopover.js';
 import { TokenFieldGrid } from './TokenFieldGrid.js';
 import { useThemeSwatches } from './themeSwatches.js';
 
@@ -83,82 +84,58 @@ export function DocumentThemeEditor({
   );
 
   return (
-    <details style={{ position: 'relative' }}>
-      <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-        Global style
-      </summary>
-      <div
-        style={{
-          position: 'absolute',
-          top: '100%',
-          left: 0,
-          zIndex: 100,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.5rem',
-          background: '#fff',
-          border: '1px solid #ccc',
-          borderRadius: '4px',
-          padding: '0.5rem',
-          marginTop: '0.25rem',
-          minWidth: '14rem',
-          maxHeight: '24rem',
-          overflowY: 'auto',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-        }}
-      >
+    <ThemePopover label="Global style" gap="0.5rem">
+      <label style={fieldStyle}>
+        Theme
+        <select
+          value={customMode ? CUSTOM_THEME : currentTheme || 'default'}
+          onChange={(e) => {
+            if (e.target.value === CUSTOM_THEME) {
+              setCustomMode(true);
+              return;
+            }
+            setCustomMode(false);
+            editDocConfig({ theme: e.target.value });
+          }}
+        >
+          {BUNDLED_THEMES.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+          <option value={CUSTOM_THEME}>Custom…</option>
+        </select>
+      </label>
+
+      {customMode && (
         <label style={fieldStyle}>
-          Theme
-          <select
-            value={customMode ? CUSTOM_THEME : currentTheme || 'default'}
-            onChange={(e) => {
-              if (e.target.value === CUSTOM_THEME) {
-                setCustomMode(true);
-                return;
-              }
-              setCustomMode(false);
-              editDocConfig({ theme: e.target.value });
+          Custom theme (path or package)
+          <input
+            type="text"
+            aria-label="Custom theme path or package"
+            defaultValue={isBundled ? '' : currentTheme}
+            onBlur={(e) => {
+              const v = e.target.value.trim();
+              editDocConfig({ theme: v || undefined });
             }}
-          >
-            {BUNDLED_THEMES.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-            <option value={CUSTOM_THEME}>Custom…</option>
-          </select>
+          />
         </label>
+      )}
 
-        {customMode && (
-          <label style={fieldStyle}>
-            Custom theme (path or package)
-            <input
-              type="text"
-              aria-label="Custom theme path or package"
-              defaultValue={isBundled ? '' : currentTheme}
-              onBlur={(e) => {
-                const v = e.target.value.trim();
-                editDocConfig({ theme: v || undefined });
-              }}
-            />
-          </label>
-        )}
+      <LogoField
+        scope="document"
+        logo={typeof defaults?.logo === 'string' ? defaults.logo : undefined}
+        logoAlt={defaults?.['logo-alt']}
+        onPickLogo={onPickLogo}
+        onCommit={commitLogo}
+      />
 
-        <LogoField
-          scope="document"
-          logo={typeof defaults?.logo === 'string' ? defaults.logo : undefined}
-          logoAlt={defaults?.['logo-alt']}
-          onPickLogo={onPickLogo}
-          onCommit={commitLogo}
-        />
-
-        <TokenFieldGrid
-          style={authoredStyle}
-          onFieldChange={commitStyleToken}
-          swatches={swatches}
-          scopeKey="document"
-        />
-      </div>
-    </details>
+      <TokenFieldGrid
+        style={authoredStyle}
+        onFieldChange={commitStyleToken}
+        swatches={swatches}
+        scopeKey="document"
+      />
+    </ThemePopover>
   );
 }
