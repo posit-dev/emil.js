@@ -28,19 +28,6 @@ const GROUPS: { label: string; group: TokenDef['group'] }[] = [
   { label: 'Spacing', group: 'spacing' },
 ];
 
-const fieldStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '0.15rem',
-};
-
-const labelRowStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  gap: '0.5rem',
-  fontSize: '0.8rem',
-};
-
 export interface TokenFieldGridProps {
   /** The as-authored `style` map at this scope (document or one slide). */
   style: Record<string, unknown> | undefined;
@@ -76,18 +63,25 @@ export function TokenFieldGrid({
   scopeKey,
 }: TokenFieldGridProps): React.JSX.Element {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+    <div
+      className="ed-token-grid"
+      style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}
+    >
       {GROUPS.map(({ label, group }) => {
         const defs = TOKEN_DEFS.filter(
           (t) => t.group === group && !exclude.includes(t.name),
         );
         if (defs.length === 0) return null;
         return (
-          <div
+          <section
             key={group}
+            className="ed-token-group"
+            aria-label={label}
             style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}
           >
-            <span style={{ fontSize: '0.7rem', color: '#666' }}>{label}</span>
+            <h3 className="ed-token-group-title" style={groupTitleStyle}>
+              {label}
+            </h3>
             {defs.map((def) => (
               <TokenField
                 key={`${scopeKey}-${def.name}`}
@@ -97,13 +91,44 @@ export function TokenFieldGrid({
                 swatches={swatches}
               />
             ))}
-          </div>
+          </section>
         );
       })}
     </div>
   );
 }
 
+// Layout-critical fallbacks only; the editor app's chrome CSS owns the look.
+const groupTitleStyle: React.CSSProperties = {
+  margin: 0,
+  fontSize: '0.7rem',
+  fontWeight: 600,
+  color: '#666',
+  textTransform: 'uppercase',
+  letterSpacing: '0.04em',
+};
+
+const rowStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '0.15rem',
+};
+
+const rowHeadStyle: React.CSSProperties = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: '0.5rem',
+  fontSize: '0.8rem',
+};
+
+const controlStyle: React.CSSProperties = {
+  display: 'flex',
+  gap: '0.35rem',
+  alignItems: 'center',
+};
+
+/** The reset control: a small icon button that removes the authored key so the token falls back to the theme. */
 function ClearButton({
   name,
   onClear,
@@ -114,10 +139,12 @@ function ClearButton({
   return (
     <button
       type="button"
+      className="ed-token-reset"
       aria-label={`Clear ${name}`}
+      title="Reset to theme"
       onClick={onClear}
       style={{
-        fontSize: '0.7rem',
+        fontSize: '0.8rem',
         lineHeight: 1,
         padding: '0 0.25rem',
         border: 'none',
@@ -125,8 +152,29 @@ function ClearButton({
         cursor: 'pointer',
       }}
     >
-      ×
+      <span aria-hidden="true">↺</span>
     </button>
+  );
+}
+
+/** A row's name, a "set" dot when the token is authored here, and its reset control. */
+function RowHead({
+  name,
+  isSet,
+  onClear,
+}: {
+  name: string;
+  isSet: boolean;
+  onClear: () => void;
+}): React.JSX.Element {
+  return (
+    <span className="ed-token-head" style={rowHeadStyle}>
+      <span className="ed-token-name">
+        {isSet && <span className="ed-token-dot" aria-hidden="true" />}
+        {name}
+      </span>
+      {isSet && <ClearButton name={name} onClear={onClear} />}
+    </span>
   );
 }
 
@@ -143,6 +191,13 @@ function TokenField({
 }): React.JSX.Element {
   const range = NUMERIC_TOKEN_RANGES[def.name];
   const isSet = value !== '';
+  const clear = () => onChange(undefined);
+  const rowProps = {
+    className: 'ed-token-row',
+    'data-set': isSet ? 'true' : 'false',
+    'data-kind': def.group === 'color' ? 'color' : range ? 'number' : 'text',
+    style: rowStyle,
+  };
 
   if (def.group === 'color') {
     return (
@@ -151,20 +206,18 @@ function TokenField({
       // accessible name as the input (a `<label>` associates with *every*
       // form control it contains, not just the first), making them
       // indistinguishable to assistive tech and to `getByLabelText` alike.
-      <div style={fieldStyle}>
-        <span style={labelRowStyle}>
-          {def.name}
-          {isSet && (
-            <ClearButton name={def.name} onClear={() => onChange(undefined)} />
-          )}
-        </span>
-        <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+      <div {...rowProps}>
+        <RowHead name={def.name} isSet={isSet} onClear={clear} />
+        <div className="ed-token-control" style={controlStyle}>
           <ColorPicker
             label={def.name}
             value={value || undefined}
             swatches={swatches}
             onChange={onChange}
           />
+          <span className="ed-token-readout" aria-hidden="true">
+            {isSet ? value : 'inherited'}
+          </span>
         </div>
       </div>
     );
@@ -181,16 +234,12 @@ function TokenField({
       // A plain `div`, not `label`, for the same reason as the color field
       // above: two form controls (the range and its paired number box) would
       // otherwise share one accessible name.
-      <div style={fieldStyle}>
-        <span style={labelRowStyle}>
-          {def.name}
-          {isSet && (
-            <ClearButton name={def.name} onClear={() => onChange(undefined)} />
-          )}
-        </span>
-        <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+      <div {...rowProps}>
+        <RowHead name={def.name} isSet={isSet} onClear={clear} />
+        <div className="ed-token-control" style={controlStyle}>
           <input
             type="range"
+            className="ed-token-range"
             aria-label={def.name}
             min={range.min}
             max={range.max}
@@ -200,40 +249,37 @@ function TokenField({
               onChange(formatNumericToken(Number(e.target.value), unit))
             }
           />
-          <input
-            type="number"
-            aria-label={`${def.name} value`}
-            min={range.min}
-            max={range.max}
-            step={range.step}
-            value={num}
-            onChange={(e) =>
-              onChange(formatNumericToken(Number(e.target.value), unit))
-            }
-            style={{ width: '3.5rem' }}
-          />
-          {unit && (
-            <span style={{ fontSize: '0.7rem', color: '#666' }}>{unit}</span>
-          )}
+          <span className="ed-token-number">
+            <input
+              type="number"
+              aria-label={`${def.name} value`}
+              min={range.min}
+              max={range.max}
+              step={range.step}
+              value={num}
+              onChange={(e) =>
+                onChange(formatNumericToken(Number(e.target.value), unit))
+              }
+              style={{ width: '3.5rem' }}
+            />
+            {unit && <span className="ed-token-unit">{unit}</span>}
+          </span>
         </div>
       </div>
     );
   }
 
   return (
-    <label style={fieldStyle}>
-      <span style={labelRowStyle}>
-        {def.name}
-        {isSet && (
-          <ClearButton name={def.name} onClear={() => onChange(undefined)} />
-        )}
-      </span>
+    <div {...rowProps}>
+      <RowHead name={def.name} isSet={isSet} onClear={clear} />
       <input
         type="text"
+        className="ed-token-text"
         aria-label={def.name}
+        placeholder="inherited"
         defaultValue={value}
         onBlur={(e) => onChange(e.target.value.trim() || undefined)}
       />
-    </label>
+    </div>
   );
 }
