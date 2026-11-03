@@ -55,7 +55,7 @@ The desktop menu bar carries these entries, and the keyboard shortcuts for most 
 
 | Menu | Entries |
 |---|---|
-| File | New Deck, Open Folder, Open Recent, Switch Deck, Save, Save As, Autosave, Export Zip, Import Zip, Check Assets |
+| File | New Deck, Open Folder, Open Recent, Switch Deck, Save, Save As, Autosave, Export Zip, Import Zip, Check Assets, Check Overflow |
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All, Find, Find and Replace, Deselect, Reset Position |
 | View | Zoom In, Zoom Out, Actual Size, Show Slides, Show Elements, Toggle Sidebar, View Source, Present, Keyboard Shortcuts, and the rulers, grid and guides toggles |
 | Slide | Previous Slide, Next Slide |

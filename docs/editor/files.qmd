@@ -58,6 +58,10 @@ To get slides as HTML, PDF or images, build the deck with the [CLI](../frontends
 
 **File > Check Assets...** compares what the deck refers to with what is in the folder, and lists any **broken reference** (a picture the deck names that is not there) and any **orphaned file** (a file nothing uses). Fonts the deck declares count as used. Run it before you share a deck.
 
+## Checking overflow
+
+**File > Check Overflow...** lists every block that runs past the edge of its slide, where it would be cropped in the built deck. The list opens in a column on the right of the canvas, the same place as **View source**, and you can drag its left edge to resize it. The results are grouped by slide: each slide gets a heading, and under it each block (its type, named as in the **Elements** tab, and the start of its text) with how far it reaches past which edge, in slide pixels. Click a slide's heading to jump to that slide; the column stays open, so you can work down the list. The list is a snapshot of when you ran the check, so press **Recheck** after you fix something, or **Close** to put the column away. It needs no folder, so it works on a deck you have not saved yet, and it skips hidden slides. The desktop app has it in the File menu; a browser tab has no menu, so it is a **Check overflow** button on the right of the top bar (in the "..." menu when the window is narrow). It uses the same measuring as `emiljs build --check`. Code blocks and other boxes that scroll are not counted for what they hide. A picture the editor cannot show has no size to measure, so it is not counted: that includes a `theme:` picture, which the editor does not resolve yet and draws broken, so a figure that only overflows because of such a picture shows up in `build --check` but not here.
+
 ## Not built yet
 
 Dropping a folder on the window, and renaming or duplicating a deck file, are not in the editor yet.
