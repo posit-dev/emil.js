@@ -57,3 +57,14 @@ test('top-bar', async ({ page }) => {
   await shot(page, 'top-bar', { of: bar, pad: 8 });
   await clearAnnotations(page);
 });
+
+// The editor with its dark appearance (window.qmd, "Appearance"). The images are
+// of the light UI otherwise; the preference is seeded before the app loads.
+test('dark-mode', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('emiljs-editor:appearance', '"dark"'),
+  );
+  await openEditor(page);
+  await goToSlide(page, 2);
+  await shot(page, 'dark-mode');
+});

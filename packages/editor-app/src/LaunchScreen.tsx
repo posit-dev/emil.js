@@ -37,7 +37,7 @@ export function LaunchScreen({
         position: 'fixed',
         inset: 0,
         zIndex: 900,
-        background: '#fff',
+        background: 'var(--ed-surface)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -123,7 +123,7 @@ export function LaunchScreen({
                           style={{
                             display: 'block',
                             fontSize: '0.8rem',
-                            color: '#666',
+                            color: 'var(--ed-text-muted)',
                             wordBreak: 'break-all',
                           }}
                         >

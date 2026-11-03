@@ -15,12 +15,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.5rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--ed-border-strong);
   border-radius: 6px;
-  background: #fff;
-  color: #222;
+  background: var(--ed-surface);
+  color: var(--ed-text);
   font-size: 0.85rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--ed-shadow-menu);
 }
 
 .find-panel__row {
@@ -33,27 +33,27 @@
   flex: 1;
   min-width: 0;
   padding: 0.25rem 0.4rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--ed-border-strong);
   border-radius: 4px;
   font: inherit;
 }
 
 .find-panel__row > input[aria-invalid='true'] {
-  border-color: #c0392b;
+  border-color: var(--ed-danger);
 }
 
 .find-panel button {
   padding: 0.2rem 0.45rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--ed-border-strong);
   border-radius: 4px;
-  background: #f6f6f6;
+  background: var(--ed-surface-hover);
   font: inherit;
   cursor: pointer;
 }
 
 .find-panel button[aria-pressed='true'] {
-  border-color: #3b82f6;
-  background: #dbeafe;
+  border-color: var(--ed-accent);
+  background: var(--ed-accent-selected);
 }
 
 .find-panel button:disabled {
@@ -63,7 +63,7 @@
 
 .find-panel__status {
   min-width: 4.5rem;
-  color: #666;
+  color: var(--ed-text-muted);
   text-align: right;
   white-space: nowrap;
 }
@@ -88,22 +88,22 @@
 }
 
 .find-panel__results button[aria-current='true'] {
-  background: #dbeafe;
+  background: var(--ed-accent-selected);
 }
 
 .find-panel__slide {
   flex: none;
   min-width: 1.5rem;
-  color: #666;
+  color: var(--ed-text-muted);
 }
 
 .find-panel__results mark {
-  background: #fde68a;
+  background: var(--ed-highlight);
   color: inherit;
 }
 
 /* The current match on the canvas (CSS Custom Highlight API). */
 ::highlight(find-match) {
-  background-color: #fde68a;
-  color: #111;
+  background-color: var(--ed-highlight);
+  color: var(--ed-highlight-text);
 }

@@ -133,12 +133,12 @@ function ClassField({
           zIndex: 100,
           display: 'flex',
           gap: '0.75rem',
-          background: '#fff',
-          border: '1px solid #ccc',
+          background: 'var(--ed-surface, #fff)',
+          border: '1px solid var(--ed-border-strong, #ccc)',
           borderRadius: '4px',
           padding: '0.5rem',
           marginTop: '0.25rem',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+          boxShadow: 'var(--ed-shadow-menu, 0 2px 8px rgba(0, 0, 0, 0.15))',
         }}
       >
         {CLASS_GROUPS.map((group) => (
@@ -146,7 +146,12 @@ function ClassField({
             key={group.label}
             style={{ display: 'flex', flexDirection: 'column' }}
           >
-            <span style={{ fontSize: '0.7rem', color: '#666' }}>
+            <span
+              style={{
+                fontSize: '0.7rem',
+                color: 'var(--ed-text-muted, #666)',
+              }}
+            >
               {group.label}
             </span>
             {group.classes.map((c) => (
@@ -334,7 +339,7 @@ function BackgroundField({
             width: '0.85em',
             height: '0.85em',
             marginLeft: '0.35em',
-            border: '1px solid #ccc',
+            border: '1px solid var(--ed-border-strong, #ccc)',
             verticalAlign: 'middle',
             background: bgToken || value || 'transparent',
           }}
@@ -349,13 +354,13 @@ function BackgroundField({
           display: 'flex',
           flexDirection: 'column',
           gap: '0.5rem',
-          background: '#fff',
-          border: '1px solid #ccc',
+          background: 'var(--ed-surface, #fff)',
+          border: '1px solid var(--ed-border-strong, #ccc)',
           borderRadius: '4px',
           padding: '0.5rem',
           marginTop: '0.25rem',
           minWidth: '14rem',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+          boxShadow: 'var(--ed-shadow-menu, 0 2px 8px rgba(0, 0, 0, 0.15))',
         }}
       >
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
@@ -751,13 +756,14 @@ export function SlidePropertyEditor({
                 top: '100%',
                 left: 0,
                 zIndex: 100,
-                background: '#fff',
-                border: '1px solid #ccc',
+                background: 'var(--ed-surface, #fff)',
+                border: '1px solid var(--ed-border-strong, #ccc)',
                 borderRadius: '4px',
                 padding: '0.5rem',
                 marginTop: '0.25rem',
                 minWidth: '14rem',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+                boxShadow:
+                  'var(--ed-shadow-menu, 0 2px 8px rgba(0, 0, 0, 0.15))',
               }}
             >
               <LogoField

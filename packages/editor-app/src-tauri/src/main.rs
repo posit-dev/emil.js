@@ -89,6 +89,16 @@ const GRID_STEP_MENU: ChoiceMenuSpec = ChoiceMenuSpec {
     footer: &[],
 };
 
+// View > Appearance (issue #168): System / Light / Dark for the editor's chrome,
+// the current one checked.
+const APPEARANCE_MENU: ChoiceMenuSpec = ChoiceMenuSpec {
+    name: "appearance",
+    title: "Appearance",
+    event: "editor-appearance",
+    placeholder: "No Appearances",
+    footer: &[],
+};
+
 struct ChoiceMenu {
     spec: &'static ChoiceMenuSpec,
     submenu: Submenu<tauri::Wry>,
@@ -325,6 +335,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
     let recent_menu = choice_menu(app, &RECENT_MENU)?;
     let deck_menu = choice_menu(app, &DECKS_MENU)?;
     let grid_step_menu = choice_menu(app, &GRID_STEP_MENU)?;
+    let appearance_menu = choice_menu(app, &APPEARANCE_MENU)?;
 
     // File > New Deck / Open Folder / Save / Save As (issues #352, #351): like undo/redo above, clicks are
     // forwarded to the frontend as app events (`App.tsx` listens for them),
@@ -438,6 +449,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
             &view_source,
             &present,
             &PredefinedMenuItem::separator(app)?,
+            &appearance_menu.submenu,
             &shortcuts,
         ],
     )?;
@@ -474,6 +486,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
                 (RECENT_MENU.name, recent_menu),
                 (DECKS_MENU.name, deck_menu),
                 (GRID_STEP_MENU.name, grid_step_menu),
+                (APPEARANCE_MENU.name, appearance_menu),
             ]),
             autosave,
             toggles,

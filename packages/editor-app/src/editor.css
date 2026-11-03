@@ -6,7 +6,11 @@
  * canvas. Button and control styling is scoped under `.ed-chrome` for the same
  * reason: slide content must not pick up editor-chrome look and feel.
  *
- * Light only for now; the tokens are the single place a dark set would go.
+ * Light is the default. The dark set below is selected by `data-theme="dark"`
+ * on `<html>` (set from the Appearance preference by `appearance.ts`, which
+ * resolves "system" against `prefers-color-scheme` first). It only changes the
+ * chrome: the deck's own theme is rendered from its `--emiljs-*` tokens and is
+ * untouched.
  */
 :root {
   --ed-font:
@@ -22,8 +26,18 @@
   --ed-border: #dfe2e6;
   --ed-border-strong: #c6cbd1;
 
+  --ed-text-faint: #888;
+  --ed-surface-raised: #fff;
+  --ed-overlay: rgb(0 0 0 / 50%);
+
   --ed-accent: #2563eb;
   --ed-accent-soft: #e8effd;
+  --ed-accent-selected: #dbeafe;
+  --ed-accent-tint: #eef4ff;
+  --ed-accent-text: #1d4ed8;
+  --ed-danger: #b91c1c;
+  --ed-highlight: #fde68a;
+  --ed-highlight-text: #111;
   --ed-focus-ring: 0 0 0 2px var(--ed-surface), 0 0 0 4px var(--ed-accent);
 
   --ed-radius-sm: 4px;
@@ -34,7 +48,10 @@
   --ed-text-sm: 0.8125rem;
   --ed-text-md: 0.875rem;
   --ed-shadow-popover: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 10%);
+  --ed-shadow-menu: 0 2px 8px rgb(0 0 0 / 15%);
+  --ed-shadow-dialog: 0 8px 32px rgb(0 0 0 / 30%);
   --ed-transition: 120ms ease-out;
+  color-scheme: light;
 
   /* Two rows of 1.75rem controls, the gap between them and a little padding (`BAR_ROWS` in overflow/bar.tsx). */
   --ed-menubar-height: 4.25rem;
@@ -44,6 +61,34 @@
    * the window below that, where the toolbar's controls overflow into a menu.
    */
   --ed-context-width: clamp(18rem, 42vw, 45rem);
+}
+
+:root[data-theme='dark'] {
+  --ed-text: #e6e8eb;
+  --ed-text-muted: #9aa3ad;
+  --ed-text-faint: #7d8590;
+  --ed-surface: #1e2024;
+  --ed-surface-sunken: #17181b;
+  --ed-surface-hover: #2a2d33;
+  --ed-surface-active: #353942;
+  --ed-surface-raised: #2a2d33;
+  --ed-border: #33363d;
+  --ed-border-strong: #484c55;
+  --ed-overlay: rgb(0 0 0 / 65%);
+
+  --ed-accent: #5b8def;
+  --ed-accent-soft: #1f2d4a;
+  --ed-accent-selected: #1e3a66;
+  --ed-accent-tint: #1a2740;
+  --ed-accent-text: #9db9f7;
+  --ed-danger: #f87171;
+  --ed-highlight: #8a6d1a;
+  --ed-highlight-text: #fff;
+
+  --ed-shadow-popover: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 50%);
+  --ed-shadow-menu: 0 2px 8px rgb(0 0 0 / 55%);
+  --ed-shadow-dialog: 0 8px 32px rgb(0 0 0 / 70%);
+  color-scheme: dark;
 }
 
 .ed-chrome {

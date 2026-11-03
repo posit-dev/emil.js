@@ -195,8 +195,8 @@ export function OverflowCheck({
               minHeight: 0,
               overflow: 'auto',
               padding: '0.75rem',
-              background: '#fff',
-              color: '#111',
+              background: 'var(--ed-surface)',
+              color: 'var(--ed-text)',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.75rem',
@@ -250,7 +250,7 @@ export function OverflowCheck({
                           // marking the current slide never moves the list.
                           outline:
                             slide - 1 === index
-                              ? '2px solid #3b82f6'
+                              ? '2px solid var(--ed-accent)'
                               : undefined,
                           outlineOffset: 1,
                         }}

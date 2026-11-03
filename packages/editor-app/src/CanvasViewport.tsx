@@ -209,8 +209,8 @@ export function CanvasViewport({
             gap: '0.25rem',
             alignItems: 'center',
             padding: '0.25rem 0.5rem',
-            background: '#fff',
-            border: '1px solid #ddd',
+            background: 'var(--ed-surface)',
+            border: '1px solid var(--ed-border)',
             borderRadius: 6,
           }}
         >

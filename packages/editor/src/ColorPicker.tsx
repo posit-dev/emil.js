@@ -176,12 +176,12 @@ export function ColorPicker({
               display: 'flex',
               flexDirection: 'column',
               gap: '0.5rem',
-              background: '#fff',
-              border: '1px solid #ccc',
+              background: 'var(--ed-surface, #fff)',
+              border: '1px solid var(--ed-border-strong, #ccc)',
               borderRadius: '6px',
               padding: '0.6rem',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.2)',
-              color: '#222',
+              boxShadow: 'var(--ed-shadow-menu, 0 4px 14px rgba(0, 0, 0, 0.2))',
+              color: 'var(--ed-text, #222)',
               fontSize: '0.8rem',
             }}
           >
@@ -446,7 +446,9 @@ function SwatchRow({
 }): React.JSX.Element {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-      <span style={{ fontSize: '0.7rem', color: '#666' }}>{title}</span>
+      <span style={{ fontSize: '0.7rem', color: 'var(--ed-text-muted, #666)' }}>
+        {title}
+      </span>
       <div
         style={{
           display: 'flex',
@@ -507,7 +509,9 @@ function FlexokiGrid({
   );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-      <span style={{ fontSize: '0.7rem', color: '#666' }}>Flexoki</span>
+      <span style={{ fontSize: '0.7rem', color: 'var(--ed-text-muted, #666)' }}>
+        Flexoki
+      </span>
       <div
         style={{
           display: 'grid',
