@@ -1681,6 +1681,36 @@ describe('App', () => {
     expect(screen.queryByText('images/cat.png')).toBeNull();
   });
 
+  // File > Check Overflow...: needs no folder, and lists nothing for a deck
+  // whose slides fit (happy-dom does no layout, so nothing can overflow here;
+  // the measuring itself is covered by the runtime's `overflow.test.ts`).
+  test('Check overflow opens a docked pane and reports a deck that fits', async () => {
+    render(<App />);
+
+    menu('editor-check-overflow');
+
+    // A column beside the canvas (like the source pane), not a popup.
+    expect(
+      screen.getByRole('region', { name: 'Overflow check' }),
+    ).not.toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Overflow check' })).toBeNull();
+    await waitFor(() => {
+      expect(
+        screen.getByText('No content runs past a slide edge.'),
+      ).not.toBeNull();
+    });
+
+    // Recheck measures again, and Close takes the pane away.
+    fireEvent.click(screen.getByRole('button', { name: 'Recheck' }));
+    await waitFor(() => {
+      expect(
+        screen.getByText('No content runs past a slide edge.'),
+      ).not.toBeNull();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('region', { name: 'Overflow check' })).toBeNull();
+  });
+
   // Issue #134: present mode hides the editing chrome, leaving just the
   // deck; Escape (required since there's no menu bar left to click anything
   // from otherwise) is the only way back out.

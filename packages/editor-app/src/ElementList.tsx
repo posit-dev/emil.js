@@ -110,12 +110,12 @@ const TYPE_ICONS: Record<string, string> = {
   Image: '▣',
 };
 
-function iconFor(label: string): string {
+export function iconFor(label: string): string {
   return TYPE_ICONS[label] ?? '•';
 }
 
 /** A human label for a block's type, read off its live DOM node's tag (a `<p>` wrapping only an `<img>` is labeled "Image" rather than "Paragraph"). */
-function labelFor(el: Element | null): string {
+export function labelFor(el: Element | null): string {
   if (!el) return 'Block';
   if (isImageElement(el)) return 'Image';
   return TAG_LABELS[el.tagName] ?? 'Block';

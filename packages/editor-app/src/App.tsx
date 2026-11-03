@@ -44,6 +44,7 @@ import { EditorCanvas } from './EditorCanvas.js';
 import { ElementList } from './ElementList.js';
 import { FilmStrip } from './FilmStrip.js';
 import { FindPanel, type FindRequest } from './FindPanel.js';
+import { OverflowCheck } from './OverflowCheck.js';
 import { useImagePicker } from './ImagePicker.js';
 import { LayoutPicker } from './LayoutPicker.js';
 import { MenuBar } from './MenuBar.js';
@@ -95,7 +96,7 @@ import type { DiscardContext } from './useDiscardGuard.js';
 import { ConflictDialog } from './ConflictDialog.js';
 import { getAppPrefs, usePref } from './appPrefs.js';
 import { SidebarDock } from './SidebarDock.js';
-import { SourceDock, SourcePane } from './SourcePane.js';
+import { PaneDock, SourceDock, SourcePane } from './SourcePane.js';
 import { ShortcutsDialog } from './ShortcutsDialog.js';
 import { SlidePalette } from './SlidePalette.js';
 import { LaunchScreen } from './LaunchScreen.js';
@@ -209,7 +210,10 @@ export function App(): React.JSX.Element {
   const [showShortcuts, setShowShortcuts] = useState(false);
   // Issue #155: the Cmd/Ctrl+K go-to-slide palette.
   const [showPalette, setShowPalette] = useState(false);
+  // File > Check Overflow...: a nonce, bumped per request; null while closed.
+  const [overflowRequest, setOverflowRequest] = useState<number | null>(null);
   const [sourceEl, setSourceEl] = useState<HTMLDivElement | null>(null);
+  const [overflowEl, setOverflowEl] = useState<HTMLDivElement | null>(null);
   // Issue #143: deck-wide find and replace. `null` is closed.
   const [findRequest, setFindRequest] = useState<FindRequest | null>(null);
   const openFind = useCallback((replace: boolean): void => {
@@ -1044,6 +1048,9 @@ export function App(): React.JSX.Element {
     'editor-export-zip': () => void handleExportZip(),
     'editor-import-zip': () => void handleImportZip(),
     'editor-check-assets': () => void handleCheckAssets(),
+    'editor-check-overflow': () => {
+      if (!presentMode) setOverflowRequest((n) => (n ?? 0) + 1);
+    },
     'editor-switch-deck': (index) => {
       const file = deckFiles[index as number];
       if (file) void handleSwitchDeck(file);
@@ -1152,6 +1159,19 @@ export function App(): React.JSX.Element {
               <BarItem id="present" order={33} keep={12} target={rightEl}>
                 <button type="button" onClick={enterPresentMode}>
                   Present
+                </button>
+              </BarItem>
+              <BarItem
+                id="check-overflow"
+                order={35}
+                keep={10}
+                target={rightEl}
+              >
+                <button
+                  type="button"
+                  onClick={() => setOverflowRequest((n) => (n ?? 0) + 1)}
+                >
+                  Check overflow
                 </button>
               </BarItem>
               <BarItem id="shortcuts" order={34} keep={11} target={rightEl}>
@@ -1299,6 +1319,13 @@ export function App(): React.JSX.Element {
                       onClose={() => setFindRequest(null)}
                       onSelectChange={setSelected}
                     />
+                    <OverflowCheck
+                      request={overflowRequest}
+                      panelEl={overflowEl}
+                      onRecheck={() => setOverflowRequest((n) => (n ?? 0) + 1)}
+                      onClose={() => setOverflowRequest(null)}
+                      adapter={adapter}
+                    />
                     <SlidePalette
                       open={showPalette}
                       onClose={() => setShowPalette(false)}
@@ -1367,6 +1394,14 @@ export function App(): React.JSX.Element {
         </div>
 
         {!presentMode && showSource && <SourceDock elRef={setSourceEl} />}
+        {!presentMode && overflowRequest !== null && (
+          <PaneDock
+            elRef={setOverflowEl}
+            label="Overflow check"
+            resizeLabel="Resize overflow pane"
+            prefKey="overflow-pane-width"
+          />
+        )}
       </div>
 
       {launch !== 'hidden' && (

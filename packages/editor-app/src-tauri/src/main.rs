@@ -260,6 +260,8 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
     let export_zip = toggle("editor-export-zip", "Export Zip...")?;
     let check_assets = toggle("editor-check-assets", "Check Assets...")?;
     let clear_guides = toggle("editor-view-clear-guides", "Clear Guides")?;
+    // Unlike Check Assets it needs no folder: it measures the open deck.
+    let check_overflow = menu_item(app, "editor-check-overflow", "Check Overflow...")?;
 
     let show_rulers = check("editor-view-rulers", "Show Rulers", false)?;
     let show_grid = check("editor-view-grid", "Show Grid", false)?;
@@ -344,6 +346,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
             &import_zip,
             &PredefinedMenuItem::separator(app)?,
             &check_assets,
+            &check_overflow,
         ],
     )?;
 
