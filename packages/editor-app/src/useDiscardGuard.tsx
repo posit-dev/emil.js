@@ -43,10 +43,12 @@ export function useDiscardGuard({
 } {
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [saving, setSaving] = useState(false);
+  // Assigned during render, not in an effect: an effect runs after the commit,
+  // so for a moment the UI already says "saved" while this still said dirty,
+  // and a menu event landing in that gap (Open folder right after a save)
+  // popped the dialog for a deck with nothing to lose (issue #513).
   const latest = useRef({ isDirty });
-  useEffect(() => {
-    latest.current = { isDirty };
-  });
+  latest.current = { isDirty };
   // A second request while the dialog is open (e.g. close pressed twice)
   // shares the one prompt instead of stacking another.
   const pending = useRef<Promise<boolean> | null>(null);
