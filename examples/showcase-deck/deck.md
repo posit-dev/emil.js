@@ -367,10 +367,10 @@ Right column, narrower via `width` on the child block.
 
 ***
 
-## Rows nesting columns
-
 :::::: {.rows}
 ::::: {.row}
+## Rows nesting columns
+
 `.rows`/`.row` is the vertical counterpart to `.columns`/`.column`.
 :::::
 
