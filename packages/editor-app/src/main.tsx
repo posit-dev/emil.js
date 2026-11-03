@@ -5,11 +5,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import { registerMath } from './deckMath.js';
+import { AppI18n } from './i18n.js';
 
 registerMath();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppI18n>
+      <App />
+    </AppI18n>
   </StrictMode>,
 );

@@ -37,6 +37,22 @@ A block carrying `hidden=true` is hidden (`setHiddenAttr`/`readHiddenAttr`, issu
 
 A block with no prior position attributes gets them established from its current in-flow rendered position on first drag/resize. The slide's viewport rect is measured once per gesture (cached for its whole duration) and again on layout changes (`ResizeObserver`, window resize/scroll) — never per pointer-move frame, since that would force a synchronous reflow.
 
+## Localizing the editor UI
+
+The editor's own labels (field names, button text, accessible names) come from a locale catalog, separate from the deck's own language. English is built in and is the fallback for any key a locale lacks; Danish (`da`) is bundled as the first translation. Wrap the editor in `I18nProvider` to pick a locale; without one everything renders in English:
+
+```tsx
+import { I18nProvider, negotiateLocale } from '@emiljs/editor';
+
+<I18nProvider locale={negotiateLocale(navigator.languages)}>
+  <Deck source={markdown}>
+    <SlidePropertyEditor />
+  </Deck>
+</I18nProvider>;
+```
+
+`useT()` returns `{ t, tn }` for your own components, and `registerMessages(locale, catalog)` adds keys or a whole language (`{name}` placeholders, `key.one`/`key.other` plural forms). To translate the editor into a new language, copy `src/i18n/da.ts`, translate the keys you can (a missing key falls back to English), and register it in `src/i18n/index.tsx`.
+
 ## Status (Stage 7)
 
 - **M7.a — slide-level selection + property edits (done):** `SlidePropertyEditor` covers `class`/`variant`/`background` at slide granularity.

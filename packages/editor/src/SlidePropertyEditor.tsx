@@ -26,6 +26,7 @@ import { LogoField, type LogoCommit } from './LogoField.js';
 import { ThemePopover } from './ThemePopover.js';
 import { TokenFieldGrid } from './TokenFieldGrid.js';
 import { ColorPicker } from './ColorPicker.js';
+import { useT } from './i18n/index.js';
 import { useThemeSwatches } from './themeSwatches.js';
 import {
   CLASS_GROUPS,
@@ -96,6 +97,7 @@ function ClassField({
   extra: string[];
   onCommit: (classes: string[] | undefined) => void;
 }): React.JSX.Element {
+  const { t } = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const extraRef = useRef<HTMLInputElement>(null);
   const [count, setCount] = useState(known.length + extra.length);
@@ -120,7 +122,7 @@ function ClassField({
   return (
     <details style={{ position: 'relative' }}>
       <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-        Class{count ? ` (${count})` : ''}
+        {count ? t('slideProps.classCount', { count }) : t('slideProps.class')}
       </summary>
       <div
         ref={containerRef}
@@ -170,7 +172,7 @@ function ClassField({
         ))}
 
         <label style={fieldStyle}>
-          Other classes
+          {t('slideProps.otherClasses')}
           <input
             type="text"
             ref={extraRef}
@@ -203,6 +205,7 @@ function VariantField({
   value: string[] | undefined;
   onCommit: (variant: string[] | undefined) => void;
 }): React.JSX.Element {
+  const { t } = useT();
   const tokens = value ?? [];
   const bundled = (LAYOUT_VARIANTS as readonly string[]).includes(
     tokens[0] ?? '',
@@ -215,7 +218,7 @@ function VariantField({
   return (
     <>
       <label style={fieldStyle}>
-        Variant
+        {t('slideProps.variant')}
         <select
           value={showCustom ? CUSTOM_VARIANT : (tokens[0] ?? '')}
           onChange={(e) => {
@@ -227,13 +230,15 @@ function VariantField({
             onCommit(e.target.value ? [e.target.value] : undefined);
           }}
         >
-          <option value="">None</option>
+          <option value="">{t('slideProps.variantNone')}</option>
           {LAYOUT_VARIANTS.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
           ))}
-          <option value={CUSTOM_VARIANT}>Custom…</option>
+          <option value={CUSTOM_VARIANT}>
+            {t('slideProps.variantCustom')}
+          </option>
         </select>
       </label>
       {showCustom && (
@@ -242,7 +247,7 @@ function VariantField({
           // tokens; uncontrolled, committed on blur like the field it replaced.
           key={tokens.join(',')}
           type="text"
-          aria-label="Custom variant"
+          aria-label={t('slideProps.variantCustomLabel')}
           defaultValue={formatTokenField(tokens)}
           onBlur={(e) => onCommit(parseTokenField(e.target.value))}
         />
@@ -288,6 +293,7 @@ function BackgroundField({
   onAdjustingChange?: (adjusting: boolean) => void;
   onCommit: (next: BackgroundCommit) => void;
 }): React.JSX.Element {
+  const { t } = useT();
   const [kind, setKind] = useState<BackgroundKind>(() =>
     sniffBackgroundKind(value, bgToken),
   );
@@ -320,7 +326,7 @@ function BackgroundField({
   return (
     <details style={{ position: 'relative' }}>
       <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-        Background
+        {t('slideProps.background')}
         <span
           aria-hidden="true"
           style={{
@@ -354,15 +360,15 @@ function BackgroundField({
       >
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
           <label style={fieldStyle}>
-            Background kind
+            {t('slideProps.backgroundKind')}
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as BackgroundKind)}
             >
-              <option value="color">Color</option>
-              <option value="gradient">Gradient</option>
-              <option value="image">Image</option>
-              <option value="raw">Raw CSS</option>
+              <option value="color">{t('slideProps.kindColor')}</option>
+              <option value="gradient">{t('slideProps.kindGradient')}</option>
+              <option value="image">{t('slideProps.kindImage')}</option>
+              <option value="raw">{t('slideProps.kindRaw')}</option>
             </select>
           </label>
           {(value || bgToken) && (
@@ -374,7 +380,7 @@ function BackgroundField({
                 onCommit({ background: undefined, bgToken: undefined });
               }}
             >
-              Clear
+              {t('slideProps.clear')}
             </button>
           )}
         </div>
@@ -382,7 +388,7 @@ function BackgroundField({
         {kind === 'color' && (
           <div style={fieldStyle}>
             <ColorPicker
-              label="Background color"
+              label={t('slideProps.backgroundColor')}
               value={bgToken}
               swatches={swatches}
               onChange={(hex) =>
@@ -395,7 +401,7 @@ function BackgroundField({
         {kind === 'gradient' && (
           <div style={fieldStyle}>
             <label style={fieldStyle}>
-              Type
+              {t('slideProps.gradientType')}
               <select
                 value={gradient.type}
                 onChange={(e) =>
@@ -405,13 +411,13 @@ function BackgroundField({
                   })
                 }
               >
-                <option value="linear">Linear</option>
-                <option value="radial">Radial</option>
+                <option value="linear">{t('slideProps.gradientLinear')}</option>
+                <option value="radial">{t('slideProps.gradientRadial')}</option>
               </select>
             </label>
             {gradient.type === 'linear' && (
               <label style={fieldStyle}>
-                Angle
+                {t('slideProps.angle')}
                 <input
                   type="number"
                   value={gradient.angle}
@@ -434,14 +440,14 @@ function BackgroundField({
                 }}
               >
                 <ColorPicker
-                  label={`Stop ${i + 1} color`}
+                  label={t('slideProps.stopColor', { n: i + 1 })}
                   value={stop.color}
                   swatches={swatches}
                   onChange={(hex) => commitStop(i, { color: hex })}
                 />
                 <input
                   type="number"
-                  aria-label={`Stop ${i + 1} position`}
+                  aria-label={t('slideProps.stopPosition', { n: i + 1 })}
                   min={0}
                   max={100}
                   value={stop.position}
@@ -452,7 +458,7 @@ function BackgroundField({
                 {gradient.stops.length > 2 && (
                   <button
                     type="button"
-                    aria-label={`Remove stop ${i + 1}`}
+                    aria-label={t('slideProps.removeStop', { n: i + 1 })}
                     onClick={() =>
                       commitGradient({
                         ...gradient,
@@ -489,7 +495,7 @@ function BackgroundField({
                 });
               }}
             >
-              Add stop
+              {t('slideProps.addStop')}
             </button>
             <div
               aria-hidden="true"
@@ -517,14 +523,14 @@ function BackgroundField({
                   }
                 }}
               >
-                Choose file…
+                {t('slideProps.chooseFile')}
               </button>
             ) : null}
             <label style={fieldStyle}>
-              Image URL
+              {t('slideProps.imageUrl')}
               <input
                 type="text"
-                aria-label="Image URL"
+                aria-label={t('slideProps.imageUrl')}
                 defaultValue={imageUrl}
                 onBlur={(e) => {
                   const v = e.target.value.trim();
@@ -541,7 +547,9 @@ function BackgroundField({
                 aria-pressed={adjusting ?? false}
                 onClick={() => onAdjustingChange(!adjusting)}
               >
-                {adjusting ? 'Done adjusting' : 'Adjust position and size'}
+                {adjusting
+                  ? t('slideProps.doneAdjusting')
+                  : t('slideProps.adjust')}
               </button>
             ) : null}
           </div>
@@ -549,10 +557,10 @@ function BackgroundField({
 
         {kind === 'raw' && (
           <label style={fieldStyle}>
-            Raw CSS
+            {t('slideProps.rawCss')}
             <input
               type="text"
-              aria-label="Raw CSS"
+              aria-label={t('slideProps.rawCss')}
               value={rawValue}
               onChange={(e) => setRawValue(e.target.value)}
               onBlur={(e) =>
@@ -578,6 +586,7 @@ export function SlidePropertyEditor({
   adjustingBackground,
   onAdjustingBackgroundChange,
 }: SlidePropertyEditorProps): React.JSX.Element {
+  const { t } = useT();
   const { deck, index: navIndex, editSlideConfig } = useEmilDeck();
   const [selected, setSelected] = useState<number | null>(null);
   const activeIndex = selected ?? index ?? navIndex;
@@ -659,7 +668,7 @@ export function SlidePropertyEditor({
 
   return (
     <form
-      aria-label="Slide properties"
+      aria-label={t('slideProps.form')}
       onSubmit={(e) => e.preventDefault()}
       style={{
         display: 'flex',
@@ -670,7 +679,7 @@ export function SlidePropertyEditor({
     >
       {showSlidePicker && (
         <label style={fieldStyle}>
-          Slide
+          {t('slideProps.slide')}
           <select
             value={activeIndex}
             onChange={(e) => setSelected(Number(e.target.value))}
@@ -734,7 +743,7 @@ export function SlidePropertyEditor({
           'logo',
           <details style={{ position: 'relative' }}>
             <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-              Logo
+              {t('slideProps.logo')}
             </summary>
             <div
               style={{
@@ -766,7 +775,7 @@ export function SlidePropertyEditor({
 
         {wrap(
           'style',
-          <ThemePopover label="Slide style" maxHeight="20rem">
+          <ThemePopover label={t('slideProps.slideStyle')} maxHeight="20rem">
             <TokenFieldGrid
               style={authoredStyle}
               onFieldChange={commitStyleToken}
