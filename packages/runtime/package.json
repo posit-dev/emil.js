@@ -17,6 +17,10 @@
       "types": "./dist/auto.d.ts",
       "import": "./dist/auto.js"
     },
+    "./overflow": {
+      "types": "./dist/overflow.d.ts",
+      "import": "./dist/overflow.js"
+    },
     "./auto.global.js": "./dist/auto.global.js",
     "./steps.global.js": "./dist/steps.global.js",
     "./testing": {
