@@ -13,6 +13,7 @@
       "@emiljs/ext-shiki/setting": ["../ext-shiki/src/setting.ts"],
       "@emiljs/ext-shiki/embedded": ["../ext-shiki/src/embedded.ts"],
       "@emiljs/ext-shiki": ["../ext-shiki/src/index.ts"],
+      "@emiljs/runtime/overflow": ["../runtime/src/overflow.ts"],
       "@emiljs/runtime": ["../runtime/src/index.ts"],
       "@emiljs/themes": ["../themes/src/index.ts"]
     }
