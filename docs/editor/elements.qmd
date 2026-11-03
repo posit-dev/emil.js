@@ -64,7 +64,19 @@ The splitter between a selected column or row and its neighbor changes the two w
 
 ## The Elements tab
 
-The **Elements** tab of the sidebar lists every block on the current slide, in stacking order, with its kind and the start of its text. Click a row to select the block, which is also the easiest way to select a block that sits under another one. The buttons on a row lock, hide or delete the block, and the buttons above the list restack it. See [Selecting and moving](selecting-and-moving.qmd#stacking-order).
+The **Elements** tab of the sidebar lists the blocks on the current slide, in stacking order, with its kind and the start of its text. Click a row to select the block, which is also the easiest way to select a block that sits under another one. The buttons on a row lock, hide or delete the block, and the buttons above the list restack it. See [Selecting and moving](selecting-and-moving.qmd#stacking-order).
+
+A row's kind says what the block is: **Heading**, **Paragraph**, **List**, **Definition list**, **Table**, **Quote** and **Code block**, plus these:
+
+- **Image**, for a picture on its own, a picture you have positioned, rotated, flipped or cropped, and a picture with a caption.
+- **Math**, for a `$$ ... $$` formula, numbered or not.
+- **Video**, **Audio** and **Embed**, for a block that holds only a `<video>`, `<audio>` or `<iframe>`.
+- **Graphviz diagram**, for a `dot` diagram.
+- **Callout**, **Aside**, **Tabset**, **Columns** and **Rows**, for the blocks of those names. A column or row inside a Columns or Rows block is listed under it as **Column** or **Row**.
+- **HTML**, for a raw HTML block (a `{=html}` fence, or HTML written straight into the Markdown).
+- A **container**, for any other fenced div, named after the first thing inside it, such as **Paragraph container** or **List container**.
+
+Two kinds of block are not listed: speaker notes, which have their own pane (see [Notes and presenting](notes-and-presenting.qmd)), and an empty step, such as `::: {.step for="#target"}` with nothing inside, which only drives another block. Both stay in the slide's Markdown. Because they are hidden rather than removed, moving a block next to one with the restack buttons can look as if nothing happened: press the button again.
 
 ## Related
 
