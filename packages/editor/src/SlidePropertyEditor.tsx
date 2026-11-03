@@ -23,6 +23,7 @@ import {
   type GradientStop,
 } from './background.js';
 import { LogoField, type LogoCommit } from './LogoField.js';
+import { ThemePopover } from './ThemePopover.js';
 import { TokenFieldGrid } from './TokenFieldGrid.js';
 import { ColorPicker } from './ColorPicker.js';
 import { useThemeSwatches } from './themeSwatches.js';
@@ -765,36 +766,15 @@ export function SlidePropertyEditor({
 
         {wrap(
           'style',
-          <details style={{ position: 'relative' }}>
-            <summary style={{ cursor: 'pointer', fontSize: '0.85rem' }}>
-              Slide style
-            </summary>
-            <div
-              style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                zIndex: 100,
-                background: '#fff',
-                border: '1px solid #ccc',
-                borderRadius: '4px',
-                padding: '0.5rem',
-                marginTop: '0.25rem',
-                minWidth: '14rem',
-                maxHeight: '20rem',
-                overflowY: 'auto',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
-              }}
-            >
-              <TokenFieldGrid
-                style={authoredStyle}
-                onFieldChange={commitStyleToken}
-                swatches={styleSwatches}
-                exclude={['bg']}
-                scopeKey={slide.id}
-              />
-            </div>
-          </details>,
+          <ThemePopover label="Slide style" maxHeight="20rem">
+            <TokenFieldGrid
+              style={authoredStyle}
+              onFieldChange={commitStyleToken}
+              swatches={styleSwatches}
+              exclude={['bg']}
+              scopeKey={slide.id}
+            />
+          </ThemePopover>,
         )}
       </fieldset>
     </form>

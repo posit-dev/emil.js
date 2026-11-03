@@ -34,6 +34,7 @@ import './deck-embed.css';
 import './sidebar-tabs.css';
 import './notes-pane.css';
 import './find-panel.css';
+import './token-fields.css';
 import { AddElementMenu } from './AddElementMenu.js';
 import { CanvasViewport } from './CanvasViewport.js';
 import { ContextualToolbar } from './ContextualToolbar.js';
