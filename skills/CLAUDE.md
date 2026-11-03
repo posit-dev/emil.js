@@ -1,0 +1,5 @@
+# Agent skill packs
+
+- **`skills/emiljs/`** is the agent skill pack (issue #435): a `SKILL.md` index plus `references/` for coding agents. Whenever a new author-facing construct lands (a frontmatter key, class, variant, token, or Markdown syntax), update it in the same PR as the showcase deck, following the checklist in `skills/GENERATION.md`.
+- `references/theme-vocabulary.md` is generated: after changing `packages/themes/src/tokens.ts` run `UPDATE_SKILL_PACK=1 pnpm --filter @emiljs/themes exec vitest run test/skill-pack.test.ts`. The `skill-pack` test fails when it is stale or when a schema key is missing from `core-frontmatter.md`.
+- **`skills/emiljs-from-quarto/`** (issue #500) teaches an agent to convert a Quarto revealjs `.qmd`. When a construct it handles by approximation or a todo becomes supported (footnotes, `.incremental`, line highlighting, auto-animate, ...), update its references and `examples/` in the same PR (`packages/cli/test/skill-from-quarto.test.ts` builds the examples).
