@@ -48,19 +48,25 @@ function heightBefore(el: HTMLTextAreaElement, text: string): number {
 }
 
 /**
- * The docked container, with a drag handle on its left edge to resize it. The
- * width is remembered across launches. `elRef` hands the content node to
- * `SourcePane`, which portals into it.
+ * A docked column on the right, with a drag handle on its left edge to resize
+ * it. The width is remembered across launches under `prefKey`. `elRef` hands the
+ * content node to the pane (`SourcePane`, `OverflowCheck`), which portals into it.
  */
-export function SourceDock({
+export function PaneDock({
   elRef,
+  label,
+  resizeLabel,
+  prefKey,
 }: {
   elRef: (el: HTMLDivElement | null) => void;
+  /** The region's accessible name. */
+  label: string;
+  /** The resize handle's accessible name. */
+  resizeLabel: string;
+  /** The preference the width is stored under. */
+  prefKey: string;
 }): React.JSX.Element {
-  const [stored, setStored] = usePref<number>(
-    'source-pane-width',
-    DEFAULT_WIDTH,
-  );
+  const [stored, setStored] = usePref<number>(prefKey, DEFAULT_WIDTH);
   const [drag, setDrag] = useState<number | null>(null);
   const width = drag ?? stored;
 
@@ -88,7 +94,7 @@ export function SourceDock({
   return (
     <div
       role="region"
-      aria-label="Deck source"
+      aria-label={label}
       style={{
         display: 'flex',
         flexShrink: 0,
@@ -101,7 +107,7 @@ export function SourceDock({
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize source pane"
+        aria-label={resizeLabel}
         onPointerDown={onPointerDown}
         style={{
           position: 'absolute',
@@ -115,6 +121,22 @@ export function SourceDock({
       />
       <div ref={elRef} style={{ display: 'flex', flex: 1, minWidth: 0 }} />
     </div>
+  );
+}
+
+/** The source pane's dock. */
+export function SourceDock({
+  elRef,
+}: {
+  elRef: (el: HTMLDivElement | null) => void;
+}): React.JSX.Element {
+  return (
+    <PaneDock
+      elRef={elRef}
+      label="Deck source"
+      resizeLabel="Resize source pane"
+      prefKey="source-pane-width"
+    />
   );
 }
 

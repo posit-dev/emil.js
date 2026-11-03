@@ -31,7 +31,7 @@ Requires a Rust toolchain (`cargo`/`rustc`) in addition to the workspace's usual
 pnpm --filter @emiljs/editor-app tauri dev
 ```
 
-This opens the same web app in a native Tauri window (`src-tauri/`), whose menu bar carries the actions a browser tab shows as toolbar buttons (see [Native menu structure](#native-menu-structure-issue-362)). The desktop app is the one that reads and writes deck folders (`storage/tauriAdapter.ts`) and is what the guide's [Files and saving](https://emilhvitfeldt.github.io/emil.js/editor/files.html) page describes: open, new, save, save as, autosave, the changed-on-disk dialog, zip export and import, check assets, recents and the launch screen.
+This opens the same web app in a native Tauri window (`src-tauri/`), whose menu bar carries the actions a browser tab shows as toolbar buttons (see [Native menu structure](#native-menu-structure-issue-362)). The desktop app is the one that reads and writes deck folders (`storage/tauriAdapter.ts`) and is what the guide's [Files and saving](https://emilhvitfeldt.github.io/emil.js/editor/files.html) page describes: open, new, save, save as, autosave, the changed-on-disk dialog, zip export and import, check assets, check overflow, recents and the launch screen.
 
 What is specific to developing it:
 
@@ -53,7 +53,7 @@ The desktop menu bar is built in `src-tauri/src/main.rs` (`build_menu`). Items a
 
 | Menu      | Entries                                                                                                                                                     |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| File      | New Deck..., Open Folder..., **Open Recent** (submenu), **Switch Deck** (submenu), Save, Save As..., Autosave (checkmark), Export PDF..., Export Zip..., Import Zip..., Check Assets... |
+| File      | New Deck..., Open Folder..., **Open Recent** (submenu), **Switch Deck** (submenu), Save, Save As..., Autosave (checkmark), Export PDF..., Export Zip..., Import Zip..., Check Assets..., Check Assets..., Check Overflow... |
 | Edit      | Undo, Redo, Cut, Copy, Paste, Select All, Find..., Find and Replace..., Deselect, Reset Position                                                            |
 | View      | Zoom In, Zoom Out, Actual Size, Show Slides, Show Elements, Toggle Sidebar, View Source, Present, Keyboard Shortcuts                                        |
 | Slide     | Previous Slide, Next Slide                                                                                                                                  |

@@ -1,11 +1,13 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig([
-  // ESM API: `@emiljs/runtime`, `@emiljs/runtime/auto` and
-  // `@emiljs/runtime/testing`. core/contract stay external (resolved at the
+  // ESM API: `@emiljs/runtime`, `@emiljs/runtime/auto`,
+  // `@emiljs/runtime/testing` and `@emiljs/runtime/overflow` (the overflow
+  // measurer alone, so the CLI can send it to a browser without loading the
+  // whole runtime into Node). core/contract stay external (resolved at the
   // consumer); no core runtime code is inlined.
   {
-    entry: ['src/index.ts', 'src/auto.ts', 'src/testing.ts'],
+    entry: ['src/index.ts', 'src/auto.ts', 'src/testing.ts', 'src/overflow.ts'],
     format: ['esm'],
     dts: true,
     clean: true,

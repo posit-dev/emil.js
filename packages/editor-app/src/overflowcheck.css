@@ -1,0 +1,20 @@
+/*
+ * The off-screen stage File > Check Overflow lays every slide out on. It is the
+ * canvas basis wide (1280px) and `--emiljs-scale` is pinned to 1, so a slide is
+ * measured in plain canvas pixels whatever size the editor window is. It is
+ * `visibility: hidden`, not `display: none`, because a box that is not laid out
+ * has nothing to measure.
+ */
+.overflow-check-stage {
+  position: fixed;
+  top: 0;
+  left: -100000px;
+  width: 1280px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Beats base.css's `.emiljs .slide` (0,2,0) regardless of load order. */
+.overflow-check-stage .emiljs .slide {
+  --emiljs-scale: 1;
+}

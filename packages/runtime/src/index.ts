@@ -86,4 +86,6 @@ export type {
   PresenterOptions,
 } from './presenter.js';
 export { getSlides, getLiveRegion, prefersReducedMotion } from './dom.js';
+export { findOverflow, OVERFLOW_TOLERANCE_PX } from './overflow.js';
+export type { OverflowFinding } from './overflow.js';
 export { CURRENT_ATTR, TRANSITION_ATTR, CONTROL_CLASS } from './attrs.js';
