@@ -26,6 +26,7 @@ const {
   invokeMock,
   resolveOpenedPathMock,
   pickZipToSaveMock,
+  pickPdfToSaveMock,
   pickZipToImportMock,
   writeBytesAtMock,
   listenMock,
@@ -40,6 +41,10 @@ const {
   ),
   resolveOpenedPathMock: vi.fn(),
   pickZipToSaveMock: vi.fn(),
+  pickPdfToSaveMock: vi.fn(),
+  readBytesAtMock: vi.fn(
+    async (_path: string) => new Uint8Array([37, 80, 68, 70]),
+  ),
   pickZipToImportMock: vi.fn(),
   writeBytesAtMock: vi.fn(async (_path: string, _data: Uint8Array) => {}),
   prefsStore: new Map<string, unknown>(),
@@ -65,6 +70,7 @@ vi.mock('../src/storage/tauriAdapter.js', () => ({
   pickFolder: pickFolderMock,
   pickNewFolder: pickNewFolderMock,
   pickZipToSave: pickZipToSaveMock,
+  pickPdfToSave: pickPdfToSaveMock,
   pickZipToImport: pickZipToImportMock,
   writeBytesAt: writeBytesAtMock,
   adapterForPath: adapterForPathMock,
@@ -168,6 +174,8 @@ afterEach(() => {
   adapterForPathMock.mockReset();
   resolveOpenedPathMock.mockReset();
   pickZipToSaveMock.mockReset();
+  pickPdfToSaveMock.mockReset();
+  writeBytesAtMock.mockClear();
   pickZipToImportMock.mockReset();
   writeBytesAtMock.mockClear();
   invokeMock.mockReset();
@@ -678,6 +686,56 @@ describe('App', () => {
 
       await waitFor(() => expect(pickZipToSaveMock).toHaveBeenCalled());
       expect(writeBytesAtMock).not.toHaveBeenCalled();
+    });
+
+    test('Export PDF asks where to save, then renders straight to that file', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+      pickPdfToSaveMock.mockResolvedValueOnce('/out/intro.pdf');
+
+      menu('editor-export-pdf');
+
+      await screen.findByText('Exported deck.pdf to /out/intro.pdf');
+      expect(pickPdfToSaveMock).toHaveBeenCalledWith(
+        'deck.pdf',
+        '/fake/folder',
+      );
+      expect(invokeMock).toHaveBeenCalledWith('export_pdf', {
+        deckPath: '/fake/folder/deck.md',
+        outPath: '/out/intro.pdf',
+      });
+      expect(invokeMock).not.toHaveBeenCalledWith(
+        'open_in_default_app',
+        expect.anything(),
+      );
+    });
+
+    test('Export PDF shows the error when the render fails', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+      pickPdfToSaveMock.mockResolvedValueOnce('/out/intro.pdf');
+      invokeMock.mockImplementation(async (command: string) => {
+        if (command === 'export_pdf') throw 'PDF export needs Node.js';
+        return undefined;
+      });
+
+      menu('editor-export-pdf');
+
+      await screen.findByText('PDF export failed: PDF export needs Node.js');
+    });
+
+    test('cancelling the PDF save dialog renders nothing', async () => {
+      render(<App />);
+      await openFolder({ 'deck.md': '# Only deck' });
+      pickPdfToSaveMock.mockResolvedValueOnce(null);
+
+      menu('editor-export-pdf');
+
+      await waitFor(() => expect(pickPdfToSaveMock).toHaveBeenCalled());
+      expect(invokeMock).not.toHaveBeenCalledWith(
+        'export_pdf',
+        expect.anything(),
+      );
     });
 
     test('Import zip unpacks into a new folder and opens the deck', async () => {
