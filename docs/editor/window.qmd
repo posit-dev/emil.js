@@ -66,6 +66,8 @@ Press <kbd>?</kbd> in either form to open the keyboard shortcuts cheat sheet, wh
 
 The editor's own chrome (the bar, sidebar, panels, dialogs and menus) can be light or dark, separately from the deck's theme: a slide always renders in its own theme, whatever the editor looks like. In the desktop app choose **View > Appearance > System**, **Light** or **Dark**. **System** (the default) follows the operating system and switches with it while the editor is open. The choice is remembered. A browser tab has no menu, so it always follows the system setting.
 
+![The editor with its chrome in the dark appearance: the bar, filmstrip, notes bar and canvas backdrop are dark, and the slide keeps the deck's own theme](images/dark-mode.png)
+
 ## Related
 
 - [Selecting and moving](selecting-and-moving.qmd)

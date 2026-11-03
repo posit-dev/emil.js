@@ -15,6 +15,7 @@ export const SHOT_NAMES = [
   'class-menu',
   'columns-selected',
   'context-menu',
+  'dark-mode',
   'elements-tab',
   'filmstrip-menu',
   'find-panel',
