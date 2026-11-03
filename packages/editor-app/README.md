@@ -73,6 +73,10 @@ To add a shortcut: add a command to `COMMANDS`, register its handler with `useCo
 
 Pointer gestures and the modifier keys that change them are one table in `src/shortcuts/gestures.ts` (the cheat sheet's **Mouse and trackpad** section, and the guide's Shortcuts and gestures page). The gesture itself is implemented where the pointer is handled, so this table drives nothing: add a row when you add a gesture or a modifier on one.
 
+## UI language (issue #169)
+
+The app's own UI strings are localized through `@emiljs/editor`'s i18n layer (see its README). The shell's keys live in `src/i18n.tsx` (English plus Danish) and are registered into the same locales as the editor's, so `useT()` from that file resolves both. The language is the `locale` app preference: `auto` (the default) follows the browser or OS language list and falls back to English, and a tag such as `da` pins it. There is no picker yet. New UI text should go through `t()` with a key in `appEn` rather than a string literal; the command registry labels, the native menu and most components are not converted yet.
+
 ## Dev-mode introspection (issue #253)
 
 An AI agent driving `tauri dev` has no way to see what's on screen short of the human relaying it by hand. Set `EMILJS_EDITOR_INTROSPECT` to start a small local HTTP server alongside the app:

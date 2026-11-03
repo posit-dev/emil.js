@@ -99,6 +99,7 @@ import { ConflictDialog } from './ConflictDialog.js';
 import { getAppPrefs, usePref } from './appPrefs.js';
 import { SidebarDock } from './SidebarDock.js';
 import { PaneDock, SourceDock, SourcePane } from './SourcePane.js';
+import { useT, type AppMessageKey } from './i18n.js';
 import { ShortcutsDialog } from './ShortcutsDialog.js';
 import { SlidePalette } from './SlidePalette.js';
 import { LaunchScreen } from './LaunchScreen.js';
@@ -157,16 +158,17 @@ function isDevScratchFolder(root: string): boolean {
   );
 }
 
-/** Menu-bar label for the save state: text plus a marker, never color alone. */
-const SAVE_STATE_LABELS: Record<SaveState, string> = {
-  clean: 'Saved',
-  dirty: 'Unsaved changes',
-  saving: 'Saving...',
-  error: 'Save failed',
-  conflict: 'File changed on disk',
+/** Message key of the menu-bar label for the save state: text plus a marker, never color alone. */
+const SAVE_STATE_KEYS: Record<SaveState, AppMessageKey> = {
+  clean: 'save.clean',
+  dirty: 'save.dirty',
+  saving: 'save.saving',
+  error: 'save.error',
+  conflict: 'save.conflict',
 };
 
 export function App(): React.JSX.Element {
+  const { t } = useT();
   const [deck, setDeck] = useState<DeckModel>(() => parse(INITIAL_SOURCE));
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
   const [currentFile, setCurrentFile] = useState<string>(DECK_FILENAME);
@@ -1183,7 +1185,7 @@ export function App(): React.JSX.Element {
                   aria-pressed={showSidebar}
                   onClick={() => setShowSidebar(!showSidebar)}
                 >
-                  Sidebar
+                  {t('app.sidebar')}
                 </button>
               </BarItem>
               <BarItem id="view-source" order={32} keep={13} target={rightEl}>
@@ -1192,12 +1194,12 @@ export function App(): React.JSX.Element {
                   aria-pressed={showSource}
                   onClick={() => setShowSource((open) => !open)}
                 >
-                  View source
+                  {t('app.viewSource')}
                 </button>
               </BarItem>
               <BarItem id="present" order={33} keep={12} target={rightEl}>
                 <button type="button" onClick={enterPresentMode}>
-                  Present
+                  {t('app.present')}
                 </button>
               </BarItem>
               <BarItem
@@ -1210,13 +1212,13 @@ export function App(): React.JSX.Element {
                   type="button"
                   onClick={() => setOverflowRequest((n) => (n ?? 0) + 1)}
                 >
-                  Check overflow
+                  {t('app.checkOverflow')}
                 </button>
               </BarItem>
               <BarItem id="shortcuts" order={34} keep={11} target={rightEl}>
-                <Tooltip label="Keyboard shortcuts" command="shortcuts">
+                <Tooltip label={t('app.shortcutsTooltip')} command="shortcuts">
                   <button type="button" onClick={() => setShowShortcuts(true)}>
-                    Shortcuts
+                    {t('app.shortcuts')}
                   </button>
                 </Tooltip>
               </BarItem>
@@ -1233,7 +1235,7 @@ export function App(): React.JSX.Element {
                 <span aria-hidden="true">
                   {persistence.saveState === 'clean' ? '✓' : '●'}
                 </span>{' '}
-                {SAVE_STATE_LABELS[persistence.saveState]}
+                {t(SAVE_STATE_KEYS[persistence.saveState])}
               </span>
             </BarItem>
           )}
@@ -1245,7 +1247,7 @@ export function App(): React.JSX.Element {
           <SidebarDock>
             <div
               role="tablist"
-              aria-label="Sidebar view"
+              aria-label={t('sidebar.view')}
               className="sidebar-tablist"
             >
               <button
@@ -1255,7 +1257,7 @@ export function App(): React.JSX.Element {
                 onClick={() => setSidebarView('slides')}
                 className="sidebar-tab"
               >
-                Slides
+                {t('sidebar.slides')}
               </button>
               <button
                 type="button"
@@ -1264,7 +1266,7 @@ export function App(): React.JSX.Element {
                 onClick={() => setSidebarView('elements')}
                 className="sidebar-tab"
               >
-                Elements
+                {t('sidebar.elements')}
               </button>
             </div>
             <div ref={setSidebarEl} className="ed-sidebar-body" />
@@ -1436,8 +1438,8 @@ export function App(): React.JSX.Element {
         {!presentMode && overflowRequest !== null && (
           <PaneDock
             elRef={setOverflowEl}
-            label="Overflow check"
-            resizeLabel="Resize overflow pane"
+            label={t('overflow.paneLabel')}
+            resizeLabel={t('overflow.resize')}
             prefKey="overflow-pane-width"
           />
         )}
@@ -1478,7 +1480,7 @@ export function App(): React.JSX.Element {
       {folderPicker && (
         <div
           role="dialog"
-          aria-label="Choose deck file"
+          aria-label={t('folderPicker.label')}
           style={{
             position: 'fixed',
             inset: 0,
@@ -1512,10 +1514,10 @@ export function App(): React.JSX.Element {
               }}
             >
               <h2 style={{ fontSize: '1rem', margin: 0 }}>
-                This folder has several decks -- choose one to open
+                {t('folderPicker.title')}
               </h2>
               <button type="button" onClick={() => setFolderPicker(null)}>
-                Cancel
+                {t('dialog.cancel')}
               </button>
             </div>
             <ul
@@ -1552,7 +1554,7 @@ export function App(): React.JSX.Element {
       {assetAudit && (
         <div
           role="dialog"
-          aria-label="Asset check"
+          aria-label={t('assets.title')}
           style={{
             position: 'fixed',
             inset: 0,
@@ -1584,20 +1586,24 @@ export function App(): React.JSX.Element {
                 alignItems: 'center',
               }}
             >
-              <h2 style={{ fontSize: '1rem', margin: 0 }}>Asset check</h2>
+              <h2 style={{ fontSize: '1rem', margin: 0 }}>
+                {t('assets.title')}
+              </h2>
               <button type="button" onClick={() => setAssetAudit(null)}>
-                Close
+                {t('dialog.close')}
               </button>
             </div>
             {assetAudit.missing.length === 0 &&
             assetAudit.orphaned.length === 0 ? (
-              <p style={{ margin: 0 }}>No missing or orphaned assets found.</p>
+              <p style={{ margin: 0 }}>{t('assets.none')}</p>
             ) : (
               <>
                 {assetAudit.missing.length > 0 && (
                   <section>
                     <h3 style={{ fontSize: '0.9rem', margin: '0 0 0.4rem' }}>
-                      Referenced but missing ({assetAudit.missing.length})
+                      {t('assets.missing', {
+                        count: assetAudit.missing.length,
+                      })}
                     </h3>
                     <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
                       {assetAudit.missing.map((ref) => (
@@ -1611,7 +1617,9 @@ export function App(): React.JSX.Element {
                 {assetAudit.orphaned.length > 0 && (
                   <section>
                     <h3 style={{ fontSize: '0.9rem', margin: '0 0 0.4rem' }}>
-                      Unreferenced in folder ({assetAudit.orphaned.length})
+                      {t('assets.orphaned', {
+                        count: assetAudit.orphaned.length,
+                      })}
                     </h3>
                     <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
                       {assetAudit.orphaned.map((file) => (
@@ -1652,7 +1660,7 @@ export function App(): React.JSX.Element {
           <button
             type="button"
             onClick={dismissStatus}
-            aria-label="Dismiss"
+            aria-label={t('toast.dismiss')}
             style={{
               background: 'none',
               border: 'none',

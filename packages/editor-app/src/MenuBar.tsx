@@ -12,6 +12,7 @@
  * components join with `BarItem`. `contextRef` is where the contextual toolbar
  * portals, and that toolbar overflows on its own.
  */
+import { useT } from './i18n.js';
 import { BAR_ROWS, OverflowBar } from './overflow/bar.js';
 
 export function MenuBar({
@@ -26,13 +27,14 @@ export function MenuBar({
   /** Row of the right section (history, actions, view buttons, the add menus). */
   rightRef: React.Ref<HTMLDivElement>;
 }): React.JSX.Element {
+  const { t } = useT();
   return (
-    <div role="group" aria-label="Editor toolbar" className="ed-menubar">
+    <div role="group" aria-label={t('menubar.toolbar')} className="ed-menubar">
       <OverflowBar
         className="ed-menubar-section ed-menubar-left"
         role="group"
-        aria-label="Style"
-        moreLabel="More style options"
+        aria-label={t('menubar.style')}
+        moreLabel={t('menubar.moreStyle')}
         align="start"
         rows={BAR_ROWS}
         rowRef={leftRef as (el: HTMLDivElement | null) => void}
@@ -40,13 +42,13 @@ export function MenuBar({
       <div
         ref={contextRef}
         className="ed-menubar-section ed-menubar-context"
-        data-hint="Select an element to format it"
+        data-hint={t('menubar.selectHint')}
       />
       <OverflowBar
         className="ed-menubar-section ed-menubar-right"
         role="group"
-        aria-label="Actions"
-        moreLabel="More actions"
+        aria-label={t('menubar.actions')}
+        moreLabel={t('menubar.moreActions')}
         align="end"
         rows={BAR_ROWS}
         rowRef={rightRef as (el: HTMLDivElement | null) => void}
