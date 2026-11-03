@@ -76,9 +76,9 @@ describe('{=html} raw fence', () => {
     );
   });
 
-  test('a bare html block is still not anchored', () => {
+  test('a bare visible html block is anchored too', () => {
     const anchors = blockAnchors('# T\n\n<div>x</div>\n\nText\n');
-    expect(anchors).toHaveLength(2);
+    expect(anchors).toHaveLength(3);
   });
 
   test('a `***` line inside the fence does not split the slide', () => {

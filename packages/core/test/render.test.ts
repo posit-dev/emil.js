@@ -26,8 +26,15 @@ describe('blockAnchors', () => {
     expect(blocks).toHaveLength(1); // just the <ul>, not each <li>
   });
 
-  test('raw HTML blocks are not anchored (DESIGN §5.7 trust boundary)', () => {
+  test('a visible raw HTML block is anchored in a wrapper (SPEC A34)', () => {
     const blocks = blockAnchors('# Title\n\n<div>raw</div>\n');
+    expect(blocks.map((b) => b.anchor)).toEqual(['b0', 'b1']);
+  });
+
+  test('an invisible raw HTML block (comment, style) is not anchored', () => {
+    const blocks = blockAnchors(
+      '# Title\n\n<!-- note -->\n\n<style>\n.x { color: red }\n</style>\n',
+    );
     expect(blocks.map((b) => b.anchor)).toEqual(['b0']);
   });
 });
@@ -96,8 +103,13 @@ describe('renderMarkdown anchor attributes', () => {
     expect(blockAnchors(src).map((b) => b.anchor)).toEqual(['b0', 'b1']);
   });
 
-  test('a raw HTML block renders verbatim, with no anchor attribute', () => {
+  test('a visible raw HTML block renders inside an anchored wrapper', () => {
     const html = renderMarkdown('<div>raw</div>\n', false);
+    expect(html).toContain('<div data-emiljs-anchor="b0">\n<div>raw</div>');
+  });
+
+  test('an invisible raw HTML block renders verbatim, with no anchor attribute', () => {
+    const html = renderMarkdown('<style>.x { color: red }</style>\n', false);
     expect(html).not.toContain('data-emiljs-anchor');
   });
 

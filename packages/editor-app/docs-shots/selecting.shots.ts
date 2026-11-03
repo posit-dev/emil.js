@@ -60,7 +60,8 @@ test('elements-tab', async ({ page }) => {
   const picture = canvasSlide(page).locator('img');
   const c = await centerOf(picture);
   await page.mouse.click(c.x, c.y);
-  const rows = page.locator('.element-list-row-wrap');
+  // Speaker notes and empty step gates keep a hidden row, so only visible ones count.
+  const rows = page.locator('.element-list-row-wrap:not([hidden])');
   await rows.last().hover();
   await shot(page, 'elements-tab', {
     of: [page.locator('.sidebar-tablist'), rows.first(), rows.last()],

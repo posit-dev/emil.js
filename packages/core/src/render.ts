@@ -137,15 +137,16 @@ function createMarkdownIt(): MarkdownIt {
     }
   });
 
-  // A top-level `{=html}` fence is anchored (SPEC A12, A34) so the editor can
-  // select and move it: its raw content is wrapped in a `<div>` that carries the
-  // anchor. A bare HTML block, or a fence nested in a div or list, has no element
-  // to attach an attribute to and stays verbatim.
+  // A top-level visible raw HTML block (a `{=html}` fence or a bare block such
+  // as an `<iframe>`) is anchored (SPEC A12, A34) so the editor can select and
+  // move it: its raw content is wrapped in a `<div>` that carries the anchor.
+  // One nested in a div or list, or with nothing to draw, has no anchor and
+  // stays verbatim.
   const defaultHtmlBlock = md.renderer.rules.html_block!;
   md.renderer.rules.html_block = (tokens, idx, options, env, slf) => {
     const token = tokens[idx]!;
     const html = defaultHtmlBlock(tokens, idx, options, env, slf);
-    if (!token.meta?.rawFence || !token.attrs?.length) return html;
+    if (!token.attrs?.length) return html;
     return `<div${slf.renderAttrs(token)}>\n${html}</div>\n`;
   };
 
@@ -1588,15 +1589,20 @@ function attachBlockAnchors(tokens: Token[]): BlockAnchor[] {
 /** Whether `token` opens a top-level block that gets a `data-emiljs-anchor` (SPEC A12). */
 function isAnchoredBlock(token: Token): boolean {
   // Raw HTML blocks (the DESIGN §5.7 trust-boundary escape hatch) render
-  // their content verbatim, with no element to attach an attribute to. A
-  // `{=html}` fence is the exception: it renders inside an anchored wrapper.
-  if (
-    token.type === 'html_block' &&
-    !(token.meta?.rawFence && token.content.trim())
-  ) {
+  // their content verbatim, with no element of their own to attach an
+  // attribute to, so a visible one (a `{=html}` fence or a bare block such as
+  // an `<iframe>`) renders inside an anchored wrapper `<div>`. One with
+  // nothing to see (a comment, a `<style>`) stays verbatim and unanchored.
+  if (token.type === 'html_block' && isInvisibleHtml(token.content)) {
     return false;
   }
   return token.level === 0 && token.nesting !== -1 && !!token.map;
+}
+
+/** Whether a raw HTML block draws nothing: empty, only comments, or a `<style>`/`<script>`/`<link>`/`<meta>`/`<template>` block. */
+function isInvisibleHtml(content: string): boolean {
+  const rest = content.replace(/<!--[\s\S]*?-->/g, '').trim();
+  return rest === '' || /^<(style|script|link|meta|template)\b/i.test(rest);
 }
 
 /**

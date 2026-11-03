@@ -23,9 +23,9 @@ How a block resizes depends on what it is:
 
 The two pictures below are the same drag with and without <kbd>Shift</kbd>. Without it, the box stays in proportion to the picture. With it, the box takes the shape of the drag.
 
-![A picture being resized from its bottom-right corner without Shift: the dashed box keeps the picture's proportions](images/resize-image-locked.png)
+![A picture being resized from its bottom-right corner without Shift: the dashed box grows in proportion and the picture inside it is not stretched](images/resize-image-locked.png)
 
-![The same drag with Shift held: the dashed box is free to take new proportions and is taller than the picture](images/resize-image-free.png)
+![The same drag with Shift held: the dashed box takes the shape of the drag, wider than it is tall](images/resize-image-free.png)
 
 You can press or release <kbd>Shift</kbd> in the middle of a drag and the box follows straight away.
 
