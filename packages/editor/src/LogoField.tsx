@@ -95,7 +95,9 @@ export function LogoField({
       )}
 
       {scope === 'slide' && mode === 'inherit' && (
-        <span style={{ fontSize: '0.75rem', color: '#666' }}>
+        <span
+          style={{ fontSize: '0.75rem', color: 'var(--ed-text-muted, #666)' }}
+        >
           {typeof inheritedLogo === 'string'
             ? `Using ${inheritedLogo}`
             : 'The document has no logo'}

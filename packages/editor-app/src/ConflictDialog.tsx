@@ -42,7 +42,7 @@ export function ConflictDialog({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0, 0, 0, 0.5)',
+        background: 'var(--ed-overlay)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -51,7 +51,7 @@ export function ConflictDialog({
     >
       <div
         style={{
-          background: '#fff',
+          background: 'var(--ed-surface)',
           borderRadius: '8px',
           padding: '1.5rem',
           width: 'min(480px, 90vw)',

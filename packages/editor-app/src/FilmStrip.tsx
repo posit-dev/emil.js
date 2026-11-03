@@ -322,7 +322,9 @@ function StepThumb({
       className={className}
       style={{
         aspectRatio: String(aspect),
-        border: active ? '2px solid #3b82f6' : '1px solid #ddd',
+        border: active
+          ? '2px solid var(--ed-accent)'
+          : '1px solid var(--ed-border)',
         touchAction: onPointerDown ? 'none' : undefined,
         ...style,
       }}
@@ -930,10 +932,10 @@ export function FilmStrip({
             flexDirection: 'column',
             minWidth: '8rem',
             padding: '0.25rem',
-            background: '#fff',
-            border: '1px solid #ddd',
+            background: 'var(--ed-surface)',
+            border: '1px solid var(--ed-border)',
             borderRadius: '6px',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+            boxShadow: 'var(--ed-shadow-menu)',
             zIndex: 20,
           }}
         >

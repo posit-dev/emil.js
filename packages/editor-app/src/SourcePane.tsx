@@ -100,7 +100,7 @@ export function PaneDock({
         flexShrink: 0,
         width,
         minHeight: 0,
-        borderLeft: '1px solid #ddd',
+        borderLeft: '1px solid var(--ed-border)',
         position: 'relative',
       }}
     >
@@ -206,7 +206,7 @@ export function SourcePane({
         whiteSpace: 'pre-wrap',
         overflowWrap: 'break-word',
         overflow: 'auto',
-        background: '#fafafa',
+        background: 'var(--ed-surface-sunken)',
       }}
     />,
     sourceEl,

@@ -188,10 +188,10 @@ export function LayoutPicker({
               gridTemplateColumns: `repeat(${COLUMNS}, 7rem)`,
               gap: '0.5rem',
               padding: '0.5rem',
-              background: '#fff',
-              border: '1px solid #ddd',
+              background: 'var(--ed-surface)',
+              border: '1px solid var(--ed-border)',
               borderRadius: '8px',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+              boxShadow: 'var(--ed-shadow-menu)',
               zIndex: 10,
               maxHeight: '70vh',
               overflowY: 'auto',
@@ -219,7 +219,7 @@ export function LayoutPicker({
                       className="filmstrip-thumb"
                       style={{
                         aspectRatio: String(aspect),
-                        border: '1px solid #ddd',
+                        border: '1px solid var(--ed-border)',
                         borderRadius: '4px',
                       }}
                     >
@@ -248,7 +248,8 @@ export function LayoutPicker({
                           insetInline: 0,
                           bottom: 0,
                           padding: '0.1rem 0.25rem',
-                          background: 'rgb(255 255 255 / 85%)',
+                          background:
+                            'color-mix(in srgb, var(--ed-surface) 85%, transparent)',
                           fontSize: '0.7rem',
                           textAlign: 'center',
                           whiteSpace: 'nowrap',

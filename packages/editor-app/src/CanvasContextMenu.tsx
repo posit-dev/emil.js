@@ -74,10 +74,10 @@ export function CanvasContextMenu({
         flexDirection: 'column',
         minWidth: '8rem',
         padding: '0.25rem',
-        background: '#fff',
-        border: '1px solid #ddd',
+        background: 'var(--ed-surface)',
+        border: '1px solid var(--ed-border)',
         borderRadius: '6px',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+        boxShadow: 'var(--ed-shadow-menu)',
         zIndex: 20,
       }}
     >

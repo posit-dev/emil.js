@@ -52,6 +52,7 @@ import { MenuBar } from './MenuBar.js';
 import { BarItem, BarTargetContext } from './overflow/bar.js';
 import { SlideFieldItem } from './overflow/SlideFieldItem.js';
 import { useChoiceMenu, useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import { APPEARANCE_LABELS, APPEARANCES, useAppearance } from './appearance.js';
 import { NotesPane } from './NotesPane.js';
 import { useCommandHandlers } from './shortcuts/dispatcher.js';
 import { Tooltip } from './shortcuts/Tooltip.js';
@@ -429,6 +430,8 @@ export function App(): React.JSX.Element {
     true,
   );
   const autosaveOn = autosaveChoice && autosaveLoaded;
+  // View > Appearance (issue #168): the chrome's light/dark look.
+  const [appearance, setAppearance] = useAppearance();
   const [conflictPrompt, setConflictPrompt] = useState(false);
   const [resolvingConflict, setResolvingConflict] = useState(false);
   const persistence = useDocumentPersistence({
@@ -1096,6 +1099,10 @@ export function App(): React.JSX.Element {
       if (file) void handleSwitchDeck(file);
     },
     'editor-autosave': () => setAutosaveChoice(!autosaveChoice),
+    'editor-appearance': (index) => {
+      const next = APPEARANCES[index as number];
+      if (next) setAppearance(next);
+    },
     'editor-view-source': () => setShowSource((open) => !open),
     'editor-shortcuts': () => {
       if (!presentMode) setShowShortcuts((open) => !open);
@@ -1127,6 +1134,13 @@ export function App(): React.JSX.Element {
   useMenuEnabled('editor-export-zip', hasFolder);
   useMenuEnabled('editor-export-pdf', hasFolder);
   useMenuEnabled('editor-check-assets', hasFolder);
+  useChoiceMenu(
+    'appearance',
+    APPEARANCES.map((choice) => ({
+      label: APPEARANCE_LABELS[choice],
+      checked: choice === appearance,
+    })),
+  );
   useEffect(() => {
     if (!isTauriRuntime()) return;
     void invoke('set_autosave_checked', { checked: autosaveChoice }).catch(
@@ -1484,7 +1498,7 @@ export function App(): React.JSX.Element {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
+            background: 'var(--ed-overlay)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1495,7 +1509,7 @@ export function App(): React.JSX.Element {
         >
           <div
             style={{
-              background: '#fff',
+              background: 'var(--ed-surface)',
               borderRadius: '8px',
               padding: '1.5rem',
               width: 'min(480px, 90vw)',
@@ -1558,7 +1572,7 @@ export function App(): React.JSX.Element {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
+            background: 'var(--ed-overlay)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1567,7 +1581,7 @@ export function App(): React.JSX.Element {
         >
           <div
             style={{
-              background: '#fff',
+              background: 'var(--ed-surface)',
               borderRadius: '8px',
               padding: '1.5rem',
               width: 'min(480px, 90vw)',

@@ -343,10 +343,10 @@ export function AddElementMenu({
               gridTemplateColumns: 'repeat(3, 1fr)',
               gap: '0.25rem',
               padding: '0.5rem',
-              background: '#fff',
-              border: '1px solid #ddd',
+              background: 'var(--ed-surface)',
+              border: '1px solid var(--ed-border)',
               borderRadius: '8px',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+              boxShadow: 'var(--ed-shadow-menu)',
               zIndex: 10,
             }}
           >

@@ -77,7 +77,7 @@ export function ImageLibraryDialog({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0, 0, 0, 0.5)',
+        background: 'var(--ed-overlay)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -87,7 +87,7 @@ export function ImageLibraryDialog({
     >
       <div
         style={{
-          background: '#fff',
+          background: 'var(--ed-surface)',
           borderRadius: '8px',
           padding: '1.5rem',
           width: 'min(560px, 90vw)',
@@ -131,7 +131,7 @@ export function ImageLibraryDialog({
                 alignItems: 'center',
                 gap: '0.25rem',
                 padding: '0.25rem',
-                border: '1px solid #ddd',
+                border: '1px solid var(--ed-border)',
                 borderRadius: '6px',
                 background: 'none',
                 cursor: 'pointer',

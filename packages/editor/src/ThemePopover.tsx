@@ -36,15 +36,15 @@ export function ThemePopover({
           display: 'flex',
           flexDirection: 'column',
           gap,
-          background: '#fff',
-          border: '1px solid #ccc',
+          background: 'var(--ed-surface, #fff)',
+          border: '1px solid var(--ed-border-strong, #ccc)',
           borderRadius: '4px',
           padding: '0.5rem',
           marginTop: '0.25rem',
           minWidth: '14rem',
           maxHeight,
           overflowY: 'auto',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+          boxShadow: 'var(--ed-shadow-menu, 0 2px 8px rgba(0, 0, 0, 0.15))',
         }}
       >
         {children}

@@ -55,7 +55,7 @@ The desktop menu bar is built in `src-tauri/src/main.rs` (`build_menu`). Items a
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | File      | New Deck..., Open Folder..., **Open Recent** (submenu), **Switch Deck** (submenu), Save, Save As..., Autosave (checkmark), Export PDF..., Export Zip..., Import Zip..., Check Assets..., Check Assets..., Check Overflow... |
 | Edit      | Undo, Redo, Cut, Copy, Paste, Select All, Find..., Find and Replace..., Deselect, Reset Position                                                            |
-| View      | Zoom In, Zoom Out, Actual Size, Show Slides, Show Elements, Toggle Sidebar, View Source, Present, Keyboard Shortcuts                                        |
+| View      | Zoom In, Zoom Out, Actual Size, Show Slides, Show Elements, Toggle Sidebar, View Source, Present, Appearance, Keyboard Shortcuts                                        |
 | Slide     | Previous Slide, Next Slide                                                                                                                                  |
 
 A choice submenu is a pick among a small, dynamic set of options, so its entries come from the frontend rather than being fixed in Rust. Today these are **Open Recent** (the recent decks, with **Clear Recents** under a separator) and **Switch Deck** (the decks in the open folder, the current one checked). Each is one `ChoiceMenuSpec` in `main.rs` (its name, title, click event, the disabled placeholder shown while it has no entries, and optional fixed footer items). The shared pieces are:

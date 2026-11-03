@@ -38,7 +38,7 @@ function GestureList(): React.JSX.Element {
               fontSize: '0.8rem',
               margin: '0.5rem 0 0.25rem',
               fontWeight: 600,
-              color: '#555',
+              color: 'var(--ed-text-muted)',
             }}
           >
             {group}
@@ -110,7 +110,7 @@ export function ShortcutsDialog({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0, 0, 0, 0.5)',
+        background: 'var(--ed-overlay)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -120,7 +120,7 @@ export function ShortcutsDialog({
     >
       <div
         style={{
-          background: '#fff',
+          background: 'var(--ed-surface)',
           borderRadius: '8px',
           padding: '1.5rem',
           width: 'min(640px, 90vw)',

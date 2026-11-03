@@ -103,7 +103,7 @@ const groupTitleStyle: React.CSSProperties = {
   margin: 0,
   fontSize: '0.7rem',
   fontWeight: 600,
-  color: '#666',
+  color: 'var(--ed-text-muted, #666)',
   textTransform: 'uppercase',
   letterSpacing: '0.04em',
 };

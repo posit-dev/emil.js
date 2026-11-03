@@ -26,7 +26,7 @@
 .element-list-empty {
   margin: 0;
   padding: 0.5rem 0.25rem;
-  color: #888;
+  color: var(--ed-text-faint);
   font-size: 0.8rem;
 }
 
@@ -58,7 +58,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: #888;
+  color: var(--ed-text-faint);
   font-size: 0.75rem;
   line-height: 1;
   cursor: pointer;
@@ -67,14 +67,14 @@
 
 .element-list-row-lock[aria-pressed='true'],
 .element-list-row-hide[aria-pressed='true'] {
-  color: #1d4ed8;
+  color: var(--ed-accent-text);
   opacity: 1;
 }
 
 .element-list-row-lock:focus-visible,
 .element-list-row-hide:focus-visible {
   opacity: 1;
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--ed-accent);
   outline-offset: -2px;
 }
 
@@ -98,14 +98,14 @@
 .element-list-arrange-button {
   flex: 1;
   padding: 0.25rem 0;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ed-border);
   border-radius: 4px;
   background: none;
   cursor: pointer;
 }
 
 .element-list-arrange-button:hover:not(:disabled) {
-  background: #f5f5f5;
+  background: var(--ed-surface-hover);
 }
 
 .element-list-arrange-button:disabled {
@@ -114,7 +114,7 @@
 }
 
 .element-list-arrange-button:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--ed-accent);
   outline-offset: 1px;
 }
 
@@ -129,7 +129,7 @@
   padding: 0.4rem 0.5rem;
   border: none;
   border-left: 3px solid transparent;
-  background: #fff;
+  background: var(--ed-surface);
   cursor: grab;
   text-align: left;
   transition:
@@ -140,7 +140,7 @@
 /* Row dividers (issue #264): a hairline between rows rather than per-row
  * borders, so adjoining rows don't double up a visible line between them. */
 .element-list-row-wrap:not(:last-child) .element-list-row {
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--ed-border);
 }
 
 .element-list-row-icon {
@@ -151,8 +151,8 @@
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 0.25rem;
-  background: #f0f0f0;
-  color: #555;
+  background: var(--ed-surface-hover);
+  color: var(--ed-text-muted);
   font-size: 0.7rem;
   font-weight: 600;
   line-height: 1;
@@ -171,7 +171,7 @@
   width: 1.75rem;
   border: none;
   background: none;
-  color: #888;
+  color: var(--ed-text-faint);
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
@@ -179,45 +179,45 @@
 }
 
 .element-list-row-delete:hover {
-  color: #b91c1c;
+  color: var(--ed-danger);
 }
 
 .element-list-row-delete:focus-visible {
   opacity: 1;
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--ed-accent);
   outline-offset: -2px;
 }
 
 .element-list-row:hover {
-  background: #f5f5f5;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 4%);
+  background: var(--ed-surface-hover);
+  box-shadow: inset 0 0 0 1px var(--ed-border);
 }
 
 .element-list-row[data-active='true'] {
-  background: #eef4ff;
-  border-left-color: #3b82f6;
+  background: var(--ed-accent-tint);
+  border-left-color: var(--ed-accent);
 }
 
 .element-list-row[data-active='true'] .element-list-row-icon {
-  background: #dbe8ff;
-  color: #1d4ed8;
+  background: var(--ed-accent-selected);
+  color: var(--ed-accent-text);
 }
 
 .element-list-row[aria-grabbed='true'] {
   cursor: grabbing;
-  background: #fff;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+  background: var(--ed-surface);
+  box-shadow: var(--ed-shadow-menu);
 }
 
 .element-list-row-type {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #555;
+  color: var(--ed-text-muted);
 }
 
 .element-list-row-preview {
   font-size: 0.8rem;
-  color: #222;
+  color: var(--ed-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -229,7 +229,7 @@
  * text content of its own) -- styled distinctly so it doesn't read as real
  * authored content. */
 .element-list-row-preview[data-placeholder] {
-  color: #888;
+  color: var(--ed-text-faint);
   font-style: italic;
 }
 
@@ -243,23 +243,23 @@
   padding: 0.3rem 0.5rem 0.3rem 2.5rem;
   border: none;
   border-left: 3px solid transparent;
-  border-bottom: 1px solid #eee;
-  background: #fff;
+  border-bottom: 1px solid var(--ed-border);
+  background: var(--ed-surface);
   cursor: pointer;
   text-align: left;
   font: inherit;
 }
 
 .element-list-child-row:hover {
-  background: #f5f5f5;
+  background: var(--ed-surface-hover);
 }
 
 .element-list-child-row[data-active='true'] {
-  background: #eef4ff;
-  border-left-color: #3b82f6;
+  background: var(--ed-accent-tint);
+  border-left-color: var(--ed-accent);
 }
 
 .element-list-child-row:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--ed-accent);
   outline-offset: -2px;
 }

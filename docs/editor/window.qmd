@@ -49,7 +49,7 @@ The two forms are the same editor, but they differ in how they reach files and m
 | Opens | Your deck folders (**File > Open Folder**), recent decks, a launch screen | A built-in demo deck |
 | Saving | **File > Save**, autosave, **Save as...**, zip export and import | Nothing is saved to disk |
 | Menus | A native menu bar: **File**, **Edit**, **View** and **Slide** | No menu bar: the actions are buttons in the bar's right section |
-| View settings | The **View** menu (zoom, rulers, grid, guides) | Keyboard shortcuts for the same toggles |
+| View settings | The **View** menu (zoom, rulers, grid, guides), and **Appearance** | Keyboard shortcuts for the same toggles |
 
 The desktop menu bar carries these entries, and the keyboard shortcuts for most of them are in [Shortcuts and gestures](shortcuts.qmd#keyboard-shortcuts).
 
@@ -57,10 +57,14 @@ The desktop menu bar carries these entries, and the keyboard shortcuts for most 
 |---|---|
 | File | New Deck, Open Folder, Open Recent, Switch Deck, Save, Save As, Autosave, Export PDF, Export Zip, Import Zip, Check Assets, Check Assets, Check Overflow |
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All, Find, Find and Replace, Deselect, Reset Position |
-| View | Zoom In, Zoom Out, Actual Size, Show Slides, Show Elements, Toggle Sidebar, View Source, Present, Keyboard Shortcuts, and the rulers, grid and guides toggles |
+| View | Zoom In, Zoom Out, Actual Size, Show Slides, Show Elements, Toggle Sidebar, View Source, Present, Appearance, Keyboard Shortcuts, and the rulers, grid and guides toggles |
 | Slide | Previous Slide, Next Slide |
 
 Press <kbd>?</kbd> in either form to open the keyboard shortcuts cheat sheet, which also lists the [mouse and trackpad gestures](shortcuts.qmd#mouse-and-trackpad).
+
+## Appearance
+
+The editor's own chrome (the bar, sidebar, panels, dialogs and menus) can be light or dark, separately from the deck's theme: a slide always renders in its own theme, whatever the editor looks like. In the desktop app choose **View > Appearance > System**, **Light** or **Dark**. **System** (the default) follows the operating system and switches with it while the editor is open. The choice is remembered. A browser tab has no menu, so it always follows the system setting.
 
 ## Related
 

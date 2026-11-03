@@ -45,7 +45,7 @@ export interface ChoiceItem {
 }
 
 /** The choice submenus the shell builds (`ChoiceMenuSpec`s in `src-tauri/src/main.rs`), by name. */
-export type ChoiceMenuName = 'recent' | 'decks' | 'grid-step';
+export type ChoiceMenuName = 'recent' | 'decks' | 'grid-step' | 'appearance';
 
 /**
  * Keep a native choice submenu (issue #362) in step with `items`: the shell
