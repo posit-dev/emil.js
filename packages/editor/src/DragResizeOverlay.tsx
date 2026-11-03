@@ -86,6 +86,7 @@ import {
   blockText,
   isBlockLocked,
   isFencedWrapper,
+  readFlipAttr,
   replaceBlockText,
   setPositionAttrs,
 } from './blocks.js';
@@ -237,6 +238,17 @@ const HANDLE_OFFSETS: Record<ResizeHandle, React.CSSProperties> = {
 };
 
 const HANDLES: ResizeHandle[] = ['nw', 'ne', 'sw', 'se'];
+
+/** The corner a handle sits at in an unflipped frame so a flip puts it at `handle` (issue #488). */
+function flipHandle(
+  handle: ResizeHandle,
+  flipX: number,
+  flipY: number,
+): ResizeHandle {
+  const ns = flipY === -1 ? (handle[0] === 'n' ? 's' : 'n') : handle[0];
+  const ew = flipX === -1 ? (handle[1] === 'w' ? 'e' : 'w') : handle[1];
+  return `${ns}${ew}` as ResizeHandle;
+}
 
 /** How far above the box's top edge the rotate handle (issue #207) floats, in px. */
 const ROTATE_HANDLE_OFFSET_PX = 24;
@@ -932,6 +944,9 @@ export function DragResizeOverlay({
         const locked = isBlockLocked(activeSlide, block);
         const showHandles = isSelected && extra.length === 0 && !locked;
         const isEditing = editingAnchor === block.anchor;
+        const flip = readFlipAttr(activeSlide.source, block);
+        const flipX = flip === 'horizontal' || flip === 'both' ? -1 : 1;
+        const flipY = flip === 'vertical' || flip === 'both' ? -1 : 1;
         // A table's rendered size follows its cell content, not a requested
         // box, so resizing it doesn't make sense (see `beginDrag`'s matching
         // guard); moving is still offered via the same fenced-div wrapper
@@ -992,7 +1007,13 @@ export function DragResizeOverlay({
               // bounding rect; `transformOrigin` defaults to center, matching
               // `vocabulary.css`'s `transform: rotate(...)` on the real
               // element.
-              transform: box.r ? `rotate(${box.r}deg)` : undefined,
+              // A flipped block (issue #488) mirrors the handle box with the
+              // same transform order the real block uses (`vocabulary.css`),
+              // so the rotate dot and rotation direction match the picture.
+              transform:
+                flipX !== 1 || flipY !== 1 || box.r
+                  ? `scaleX(${flipX}) scaleY(${flipY}) rotate(${box.r}deg)`
+                  : undefined,
               outline: isSelected
                 ? '1px dashed #3b82f6'
                 : '1px dashed transparent',
@@ -1051,7 +1072,10 @@ export function DragResizeOverlay({
                     background: '#3b82f6',
                     touchAction: 'none',
                     cursor: `${handle}-resize`,
-                    ...HANDLE_OFFSETS[handle],
+                    // Placed at the mirrored local corner so that, once the
+                    // box's flip is applied, it appears at the corner it is
+                    // named for (issue #488).
+                    ...HANDLE_OFFSETS[flipHandle(handle, flipX, flipY)],
                   }}
                 />
               ))}

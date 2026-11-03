@@ -170,6 +170,23 @@ describe('DragResizeOverlay', () => {
     expect(document.body.style.userSelect).toBe('');
   });
 
+  test('a flipped block mirrors its handle box and places handles at their visual corners (#488)', () => {
+    render(
+      <Deck
+        source={`::: {flip=horizontal rotate=30}\n# One\n:::\n`}
+        onChange={() => {}}
+      >
+        <DragResizeOverlay index={0} selected="b0" onSelect={() => {}} />
+      </Deck>,
+    );
+    const box = screen.getByLabelText('Position b0');
+    expect(box.style.transform).toContain('scaleX(-1) scaleY(1)');
+    // The "ne" handle sits at the local left edge, which the flip puts at the right.
+    const ne = screen.getByLabelText('Resize b0 ne');
+    expect(ne.style.left).toBe('-5px');
+    expect(ne.style.right).toBe('');
+  });
+
   test('a locked block cannot be dragged, resized or edited (#172)', () => {
     const onChange = vi.fn();
     const onEditRequest = vi.fn();
