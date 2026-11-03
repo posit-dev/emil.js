@@ -15,7 +15,6 @@
  * blockers — buildPptx emits a one-time notice so the gap is honest.
  */
 import { fileURLToPath } from 'node:url';
-import PptxGenJSImport from 'pptxgenjs';
 import type { Block, MeasuredSlide, TextStyle } from './measure.js';
 import { measureSlides } from './measure.js';
 import { pptxFont } from './pptxFonts.js';
@@ -61,7 +60,18 @@ interface Pptx {
   addSlide(): PptxSlide;
   writeFile(o: { fileName: string }): Promise<string>;
 }
-const PptxGenJS = PptxGenJSImport as unknown as new () => Pptx;
+
+/**
+ * Load pptxgenjs on first use, not at import time. It pulls in jszip, which
+ * Playwright's module loader rejects ("Unexpected module status 3"), so a
+ * static import made every `import ... from '@emiljs/cli'` in a Playwright
+ * worker crash (issue #512). It is also only needed by `export --format pptx`,
+ * so this keeps it off the startup path of every other command.
+ */
+async function loadPptxGenJS(): Promise<new () => Pptx> {
+  const mod = await import('pptxgenjs');
+  return mod.default as unknown as new () => Pptx;
+}
 
 export interface PptxExportParams {
   /** 1-based slide numbers to export (from `parseRange`). */
@@ -107,6 +117,7 @@ export async function buildPptx(
 ): Promise<string> {
   noteLimitations();
 
+  const PptxGenJS = await loadPptxGenJS();
   const pptx = new PptxGenJS();
   const width = CANVAS_BASIS / PX_PER_IN;
   const height = CANVAS_BASIS / params.aspect / PX_PER_IN;
