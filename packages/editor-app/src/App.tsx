@@ -76,6 +76,7 @@ import {
   pickBackgroundImage,
   pickFolder,
   pickNewFolder,
+  pickPdfToSave,
   pickZipToImport,
   pickZipToSave,
   resolveOpenedPath,
@@ -881,6 +882,41 @@ export function App(): React.JSX.Element {
     showStatus(`Exported ${name} to ${dest}`, 8000);
   }
 
+  /**
+   * Issue #146: File > Export PDF. Asks where to save, then the shell renders
+   * the saved deck through `@emiljs/cli`'s `exportDeck()` straight to that file.
+   */
+  async function handleExportPdf(): Promise<void> {
+    if (!adapter) return;
+    // The export reads the deck from disk, so unsaved edits go in first.
+    if (persistence.isDirty && !(await saveAndReport())) return;
+    const root = adapter.root.replace(/[\\/]+$/, '');
+    const sep = root.includes('\\') ? '\\' : '/';
+    const name = currentFile.replace(/\.[^.]*$/, '');
+    setChoosingLocation(true);
+    let dest: string | null;
+    try {
+      dest = await pickPdfToSave(`${name}.pdf`, root);
+    } finally {
+      setChoosingLocation(false);
+    }
+    if (!dest) return;
+    showStatus('Rendering PDF...', 60_000);
+    try {
+      await invoke('export_pdf', {
+        deckPath: `${root}${sep}${currentFile}`,
+        outPath: dest,
+      });
+    } catch (err) {
+      showStatus(
+        `PDF export failed: ${err instanceof Error ? err.message : String(err)}`,
+        10_000,
+      );
+      return;
+    }
+    showStatus(`Exported ${name}.pdf to ${dest}`, 8000);
+  }
+
   /** Issue #114: unpack a project zip into a new folder and open it. */
   async function handleImportZip(): Promise<void> {
     if (!(await confirmLeave('open'))) return;
@@ -1046,6 +1082,7 @@ export function App(): React.JSX.Element {
     'editor-open-path': (path) => void handleOpenPath(path as string),
     'editor-clear-recents': () => recentDecks.clear(),
     'editor-export-zip': () => void handleExportZip(),
+    'editor-export-pdf': () => void handleExportPdf(),
     'editor-import-zip': () => void handleImportZip(),
     'editor-check-assets': () => void handleCheckAssets(),
     'editor-check-overflow': () => {
@@ -1085,6 +1122,7 @@ export function App(): React.JSX.Element {
     hasFolder && persistence.isDirty && persistence.saveState !== 'saving',
   );
   useMenuEnabled('editor-export-zip', hasFolder);
+  useMenuEnabled('editor-export-pdf', hasFolder);
   useMenuEnabled('editor-check-assets', hasFolder);
   useEffect(() => {
     if (!isTauriRuntime()) return;

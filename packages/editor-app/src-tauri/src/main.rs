@@ -179,6 +179,47 @@ fn set_choice_menu(
     rebuild_choice_menu(&app, choice, &items).map_err(|e| e.to_string())
 }
 
+// File > Export PDF (issue #146). The webview has no Node, so the PDF is made by
+// `scripts/export-pdf.mjs`, which calls `@emiljs/cli`'s `exportDeck()`. It needs
+// `node` (and a Chrome, which the CLI discovers) on the user's machine. The
+// script is found through `EMILJS_EXPORT_SCRIPT`, else next to this crate (a
+// checkout running `tauri dev`). Writes the PDF to `out_path`.
+#[tauri::command]
+async fn export_pdf(deck_path: String, out_path: String) -> Result<(), String> {
+    let script = match std::env::var_os("EMILJS_EXPORT_SCRIPT") {
+        Some(p) => std::path::PathBuf::from(p),
+        None => std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../scripts/export-pdf.mjs"),
+    };
+    if !script.is_file() {
+        return Err(format!(
+            "PDF export needs the emil.js export script, which was not found at {}. Set EMILJS_EXPORT_SCRIPT to its path.",
+            script.display()
+        ));
+    }
+    let output = tauri::async_runtime::spawn_blocking(move || {
+        std::process::Command::new("node")
+            .arg(&script)
+            .arg(&deck_path)
+            .arg(&out_path)
+            .output()
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            "PDF export needs Node.js (version 24 or newer) on your PATH".to_string()
+        } else {
+            e.to_string()
+        }
+    })?;
+    if !output.status.success() {
+        let msg = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if msg.is_empty() { "PDF export failed".to_string() } else { msg });
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn set_menu_enabled(
     menu: tauri::State<NativeMenu>,
@@ -258,6 +299,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
     let next_slide = toggle("editor-next-slide", "Next Slide")?;
     let save = toggle("editor-save", "Save")?;
     let export_zip = toggle("editor-export-zip", "Export Zip...")?;
+    let export_pdf = toggle("editor-export-pdf", "Export PDF...")?;
     let check_assets = toggle("editor-check-assets", "Check Assets...")?;
     let clear_guides = toggle("editor-view-clear-guides", "Clear Guides")?;
     // Unlike Check Assets it needs no folder: it measures the open deck.
@@ -342,6 +384,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<(Menu<tauri::Wry>, Native
             &save_as,
             &autosave,
             &PredefinedMenuItem::separator(app)?,
+            &export_pdf,
             &export_zip,
             &import_zip,
             &PredefinedMenuItem::separator(app)?,
@@ -519,6 +562,7 @@ fn main() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         set_choice_menu,
         set_menu_enabled,
+        export_pdf,
         set_menu_checked,
         set_autosave_checked,
         take_pending_open,
@@ -529,6 +573,7 @@ fn main() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         set_choice_menu,
         set_menu_enabled,
+        export_pdf,
         set_menu_checked,
         set_autosave_checked,
         take_pending_open

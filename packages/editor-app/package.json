@@ -16,6 +16,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@emiljs/cli": "workspace:*",
     "@emiljs/core": "workspace:*",
     "@emiljs/editor": "workspace:*",
     "@emiljs/ext-graphviz": "workspace:*",

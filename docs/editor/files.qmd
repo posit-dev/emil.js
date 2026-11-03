@@ -49,6 +49,7 @@ Autosave waits until you choose. Writes go through a temporary file and a rename
 
 ## Export and import
 
+- **File > Export PDF...** asks where to save, then renders the deck to a PDF there, the same one `emiljs export --format pdf` makes. It saves unsaved edits first, and needs Node.js (24 or newer) and Chrome installed.
 - **File > Export Zip...** saves the whole project (decks, files, style sheets, fonts and editor settings) to a `.zip` you choose, to share or back up.
 - **File > Import Zip...** unpacks a project zip into a new folder and opens it. It never unpacks into a folder that already has files, and it refuses a zip with unsafe paths or with no deck in it.
 

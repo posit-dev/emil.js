@@ -280,6 +280,9 @@ importers:
 
   packages/editor-app:
     dependencies:
+      '@emiljs/cli':
+        specifier: workspace:*
+        version: link:../cli
       '@emiljs/core':
         specifier: workspace:*
         version: link:../core

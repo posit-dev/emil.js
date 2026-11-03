@@ -153,6 +153,20 @@ export async function pickZipToSave(
   return typeof picked === 'string' ? picked : null;
 }
 
+const PDF_FILTERS = [{ name: 'PDF document', extensions: ['pdf'] }];
+
+/** Ask where to save an exported PDF (issue #146); null if cancelled. */
+export async function pickPdfToSave(
+  defaultName: string,
+  defaultParent?: string,
+): Promise<string | null> {
+  const defaultPath = defaultParent
+    ? await join(defaultParent, defaultName)
+    : defaultName;
+  const picked = await save({ defaultPath, filters: PDF_FILTERS });
+  return typeof picked === 'string' ? picked : null;
+}
+
 /** Write bytes to a path the user chose in a dialog (outside any deck folder). */
 export async function writeBytesAt(
   path: string,
