@@ -414,14 +414,16 @@ describe.skipIf(!built)('exportDeck highlighting', () => {
     return html;
   }
 
-  test('is highlighted by default, and the style option and a dark theme pick the theme', async () => {
-    expect(await artifactFor('title: T')).toContain('shiki github-light');
+  test('is highlighted by default in both palettes, and the style option pins one theme', async () => {
+    const both = 'shiki shiki-themes github-light github-dark';
+    expect(await artifactFor('title: T')).toContain(both);
     expect(
       await artifactFor(
         'extensions:\n  - name: shiki\n    options:\n      style: github-dark',
       ),
-    ).toContain('shiki github-dark');
-    expect(await artifactFor('theme: dark')).toContain('shiki github-dark');
+    ).toContain('class="shiki github-dark"');
+    // The PDF is the same artifact: a dark deck's color-scheme picks the palette.
+    expect(await artifactFor('theme: dark')).toContain(both);
     expect(
       await artifactFor('extensions:\n  - name: shiki\n    enabled: false'),
     ).not.toContain('class="shiki');

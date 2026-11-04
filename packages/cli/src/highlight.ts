@@ -12,6 +12,7 @@ import {
   readHighlightSetup,
   shikiSetting,
   shikiStyleFor,
+  shikiThemesFor,
   toHighlighter,
   type HighlightKeys,
   type Highlighter,
@@ -24,6 +25,7 @@ export {
   readHighlightSetup,
   shikiSetting,
   shikiStyleFor,
+  shikiThemesFor,
   toHighlighter,
 };
 
@@ -47,6 +49,8 @@ export async function loadHighlighter(
   const shiki = await createShikiHighlighter({
     theme: shikiStyleFor(frontmatter),
     customTheme: setup.theme,
+    themes: shikiThemesFor(frontmatter),
+    customThemes: setup.themes,
     langs: fenceLanguages(source),
     grammars: setup.grammars,
     aliases: setup.aliases,

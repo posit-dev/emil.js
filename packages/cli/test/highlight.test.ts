@@ -16,6 +16,7 @@ import { build } from '../src/commands/build.js';
 import {
   loadHighlighter,
   readHighlightSetup,
+  shikiThemesFor,
   type HighlightKeys,
   type Highlighter,
 } from '../src/highlight.js';
@@ -56,15 +57,31 @@ describe('loadHighlighter', () => {
     ).toBeUndefined();
   });
 
-  test('the default style follows a dark theme; the style option still wins', async () => {
+  test('the default renders both palettes whatever the deck theme; the style option pins one', async () => {
+    // A dark deck needs no different default: the slide's color-scheme picks.
     const dark = await loadHighlighter({ theme: 'dark' }, FENCE, '.');
-    expect(code(dark, 'const x = 1;', 'js')).toContain('github-dark');
+    expect(code(dark, 'const x = 1;', 'js')).toContain(
+      'shiki-themes github-light github-dark',
+    );
     const own = await loadHighlighter(
       { theme: 'dark', ...shiki({ options: { style: 'github-light' } }) },
       FENCE,
       '.',
     );
-    expect(code(own, 'const x = 1;', 'js')).toContain('github-light');
+    const pinned = code(own, 'const x = 1;', 'js');
+    expect(pinned).toContain('class="shiki github-light"');
+    expect(pinned).not.toContain('--shiki-');
+  });
+
+  test('the themes option picks the light and dark pair', async () => {
+    const h = await loadHighlighter(
+      shiki({ options: { themes: { light: 'vitesse-light', dark: 'nord' } } }),
+      FENCE,
+      '.',
+    );
+    expect(code(h, 'const x = 1;', 'js')).toContain(
+      'shiki-themes vitesse-light nord',
+    );
   });
 
   test('unavailable languages are only reported when the shiki entry has `enabled: true`', async () => {
@@ -159,6 +176,63 @@ const HOUSE = JSON.stringify({
   tokenColors: [
     { scope: ['keyword', 'storage'], settings: { foreground: '#ff00aa' } },
   ],
+});
+
+describe('the themes option', () => {
+  test('a side that is a file is read; a bare name is left to the highlighter', () => {
+    const dir = folder({ 'themes/house.json': HOUSE });
+    const fm = shiki({
+      options: { themes: { light: 'github-light', dark: 'themes/house.json' } },
+    });
+    const setup = readHighlightSetup(fm, dir);
+    expect(setup.themes?.dark?.name).toBe('house');
+    expect(setup.themes?.light).toBeUndefined();
+    expect(setup.warnings).toEqual([]);
+    expect(shikiThemesFor(fm)).toEqual({
+      light: 'github-light',
+      dark: undefined,
+    });
+    // No `themes` at all means nothing to read or name.
+    expect(
+      readHighlightSetup(shiki({ options: {} }), dir).themes,
+    ).toBeUndefined();
+    expect(shikiThemesFor(shiki({ options: {} }))).toBeUndefined();
+  });
+
+  test('a bad theme file warns against the side it came from', () => {
+    const dir = folder({});
+    const { themes, warnings } = readHighlightSetup(
+      shiki({ options: { themes: { dark: 'nope.json' } } }),
+      dir,
+    );
+    expect(themes).toBeUndefined();
+    expect(warnings.map((w) => w.code)).toEqual(['HIGHLIGHT_THEME_INVALID']);
+    expect(warnings[0]!.message).toContain('`themes.dark`');
+  });
+
+  test.each([
+    [
+      'loadHighlighter',
+      (fm: HighlightKeys, src: string, dir: string) =>
+        loadHighlighter(fm, src, dir),
+    ],
+    [
+      'loadEmbeddedHighlighter',
+      async (fm: HighlightKeys, src: string, dir: string) =>
+        loadEmbeddedHighlighter(fm, src, dir),
+    ],
+  ])('%s renders a deck theme file next to a bundled one', async (_n, load) => {
+    const dir = folder({ 'house.json': HOUSE });
+    const h = await load(
+      shiki({ options: { themes: { dark: 'house.json' } } }),
+      FENCE,
+      dir,
+    );
+    const html = code(h, 'const x = 1;', 'js') ?? '';
+    expect(html).toContain('shiki-themes github-light house');
+    expect(html).toContain('--shiki-dark-bg:#102030');
+    expect(h?.warnings).toEqual([]);
+  });
 });
 
 describe('the style option as a theme file', () => {
@@ -304,21 +378,43 @@ describe.each([
   const style = async (fm: HighlightKeys & { theme?: string }) =>
     code(await load(fm, FENCE), 'const x = 1;', 'js');
 
-  test('the style option picks the theme, github-light without one', async () => {
-    expect(await style({})).toContain('shiki github-light');
+  test('the style option pins one theme; without it both palettes render', async () => {
+    expect(await style({})).toContain(
+      'shiki shiki-themes github-light github-dark',
+    );
     expect(await style(shiki({ options: { style: 'github-dark' } }))).toContain(
-      'shiki github-dark',
+      'class="shiki github-dark"',
     );
   });
 
-  test('the default follows a dark theme, and the style option overrides it', async () => {
-    expect(await style({ theme: 'dark' })).toContain('shiki github-dark');
+  test('a dark deck theme does not change the default, and the style option still pins one', async () => {
+    expect(await style({ theme: 'dark' })).toContain(
+      'shiki shiki-themes github-light github-dark',
+    );
     expect(
       await style({
         theme: 'dark',
         ...shiki({ options: { style: 'github-light' } }),
       }),
-    ).toContain('shiki github-light');
+    ).toContain('class="shiki github-light"');
+  });
+
+  test('the themes option picks the pair, and wins over style', async () => {
+    // The embedded build only carries the two github themes, so swap them.
+    expect(
+      await style(
+        shiki({
+          options: { themes: { light: 'github-dark', dark: 'github-light' } },
+        }),
+      ),
+    ).toContain('shiki-themes github-dark github-light');
+    expect(
+      await style(
+        shiki({
+          options: { style: 'github-dark', themes: { dark: 'github-dark' } },
+        }),
+      ),
+    ).toContain('shiki-themes github-light github-dark');
   });
 });
 
@@ -346,10 +442,12 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     );
     const outFile = build(input, { out, highlighter });
     const html = readFileSync(outFile, 'utf8');
-    expect(html).toMatch(/<pre [^>]*class="shiki github-light"/);
-    expect(readFileSync(join(out, 'theme.css'), 'utf8')).toContain(
-      'pre.shiki code',
+    expect(html).toMatch(
+      /<pre [^>]*class="shiki shiki-themes github-light github-dark"/,
     );
+    const css = readFileSync(join(out, 'theme.css'), 'utf8');
+    expect(css).toContain('pre.shiki code');
+    expect(css).toContain('light-dark(');
   });
 
   test('the style option reaches the built HTML', async () => {
@@ -410,7 +508,10 @@ describe.skipIf(!ready)('build with a highlighter', () => {
       build(input, { out, highlighter, sanitize: true }),
       'utf8',
     );
-    expect(html).toContain('<span style="color:#');
+    // Both palettes ride on the span (its style is not filtered), so the CSS
+    // can still pick one; the <pre>'s own style is gone and the CSS falls back.
+    expect(html).toContain('<span style="--shiki-light:#');
+    expect(html).toContain('--shiki-dark:#');
     expect(html).not.toMatch(/<pre[^>]* style=/);
   });
 
@@ -465,7 +566,9 @@ describe.skipIf(!ready)('build with a highlighter', () => {
     expect(own.warnings).toEqual([]);
 
     const broken = await run('themes/missing.json');
-    expect(broken.html).toMatch(/<pre [^>]*class="shiki github-light"/);
+    expect(broken.html).toMatch(
+      /<pre [^>]*class="shiki shiki-themes github-light github-dark"/,
+    );
     expect(broken.warnings).toEqual(['HIGHLIGHT_THEME_INVALID']);
   });
 });

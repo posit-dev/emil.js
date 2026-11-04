@@ -30,18 +30,21 @@ import githubDark from 'shiki/themes/github-dark.mjs';
 import githubLight from 'shiki/themes/github-light.mjs';
 import type { LanguageRegistration, ThemeRegistrationAny } from 'shiki/core';
 import {
-  DEFAULT_THEME,
   makeHighlighter,
+  resolveThemes,
   type ShikiHighlighter,
   type ShikiHighlighterOptions,
 } from './shared.js';
 
 export {
   DEFAULT_THEME,
+  DEFAULT_DARK_THEME,
   SHIKI_CSS,
   SHIKI_OPTIONS_SCHEMA,
   fenceLanguages,
+  resolveThemes,
   shikiExtension,
+  type ResolvedThemes,
   type ShikiGrammar,
   type ShikiTheme,
   type ShikiHighlighter,
@@ -74,20 +77,21 @@ export const EMBEDDED_THEMES = Object.keys(THEMES);
 export function createEmbeddedHighlighter(
   options: ShikiHighlighterOptions = {},
 ): ShikiHighlighter {
-  const custom = options.customTheme;
-  const theme = custom?.name ?? options.theme ?? DEFAULT_THEME;
-  if (!custom && !(theme in THEMES)) {
-    throw new Error(
-      `shiki option \`style\`: "${theme}" is not available in the embedded build ` +
-        `(available: ${EMBEDDED_THEMES.join(', ')}; or a path to a theme .json file)`,
-    );
+  const { resolved, sources } = resolveThemes(options);
+  for (const { name, custom, option } of sources) {
+    if (!custom && !(name in THEMES)) {
+      throw new Error(
+        `shiki option \`${option}\`: "${name}" is not available in the embedded build ` +
+          `(available: ${EMBEDDED_THEMES.join(', ')}; or a path to a theme .json file)`,
+      );
+    }
   }
   const highlighter = createHighlighterCoreSync({
-    themes: [
+    themes: sources.map(({ name, custom }) =>
       custom
         ? (custom as unknown as ThemeRegistrationAny)
-        : THEMES[theme as keyof typeof THEMES],
-    ],
+        : THEMES[name as keyof typeof THEMES],
+    ),
     langs: [
       bash,
       css,
@@ -109,7 +113,7 @@ export function createEmbeddedHighlighter(
   });
   return makeHighlighter(
     highlighter,
-    theme,
+    resolved,
     options.langs ?? [],
     options.aliases,
   );

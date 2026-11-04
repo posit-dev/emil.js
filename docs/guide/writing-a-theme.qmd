@@ -152,6 +152,8 @@ A small "sunrise" theme: a warm palette, a serif for headings, one variant, and 
 
 /* A variant: recolors through tokens, so a per-slide `style:` still wins. */
 .emiljs .slide[data-variant~="dusk"] {
+  color-scheme: dark;
+
   --emiljs-bg: #431407;
   --emiljs-fg: #ffedd5;
   --emiljs-header-color: #fdba74;
@@ -214,7 +216,7 @@ sunrise.css
 
 The `dusk` variant is checked too: it re-points `muted`, `link` and `code-bg` so text stays readable on the dark background, and the lint would report any pair that fell under AA. The lint cannot see layout, so run the deck through your own eyes at a few window sizes and in print as well: if the layout stays identical, you have respected the bounding box.
 
-One caveat for dark variants: a fenced code block that the syntax highlighter colors carries the highlighter's own theme, so it keeps its light background on a `dusk` slide. `--emiljs-code-bg` recolors inline code and unhighlighted blocks, but not highlighted ones. If your deck has highlighted code on dark slides, check how it looks.
+A dark variant should declare `color-scheme: dark`, as `dusk` does. Besides the scrollbars and form controls, that is what makes highlighted code follow the slide: the syntax highlighter renders a block in a light and a dark theme (`github-light` and `github-dark` by default), and the slide's `color-scheme` picks one. `--emiljs-code-bg` recolors inline code and unhighlighted blocks, and a highlighted block keeps its Shiki theme's own background, so the two can differ a little. A deck can choose the pair with the `shiki` extension's `themes` option, see [Highlighting code](highlighting-code.qmd#pick-a-theme).
 
 Next steps:
 

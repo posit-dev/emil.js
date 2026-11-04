@@ -8,6 +8,8 @@ import type { ExtensionEntry } from '@emiljs/extension';
 /** The `options` of the deck's `shiki` extension entry (see `SHIKI_OPTIONS_SCHEMA`). */
 export interface ShikiOptions {
   style?: string;
+  /** A light and a dark theme (each a name or a theme file path); the slide's `color-scheme` picks one. */
+  themes?: { light?: string; dark?: string };
   langs?: Array<string | { path: string; name?: string; aliases?: string[] }>;
   aliases?: Record<string, string>;
 }

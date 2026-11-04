@@ -23,7 +23,7 @@ describe.each([
     const html = h.highlightCode(code, 'frob');
     expect(html).toContain('<pre class="shiki');
     expect(html).toMatch(
-      /<span style="color:#[0-9A-F]{6}">frobnicate<\/span>/i,
+      /<span style="--shiki-light:#[0-9A-F]{6};--shiki-dark:#[0-9A-F]{6}">frobnicate<\/span>/i,
     );
     expect(h.unavailable).toEqual([]);
   });

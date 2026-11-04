@@ -36,9 +36,6 @@ export type { ShikiOptions, ShikiSetting } from '@emiljs/ext-shiki/setting';
 /** The frontmatter the highlighter reads: the `extensions:` list. */
 export type HighlightKeys = Pick<DocumentConfig, 'extensions'>;
 
-/** Bundled themes that are dark, so a default-on highlighter picks a dark Shiki style for them. */
-const DARK_THEMES = new Set(['dark']);
-
 /**
  * How a deck's highlighting is on: `explicit` (`enabled: true` on the `shiki`
  * entry), `implicit` (no `enabled`, at least one fence names a language: the
@@ -64,33 +61,53 @@ export function isThemePath(style: string): boolean {
 }
 
 /**
- * The bundled Shiki style to use: the entry's `style` name, else one matching
- * the deck's theme (the last `theme:` entry wins). A `style` that is a file is
- * `HighlightSetup.theme`'s business, so it is skipped here and a failed file
- * falls back to the theme-matching style.
+ * The one bundled Shiki theme the deck asked for: the entry's `style` name. A
+ * `style` that is a file is `HighlightSetup.theme`'s business, so it is skipped
+ * here. With no `style` the highlighter renders a light and a dark theme and
+ * the slide's `color-scheme` picks (see `shikiThemesFor`), so a dark deck no
+ * longer needs a different default.
  */
 export function shikiStyleFor(
   frontmatter: HighlightKeys & Pick<DocumentConfig, 'theme'>,
 ): string | undefined {
   const style = shikiSetting(frontmatter.extensions).options.style;
-  if (style && !isThemePath(style)) return style;
-  const theme = [frontmatter.theme ?? []].flat().at(-1);
-  return theme && DARK_THEMES.has(theme) ? 'github-dark' : undefined;
+  return style && !isThemePath(style) ? style : undefined;
 }
 
-/** What a deck's `style` file, `langs` and `aliases` resolved to. */
+/**
+ * The bundled light and dark Shiki themes the entry's `themes` names. A side
+ * that is a file is `HighlightSetup.themes`'s business, so it is skipped here.
+ * `undefined` when the entry has no `themes` at all.
+ */
+export function shikiThemesFor(
+  frontmatter: HighlightKeys,
+): { light?: string; dark?: string } | undefined {
+  const themes = shikiSetting(frontmatter.extensions).options.themes;
+  if (!themes) return undefined;
+  const named = (value: string | undefined) =>
+    value && !isThemePath(value) ? value : undefined;
+  return { light: named(themes.light), dark: named(themes.dark) };
+}
+
+/** What a deck's theme files, `langs` and `aliases` resolved to. */
 export interface HighlightSetup {
   /** The deck's own theme, when `style` is a readable theme file. */
   theme?: ShikiTheme;
+  /** The deck's own light and dark themes, when `themes` names readable theme files. */
+  themes?: { light?: ShikiTheme; dark?: ShikiTheme };
   grammars: ShikiGrammar[];
   aliases: Record<string, string>;
   warnings: BuildWarning[];
 }
 
-function themeWarning(path: string, reason: string): BuildWarning {
+function themeWarning(
+  path: string,
+  reason: string,
+  option = 'style',
+): BuildWarning {
   return {
     code: 'HIGHLIGHT_THEME_INVALID',
-    message: `shiki option \`style\`: could not load "${path}" (${reason}); using the default theme`,
+    message: `shiki option \`${option}\`: could not load "${path}" (${reason}); using the default theme`,
   };
 }
 
@@ -98,6 +115,7 @@ function themeWarning(path: string, reason: string): BuildWarning {
 function readTheme(
   path: string,
   deckDir: string,
+  option = 'style',
 ): { theme: ShikiTheme } | { warning: BuildWarning } {
   let json: unknown;
   try {
@@ -109,10 +127,12 @@ function readTheme(
         : err instanceof SyntaxError
           ? 'not valid JSON'
           : String((err as Error).message);
-    return { warning: themeWarning(path, reason) };
+    return { warning: themeWarning(path, reason, option) };
   }
   if (typeof json !== 'object' || json === null || Array.isArray(json)) {
-    return { warning: themeWarning(path, 'a VS Code theme is a JSON object') };
+    return {
+      warning: themeWarning(path, 'a VS Code theme is a JSON object', option),
+    };
   }
   const raw = json as Record<string, unknown>;
   if (!Array.isArray(raw.tokenColors) && typeof raw.colors !== 'object') {
@@ -120,6 +140,7 @@ function readTheme(
       warning: themeWarning(
         path,
         'a VS Code theme needs `tokenColors` or `colors`',
+        option,
       ),
     };
   }
@@ -154,6 +175,14 @@ export function readHighlightSetup(
   if (style && isThemePath(style)) {
     const read = readTheme(style, deckDir);
     if ('theme' in read) theme = read.theme;
+    else warnings.push(read.warning);
+  }
+  const themes: { light?: ShikiTheme; dark?: ShikiTheme } = {};
+  for (const side of ['light', 'dark'] as const) {
+    const value = options.themes?.[side];
+    if (!value || !isThemePath(value)) continue;
+    const read = readTheme(value, deckDir, `themes.${side}`);
+    if ('theme' in read) themes[side] = read.theme;
     else warnings.push(read.warning);
   }
   for (const entry of options.langs ?? []) {
@@ -197,6 +226,7 @@ export function readHighlightSetup(
   }
   return {
     theme,
+    themes: themes.light || themes.dark ? themes : undefined,
     grammars,
     aliases: options.aliases ?? {},
     warnings,

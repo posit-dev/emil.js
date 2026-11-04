@@ -27,8 +27,8 @@ import {
 } from 'shiki';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import {
-  DEFAULT_THEME,
   makeHighlighter,
+  resolveThemes,
   type ShikiGrammar,
   type ShikiHighlighter,
   type ShikiHighlighterOptions,
@@ -36,10 +36,13 @@ import {
 
 export {
   DEFAULT_THEME,
+  DEFAULT_DARK_THEME,
   SHIKI_CSS,
   SHIKI_OPTIONS_SCHEMA,
   fenceLanguages,
+  resolveThemes,
   shikiExtension,
+  type ResolvedThemes,
   type ShikiGrammar,
   type ShikiTheme,
   type ShikiHighlighter,
@@ -52,12 +55,13 @@ export const SHIKI_LANGUAGES: readonly string[] = Object.keys(bundledLanguages);
 export async function createShikiHighlighter(
   options: ShikiHighlighterOptions = {},
 ): Promise<ShikiHighlighter> {
-  const custom = options.customTheme;
-  const theme = custom?.name ?? options.theme ?? DEFAULT_THEME;
-  if (!custom && !(theme in bundledThemes)) {
-    throw new Error(
-      `shiki option \`style\`: "${theme}" is not a Shiki theme (see https://shiki.style/themes)`,
-    );
+  const { resolved, sources } = resolveThemes(options);
+  for (const { name, custom, option } of sources) {
+    if (!custom && !(name in bundledThemes)) {
+      throw new Error(
+        `shiki option \`${option}\`: "${name}" is not a Shiki theme (see https://shiki.style/themes)`,
+      );
+    }
   }
   const deckLangs = options.langs ?? [];
   // A fence name the deck's own grammars or aliases cover is not loaded from
@@ -71,9 +75,11 @@ export async function createShikiHighlighter(
   );
 
   const highlighter = await createHighlighter({
-    themes: [custom ? (custom as unknown as ThemeRegistrationAny) : theme],
+    themes: sources.map(({ name, custom }) =>
+      custom ? (custom as unknown as ThemeRegistrationAny) : name,
+    ),
     langs: [...langs, ...(grammars as unknown as LanguageRegistration[])],
     engine: createJavaScriptRegexEngine(),
   });
-  return makeHighlighter(highlighter, theme, deckLangs, options.aliases);
+  return makeHighlighter(highlighter, resolved, deckLangs, options.aliases);
 }
