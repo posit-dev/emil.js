@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
+import { lintTheme } from '../src/lint.js';
 import { RESERVED_VARS, TOKENS } from '../src/tokens.js';
 
 // The divergence lint (DESIGN 5.6): hold every bundled theme's `--emiljs-*`
@@ -48,36 +49,40 @@ const registry = new Set(TOKENS);
 const readable = new Set([...TOKENS, ...RESERVED_VARS]);
 
 describe('CSS token bridge', () => {
+  // The subset checks are the theme lint's `unknown-token-*` and
+  // `duplicate-token` rules (`src/lint.ts`), the same engine `emiljs
+  // lint-theme` runs on a third-party theme. A token may be re-assigned in
+  // another selector (a variant) or inside an `@media` block, but not twice in
+  // one rule.
+  const tokenErrors = (css: string) =>
+    lintTheme(css, { skip: ['slide-box-escape'] }).filter((f) =>
+      [
+        'syntax',
+        'unknown-token-assigned',
+        'unknown-token-read',
+        'duplicate-token',
+      ].includes(f.rule),
+    );
+
   test.each(themeNames)(
-    '%s: every assigned --emiljs-* property is a registered token',
+    '%s: every assigned and consumed --emiljs-* is a registered token',
     (name) => {
-      const css = ownCss(name);
-      const assigned = [...css.matchAll(/--emiljs-([\w-]+)\s*:/g)].map(
-        (m) => m[1]!,
-      );
-      for (const stem of assigned) expect(registry.has(stem)).toBe(true);
-      // No duplicates, except inside an `@media` block: a preference query
-      // (`prefers-contrast`) legitimately re-assigns a token the file set above.
-      const unconditional = [
-        ...css
-          .replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
-          .matchAll(/--emiljs-([\w-]+)\s*:/g),
-      ].map((m) => m[1]!);
-      expect(new Set(unconditional).size).toBe(unconditional.length);
+      expect(tokenErrors(ownCss(name))).toEqual([]);
     },
   );
 
-  test.each(themeNames)(
-    '%s: every consumed var(--emiljs-*) is a registered token',
-    (name) => {
-      const css = ownCss(name);
-      const consumed = [...css.matchAll(/var\(\s*--emiljs-([\w-]+)/g)].map(
-        (m) => m[1]!,
-      );
-      expect(consumed.length).toBeGreaterThan(0);
-      for (const stem of consumed) expect(readable.has(stem)).toBe(true);
-    },
-  );
+  // Guards the lint above from passing vacuously on a file with no reads.
+  test.each(themeNames)('%s: the theme reads tokens with var()', (name) => {
+    const consumed = [...ownCss(name).matchAll(/var\(\s*--emiljs-([\w-]+)/g)];
+    expect(consumed.length).toBeGreaterThan(0);
+    for (const m of consumed) expect(readable.has(m[1]!)).toBe(true);
+  });
+
+  test('the lint catches a misspelled token (the divergence it exists for)', () => {
+    expect(
+      tokenErrors('.emiljs { --emiljs-acent: red; }').map((f) => f.rule),
+    ).toEqual(['unknown-token-assigned']);
+  });
 
   test.each(themeNames)(
     '%s: every emitted property is under .emiljs',
@@ -92,9 +97,8 @@ describe('CSS token bridge', () => {
   // the box's geometry/overflow/position.
   test.each(themeNames)('%s: cannot let content escape the box', (name) => {
     const css = ownCss(name);
-    const escapeProps =
-      /\.emiljs\s+\.slide\s*\{[^}]*(?<![-\w])(overflow|position|width|height|inset|top|left|right|bottom|zoom|transform)\s*:/;
-    expect(escapeProps.test(css)).toBe(false);
+    const escapes = lintTheme(css).filter((f) => f.rule === 'slide-box-escape');
+    expect(escapes).toEqual([]);
     expect(css).not.toContain('overflow: visible');
   });
 
