@@ -31,6 +31,29 @@
   font-size: 0.6875rem !important;
 }
 
+/* The per-element sections (Headings, Code, ...): collapsed `<details>`
+ * after the top-level groups, titled like a group header but clickable. */
+.ed-token-section {
+  gap: 0 !important;
+}
+
+.ed-token-section-title {
+  padding: var(--ed-space-2) 0 var(--ed-space-1);
+  border-bottom: 1px solid var(--ed-border);
+  color: var(--ed-text-muted) !important;
+  font-size: 0.6875rem !important;
+  cursor: pointer;
+}
+
+.ed-token-section-title:hover {
+  color: var(--ed-text) !important;
+}
+
+.ed-token-section-title:focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 2px;
+}
+
 /* A row: name on the left, control on the right. */
 .ed-token-row {
   display: grid !important;
