@@ -1,6 +1,8 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lintTheme } from '@emiljs/themes/lint';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createCli } from '../src/cli.js';
 import {
@@ -10,6 +12,25 @@ import {
   lintThemeCss,
   themeLintWarnings,
 } from '../src/commands/lint-theme.js';
+import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
+
+// The CLI loads the shared rules and `default` token values from the built
+// `@emiljs/themes` package, and `build` needs core's and the runtime's dist
+// too. They exist only after `pnpm -r build`, so the tests that need them run
+// when the workspace is built (locally, and the post-build `gates` CI job) and
+// are skipped in the pre-build unit stage. The rest read no built file.
+function themesBuilt(): boolean {
+  try {
+    return existsSync(
+      fileURLToPath(import.meta.resolve('@emiljs/themes/base/rules.css')),
+    );
+  } catch {
+    return false;
+  }
+}
+const themes = themesBuilt();
+const workspace =
+  themes && existsSync(baseCssPath()) && existsSync(runtimeBundlePath());
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -38,27 +59,20 @@ function tmpFile(name: string, css: string): string {
   return file;
 }
 
-describe('lintThemeCss', () => {
-  test('a theme that only overrides a few tokens is checked against the defaults', () => {
-    expect(lintThemeCss(GOOD).filter((f) => f.severity !== 'info')).toEqual([]);
-    // fg is set to a near-bg color; the default bg and code-bg come from base.
-    const low = lintThemeCss(
-      '.emiljs { color-scheme: light; --emiljs-fg: #eeeeee; }',
-    );
-    expect(low.some((f) => f.rule === 'contrast-low')).toBe(true);
-  });
-
+describe('lint result handling', () => {
+  // The engine runs on the theme alone here (no base layers), so these need no
+  // built file.
   test('exit policy: errors fail, warnings only under --strict, info never', () => {
-    const errors = lintThemeCss(TYPO);
-    const warnings = lintThemeCss(WARN);
+    const errors = lintTheme(TYPO);
+    const warnings = lintTheme(WARN);
     expect(failsLint(errors, false)).toBe(true);
     expect(failsLint(warnings, false)).toBe(false);
     expect(failsLint(warnings, true)).toBe(true);
-    expect(failsLint(lintThemeCss(GOOD), true)).toBe(false);
+    expect(failsLint(lintTheme(GOOD), true)).toBe(false);
   });
 
   test('formats a header, one line per finding and a summary', () => {
-    const lines = formatFindings('typo.css', lintThemeCss(TYPO));
+    const lines = formatFindings('typo.css', lintTheme(TYPO));
     expect(lines[0]).toBe('typo.css');
     expect(lines[1]).toMatch(/^ {2}error {3}unknown-token-assigned {2}line 1:/);
     expect(lines.at(-1)).toMatch(/1 error, 0 warnings, \d+ info note/);
@@ -66,10 +80,21 @@ describe('lintThemeCss', () => {
       'good.css',
       '  no findings',
     ]);
-    expect(countFindings(lintThemeCss(WARN))).toMatchObject({
+    expect(countFindings(lintTheme(WARN))).toMatchObject({
       errors: 0,
       warnings: 1,
     });
+  });
+});
+
+describe.skipIf(!themes)('lintThemeCss', () => {
+  test('a theme that only overrides a few tokens is checked against the defaults', () => {
+    expect(lintThemeCss(GOOD).filter((f) => f.severity !== 'info')).toEqual([]);
+    // fg is set to a near-bg color; the default bg and code-bg come from base.
+    const low = lintThemeCss(
+      '.emiljs { color-scheme: light; --emiljs-fg: #eeeeee; }',
+    );
+    expect(low.some((f) => f.rule === 'contrast-low')).toBe(true);
   });
 });
 
@@ -79,6 +104,12 @@ describe('themeLintWarnings (build and dev)', () => {
     expect(themeLintWarnings(undefined, '/nowhere')).toEqual([]);
   });
 
+  test('an unresolvable theme does not throw', () => {
+    expect(themeLintWarnings('./missing.css', '/nowhere')).toEqual([]);
+  });
+});
+
+describe.skipIf(!themes)('themeLintWarnings on a theme the deck brings', () => {
   test('errors and warnings in a local theme are one THEME_LINT warning per theme', () => {
     const dir = mkdtempSync(join(tmpdir(), 'emiljs-lint-'));
     mkdirSync(dir, { recursive: true });
@@ -96,13 +127,9 @@ describe('themeLintWarnings (build and dev)', () => {
     writeFileSync(join(dir, 'low.css'), '.emiljs { --emiljs-fg: #eeeeee; }');
     expect(themeLintWarnings('./low.css', dir)).toEqual([]);
   });
-
-  test('an unresolvable theme does not throw', () => {
-    expect(themeLintWarnings('./missing.css', '/nowhere')).toEqual([]);
-  });
 });
 
-describe('emiljs build', () => {
+describe.skipIf(!workspace)('emiljs build', () => {
   test('warns about a bad theme the deck brings, and still builds', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'emiljs-lint-'));
     writeFileSync(join(dir, 'typo.css'), TYPO);
@@ -131,7 +158,12 @@ describe('emiljs build', () => {
   });
 });
 
-describe('emiljs lint-theme', () => {
+test('lint-theme is registered with a --strict flag', () => {
+  const cmd = createCli().commands.find((c) => c.name === 'lint-theme');
+  expect(cmd?.options.map((o) => o.rawName)).toContain('--strict');
+});
+
+describe.skipIf(!themes)('emiljs lint-theme', () => {
   const run = async (args: string[]) => {
     // Fresh spies per run, so the wait below sees only this command's output.
     vi.restoreAllMocks();
@@ -146,11 +178,6 @@ describe('emiljs lint-theme', () => {
     });
     return { out, log };
   };
-
-  test('is registered with a --strict flag', () => {
-    const cmd = createCli().commands.find((c) => c.name === 'lint-theme');
-    expect(cmd?.options.map((o) => o.rawName)).toContain('--strict');
-  });
 
   test('a clean theme exits zero', async () => {
     const { log } = await run([tmpFile('good.css', GOOD)]);

@@ -86,8 +86,11 @@ export function themeLintWarnings(
 ): BuildWarning[] {
   const warnings: BuildWarning[] = [];
   try {
+    const custom = resolveCustomThemes(theme, deckDir);
+    // A deck on a bundled theme reads nothing and loads no parser work.
+    if (custom.length === 0) return warnings;
     const base = baseLayers();
-    for (const { source, css } of resolveCustomThemes(theme, deckDir)) {
+    for (const { source, css } of custom) {
       const findings = lintTheme(css, { base }).filter(
         (f) => f.severity !== 'info',
       );
