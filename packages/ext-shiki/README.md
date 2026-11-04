@@ -11,11 +11,20 @@ Highlighting is on by default. Configure it with an entry named `shiki` in the d
 extensions:
   - name: shiki
     options:
-      style: github-dark # optional, any Shiki theme; default github-light
+      themes: # optional; default github-light and github-dark
+        light: vitesse-light
+        dark: vitesse-dark
+      # style: github-dark # or one Shiki theme for every slide
 ---
 ```
 
 `emiljs build`, `dev` and `export` load the highlighter and register it for that build. `enabled: false` on the entry turns it off.
+
+## Light and dark
+
+With neither `style` nor `themes`, a block is rendered in `github-light` and `github-dark`, and the slide's `color-scheme` picks one, so code is right on a light slide and on a dark variant. `themes: { light, dark }` picks the pair (either side optional, each a theme name or a theme file). `style` (or `theme`/`customTheme` programmatically) renders one theme on every slide and turns the pairing off; if both are set, `themes` wins. The programmatic options are `theme`, `customTheme`, `themes` and `customThemes`, and `resolveThemes(options)` returns which of the two modes they ask for.
+
+A paired block is `<pre class="shiki shiki-themes <light> <dark>">` with the CSS variables `--shiki-light`, `--shiki-dark`, `--shiki-light-bg` and `--shiki-dark-bg` on the `<pre>`, and `--shiki-light` and `--shiki-dark` on each token `<span>`. `css` picks one with `light-dark()`, so the choice follows the element's inherited `color-scheme` (which the bundled `dark` theme sets, and a dark variant sets for its slide) on screen, in print and in an export. Only the colors follow the scheme; italic, weight and underline come from the light theme.
 
 ## As an extension
 
@@ -28,7 +37,7 @@ import { setMarkdownHooks } from '@emiljs/core';
 import { createShikiHighlighter, fenceLanguages } from '@emiljs/ext-shiki';
 
 const { highlightCode, css } = await createShikiHighlighter({
-  theme: 'github-dark',
+  theme: 'github-dark', // one theme on every slide; omit it for the light and dark pair
   langs: fenceLanguages(markdown),
 });
 setMarkdownHooks({ highlightCode });
@@ -43,7 +52,7 @@ The hook is synchronous, so the async work (loading grammars) happens once in `c
 
 ## Your own theme
 
-Both entries also take `customTheme`, a VS Code color theme object with a `name` (`{ name: 'house', tokenColors: [...], colors: {...} }`), registered under that name and used instead of `theme`. The CLI reads it from the `style` option, `style: themes/house.json` (a value with a path separator or a `.json` suffix is a file, otherwise a theme name), relative to the deck. A missing or invalid file is a `HIGHLIGHT_THEME_INVALID` warning and the default theme is used. The block keeps the theme's own background and token colors.
+Both entries also take `customTheme`, a VS Code color theme object with a `name` (`{ name: 'house', tokenColors: [...], colors: {...} }`), registered under that name and used instead of `theme`, and `customThemes: { light?, dark? }` for the paired mode. The CLI reads them from the `style` option, `style: themes/house.json`, or a side of `themes` (a value with a path separator or a `.json` suffix is a file, otherwise a theme name), relative to the deck. A missing or invalid file is a `HIGHLIGHT_THEME_INVALID` warning and the default theme is used. The block keeps the theme's own background and token colors.
 
 ## Embedded build
 
@@ -51,5 +60,5 @@ Both entries also take `customTheme`, a VS Code color theme object with a `name`
 
 ## Notes
 
-- Output carries inline `style="color:..."`. On the untrusted (`sanitize`) path the token colors survive (a span's `style` is not filtered, SPEC A43), but the `<pre>`'s own `style` (background and base color) is stripped.
+- Output carries inline `style="color:..."` (one theme) or the `--shiki-*` variables (a light and dark pair). On the untrusted (`sanitize`) path the token colors survive (a span's `style` is not filtered, SPEC A43), but the `<pre>`'s own `style` (background and base color, or its variables) is stripped, and the stylesheet falls back to `--emiljs-code-bg` and the inherited text color.
 - `css` makes the inner `code` transparent so emil.js's code background does not paint over Shiki's own `<pre>` background.

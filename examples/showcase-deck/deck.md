@@ -437,6 +437,29 @@ style:
   font-size: 2%
 ---
 
+## Code follows the slide
+
+A block is rendered in a light and a dark theme (`github-light` and `github-dark`), and the slide's `color-scheme` picks one. A dark variant in a theme sets it for its slide; here a fenced div sets it inline. The `themes` option picks the pair, and `style` pins one theme.
+
+```js
+const light = 'the default slide';
+```
+
+::: {style="color-scheme: dark; background: #14161a; padding: 0.6em"}
+
+```js
+const dark = 'color-scheme: dark';
+```
+
+:::
+
+***
+
+---
+style:
+  font-size: 2%
+---
+
 ## Your own languages
 
 The `shiki` extension's `langs` option loads a TextMate grammar JSON file from the deck folder (see this deck's frontmatter):
