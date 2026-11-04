@@ -41,6 +41,35 @@ The bundled token vocabulary includes:
 
 **Layout**: `padding`, `gap`, `spacing`, `radius`, `logo-size`.
 
+### Per-element tokens
+
+These restyle one kind of element, and all are `unstable` (they may be renamed). Leave them unset and nothing changes.
+
+| Element | Tokens | Falls through to |
+| --- | --- | --- |
+| Headings, per level (`h1` to `h6`) | `hN-font-family`, `hN-weight`, `hN-line-height` | `header-font-family`, `header-weight`, `header-line-height` |
+| Headings, per level | `hN-font-size` | the level's step on the `scale-ratio` ramp |
+| Headings, general | `header-line-height` | `1.15` (`1.1` for `h1`) |
+| Links | `link-hover` | `link` |
+| Code | `code-color` | the surrounding text color |
+| Code blocks | `pre-bg`, `pre-color` | `code-bg`, `code-color` |
+| Blockquotes | `blockquote-color`, `blockquote-border`, `blockquote-bg` | the surrounding text color, `accent`, transparent |
+| Lists | `list-marker-color`, `list-gap` | `accent`, `0.25em` |
+| Emphasis | `strong-color`, `em-color` | the surrounding text color |
+
+`code`, `strong`, `em` and blockquote text fall back to the color around them, not to `fg`, so `strong` inside a colored heading or link keeps that color until you set `strong-color`.
+
+```md
+---
+style:
+  h2-font-size: 3rem
+  strong-color: "#be123c"
+  pre-bg: "#fef3c7"
+---
+```
+
+In the editor, Global style and Slide style list these in collapsed groups (Headings, Code, Quotes and lists, Links and emphasis) below the top-level tokens.
+
 ## Tokens vs. rules
 
 A theme is tokens plus rules. Tokens are the overridable seam with authors; everything else a theme writes (selectors, typography, decorative styling, variant treatments) is ordinary CSS that is not enumerated and not overridable via `style:`. By convention a theme consumes tokens through `var()` so author overrides take effect:

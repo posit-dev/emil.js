@@ -482,11 +482,23 @@ footer: "variant: section"
 style:
   header-color: "#7c3aed"
   h2-color: "#0f766e"
+  h2-weight: 800
+  strong-color: "#be123c"
+  list-marker-color: "#0f766e"
+  pre-bg: "#fef3c7"
 ---
 
 ## Per-slide style tokens
 
-This heading's color is a per-slide `h2-color`.
+This heading's color is a per-slide `h2-color`, and its weight an `h2-weight`.
+
+Per-element tokens restyle one element: **this bold text** is a `strong-color`, the bullets are a `list-marker-color`, and the code block is a `pre-bg`.
+
+- Also: `link-hover`, `blockquote-border`, `list-gap`, `h1-font-size`
+
+```
+pre-bg: "#fef3c7"
+```
 
 > This quote's color is a document-level `quote-color`.
 
