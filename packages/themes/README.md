@@ -4,6 +4,8 @@ The theme system for emil.js: the token cascade vocabulary, bundled themes, the 
 
 > **Status:** Stage 2 + 2b complete. The class vocabulary, the CSS↔YAML bridge, the token registry, theme-aware schema generation, and three bundled themes (`default`, `dark`, `editorial`) have landed. `variant` is a list-valued, theme-defined per-slide hook (Stage 2b); `layout` was folded into it. The library bundles **no** variant vocabulary — a theme defines each variant's meaning via `[data-variant~="…"]`. Bundled themes and author-supplied themes alike are authored as **plain CSS** — there is no SCSS/Sass build step anywhere in the theme pipeline.
 
+Writing a theme? Start with the [Writing a theme](https://github.com/EmilHvitfeldt/emil.js/blob/main/docs/guide/writing-a-theme.qmd) guide: tokens vs. rules, the `var()` convention, the bounding-box limit, stability tiers, and a worked example.
+
 ## How it fits
 
 Core owns the token *names* and already emits authored `style:` overrides as `--emiljs-*` inline custom properties (see `@emiljs/core`, contract SPEC A11). This package supplies the *values*: theme CSS sets the `--emiljs-*` properties, class helpers style off the fixed bounding box, and the schema generator enumerates the active theme's vocabulary for editor autocomplete. The dependency arrow is one way: themes depends on `@emiljs/core` for **types only**; core never imports themes.
@@ -19,7 +21,7 @@ accent               ↔    --emiljs-accent
 header-color         ↔    --emiljs-header-color
 ```
 
-The shared stem is the bare `style:` key; the CSS property namespaces it as `emiljs-<stem>`. A theme author writes the custom property directly — there is no separate compile-time variable spelling to keep in sync, because there is no compile step. A divergence lint (`test/bridge.test.ts`) fails the build if a theme's assigned/consumed `--emiljs-*` properties ever diverge from the registry.
+The shared stem is the bare `style:` key; the CSS property namespaces it as `emiljs-<stem>`. A theme author writes the custom property directly — there is no separate compile-time variable spelling to keep in sync, because there is no compile step. The theme lint (`src/lint.ts`, run on the bundled themes by `test/bridge.test.ts` and on any theme by `emiljs lint-theme`) fails if a theme's assigned/consumed `--emiljs-*` properties ever diverge from the registry.
 
 Themes are authored as plain CSS: a theme file declares `.emiljs { --emiljs-bg: ...; --emiljs-fg: ...; }` directly. The token registry (`src/tokens.ts`) is the single source of truth that schema generation and the divergence lint read.
 
@@ -35,7 +37,9 @@ Two things to know:
 1. **Convention (not enforced):** consume tokens via `var()` so author overrides take effect. `h1 { color: var(--emiljs-header-color) }` means `style: { header-color: … }` works; `h1 { color: #333 }` means it silently won't. Tokens are the seam between "author-overridable" and "just theme CSS." A theme may also define private custom properties (e.g. `--x-internal`) that are not registered tokens; those are simply not overridable or enumerated.
 2. **One hard limit (DESIGN §5.2):** theme CSS may restyle the canvas and the margin, but it **cannot let content escape the bounding box**. The box is upstream of themes.
 
-The divergence lint (`test/bridge.test.ts`) reads a bundled theme's plain-CSS source and holds its `--emiljs-*` usage against the registry as two subset checks: every property the theme **assigns** (`--emiljs-X: …`) and every one it **consumes** (`var(--emiljs-X, …)`) must be a registered token. It is a subset (not equality) check because element-scoped tokens (see below) are authorable *fallback slots* the theme deliberately never assigns. Either check flags a stray or misspelled `--emiljs-foo`, keeping the registry and the CSS in lockstep.
+The theme lint (issue #550) reads a theme's plain-CSS source and holds its `--emiljs-*` usage against the registry as two subset checks: every property the theme **assigns** (`--emiljs-X: …`) and every one it **consumes** (`var(--emiljs-X, …)`) must be a registered token. It is a subset (not equality) check because element-scoped tokens (see below) are authorable *fallback slots* the theme deliberately never assigns. Either check flags a stray or misspelled `--emiljs-foo`, keeping the registry and the CSS in lockstep. The same engine also reports a token assigned twice in one rule, a rule that moves or unclips the `.slide` box, a percent or viewport unit where a size should derive from `--emiljs-basis` (a warning), and info notes for contrast under WCAG AA, hardcoded colors, a `muted` not re-pointed under `prefers-contrast: more`, and a missing `color-scheme`.
+
+The engine is `lintTheme(css, { base?, skip? })` from `@emiljs/themes/lint`, a subpath of its own so its parser (`postcss`) stays out of the package's main entry and out of browser bundles. `base` is the CSS beneath the theme (the shared rules and `default` values) so a theme that only overrides a few tokens has its palette resolved; `skip` lists rule ids to leave out. It returns `{ rule, severity, message, line? }` findings. A `/* emiljs-lint-ignore <rule> */` comment on the line before a declaration or rule silences that rule for it. The CLI wraps it as `emiljs lint-theme` (see `@emiljs/cli`).
 
 ## What the default theme styles
 
