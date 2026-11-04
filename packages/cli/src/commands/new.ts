@@ -45,6 +45,9 @@ const STARTER_VALUES: Record<string, string> = {
   muted: '#515b52',
   link: '#536e56',
   'header-color': '#111111',
+  'bg-image': 'none',
+  'code-bg': '#f5f5f5',
+  'margin-bg': '#000000',
   'font-family':
     "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif",
   'header-font-family':
@@ -55,6 +58,7 @@ const STARTER_VALUES: Record<string, string> = {
   'line-height': '1.4',
   padding: 'calc(var(--emiljs-basis) * 0.05)',
   gap: '0.75em',
+  radius: '0.25em',
 };
 
 function deckSource(title: string): string {

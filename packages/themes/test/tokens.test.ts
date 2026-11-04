@@ -103,6 +103,36 @@ describe('fallbackChain', () => {
     }
   });
 
+  // A third-party theme may rely on these names, and renaming one is breaking
+  // (README, "Stability tiers"). Pinning the set makes a promotion or a demotion
+  // a deliberate edit to this list, with the README tier table and the docs.
+  test('the stable tokens are exactly the documented set', () => {
+    const stable = TOKEN_DEFS.filter((t) => t.tier === 'stable')
+      .map((t) => t.name)
+      .sort();
+    expect(stable).toEqual(
+      [
+        'accent',
+        'bg',
+        'bg-image',
+        'code-bg',
+        'font-family',
+        'font-size',
+        'fg',
+        'gap',
+        'header-color',
+        'header-font-family',
+        'line-height',
+        'link',
+        'margin-bg',
+        'mono-font-family',
+        'muted',
+        'padding',
+        'radius',
+      ].sort(),
+    );
+  });
+
   test('every token added by issue #19 is unstable and carries an editor section', () => {
     const sectioned = TOKEN_DEFS.filter((t) => t.section);
     expect(sectioned.length).toBe(36);

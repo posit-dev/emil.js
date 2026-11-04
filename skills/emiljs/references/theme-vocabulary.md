@@ -68,14 +68,14 @@ Set under `style:` at document or slide level. The name is a hyphenated stem, an
 | Token | Stability | Falls through to |
 |-------|-----------|------------------|
 | `bg` | stable |  |
-| `bg-image` | unstable |  |
+| `bg-image` | stable |  |
 | `fg` | stable |  |
 | `accent` | stable |  |
 | `muted` | stable |  |
 | `link` | stable | `fg` |
 | `header-color` | stable | `fg` |
-| `code-bg` | unstable |  |
-| `margin-bg` | unstable |  |
+| `code-bg` | stable |  |
+| `margin-bg` | stable |  |
 | `h1-color` | unstable | `header-color` → `fg` |
 | `h2-color` | unstable | `header-color` → `fg` |
 | `h3-color` | unstable | `header-color` → `fg` |
@@ -144,7 +144,7 @@ Set under `style:` at document or slide level. The name is a hyphenated stem, an
 |-------|-----------|------------------|
 | `padding` | stable |  |
 | `gap` | stable |  |
-| `radius` | unstable |  |
+| `radius` | stable |  |
 | `logo-size` | unstable |  |
 | `list-gap` | unstable |  |
 
