@@ -387,6 +387,64 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  // A `.panel-tabset` (SPEC A40) has the generated tab bar plus one panel per
+  // tab as children, so it fell into the raw-text fallback and showed its own
+  // Markdown as one blob. Now the visible panel's block under the pointer is
+  // what gets edited.
+  describe('a .panel-tabset wrapper', () => {
+    const TABS_SRC =
+      '# Title\n\n::: {.panel-tabset}\n### One\nFirst text\n\n### Two\nSecond text\n:::\n';
+
+    function stubTabRects(): void {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: Element) {
+          // Only the visible panel's paragraph has a box; a hidden heading or
+          // panel has none, as under `display: none`.
+          const rect =
+            this.textContent?.trim() === 'First text'
+              ? { left: 0, top: 0, width: 100, height: 50 }
+              : { left: 0, top: 0, width: 0, height: 0 };
+          return {
+            ...rect,
+            right: rect.left + rect.width,
+            bottom: rect.top + rect.height,
+            x: rect.left,
+            y: rect.top,
+            toJSON: () => rect,
+          } as DOMRect;
+        },
+      );
+    }
+
+    test('a caretPoint over the visible panel edits that paragraph, not the whole tabset as raw text', () => {
+      stubTabRects();
+      const onChange = vi.fn();
+      render(
+        <Deck source={TABS_SRC} onChange={onChange}>
+          <BlockTextEditor
+            index={0}
+            anchor="b1"
+            caretPoint={{ x: 10, y: 10 }}
+          />
+        </Deck>,
+      );
+
+      const editEl = document.querySelector<HTMLElement>(
+        '[contenteditable="true"]',
+      )!;
+      expect(editEl.textContent).toBe('First text');
+      expect(editEl.getAttribute('contenteditable')).not.toBe('plaintext-only');
+
+      editEl.textContent = 'First edited';
+      fireEvent.blur(editEl);
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0]![0].slides[0].source).toBe(
+        '# Title\n\n::: {.panel-tabset}\n### One\nFirst edited\n\n### Two\nSecond text\n:::',
+      );
+    });
+  });
+
   // Issue #302: a `.columns` div with two `.column` children used to hit the
   // ambiguous-wrapper (zero-or-multiple-children) raw-text fallback for the
   // *whole* wrapper -- clicking either placeholder edited the entire

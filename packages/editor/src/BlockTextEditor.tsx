@@ -197,6 +197,36 @@ function resolveEditTarget(
       rich: true,
     };
   }
+  // A tabset (SPEC A40): its children are the generated tab bar and one panel
+  // per tab, which never line up with the source regions (heading, paragraph,
+  // heading, ...). The panels' own children do, so edit the visible one under
+  // the pointer. A hidden panel or heading has no box, so never matches.
+  if (wrapperEl.classList.contains('panel-tabset') && caretPoint) {
+    const regions = nestedTextRegions(source, block);
+    const kids = Array.from(
+      wrapperEl.querySelectorAll<HTMLElement>(':scope > .emiljs-tabpanel'),
+    ).flatMap((panel) => Array.from(panel.children) as HTMLElement[]);
+    if (kids.length === regions.length) {
+      const i = kids.findIndex((kid) => {
+        const r = kid.getBoundingClientRect();
+        return (
+          r.width > 0 &&
+          r.height > 0 &&
+          caretPoint.x >= r.left &&
+          caretPoint.x <= r.right &&
+          caretPoint.y >= r.top &&
+          caretPoint.y <= r.bottom
+        );
+      });
+      if (i !== -1) {
+        const childBlock: BlockAnchor = {
+          anchor: block.anchor,
+          ...regions[i]!,
+        };
+        return resolveEditTarget(source, childBlock, kids[i]!, caretPoint);
+      }
+    }
+  }
   if (wrapperEl.children.length > 1 && caretPoint) {
     const regions = nestedTextRegions(source, block);
     if (regions.length === wrapperEl.children.length) {

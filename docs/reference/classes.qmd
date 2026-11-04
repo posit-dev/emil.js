@@ -66,6 +66,12 @@ Put one of these on a fenced div (`::: {.callout-note}`). Each gets a type color
 | `callout-caution`   | Orange callout with a caution icon. |
 | `callout-important` | Red callout with an alert icon. |
 
+## Tabsets
+
+| Class          | Effect                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `panel-tabset` | On a fenced div: each heading of the first heading level starts a tab. Clickable tabs in deck mode, stacked headed sections otherwise. See [Supported Markdown](../guide/supported-markdown.qmd#tabsets). |
+
 ## Step effects
 
 Put one of these, with `.step`, on any block (`{.step .fade}`). They are written entirely in CSS keyed to the [step state](../guide/writing-a-deck.qmd#styling-by-step-state), so they need no script, and they print as the finished slide.

@@ -400,6 +400,19 @@ export function DragResizeOverlay({
     el.setAttribute('data-emiljs-positioned', 'true');
   }
 
+  /** The tab button of a tabset (SPEC A40) under a viewport point, if any: the block handles sit above it. */
+  function tabAt(x: number, y: number): HTMLElement | undefined {
+    const section = sectionEl;
+    return section?.ownerDocument
+      .elementsFromPoint?.(x, y)
+      .find(
+        (el): el is HTMLElement =>
+          el instanceof HTMLElement &&
+          el.classList.contains('emiljs-tab') &&
+          section.contains(el),
+      );
+  }
+
   function beginDrag(
     e: React.PointerEvent<HTMLDivElement>,
     anchor: string,
@@ -981,13 +994,28 @@ export function DragResizeOverlay({
               // The selecting press itself is not a "click" for `onClick`.
               const selecting = selectionControlled && !isSelected;
               if (selecting) onSelect?.(block.anchor);
+              // A tab of a tabset (SPEC A40) under the pointer is a control,
+              // not block surface: this handle sits above it, so forward the
+              // press as a click on the tab instead of arming a drag.
+              const tab = tabAt(e.clientX, e.clientY);
+              if (tab) {
+                selectingPressRef.current = true;
+                tab.click();
+                return;
+              }
               selectingPressRef.current = selecting;
               // A locked block (issue #172) selects but never starts a drag.
               if (locked) return;
               beginDrag(e, block.anchor, 'move');
             }}
             onDoubleClick={(e) => {
-              if (isSelected && !isEditing && !locked) {
+              // Double-clicking a tab is just two tab clicks, not an edit.
+              if (
+                isSelected &&
+                !isEditing &&
+                !locked &&
+                !tabAt(e.clientX, e.clientY)
+              ) {
                 onEditRequest?.(block.anchor, { x: e.clientX, y: e.clientY });
               }
             }}

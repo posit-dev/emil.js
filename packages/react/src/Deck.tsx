@@ -584,6 +584,7 @@ export function Deck({
             calloutIcon={deck.frontmatter['callout-icon']}
             notes={renderDefaults(deck.frontmatter).notes}
             extensions={extensions}
+            tabs={deckMode}
           />
         ))}
         {deckMode && controller.autoplayActive && (

@@ -11,7 +11,8 @@
  * (and the step/media attributes the deck controller applies imperatively
  * over it) stable, and gives M4.c its subtree-isolation guarantee for free.
  */
-import { memo } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
+import { enhanceTabsets } from '@emiljs/runtime';
 import type {
   CalloutDefaults,
   ExtensionRegistry,
@@ -49,6 +50,8 @@ export interface SlideProps {
   notes?: NotesMode;
   /** The deck's extensions (a registry from `createExtensionRegistry`): their fences, hooks and markdown-it rules render here too. */
   extensions?: ExtensionRegistry;
+  /** Build the clickable tab bar over a tabset (SPEC A40). On by default; `<Deck>` turns it off outside deck mode, where the artifact stays static like the vanilla one. */
+  tabs?: boolean;
 }
 
 export const Slide = memo(function Slide({
@@ -61,6 +64,7 @@ export const Slide = memo(function Slide({
   calloutIcon,
   notes,
   extensions,
+  tabs = true,
 }: SlideProps): React.JSX.Element {
   const variant = slideVariant(slide);
   const footer = footerContent(
@@ -71,6 +75,35 @@ export const Slide = memo(function Slide({
   );
   const logo = logoContent(slide);
   const bg = backgroundMedia(slide);
+  const html = useMemo(
+    () =>
+      renderMarkdown(
+        slide.source,
+        sanitize,
+        variant,
+        undefined,
+        { appearance: calloutAppearance, icon: calloutIcon, notes },
+        extensions,
+      ),
+    [
+      slide.source,
+      sanitize,
+      variant,
+      calloutAppearance,
+      calloutIcon,
+      notes,
+      extensions,
+    ],
+  );
+  // Tabsets (SPEC A40) arrive as static stacked panels; build the clickable
+  // tablist over them, the same enhancement the vanilla runtime applies. The
+  // surface's children are injected HTML React never diffs, so mutating them is
+  // safe, and the effect re-runs (resetting to the first tab) when the HTML changes.
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current;
+    return tabs && surface ? enhanceTabsets(surface) : undefined;
+  }, [html, tabs]);
   return (
     <section
       className={slideClasses(slide).join(' ')}
@@ -107,17 +140,9 @@ export const Slide = memo(function Slide({
           surface, parallel to the A7 live region) -- must match @emiljs/core's
           `emit.ts` exactly, or the two renderers' DOM shape drifts (DESIGN 5.5). */}
       <div
+        ref={surfaceRef}
         className="emiljs-surface"
-        dangerouslySetInnerHTML={{
-          __html: renderMarkdown(
-            slide.source,
-            sanitize,
-            variant,
-            undefined,
-            { appearance: calloutAppearance, icon: calloutIcon, notes },
-            extensions,
-          ),
-        }}
+        dangerouslySetInnerHTML={{ __html: html }}
       />
       {/* `.emiljs-footer` (SPEC A24) is a sibling of the surface, not nested
           in it: footer/date/slide-number chrome is real-pixel slide

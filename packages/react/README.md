@@ -39,6 +39,8 @@ function Controls() {
 
 `scroll`/`print` modes stay the static artifact. Keyboard nav uses `KeyboardEvent.key` (layout-safe), transitions are gated behind `prefers-reduced-motion`, autoplay is pausable (WCAG 2.2.2), and unmounting restores the byte-exact static DOM.
 
+In deck mode a `.panel-tabset` (contract A40) gets the same clickable tab bar the vanilla runtime builds, via `@emiljs/runtime`'s `enhanceTabsets` run on each slide's surface. `<Slide tabs={false}>` leaves it static, which is what `<Deck>` does outside deck mode; a slide whose source changes goes back to its first tab.
+
 ## Live edits
 
 Editing one slide reconciles only that slide's subtree (siblings are not remounted), because the edit is a structural update that keeps unchanged slides referentially stable across the memoized `Slide` boundary. `editSlide` is exposed on the context; `onChange` surfaces the updated `Deck`, which round-trips through `@emiljs/core.serialize`:

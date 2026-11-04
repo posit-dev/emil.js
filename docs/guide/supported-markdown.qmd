@@ -50,6 +50,22 @@ Lighter weight, no icon.
 
 `appearance` is `default` (colored header and icon), `simple` (no header background) or `minimal` (a colored rule only, no icon, and no title unless you give one). `callout-appearance` and `callout-icon` in the document frontmatter set the defaults for every callout, and a callout's own attribute wins. A collapsible callout is a native `<details>`, so it needs no script, but a collapsed one stays closed in print.
 
+## Tabsets
+
+Quarto's `.panel-tabset` is a fenced div too, and uses Quarto's own syntax, so a Quarto tabset needs no conversion. Each heading of the first heading level inside it starts a tab, labelled by the heading, and holds the content up to the next one.
+
+```markdown
+::: {.panel-tabset}
+### Plot
+The first tab.
+
+### Data
+The second tab.
+:::
+```
+
+In deck mode the headings become a row of clickable tabs, and <kbd>←</kbd>, <kbd>→</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> move between them without stepping the deck. Without script, in scroll mode and in print, every panel shows as a headed section, so nothing is hidden from a reader or a PDF. Quarto's `group=` tab syncing is not supported.
+
 Multi-column layouts (Quarto's `.columns`/`.column`) are tracked separately as [issue #79](https://github.com/EmilHvitfeldt/emil.js/issues/79).
 
 ## Code
