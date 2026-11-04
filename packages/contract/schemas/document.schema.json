@@ -59,7 +59,7 @@
     },
     "extensions": {
       "type": "array",
-      "description": "Extensions this deck turns on, in resolution order (later wins a conflict). An entry is a bare name (a built-in or an `emiljs-extensions/` folder), a `./` or `/` path relative to the deck, or an object with `name` or `src` plus `options` (validated against the extension's own schema). An entry named for a built-in configures it in place: `shiki` takes `options` `style`, `langs` and `aliases`, `enabled: false` turns it off and `enabled: true` loads it even with no language fence. An entry that cannot be resolved fails the build.",
+      "description": "Extensions this deck turns on, in resolution order (later wins a conflict). An entry is a bare name (a built-in or an `emiljs-extensions/` folder), a `./` or `/` path relative to the deck, or an object with `name` or `src` plus `options` (validated against the extension's own schema). An entry named for a built-in configures it in place: `shiki` takes `options` `style`, `themes`, `langs` and `aliases`, `enabled: false` turns it off and `enabled: true` loads it even with no language fence. An entry that cannot be resolved fails the build.",
       "items": {
         "anyOf": [
           { "type": "string", "minLength": 1 },

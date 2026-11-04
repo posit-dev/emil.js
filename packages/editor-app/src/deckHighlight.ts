@@ -22,8 +22,9 @@ type HighlightKeys = Pick<DocumentConfig, 'extensions' | 'theme'>;
  * The setup a deck asks for, as a stable string (the parsed frontmatter changes
  * identity on every edit), or `null` for no highlighting. Highlighting is on by
  * default (`enabled: false` on the `shiki` entry opts out), but a deck with no
- * fenced code (`hasCode` false) never loads the highlighter. The style
- * follows a dark theme.
+ * fenced code (`hasCode` false) never loads the highlighter. With no `style`
+ * a block renders in a light and a dark theme and the slide's `color-scheme`
+ * picks, so a dark deck needs no different setup.
  */
 export function highlightKey(
   frontmatter: HighlightKeys,
@@ -32,9 +33,9 @@ export function highlightKey(
   const { enabled, options } = shikiSetting(frontmatter.extensions);
   if (enabled === false) return null;
   if (enabled !== true && !hasCode) return null;
-  const theme = [frontmatter.theme ?? []].flat().at(-1);
   return JSON.stringify([
-    options.style ?? (theme === 'dark' ? 'github-dark' : null),
+    options.style ?? null,
+    options.themes ?? null,
     options.aliases ?? null,
   ]);
 }
@@ -81,8 +82,9 @@ export function useDeckHighlighter(
       clear();
       return;
     }
-    const [theme, aliases] = JSON.parse(key) as [
+    const [theme, themes, aliases] = JSON.parse(key) as [
       string | null,
+      { light?: string; dark?: string } | null,
       Record<string, string> | null,
     ];
     void import('@emiljs/ext-shiki/embedded')
@@ -90,6 +92,7 @@ export function useDeckHighlighter(
         if (cancelled) return;
         const shiki = createEmbeddedHighlighter({
           theme: theme ?? undefined,
+          themes: themes ?? undefined,
           aliases: aliases ?? undefined,
         });
         setMarkdownHooks({ highlightCode: shiki.highlightCode, renderMath });

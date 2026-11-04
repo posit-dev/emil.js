@@ -71,7 +71,7 @@ describe.skipIf(!ready)(
       );
     });
 
-    test('the shiki style option picks the theme, and the default follows a dark theme', async () => {
+    test('the shiki style option pins one theme, and the default renders both palettes', async () => {
       const fence = '\n\n```js\nconst x = 1;\n```\n';
       const render = async (frontmatter: string) => {
         const source = `---\n${frontmatter}\n---${fence}`;
@@ -83,13 +83,15 @@ describe.skipIf(!ready)(
         );
         return renderDevDocument(deck, process.cwd(), highlighter);
       };
-      expect(await render('title: T')).toContain('shiki github-light');
+      const both = 'shiki shiki-themes github-light github-dark';
+      expect(await render('title: T')).toContain(both);
       expect(
         await render(
           'extensions:\n  - name: shiki\n    options:\n      style: github-dark',
         ),
-      ).toContain('shiki github-dark');
-      expect(await render('theme: dark')).toContain('shiki github-dark');
+      ).toContain('class="shiki github-dark"');
+      // A dark deck theme no longer changes the markup; its color-scheme does.
+      expect(await render('theme: dark')).toContain(both);
       expect(
         await render('extensions:\n  - name: shiki\n    enabled: false'),
       ).not.toContain('class="shiki');

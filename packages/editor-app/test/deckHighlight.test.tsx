@@ -28,18 +28,29 @@ describe('highlightKey', () => {
     expect(highlightKey(shiki({ enabled: true }), false)).not.toBeNull();
   });
 
-  test('a dark theme defaults the style to github-dark', () => {
-    expect(highlightKey({ theme: 'dark' })).toBe(
+  test('a dark theme does not change the setup: the slide picks the palette', () => {
+    // The default renders a light and a dark theme, so a dark deck's
+    // color-scheme does the choosing and the key stays the same.
+    expect(highlightKey({ theme: 'dark' })).toBe(highlightKey({}));
+    expect(highlightKey({ theme: 'dark' })).not.toBe(
       highlightKey(shiki({ options: { style: 'github-dark' } })),
     );
   });
 
-  test('is stable across equal frontmatter and changes with the style', () => {
+  test('is stable across equal frontmatter and changes with the style and themes', () => {
     const dark = () =>
       shiki({ enabled: true, options: { style: 'github-dark' } });
     const a = highlightKey(dark());
     expect(highlightKey(dark())).toBe(a);
     expect(highlightKey(shiki({ enabled: true }))).not.toBe(a);
+    const themes = (dark: string) =>
+      shiki({ options: { themes: { light: 'github-light', dark } } });
+    expect(highlightKey(themes('github-dark'))).toBe(
+      highlightKey(themes('github-dark')),
+    );
+    expect(highlightKey(themes('github-dark'))).not.toBe(
+      highlightKey(themes('github-light')),
+    );
   });
 });
 
@@ -70,6 +81,23 @@ describe('useDeckHighlighter', () => {
     rerender({ style: 'github-dark' });
     await waitFor(() => expect(result.current).toBe(2));
     expect(renderMarkdown(FENCE, false)).toContain('shiki github-dark');
+  });
+
+  test('the themes option registers a light and dark pair, and the default does too', async () => {
+    const { result } = renderHook(() =>
+      useDeckHighlighter(
+        shiki({
+          options: { themes: { light: 'github-dark', dark: 'github-light' } },
+        }),
+      ),
+    );
+    await waitFor(() => expect(result.current).toBe(1));
+    expect(renderMarkdown(FENCE, false)).toContain(
+      'shiki-themes github-dark github-light',
+    );
+    expect(document.getElementById('emiljs-shiki')?.textContent).toContain(
+      'light-dark(',
+    );
   });
 
   test('the aliases option highlights an alias fence as the target language', async () => {

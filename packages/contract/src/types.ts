@@ -167,7 +167,7 @@ export interface DocumentConfig {
    * Extensions this deck turns on (SPEC A47), in resolution order: a bare name, a
    * path, or an object with `name` or `src` plus `options`. Document-only. An
    * entry named `shiki` configures the built-in highlighter (`options` `style`,
-   * `langs`, `aliases`; `enabled: false` turns it off).
+   * `themes`, `langs`, `aliases`; `enabled: false` turns it off).
    */
   extensions?: Array<
     | string

@@ -16,6 +16,7 @@ import {
   highlightMode,
   readHighlightSetup,
   shikiStyleFor,
+  shikiThemesFor,
   toHighlighter,
   type HighlightKeys,
   type Highlighter,
@@ -32,6 +33,8 @@ export function loadEmbeddedHighlighter(
   const shiki = createEmbeddedHighlighter({
     theme: shikiStyleFor(frontmatter),
     customTheme: setup.theme,
+    themes: shikiThemesFor(frontmatter),
+    customThemes: setup.themes,
     langs: fenceLanguages(source),
     grammars: setup.grammars,
     aliases: setup.aliases,
