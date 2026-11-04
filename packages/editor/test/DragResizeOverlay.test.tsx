@@ -332,6 +332,30 @@ describe('DragResizeOverlay', () => {
     expect(onSelect).toHaveBeenCalledWith('b0');
   });
 
+  test('a press on a tabset tab under the block handle switches the tab instead of starting a drag', () => {
+    const onChange = vi.fn();
+    render(
+      <Deck
+        source={`# Tabs\n\n::: {.panel-tabset}\n### One\nFirst.\n\n### Two\nSecond.\n:::\n`}
+        onChange={onChange}
+      >
+        <DragResizeOverlay index={0} selected={null} onSelect={vi.fn()} />
+      </Deck>,
+    );
+    const tabs = document.querySelectorAll<HTMLElement>('[role="tab"]');
+    const panels = document.querySelectorAll<HTMLElement>('.emiljs-tabpanel');
+    expect(panels[1]!.hidden).toBe(true);
+    // jsdom has no layout, so say which element is under the pointer.
+    document.elementsFromPoint = () => [tabs[1]!];
+    const handle = screen.getByLabelText('Position b1');
+    fireEvent.pointerDown(handle, { clientX: 100, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 100, clientY: 20, pointerId: 1 });
+    expect(panels[1]!.hidden).toBe(false);
+    expect(panels[0]!.hidden).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
+  });
+
   test('press-and-drag on an unselected block selects it and moves it in one gesture, suppressing native selection (#313)', () => {
     const onSelect = vi.fn();
     const onClick = vi.fn();
