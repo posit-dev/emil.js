@@ -50,6 +50,8 @@ export interface SlideProps {
   notes?: NotesMode;
   /** The deck's extensions (a registry from `createExtensionRegistry`): their fences, hooks and markdown-it rules render here too. */
   extensions?: ExtensionRegistry;
+  /** Build the clickable tab bar over a tabset (SPEC A40). On by default; `<Deck>` turns it off outside deck mode, where the artifact stays static like the vanilla one. */
+  tabs?: boolean;
 }
 
 export const Slide = memo(function Slide({
@@ -62,6 +64,7 @@ export const Slide = memo(function Slide({
   calloutIcon,
   notes,
   extensions,
+  tabs = true,
 }: SlideProps): React.JSX.Element {
   const variant = slideVariant(slide);
   const footer = footerContent(
@@ -99,8 +102,8 @@ export const Slide = memo(function Slide({
   const surfaceRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const surface = surfaceRef.current;
-    return surface ? enhanceTabsets(surface) : undefined;
-  }, [html]);
+    return tabs && surface ? enhanceTabsets(surface) : undefined;
+  }, [html, tabs]);
   return (
     <section
       className={slideClasses(slide).join(' ')}

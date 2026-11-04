@@ -337,6 +337,7 @@ describe('DragResizeOverlay', () => {
     render(
       <Deck
         source={`# Tabs\n\n::: {.panel-tabset}\n### One\nFirst.\n\n### Two\nSecond.\n:::\n`}
+        mode="deck"
         onChange={onChange}
       >
         <DragResizeOverlay index={0} selected={null} onSelect={vi.fn()} />
