@@ -25,7 +25,29 @@ emiljs add <org/name[@tag]> [--dir emiljs-extensions] [--force] [--as <name>]
 
 emiljs new deck  <dir>  [--title <title>]
 emiljs new theme <name> [--dir <dir>]
+
+emiljs lint-theme <file.css...> [--strict] [--json]
 ```
+
+`emiljs lint-theme` (issue #550) checks a theme file the way the bundled themes are checked, with the engine in `@emiljs/themes/lint`. It loads the shared rules and the `default` token values beneath the file, as every build does, so a theme that only overrides a few tokens is checked against the palette it will really sit on. Findings have three severities:
+
+| Severity | Rules                                                                                                                                                                       | Exit code                         |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| error    | `syntax`, `unknown-token-assigned`, `unknown-token-read`, `duplicate-token`, `slide-box-escape`                                                                             | non-zero                          |
+| warning  | `percent-or-viewport-units`                                                                                                                                                 | non-zero only with `--strict`     |
+| info     | `contrast-low`, `contrast-unchecked`, `hardcoded-color`, `missing-prefers-contrast`, `missing-color-scheme`                                                                  | never                             |
+
+```
+brand.css
+  error   unknown-token-assigned  line 3: `--emiljs-acent` is not a registered token. Check the spelling against the token vocabulary.
+  warning percent-or-viewport-units  line 9: `padding: 5%` resolves against the scaled surface, so it changes with the window size. Derive it from `--emiljs-basis`.
+  info    contrast-low  Variant `.emiljs .slide[data-variant~="dusk"]`: `muted` on `bg` is 3.20:1, below the 4.5:1 WCAG AA minimum.
+  1 error, 1 warning, 1 info note
+```
+
+Contrast is checked for literal hex, `rgb()`, `hsl()` and named colors, for the theme's palette and for each variant block that re-points palette tokens. Anything else (`oklch`, `color-mix`, a `var()` chain) is reported as `contrast-unchecked`. A deliberate hardcoded color is silenced with `/* emiljs-lint-ignore hardcoded-color */` on the line before the declaration or the rule. `--json` prints one object with `files` (each with its `findings`), the `errors`, `warnings` and `infos` counts, and `passed`.
+
+`build` and `dev` run the same lint, once, on a theme the deck brings itself (a local `.css` path or an npm package, not a bundled name) and print its errors and warnings as one `THEME_LINT` warning per theme. They never fail the build, and info findings stay out of them.
 
 `emiljs new` (issue #230) scaffolds a project with the right file names in place, and never overwrites an existing file. `new deck my-talk` writes `my-talk/deck.md` (a title and two starter slides) and an empty `my-talk/assets/`. `new theme brand` writes `brand.css`, generated from the token registry in `@emiljs/themes`: every stable token is assigned as `--emiljs-<stem>` with the default theme's value, and every unstable token is listed commented out, so the file follows the token bridge as written. Use it with `theme: ./brand.css`. Names that clash with a bundled theme (`default`, `dark`, `editorial`) are rejected.
 

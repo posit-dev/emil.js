@@ -15,6 +15,7 @@
       "@emiljs/ext-shiki": ["../ext-shiki/src/index.ts"],
       "@emiljs/runtime/overflow": ["../runtime/src/overflow.ts"],
       "@emiljs/runtime": ["../runtime/src/index.ts"],
+      "@emiljs/themes/lint": ["../themes/src/lint.ts"],
       "@emiljs/themes": ["../themes/src/index.ts"]
     }
   },

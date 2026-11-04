@@ -35,6 +35,10 @@ export default defineConfig({
         replacement: pkgSrc('runtime', 'overflow.ts'),
       },
       { find: '@emiljs/runtime', replacement: pkgSrc('runtime') },
+      {
+        find: '@emiljs/themes/lint',
+        replacement: pkgSrc('themes', 'lint.ts'),
+      },
       // Bare specifier only; the `@emiljs/themes/themes/*.css` subpath must hit
       // the real package (built dist) via import.meta.resolve, so don't alias it.
       { find: /^@emiljs\/themes$/, replacement: pkgSrc('themes') },

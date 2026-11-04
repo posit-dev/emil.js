@@ -159,6 +159,13 @@ describe('preference and scheme hints', () => {
       rules(lintTheme('.emiljs { color-scheme: light; --emiljs-bg: #fff; }')),
     ).not.toContain('missing-color-scheme');
   });
+
+  test('an override-only theme inherits color-scheme from the base layers', () => {
+    const base = '.emiljs { color-scheme: light; }';
+    expect(
+      rules(lintTheme('.emiljs { --emiljs-bg: #fff; }', { base })),
+    ).not.toContain('missing-color-scheme');
+  });
 });
 
 describe('contrast', () => {

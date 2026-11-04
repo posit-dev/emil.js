@@ -107,6 +107,20 @@ function resolveSource(source: string, deckDir: string): string {
 }
 
 /**
+ * The CSS of each theme source the deck brings itself (a local path or an npm
+ * package, not a bundled name), in written order. This is what the theme lint
+ * checks: the bundled themes are held to the same rules by their own tests.
+ */
+export function resolveCustomThemes(
+  theme: string | string[] | undefined,
+  deckDir: string,
+): { source: string; css: string }[] {
+  return normalizeTheme(theme)
+    .filter((source) => !BUNDLED.has(source))
+    .map((source) => ({ source, css: resolveSource(source, deckDir) }));
+}
+
+/**
  * Resolve `theme` frontmatter to one CSS blob, always led by
  * `@emiljs/themes`'s shared rules + default token values, then the requested
  * sources concatenated in written order so the CSS cascade makes later

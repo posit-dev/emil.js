@@ -132,7 +132,7 @@ When themes are layered (`theme: [sunrise, overrides]`), a `theme:` reference is
 
 The rest of what "template package" is meant to cover is still open work:
 
-- **Scaffold + validation tooling** ([issue #281](https://github.com/EmilHvitfeldt/emil.js/issues/281)) — a CLI command to generate a starter template package, and a lint step that checks a `template.md`'s skeletons against the paired theme's declared tokens/classes.
+- **Scaffold + validation tooling** ([issue #281](https://github.com/EmilHvitfeldt/emil.js/issues/281)) — a CLI command to generate a starter template package, and a lint step that checks a `template.md`'s skeletons against the paired theme's declared tokens/classes. The theme half of validation exists today: `emiljs lint-theme --strict theme.css` checks the CSS (see [Writing a theme](writing-a-theme.qmd#checking-your-theme)), and is worth running in your package's CI. Checking the skeletons is still open.
 
 This page will gain sections for each once they ship — see the [template-system epic (#268)](https://github.com/EmilHvitfeldt/emil.js/issues/268) for the overall plan.
 

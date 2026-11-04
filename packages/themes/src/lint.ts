@@ -336,7 +336,8 @@ export function lintTheme(
   // `muted` should follow `fg` under `prefers-contrast: more`.
   let assignsMuted = false;
   let repointsMuted = false;
-  let setsColorScheme = false;
+  // An override-only theme inherits the base layers' `color-scheme`.
+  let setsColorScheme = /(^|[\s;{])color-scheme\s*:/.test(options.base ?? '');
   root.walkDecls((decl) => {
     if (decl.prop === 'color-scheme') setsColorScheme = true;
     if (decl.prop !== '--emiljs-muted') return;
