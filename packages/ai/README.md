@@ -25,7 +25,7 @@ result.lines; // { added: 6, removed: 6 }
 
 - **Input is validated** against the skill's `inputSchema` (`INVALID_INPUT`).
 - **The output re-parses and round-trips** through `@emiljs/core` (`REPARSE_FAILED`, `NOT_IDEMPOTENT`).
-- **Vocabulary is checked.** Slides the skill added or modified may only use the theme's `class`, `variant` and `style:` names, validated with ajv against `generateThemeSchema()` from `@emiljs/themes` (`VOCABULARY`). Pre-existing names on untouched slides are not the skill's fault and are not checked. Pass `ctx.vocabulary` for a custom theme.
+- **Vocabulary is checked.** Slides the skill added or modified may only use the theme's `class`, `variant` and `style:` names, validated with ajv against `generateThemeSchema()` from `@emiljs/themes` (`VOCABULARY`). Pre-existing names on untouched slides are not the skill's fault and are not checked. Pass `ctx.vocabulary` for a custom theme: `themeVocabulary(css)` from `@emiljs/themes` reads the variants the theme's CSS styles (its `[data-variant~="x"]` selectors, on top of the bundled starter set), so `draft`, `restyle` and `suggest-layout` choose from the theme's own variants and a typo of one is still rejected.
 - **The diff is derived, not reported.** `changes` is computed from the before and after decks (`moved`, `added`, `removed`, `modified`, `document`), so a skill cannot misreport what it changed.
 
 Errors are `SkillError`s with a `code` to switch on.

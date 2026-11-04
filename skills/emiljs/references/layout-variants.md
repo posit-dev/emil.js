@@ -2,7 +2,7 @@
 
 ## Variants
 
-`variant` names a slide's layout shape. The bundled starter set works with every theme; a theme may define more (any string round-trips, but an unrecognized one has no styling).
+`variant` names a slide's layout shape. The bundled starter set works with every theme; a theme may define more (any string round-trips, but an unrecognized one has no styling). A theme's variants are the `[data-variant~="name"]` selectors its CSS styles, so a theme needs no separate list: `emiljs lint-theme theme.css` prints the ones a file adds, and `themeVocabulary(css)` from `@emiljs/themes` returns them for the schema and for an agent's vocabulary.
 
 | Variant | Use for | Authoring shape |
 |---------|---------|-----------------|

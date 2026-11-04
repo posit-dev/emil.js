@@ -15,7 +15,7 @@ import { SlidePropertyEditor } from '@emiljs/editor';
 </Deck>;
 ```
 
-`<SlidePropertyEditor>` selects a slide by its stable `s{n}` id and edits its `class`/`variant`/`background` via `@emiljs/react`'s `editSlideConfig`, which re-resolves the whole deck through `serialize`/`parse` rather than duplicating the cascade logic.
+`<SlidePropertyEditor>` selects a slide by its stable `s{n}` id and edits its `class`/`variant`/`background` via `@emiljs/react`'s `editSlideConfig`, which re-resolves the whole deck through `serialize`/`parse` rather than duplicating the cascade logic. Its Variant dropdown lists the bundled starter set, and takes a `variants` prop for more (issue #552): `useLoadedVariants()` reads the variants the CSS loaded in the page styles (the bundled theme `<Deck>` injects, and any stylesheet the host loads), and follows a stylesheet being added or changed. `loadedVariants()` and `loadedCss()` are the one-shot forms.
 
 `<BlockTextEditor>` renders one text field per top-level block anchor (contract SPEC A12, `data-emiljs-anchor`) in a slide, and writes an edit back by splicing the block's source line range and handing the result to `@emiljs/react`'s `editSlide` (the same body write-back M4.c already provides):
 
