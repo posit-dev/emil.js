@@ -15,6 +15,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./lint": {
+      "types": "./dist/lint.d.ts",
+      "import": "./dist/lint.js"
+    },
     "./vocabulary.css": "./dist/vocabulary.css",
     "./base/rules.css": "./dist/base/rules.css",
     "./themes/default.css": "./dist/themes/default.css",
@@ -29,14 +33,15 @@
     "./shared.template.md": "./dist/shared.template.md"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css && cp src/shared.template.md dist/shared.template.md && mkdir -p dist/base dist/themes && cp src/base/rules.css dist/base/rules.css && cp src/themes/*.css dist/themes/ && cp src/themes/*.template.md dist/themes/ && (test -d src/themes/default.assets && mkdir -p dist/themes/default.assets && cp -r src/themes/default.assets/. dist/themes/default.assets/ || true) && (test -d src/themes/dark.assets && mkdir -p dist/themes/dark.assets && cp -r src/themes/dark.assets/. dist/themes/dark.assets/ || true) && (test -d src/themes/editorial.assets && mkdir -p dist/themes/editorial.assets && cp -r src/themes/editorial.assets/. dist/themes/editorial.assets/ || true)",
+    "build": "tsup src/index.ts src/lint.ts --format esm --dts --clean && cp src/vocabulary.css dist/vocabulary.css && cp src/shared.template.md dist/shared.template.md && mkdir -p dist/base dist/themes && cp src/base/rules.css dist/base/rules.css && cp src/themes/*.css dist/themes/ && cp src/themes/*.template.md dist/themes/ && (test -d src/themes/default.assets && mkdir -p dist/themes/default.assets && cp -r src/themes/default.assets/. dist/themes/default.assets/ || true) && (test -d src/themes/dark.assets && mkdir -p dist/themes/dark.assets && cp -r src/themes/dark.assets/. dist/themes/dark.assets/ || true) && (test -d src/themes/editorial.assets && mkdir -p dist/themes/editorial.assets && cp -r src/themes/editorial.assets/. dist/themes/editorial.assets/ || true)",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@emiljs/contract": "workspace:*"
+    "@emiljs/contract": "workspace:*",
+    "postcss": "^8.5.19"
   },
   "devDependencies": {
     "@emiljs/core": "workspace:*",

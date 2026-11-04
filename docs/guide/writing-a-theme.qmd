@@ -1,0 +1,223 @@
+---
+title: "Writing a theme"
+---
+
+This guide is for someone writing a theme: a CSS file that gives a deck its look. It covers what a theme is made of, the conventions that keep it overridable, the one thing it cannot do, which token names are safe to rely on, and a small theme built from scratch. For the reference tables see [Themes](../reference/themes.qmd) and [Style tokens](../reference/tokens.qmd). To ship a theme as an npm package with layouts, assets and fonts, see [Building a template package](building-a-template-package.qmd).
+
+## A theme is tokens plus rules
+
+A theme is one plain CSS file. There is no SCSS or other build step, so what you write is what the deck loads. It has two kinds of content:
+
+- **Tokens** are `--emiljs-*` custom properties. They are the overridable vocabulary: an author can change any of them for a whole deck or a single slide with a `style:` key, and the editor and the JSON Schema list them for autocomplete.
+- **Rules** are every other piece of CSS you write: selectors, typography, spacing, decoration, and [variant](../reference/variants.qmd) treatments. Rules are not restricted to the token vocabulary, and authors cannot override them through `style:`.
+
+You do not need a token for everything. A theme can target `.emiljs .slide h1` or `[data-variant~="focus"]` freely, and can define private custom properties (say `--sunrise-glow`) that are not registered tokens. Those are simply not overridable or listed.
+
+## What loads before your file
+
+The CLI always injects the shared rules (`base/rules.css`) and the `default` theme's values first, then your theme, so your CSS cascades on top. Two consequences:
+
+- Your file only needs to declare the tokens it changes. Everything else (type scale, spacing, list and table styling, callouts) falls through from the layers underneath, the way `dark` is just a palette.
+- The shared rules already style the content vocabulary and already read tokens, so the cheapest way to restyle something is usually to set a token, not to write a rule.
+
+## Defining tokens
+
+Declare tokens on `.emiljs`, the deck container:
+
+```css
+.emiljs {
+  --emiljs-bg: #fff7ed;
+  --emiljs-fg: #431407;
+  --emiljs-accent: #ea580c;
+  --emiljs-header-color: #9a3412;
+  --emiljs-header-font-family: Georgia, serif;
+}
+```
+
+The spelling is 1:1: the `style:` key `header-color` is the custom property `--emiljs-header-color`. There is no second spelling to keep in sync. The [token vocabulary](../reference/tokens.qmd#token-vocabulary) lists every name.
+
+Assign the **general** tokens (`header-color`, `code-bg`, `accent`, ...). The [per-element tokens](../reference/tokens.qmd#per-element-tokens) (`h2-color`, `pre-bg`, `strong-color`, ...) are slots the shared rules already read with a built-in default, so leave them unset and authors can still peel one element off per slide. If your theme really wants a different default for one, assign it like any other token.
+
+Two details:
+
+- **Respect user preferences.** The bundled themes re-point `muted` to `fg` under `@media (prefers-contrast: more)`. Do the same if you assign `muted`.
+- **Set `color-scheme`** (`light` or `dark`) so scrollbars and form controls match your palette.
+
+## Consume tokens with `var()`
+
+When you write a rule that needs a token's value, read it with `var()`:
+
+```css
+.emiljs .slide[data-variant~="title"] h1 {
+  color: var(--emiljs-accent);
+}
+```
+
+This is a convention, not something the build enforces (the [theme lint](#checking-your-theme) only notes a hardcoded color as advice), but it is what makes overrides work. Because the rule reads the token, `style: { accent: teal }` on that slide changes it. Write `color: #ea580c` instead and the override silently does nothing.
+
+Hardcoding is fine when the value is deliberately not part of the author's vocabulary: a decorative gradient stop, a fixed pair that has to keep its contrast (the shared `mark` style is dark-on-yellow on every theme), or a private property of your own. If you find an author would plausibly want to change it per slide, make it read a token.
+
+To recolor a slide through a variant, set the token on the slide rather than the final property:
+
+```css
+.emiljs .slide[data-variant~="focus"] {
+  --emiljs-bg: #0b3d2e;
+}
+```
+
+A per-slide `style:` override sets the same token inline, and inline beats your rule, so the author still wins.
+
+For borders, tints and rules, mix from the text color (`color-mix(in srgb, currentColor 20%, transparent)`) like the shared rules do. The result adapts to any palette without a token of its own.
+
+## Checking your theme
+
+The token registry (`packages/themes/src/tokens.ts`) is the single source of truth for names, and the theme lint holds a theme against it. The bundled themes are tested with it, and you run the same checks on your own file:
+
+```sh
+emiljs lint-theme sunrise.css
+```
+
+It loads the shared rules and the `default` token values beneath your file, as every build does, so a theme that only overrides a few tokens is checked against the palette it will really sit on. `emiljs build` and `emiljs dev` also run it on a theme your deck brings itself and print errors and warnings as a non-blocking warning.
+
+Findings come in three severities:
+
+| Severity | What it catches | Exit code |
+| --- | --- | --- |
+| **error** | A `--emiljs-X:` you assign or a `var(--emiljs-X)` you read that is not a registered token (so `--emiljs-acent` fails; `basis` and `aspect`, the two core-owned geometry values, are fine to read). The same token assigned twice in one rule. A rule on the `.slide` box that moves or unclips it (see [the bounding box limit](#the-bounding-box-limit)). CSS that does not parse. | non-zero |
+| **warning** | A percent or viewport unit where a size should derive from `--emiljs-basis`. | non-zero only with `--strict` |
+| **info** | A palette that falls under WCAG AA contrast (in the theme and in each variant that re-points palette tokens). A color hardcoded where a token would let an author override it. A `muted` that is not re-pointed under `prefers-contrast: more`. No `color-scheme`. | never |
+
+Contrast is checked for literal hex, `rgb()`, `hsl()` and named colors. A value the lint cannot resolve (`oklch`, `color-mix`, a `var()` chain) is reported as unchecked rather than guessed. A color that is deliberately hardcoded, like the shared `mark` style, is silenced with a comment on the line before it:
+
+```css
+.emiljs .slide mark {
+  /* emiljs-lint-ignore hardcoded-color */
+  background: #ffe066;
+}
+```
+
+Use `--strict` in the CI of a template package so a warning fails the run, and `--json` for a machine-readable result.
+
+The assigned and consumed checks are subset checks, not equality, because the per-element slots are ones a theme deliberately never assigns. The lint does not require you to use `var()` (it only notes hardcoded colors), and it does not look at your private properties.
+
+## The bounding box limit
+
+The slide is a fixed-size canvas, and everything a slide draws, backgrounds included, is clipped to it. This is upstream of themes (see DESIGN §5.2): a theme can restyle the canvas and the margin around it, but it cannot let content escape the box.
+
+In practice:
+
+- **Fine:** colors, fonts, padding, gap, radius, `--emiljs-bg` and `--emiljs-bg-image`, the `--emiljs-margin-bg` letterbox color, decorations inside the slide, and anything that reads `--emiljs-basis` to stay proportional.
+- **Not fine:** changing the `.slide` box itself (`position`, `width`, `height`, `inset`, `zoom`, `transform`) or reopening its clip with `overflow: visible`. The theme lint flags it as an error, and a theme that does it breaks the Stable Canvas guarantee: the layout would no longer be the same at every window size and in print.
+- **Size in the canvas's own units.** Derive lengths from `--emiljs-basis` (for example `calc(var(--emiljs-basis) * 0.05)`), not from `%`, `vw` or container units on the surface. A percentage padding resolves against the scaled width and makes text wrap differently at different window sizes.
+
+Authors who want content to cross the edge on purpose use the bundled `full-bleed` and `bleed-*` classes. A theme does not need to provide that.
+
+## Stability tiers
+
+Each token has a tier, listed in the [package README](https://github.com/EmilHvitfeldt/emil.js/blob/main/packages/themes/README.md#v0-token-vocabulary-and-stability-tiers):
+
+- **Stable:** safe for a third-party theme to depend on. Renames are breaking. These are the core palette (`bg`, `fg`, `accent`, `muted`, `link`, `header-color`), the font stacks and base size (`font-family`, `header-font-family`, `mono-font-family`, `font-size`, `line-height`), and the spacing basics (`padding`, `gap`).
+- **Unstable:** may change during v0 (`bg-image`, `code-bg`, `margin-bg`, `scale-ratio`, `header-weight`, `radius`, and every per-element token). Use them, but expect to follow a rename.
+- **Reserved:** not overridable through `style:` (`basis`). Read it, never assign it.
+
+A theme that sticks to stable tokens plus its own rules will keep working. If you lean on unstable ones, pin the emil.js version you tested against.
+
+## A worked example
+
+A small "sunrise" theme: a warm palette, a serif for headings, one variant, and one rule. Save it as `sunrise.css`:
+
+```css
+/* Tokens: the overridable vocabulary. */
+.emiljs {
+  color-scheme: light;
+
+  --emiljs-bg: #fff7ed;
+  --emiljs-fg: #431407;
+  --emiljs-accent: #ea580c;
+  --emiljs-muted: #7c4a2d;
+  --emiljs-link: #c2410c;
+  --emiljs-header-color: #9a3412;
+  --emiljs-code-bg: #ffedd5;
+  --emiljs-margin-bg: #1c0a03;
+
+  --emiljs-header-font-family: Georgia, 'Times New Roman', serif;
+  --emiljs-header-weight: 700;
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
+
+/* A variant: recolors through tokens, so a per-slide `style:` still wins. */
+.emiljs .slide[data-variant~="dusk"] {
+  --emiljs-bg: #431407;
+  --emiljs-fg: #ffedd5;
+  --emiljs-header-color: #fdba74;
+  --emiljs-accent: #fb923c;
+  --emiljs-muted: #fdba74;
+  --emiljs-link: #fdba74;
+  --emiljs-code-bg: #7c2d12;
+}
+
+/* A rule: arbitrary CSS, reading a token so `style: { accent: ... }` reaches it. */
+.emiljs .slide h1 {
+  border-block-end: 0.08em solid var(--emiljs-accent);
+  padding-block-end: 0.2em;
+}
+```
+
+Use it from a deck:
+
+```md
+---
+theme: ./sunrise.css
+---
+
+# Good morning
+
+Plain slide in the sunrise palette.
+
+***
+
+---
+variant: dusk
+---
+
+# Good night
+
+Same theme, `dusk` variant.
+
+***
+
+---
+style:
+  accent: teal
+---
+
+# One-off accent
+
+The `h1` rule above reads `--emiljs-accent`, so this slide's underline is teal.
+```
+
+Build it with `emiljs build deck.md`. Because the CLI loads the shared rules and `default` first, `sunrise.css` does not restate the font size, spacing, or the list and table styling. Then check it:
+
+```sh
+emiljs lint-theme sunrise.css
+```
+
+```
+sunrise.css
+  no findings
+```
+
+The `dusk` variant is checked too: it re-points `muted`, `link` and `code-bg` so text stays readable on the dark background, and the lint would report any pair that fell under AA. The lint cannot see layout, so run the deck through your own eyes at a few window sizes and in print as well: if the layout stays identical, you have respected the bounding box.
+
+One caveat for dark variants: a fenced code block that the syntax highlighter colors carries the highlighter's own theme, so it keeps its light background on a `dusk` slide. `--emiljs-code-bg` recolors inline code and unhighlighted blocks, but not highlighted ones. If your deck has highlighted code on dark slides, check how it looks.
+
+Next steps:
+
+- Add `sunrise.template.md` so the editor's new-slide picker offers layouts that use your variants, then publish it as an npm package: [Building a template package](building-a-template-package.qmd).
+- Bundle a font with `@font-face` and the `theme:` URL scheme (same page).
+- Look at the bundled themes in `packages/themes/src/themes/` for more: `dark` is a palette-only override, `editorial` also swaps the type stacks.

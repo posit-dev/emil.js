@@ -33,7 +33,7 @@ import {
   MissingFormatError,
   toErrorPayload,
 } from './errors.js';
-import { consoleSink } from './warnings.js';
+import { consoleSink, type WarningSink } from './warnings.js';
 
 /** Options shared by every command: the opt-in structured error output. */
 interface JsonOption {
@@ -80,6 +80,20 @@ async function run(
     }
     throw err;
   }
+}
+
+/**
+ * Report lint errors and warnings in the deck's own theme as non-blocking
+ * warnings. The lint (and its parser) is imported lazily so a plain build
+ * never loads it for a bundled theme.
+ */
+async function warnThemeLint(
+  theme: string | string[] | undefined,
+  deckDir: string,
+  warn: WarningSink,
+): Promise<void> {
+  const { themeLintWarnings } = await import('./commands/lint-theme.js');
+  for (const w of themeLintWarnings(theme, deckDir)) warn(w);
 }
 
 interface NewCliOptions extends JsonOption {
@@ -190,6 +204,13 @@ export function createCli() {
           const lines = [`Built ${input} -> ${outFile}`];
           if (loaded.info) lines.push(loaded.info);
 
+          // Lint a theme the deck brings itself (advisory, never fails the build).
+          await warnThemeLint(
+            options.theme ?? deck.frontmatter.theme,
+            dirname(resolve(input)),
+            options.onWarning ?? consoleSink,
+          );
+
           // Overflow check (issue #86): warnings only, the build already shipped.
           if (options.check) {
             const warn = options.onWarning ?? consoleSink;
@@ -231,6 +252,12 @@ export function createCli() {
       run('dev', options, async () => {
         const server = await createDevServer(input, options);
         await server.listen();
+        // Lint a theme the deck brings itself, once at startup (advisory).
+        await warnThemeLint(
+          parse(readFileSync(input, 'utf8')).frontmatter.theme,
+          dirname(resolve(input)),
+          consoleSink,
+        );
         server.printUrls();
         return {};
       }),
@@ -309,6 +336,40 @@ export function createCli() {
           ],
         };
       }),
+    );
+
+  cli
+    .command(
+      'lint-theme <...files>',
+      'Check theme CSS files: token names, slide-box limits, units, contrast and more',
+    )
+    .option(
+      '--strict',
+      'Exit non-zero on warnings too (errors always fail; info notes never do)',
+    )
+    .action(
+      async (files: string[], options: JsonOption & { strict?: boolean }) =>
+        run('lint-theme', options, async () => {
+          const lint = await import('./commands/lint-theme.js');
+          const results = files.map((file) => ({
+            file,
+            findings: lint.lintThemeFile(file),
+          }));
+          const all = results.flatMap((r) => r.findings);
+          if (lint.failsLint(all, options.strict === true)) {
+            process.exitCode = 1;
+          }
+          return {
+            lines: results.flatMap((r) =>
+              lint.formatFindings(r.file, r.findings),
+            ),
+            data: {
+              files: results,
+              ...lint.countFindings(all),
+              passed: !lint.failsLint(all, options.strict === true),
+            },
+          };
+        }),
     );
 
   cli

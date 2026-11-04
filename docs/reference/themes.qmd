@@ -37,7 +37,7 @@ emiljs build deck.md --theme ./my-theme.scss
 
 ## Authoring a theme
 
-A theme is tokens + rules:
+For a walkthrough with a worked example, see [Writing a theme](../guide/writing-a-theme.qmd). Check a theme with `emiljs lint-theme my-theme.css` (see [Checking your theme](../guide/writing-a-theme.qmd#checking-your-theme)). In short, a theme is tokens + rules:
 
 - **Tokens** follow the 1:1 bridge (`style:` key `<stem>` → `--emiljs-<stem>` in CSS). A theme is plain CSS: declare the `--emiljs-*` custom properties you want values for. These are the overridable, enumerated vocabulary.
 - **Rules** are any other CSS. A theme freely targets selectors like `.emiljs .slide h1` or `[data-variant~="focus"]`.
