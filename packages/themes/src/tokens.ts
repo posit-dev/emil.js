@@ -82,14 +82,17 @@ const HEADING_PROPERTY_TOKENS: readonly TokenDef[] = HEADING_LEVELS.flatMap(
 export const TOKEN_DEFS: readonly TokenDef[] = [
   // Color
   { name: 'bg', group: 'color', tier: 'stable' },
-  { name: 'bg-image', group: 'color', tier: 'unstable' },
+  // Promoted to stable (issue #552): `bg-image` (SPEC A38, default `none`),
+  // `code-bg`, `margin-bg` and `radius` are what a real theme sets, and each is
+  // read by the shared rules or core with a default of its own.
+  { name: 'bg-image', group: 'color', tier: 'stable' },
   { name: 'fg', group: 'color', tier: 'stable' },
   { name: 'accent', group: 'color', tier: 'stable' },
   { name: 'muted', group: 'color', tier: 'stable' },
   { name: 'link', group: 'color', tier: 'stable', fallback: 'fg' },
   { name: 'header-color', group: 'color', tier: 'stable', fallback: 'fg' },
-  { name: 'code-bg', group: 'color', tier: 'unstable' },
-  { name: 'margin-bg', group: 'color', tier: 'unstable' },
+  { name: 'code-bg', group: 'color', tier: 'stable' },
+  { name: 'margin-bg', group: 'color', tier: 'stable' },
   // Color — element-scoped headings (fall through to header-color -> fg)
   {
     name: 'h1-color',
@@ -187,7 +190,7 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
   // Spacing / shape
   { name: 'padding', group: 'spacing', tier: 'stable' },
   { name: 'gap', group: 'spacing', tier: 'stable' },
-  { name: 'radius', group: 'spacing', tier: 'unstable' },
+  { name: 'radius', group: 'spacing', tier: 'stable' },
   // Logo chrome (issue #189, SPEC A30).
   { name: 'logo-size', group: 'spacing', tier: 'unstable' },
   // Per-element tokens (issue #19). Inline elements (`code`, `strong`, `em`)

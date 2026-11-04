@@ -61,6 +61,14 @@ Borders, rules and tints are mixed from the text color (`color-mix(in srgb, curr
 
 Tiers: **stable** (third-party themes may rely on these; renames are breaking), **unstable** (may change during v0), **reserved** (not author-overridable via `style:`).
 
+A token is promoted to stable when a real theme needs it, the shared rules or core read it with a default of its own, and its name is settled. `bg-image`, `code-bg`, `margin-bg` and `radius` were promoted on those grounds (issue #552): the bundled themes set `code-bg` and `margin-bg` (and `radius` through `default`), and `bg-image` is defined by core (SPEC A38, default `none`). `scale-ratio`, `header-weight` and the per-element tokens stay unstable until the element-token vocabulary settles. A test (`test/tokens.test.ts`) pins the stable set, so promoting or demoting a token is a deliberate edit that also updates the tables below.
+
+### Changes to tokens
+
+- **Stable:** a rename or removal is a breaking change, and the changelog says so.
+- **Unstable:** a rename ships with a line in the changelog, and the old `--emiljs-<name>` keeps working for one release through a fallback in `base/rules.css` (the new name wins when both are set), so a theme has a release to move over.
+- This is the policy only. No alias mechanism exists yet, because no token has been renamed since it was written. The first rename builds it: a registry field for the previous name, read by the shared rules.
+
 ### Color
 
 | `style` key    | CSS property            | Meaning                        | Tier     |
@@ -71,9 +79,9 @@ Tiers: **stable** (third-party themes may rely on these; renames are breaking), 
 | `muted`        | `--emiljs-muted`        | secondary / de-emphasized text | stable   |
 | `link`         | `--emiljs-link`         | link color                     | stable   |
 | `header-color` | `--emiljs-header-color` | heading color                  | stable   |
-| `bg-image`     | `--emiljs-bg-image`     | stacked background image layers (CSS image list, first on top; a per-slide `background:` replaces it) | unstable |
-| `code-bg`      | `--emiljs-code-bg`      | inline/block code background   | unstable |
-| `margin-bg`    | `--emiljs-margin-bg`    | letterbox margin around canvas | unstable |
+| `bg-image`     | `--emiljs-bg-image`     | stacked background image layers (CSS image list, first on top; a per-slide `background:` replaces it) | stable |
+| `code-bg`      | `--emiljs-code-bg`      | inline/block code background   | stable   |
+| `margin-bg`    | `--emiljs-margin-bg`    | letterbox margin around canvas | stable   |
 
 ### Element-scoped tokens
 
@@ -111,7 +119,7 @@ The vocabulary covers headings (`hN-color`, and per level `hN-font-family`, `hN-
 | ----------- | ------------------ | -------------------------------- | -------- |
 | `padding`   | `--emiljs-padding` | slide inner padding              | stable   |
 | `gap`       | `--emiljs-gap`     | block-to-block spacing           | stable   |
-| `radius`    | `--emiljs-radius`  | corner radius for boxed elements | unstable |
+| `radius`    | `--emiljs-radius`  | corner radius for boxed elements | stable   |
 
 ### Structural
 

@@ -8,7 +8,6 @@
  * list rather than assuming a slide id.
  */
 import { useEffect, useState } from 'react';
-import { TOKEN_DEFS } from '@emiljs/themes';
 
 /** Fallback swatches when the active theme's CSS isn't loaded (e.g. under jsdom): the Flexoki palette (issue #383). */
 export const FALLBACK_SWATCHES = [
@@ -25,10 +24,26 @@ export const FALLBACK_SWATCHES = [
   '#ce5d97', // magenta
 ];
 
-/** The `color`-group, `stable`-tier tokens whose *computed* `--emiljs-<name>` value (once the theme's CSS loads) makes a sensible swatch. */
-export const SWATCH_TOKENS = TOKEN_DEFS.filter(
-  (t) => t.group === 'color' && t.tier === 'stable',
-).map((t) => t.name);
+/**
+ * The palette tokens whose *computed* `--emiljs-<name>` value (once the theme's
+ * CSS loads) makes a sensible swatch: the colors a theme sets for its ground,
+ * text and accents.
+ *
+ * This is a list of its own, not "every stable color token". A token's
+ * stability tier says what a third-party theme may rely on, which is a
+ * different question from what is a palette color: `bg-image` is a `color`-group
+ * token whose value is an image list (`none`), and `code-bg` and `margin-bg` are
+ * surfaces, not palette colors. Tying the swatches to the tier made promoting
+ * those three to stable (issue #552) add three swatches, one of them `none`.
+ */
+export const SWATCH_TOKENS = [
+  'bg',
+  'fg',
+  'accent',
+  'muted',
+  'link',
+  'header-color',
+] as const;
 
 /** Read the active theme's resolved color-token values off `resolveEl()`'s DOM node, falling back to a fixed palette when none resolve. Re-reads whenever `deps` changes. */
 export function useThemeSwatches(

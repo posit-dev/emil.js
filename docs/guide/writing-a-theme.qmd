@@ -116,8 +116,8 @@ Authors who want content to cross the edge on purpose use the bundled `full-blee
 
 Each token has a tier, listed in the [package README](https://github.com/EmilHvitfeldt/emil.js/blob/main/packages/themes/README.md#v0-token-vocabulary-and-stability-tiers):
 
-- **Stable:** safe for a third-party theme to depend on. Renames are breaking. These are the core palette (`bg`, `fg`, `accent`, `muted`, `link`, `header-color`), the font stacks and base size (`font-family`, `header-font-family`, `mono-font-family`, `font-size`, `line-height`), and the spacing basics (`padding`, `gap`).
-- **Unstable:** may change during v0 (`bg-image`, `code-bg`, `margin-bg`, `scale-ratio`, `header-weight`, `radius`, and every per-element token). Use them, but expect to follow a rename.
+- **Stable:** safe for a third-party theme to depend on. Renames are breaking. These are the core palette (`bg`, `fg`, `accent`, `muted`, `link`, `header-color`), the code background, the layered background and the letterbox (`code-bg`, `bg-image`, `margin-bg`), the font stacks and base size (`font-family`, `header-font-family`, `mono-font-family`, `font-size`, `line-height`), and the spacing basics (`padding`, `gap`, `radius`).
+- **Unstable:** may change during v0 (`scale-ratio`, `header-weight`, and every per-element token). Use them, but expect to follow a rename: an unstable rename ships with a changelog line and keeps the old name working for one release, so you get a release to move over.
 - **Reserved:** not overridable through `style:` (`basis`). Read it, never assign it.
 
 A theme that sticks to stable tokens plus its own rules will keep working. If you lean on unstable ones, pin the emil.js version you tested against.

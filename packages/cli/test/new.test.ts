@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { parse } from '@emiljs/core';
-import { TOKENS } from '@emiljs/themes';
+import { TOKEN_DEFS, TOKENS } from '@emiljs/themes';
 import { build } from '../src/commands/build.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 import { newDeck, newTheme, themeSource } from '../src/commands/new.js';
@@ -59,6 +59,19 @@ describe('new theme', () => {
   test('lists every token, active or commented out', () => {
     const css = themeSource('brand');
     for (const stem of TOKENS) expect(css).toContain(`--emiljs-${stem}:`);
+  });
+
+  // A stable token is assigned for real, so promoting one in the registry
+  // without a starter value would write `initial` into every new theme and
+  // break whatever reads it.
+  test('every stable token is assigned a real starter value, never `initial`', () => {
+    const css = themeSource('brand');
+    for (const def of TOKEN_DEFS.filter((t) => t.tier === 'stable')) {
+      expect(css).toMatch(new RegExp(`^ {2}--emiljs-${def.name}: `, 'm'));
+      expect(css).not.toMatch(
+        new RegExp(`^ {2}--emiljs-${def.name}: initial;`, 'm'),
+      );
+    }
   });
 
   test('rejects bad and bundled names, and existing files', () => {
