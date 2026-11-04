@@ -165,6 +165,51 @@ describe('CSS token bridge', () => {
     );
   });
 
+  // Per-element tokens (issue #19): the emitted chains must match the registry,
+  // and an unset slot must resolve to today's value (a root slot's default is
+  // the value rules.css used before the slot existed).
+  test('per-element tokens read the chains the registry declares', () => {
+    const css = rulesCss
+      .replace(/\s+/g, ' ')
+      .replace(/\( /g, '(')
+      .replace(/ \)/g, ')');
+    expect(css).toContain(
+      'font-size: var(--emiljs-h2-font-size, calc(1em * pow(var(--emiljs-scale-ratio), 2)))',
+    );
+    expect(css).toContain(
+      'font-family: var(--emiljs-h3-font-family, var(--emiljs-header-font-family))',
+    );
+    expect(css).toContain(
+      'font-weight: var(--emiljs-h4-weight, var(--emiljs-header-weight))',
+    );
+    expect(css).toContain(
+      'line-height: var(--emiljs-h1-line-height, var(--emiljs-header-line-height, 1.1))',
+    );
+    expect(css).toContain(
+      'color: var(--emiljs-link-hover, var(--emiljs-link, var(--emiljs-fg)))',
+    );
+    expect(css).toContain(
+      'background: var(--emiljs-pre-bg, var(--emiljs-code-bg))',
+    );
+    expect(css).toContain(
+      'color: var(--emiljs-pre-color, var(--emiljs-code-color, inherit))',
+    );
+    expect(css).toContain('color: var(--emiljs-code-color, inherit)');
+    expect(css).toContain('color: var(--emiljs-strong-color, inherit)');
+    expect(css).toContain('color: var(--emiljs-em-color, inherit)');
+    expect(css).toContain(
+      'color: var(--emiljs-list-marker-color, var(--emiljs-accent))',
+    );
+    expect(css).toContain('margin-block-start: var(--emiljs-list-gap, 0.25em)');
+    expect(css).toContain('color: var(--emiljs-blockquote-color, inherit)');
+    expect(css).toContain(
+      'background: var(--emiljs-blockquote-bg, transparent)',
+    );
+    expect(css).toContain(
+      'var(--emiljs-blockquote-border, var(--emiljs-accent))',
+    );
+  });
+
   // Assert each non-default theme actually re-points the palette, so a broken
   // override can't pass silently: dark inverts bg/fg, editorial swaps in its
   // serif stacks. Checked against the theme's own values file (not the

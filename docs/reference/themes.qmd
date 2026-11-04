@@ -39,12 +39,14 @@ emiljs build deck.md --theme ./my-theme.scss
 
 A theme is tokens + rules:
 
-- **Tokens** follow the 1:1 bridge (`$emiljs-<stem>` in SCSS → `--emiljs-<stem>` in CSS). Author `$emiljs-*` variables, collect them into a `$emiljs-tokens` map, and `@include emit-tokens(...)` from `_bridge.scss`. These are the overridable, enumerated vocabulary.
+- **Tokens** follow the 1:1 bridge (`style:` key `<stem>` → `--emiljs-<stem>` in CSS). A theme is plain CSS: declare the `--emiljs-*` custom properties you want values for. These are the overridable, enumerated vocabulary.
 - **Rules** are any other CSS. A theme freely targets selectors like `.emiljs .slide h1` or `[data-variant~="focus"]`.
 
 Consume tokens via `var()` so author `style:` overrides take effect, and remember the one hard limit: theme CSS may restyle the canvas and margin but cannot let content escape the bounding box.
 
-The compiled theme CSS is injected after `base.css`, so it cascades natively on top of the base layer.
+Assign only the general tokens (`header-color`, `code-bg`, `accent`, ...). The [per-element tokens](tokens.qmd#per-element-tokens) (`h2-font-size`, `pre-bg`, `strong-color`, ...) are slots the shared rules already read with a built-in default, so leave them unset and let authors override them per slide. If your theme wants a different default for one, assign it like any other token.
+
+The theme CSS is injected after the shared rules, so it cascades natively on top of the base layer.
 
 ## Layout skeletons
 

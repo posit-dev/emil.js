@@ -36,6 +36,23 @@ describe('generated theme-aware schema', () => {
     expect(validate({ style: { 'h9-color': 'red' } })).toBe(false);
   });
 
+  test('accepts one per-element token from each family (issue #19) and rejects a misspelling', () => {
+    expect(
+      validate({
+        style: {
+          'h2-font-size': '3rem',
+          'h4-weight': '800',
+          'link-hover': 'red',
+          'pre-bg': '#eee',
+          'blockquote-border': 'red',
+          'list-marker-color': 'red',
+          'strong-color': 'red',
+        },
+      }),
+    ).toBe(true);
+    expect(validate({ style: { 'h2-fontsize': '3rem' } })).toBe(false);
+  });
+
   test('rejects a class not in the vocabulary', () => {
     expect(validate({ class: ['not-a-class'] })).toBe(false);
   });

@@ -14,7 +14,7 @@
  * already on the same slide/document (same reasoning as
  * `SlidePropertyEditor`'s `bg`-token commit).
  */
-import { TOKEN_DEFS, type TokenDef } from '@emiljs/themes';
+import { TOKEN_DEFS, type TokenDef, type TokenSection } from '@emiljs/themes';
 import { ColorPicker } from './ColorPicker.js';
 import {
   formatNumericToken,
@@ -26,6 +26,19 @@ const GROUPS: { label: string; group: TokenDef['group'] }[] = [
   { label: 'Color', group: 'color' },
   { label: 'Typography', group: 'typography' },
   { label: 'Spacing', group: 'spacing' },
+];
+
+/**
+ * The per-element token sections (issue #19): each renders as a collapsed
+ * `<details>` after the top-level groups, so the ~36 per-element tokens do not
+ * flood the panel. A section opens by itself when one of its tokens is already
+ * authored at this scope, so an existing override is never hidden.
+ */
+const SECTIONS: { label: string; section: TokenSection }[] = [
+  { label: 'Headings', section: 'headings' },
+  { label: 'Code', section: 'code' },
+  { label: 'Quotes and lists', section: 'quotes-lists' },
+  { label: 'Links and emphasis', section: 'inline' },
 ];
 
 export interface TokenFieldGridProps {
@@ -69,7 +82,7 @@ export function TokenFieldGrid({
     >
       {GROUPS.map(({ label, group }) => {
         const defs = TOKEN_DEFS.filter(
-          (t) => t.group === group && !exclude.includes(t.name),
+          (t) => t.group === group && !t.section && !exclude.includes(t.name),
         );
         if (defs.length === 0) return null;
         return (
@@ -92,6 +105,44 @@ export function TokenFieldGrid({
               />
             ))}
           </section>
+        );
+      })}
+      {SECTIONS.map(({ label, section }) => {
+        const defs = TOKEN_DEFS.filter(
+          (t) => t.section === section && !exclude.includes(t.name),
+        );
+        if (defs.length === 0) return null;
+        const hasSet = defs.some((d) => tokenValue(style, d.name) !== '');
+        return (
+          <details
+            key={`${scopeKey}-${section}`}
+            className="ed-token-section"
+            data-section={section}
+            open={hasSet}
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}
+          >
+            <summary className="ed-token-section-title" style={groupTitleStyle}>
+              {label}
+            </summary>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.3rem',
+                marginTop: '0.3rem',
+              }}
+            >
+              {defs.map((def) => (
+                <TokenField
+                  key={`${scopeKey}-${def.name}`}
+                  def={def}
+                  value={tokenValue(style, def.name)}
+                  onChange={(v) => onFieldChange(def.name, v)}
+                  swatches={swatches}
+                />
+              ))}
+            </div>
+          </details>
         );
       })}
     </div>

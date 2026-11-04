@@ -49,6 +49,66 @@ describe('fallbackChain', () => {
     expect(fallbackChain('fg')).toEqual(['fg']);
   });
 
+  // Per-element tokens (issue #19).
+  test('per-level heading properties fall through to the general header-* token', () => {
+    expect(fallbackChain('h3-font-family')).toEqual([
+      'h3-font-family',
+      'header-font-family',
+    ]);
+    expect(fallbackChain('h6-weight')).toEqual(['h6-weight', 'header-weight']);
+    expect(fallbackChain('h1-line-height')).toEqual([
+      'h1-line-height',
+      'header-line-height',
+    ]);
+  });
+
+  test('per-level heading font-size is a root slot (the scale step is its CSS default)', () => {
+    expect(fallbackChain('h2-font-size')).toEqual(['h2-font-size']);
+  });
+
+  test('the heading loop registers 4 properties x 6 levels, with unique names', () => {
+    const names = TOKEN_DEFS.map((t) => t.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      for (const p of ['font-family', 'weight', 'font-size', 'line-height']) {
+        expect(names).toContain(`h${n}-${p}`);
+      }
+    }
+  });
+
+  test('element tokens chain to their general parent', () => {
+    expect(fallbackChain('link-hover')).toEqual(['link-hover', 'link', 'fg']);
+    expect(fallbackChain('pre-bg')).toEqual(['pre-bg', 'code-bg']);
+    expect(fallbackChain('pre-color')).toEqual(['pre-color', 'code-color']);
+    expect(fallbackChain('blockquote-border')).toEqual([
+      'blockquote-border',
+      'accent',
+    ]);
+    expect(fallbackChain('list-marker-color')).toEqual([
+      'list-marker-color',
+      'accent',
+    ]);
+  });
+
+  test('inline-element slots are roots (their CSS default is inherit, not fg)', () => {
+    for (const name of [
+      'code-color',
+      'strong-color',
+      'em-color',
+      'blockquote-color',
+      'blockquote-bg',
+      'list-gap',
+    ]) {
+      expect(fallbackChain(name)).toEqual([name]);
+    }
+  });
+
+  test('every token added by issue #19 is unstable and carries an editor section', () => {
+    const sectioned = TOKEN_DEFS.filter((t) => t.section);
+    expect(sectioned.length).toBe(36);
+    for (const def of sectioned) expect(def.tier).toBe('unstable');
+  });
+
   // Every fallback name in the registry must itself resolve to a real token
   // (a typo here would silently break a whole chain), and every chain must
   // terminate (no cycles) -- both already load-bearing for the divergence

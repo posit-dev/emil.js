@@ -38,6 +38,8 @@ The invariant: every CSS custom property a theme exposes maps *exactly* to a YAM
 - [x] Expose the cascade as the per-slide/document `style:` key, emitted as inline `--emiljs-*` declarations that cascade natively over `base.css` + theme CSS. (Reframed from a JS "cascade engine": CSS custom properties cascade for free, so core only merges `defaults` and emits `style` tokens at the right scope — no `cascade.ts`.)
 - **Acceptance (met):** a per-slide/document `style` token override lands via the cascade with no raw CSS; the resolved value matches the documented precedence (per-slide over document over theme over `base.css` fallback). `variant` styling landed in Stage 2b (M2.e).
 
+- [x] Element-scoped token vocabulary (issue #19): per-level heading properties, `link-hover`, code/pre, blockquote, list and `strong`/`em` slots, all `unstable` fallback slots (see STATUS.md). Inline-element slots default to `inherit` rather than `fg`.
+
 ### M2.b — Bundled vocabulary ✅
 - [x] Location helpers (full anchor grid + edges + content-vs-slide alignment, `pin-slide` modifier).
 - [x] Edge-clipping helpers (full-bleed, per-side bleed, allow-overflow).

@@ -42,7 +42,7 @@ Style is a set of named **tokens**, such as colors, that the theme's CSS reads. 
 
 ![The Global style panel: a Theme dropdown set to default, a Logo path box, and color fields for the bg, bg-image, fg, accent and muted tokens](images/global-style-menu.png)
 
-Tokens are grouped under **Color**, **Typography** and **Spacing**. A token you have set in this panel shows a blue dot beside its name and a reset button (hover it for "Reset to theme") that removes your value so the theme's applies again. A color row shows the hex value beside its swatch, or "inherited" when unset. A number token, such as `font-size`, has a slider and a number box with its unit, and the slider is dimmed until you set a value.
+Tokens are grouped under **Color**, **Typography** and **Spacing**. Below them are four collapsed groups for tokens that style one kind of element: **Headings** (per-level font family, weight, size and line height), **Code**, **Quotes and lists**, and **Links and emphasis**. Click a group's name to open it. A group opens by itself when one of its tokens is already set, so an existing override is never hidden. A token you have set in this panel shows a blue dot beside its name and a reset button (hover it for "Reset to theme") that removes your value so the theme's applies again. A color row shows the hex value beside its swatch, or "inherited" when unset. A number token, such as `font-size`, has a slider and a number box with its unit, and the slider is dimmed until you set a value.
 
 **Slide style** edits the same tokens for the current slide only. A token set here overrides the deck's value on this slide and nowhere else. A field left empty uses the deck's value.
 
