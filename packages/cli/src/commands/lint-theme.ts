@@ -9,6 +9,7 @@
  * and warnings as non-blocking warnings (see `themeLintWarnings`).
  */
 import { readFileSync } from 'node:fs';
+import { LAYOUT_VARIANTS, scanVariants } from '@emiljs/themes';
 import { lintTheme } from '@emiljs/themes/lint';
 import type { LintFinding } from '@emiljs/themes/lint';
 import { getAssets } from '../assets.js';
@@ -33,6 +34,21 @@ export function lintThemeFile(path: string): LintFinding[] {
   return lintThemeCss(readFileSync(path, 'utf8'));
 }
 
+/**
+ * The variants a theme's CSS adds to the bundled starter set, read the way the
+ * schema, the editor and the AI skills read them (`themeVocabulary`). Shown by
+ * `lint-theme` so an author can see whether the scan finds theirs.
+ */
+export function addedVariants(css: string): string[] {
+  const bundled: readonly string[] = LAYOUT_VARIANTS;
+  return scanVariants(css).filter((name) => !bundled.includes(name));
+}
+
+/** The variants a theme file on disk adds to the bundled set. */
+export function addedVariantsOfFile(path: string): string[] {
+  return addedVariants(readFileSync(path, 'utf8'));
+}
+
 export interface FindingCounts {
   errors: number;
   warnings: number;
@@ -55,10 +71,14 @@ export function failsLint(findings: LintFinding[], strict: boolean): boolean {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** Human lines for one file's findings: a header, one line each, a summary. */
+/**
+ * Human lines for one file's findings: a header, one line each, a summary, and
+ * the variants the theme adds when it adds any.
+ */
 export function formatFindings(
   label: string,
   findings: LintFinding[],
+  variants: string[] = [],
 ): string[] {
   const counts = countFindings(findings);
   const lines = [label];
@@ -71,6 +91,7 @@ export function formatFindings(
       ? '  no findings'
       : `  ${plural(counts.errors, 'error')}, ${plural(counts.warnings, 'warning')}, ${plural(counts.infos, 'info note')}`,
   );
+  if (variants.length > 0) lines.push(`  variants: ${variants.join(', ')}`);
   return lines;
 }
 

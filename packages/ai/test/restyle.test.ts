@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { themeVocabulary } from '@emiljs/themes';
 import { restyle, runSkillOnSource } from '../src/index.js';
 import type { ModelRequest } from '../src/index.js';
 
@@ -108,6 +109,38 @@ describe('restyle: explicit changes', () => {
       { vocabulary: { variants: ['pitch'] } },
     );
     expect(result.deck.slides[0]!.config.variant).toEqual(['pitch']);
+  });
+
+  // Issue #552: a host with the theme's CSS hands the skills the variants that
+  // CSS styles, so a third-party theme's own variants are choices, and a typo
+  // of one is still caught.
+  test('a vocabulary read from the theme CSS offers the theme’s variants', async () => {
+    const vocabulary = themeVocabulary(
+      '.emiljs .slide[data-variant~="dusk"] { --emiljs-bg: #431407; }',
+    );
+    const dusk = await runSkillOnSource(
+      restyle,
+      DECK,
+      { slides: [{ slide: 0, variant: 'dusk' }] },
+      { vocabulary },
+    );
+    expect(dusk.deck.slides[0]!.config.variant).toEqual(['dusk']);
+    // The bundled starter set is still there.
+    const title = await runSkillOnSource(
+      restyle,
+      DECK,
+      { slides: [{ slide: 0, variant: 'title' }] },
+      { vocabulary },
+    );
+    expect(title.deck.slides[0]!.config.variant).toEqual(['title']);
+    await expect(
+      runSkillOnSource(
+        restyle,
+        DECK,
+        { slides: [{ slide: 0, variant: 'dsk' }] },
+        { vocabulary },
+      ),
+    ).rejects.toMatchObject({ code: 'VOCABULARY' });
   });
 
   test('a slide index out of range, or nothing to do, is an input error', async () => {

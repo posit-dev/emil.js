@@ -19,6 +19,7 @@
 
 export { generateThemeSchema, mergeExtensionVocabulary } from './schema.js';
 export type { ThemeVocabulary } from './schema.js';
+export { scanVariants, themeVocabulary } from './variants.js';
 export {
   TOKEN_DEFS,
   TOKENS,

@@ -198,3 +198,36 @@ test('the Variant dropdown sets a layout variant on the current slide, and Custo
   await variant.selectOption('');
   await expect(current).not.toHaveAttribute('data-variant', /.+/);
 });
+
+// Issue #552: the dropdown lists the variants the loaded CSS styles, read off
+// the page's stylesheets, so a theme's own variants are choices and not only
+// Custom text. Adding a stylesheet after load (a theme change, an extension's
+// CSS) updates the list.
+test('the Variant dropdown offers a variant the page CSS styles', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await waitForDeckReady(page);
+
+  const variant = page
+    .locator('.ed-menubar')
+    .getByRole('combobox', { name: /^Variant/ });
+  if (!(await variant.isVisible())) {
+    await page.getByRole('button', { name: 'More style options' }).click();
+  }
+  await expect(variant.locator('option[value="dusk"]')).toHaveCount(0);
+
+  await page.addStyleTag({
+    content:
+      '.emiljs .slide[data-variant~="dusk"] { --emiljs-bg: #431407; --emiljs-fg: #ffedd5; }',
+  });
+  await expect(variant.locator('option[value="dusk"]')).toHaveCount(1);
+
+  const current = page.locator('.slide[data-emiljs-current]').first();
+  await variant.selectOption('dusk');
+  await expect(current).toHaveAttribute('data-variant', 'dusk');
+  // It is a listed choice, so the select keeps showing it and no Custom field opens.
+  await expect(variant).toHaveValue('dusk');
+  await expect(page.getByLabel('Custom variant')).toHaveCount(0);
+});

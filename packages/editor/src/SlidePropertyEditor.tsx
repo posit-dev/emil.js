@@ -72,6 +72,13 @@ export interface SlidePropertyEditorProps {
   /** Whether `BackgroundOverlay`'s on-canvas framing gesture (issue #331) is active, controlled by the host (which mounts the overlay inside its canvas), mirroring the crop-mode flag. Omit both props to hide the "Adjust" button. */
   adjustingBackground?: boolean;
   onAdjustingBackgroundChange?: (adjusting: boolean) => void;
+  /**
+   * The variant names the Variant dropdown lists. Defaults to the bundled
+   * starter set (`LAYOUT_VARIANTS`); a host passes the active theme's own
+   * (`themeVocabulary(css).variants`, or `useLoadedVariants()` to read them off
+   * the CSS loaded on the page) so a theme's variants are offered too.
+   */
+  variants?: readonly string[];
 }
 
 const fieldStyle: React.CSSProperties = {
@@ -193,28 +200,29 @@ function ClassField({
 const CUSTOM_VARIANT = '__custom__';
 
 /**
- * The `variant` field as a dropdown of the bundled layout variants
- * (`LAYOUT_VARIANTS`: title, section, content, ...), "None" to clear it, and
+ * The `variant` field as a dropdown of the theme's layout variants (the
+ * bundled `LAYOUT_VARIANTS`: title, section, content, ..., plus whatever the
+ * theme's own CSS styles, see the `variants` prop), "None" to clear it, and
  * "Custom..." for anything else, which reveals the free-text field this
  * replaced. A variant is a token list that a theme may give its own words to,
  * and a slide may carry several, so the dropdown only stands in for the common
- * case (exactly one bundled name or nothing): anything else shows as Custom
+ * case (exactly one listed name or nothing): anything else shows as Custom
  * with its tokens in the text field, and is never rewritten just by looking at
  * it. Keyed by `slide.id` from the parent so switching slides resets the
  * Custom choice, same as `ClassField`.
  */
 function VariantField({
   value,
+  variants,
   onCommit,
 }: {
   value: string[] | undefined;
+  variants: readonly string[];
   onCommit: (variant: string[] | undefined) => void;
 }): React.JSX.Element {
   const { t } = useT();
   const tokens = value ?? [];
-  const bundled = (LAYOUT_VARIANTS as readonly string[]).includes(
-    tokens[0] ?? '',
-  );
+  const bundled = variants.includes(tokens[0] ?? '');
   const [custom, setCustom] = useState(false);
   // Derived, not only stored: an undo that restores custom tokens must show them.
   const showCustom =
@@ -236,7 +244,7 @@ function VariantField({
           }}
         >
           <option value="">{t('slideProps.variantNone')}</option>
-          {LAYOUT_VARIANTS.map((name) => (
+          {variants.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
@@ -590,6 +598,7 @@ export function SlidePropertyEditor({
   onPickLogo,
   adjustingBackground,
   onAdjustingBackgroundChange,
+  variants = LAYOUT_VARIANTS,
 }: SlidePropertyEditorProps): React.JSX.Element {
   const { t } = useT();
   const { deck, index: navIndex, editSlideConfig } = useEmilDeck();
@@ -726,6 +735,7 @@ export function SlidePropertyEditor({
           <VariantField
             key={`variant-${slide.id}`}
             value={slide.config.variant}
+            variants={variants}
             onCommit={(variant) => editSlideConfig(activeIndex, { variant })}
           />,
         )}
