@@ -68,57 +68,105 @@
   margin-block-start: 0.3em;
 }
 
-/* Headings: shared family/weight, a modular type scale off `scale-ratio`, and
- * the element-scoped color fall-through (`--emiljs-hN-color -> header-color ->
- * fg`). A theme assigns only the general tokens; the per-element slots stay
- * unset so a `style: { h2-color }` override peels one heading off the group. */
+/* Headings: text-wrap shared, everything else per level. Each property reads
+ * an element-scoped slot that falls through to the general token (issue #19):
+ * `--emiljs-hN-color -> header-color -> fg`, `hN-font-family ->
+ * header-font-family`, `hN-weight -> header-weight`, `hN-line-height ->
+ * header-line-height`, and `hN-font-size`, whose default is the level's step on
+ * the modular `scale-ratio` ramp (`em` is relative to the slide's
+ * `--emiljs-font-size`, so the whole scale tracks one token). A theme assigns
+ * only the general tokens; the per-element slots stay unset so a
+ * `style: { h2-color }` override peels one heading off the group. Hand-written
+ * (not generated from a loop) now that theme authoring is plain CSS. */
 .emiljs .slide :is(h1, h2, h3, h4, h5, h6) {
-  font-family: var(--emiljs-header-font-family);
-  font-weight: var(--emiljs-header-weight);
-  line-height: 1.15;
   text-wrap: balance;
-}
-
-/* The largest heading is the most likely to wrap, and wants the tightest set. */
-.emiljs .slide h1 {
-  line-height: 1.1;
 }
 
 .emiljs .slide :is(p, li) {
   text-wrap: pretty;
 }
 
-/* `em` is relative to the slide's `--emiljs-font-size`; each step multiplies by
- * `scale-ratio`, so the whole scale tracks one token. Hand-written (not
- * generated from a loop) now that theme authoring is plain CSS; six short
- * rules is not worth a build-time templating step. */
 .emiljs .slide h1 {
-  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 3));
+  font-family: var(--emiljs-h1-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h1-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h1-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), 3))
+  );
+  line-height: var(
+    --emiljs-h1-line-height,
+    var(--emiljs-header-line-height, 1.1)
+  );
   color: var(--emiljs-h1-color, var(--emiljs-header-color, var(--emiljs-fg)));
 }
 
 .emiljs .slide h2 {
-  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 2));
+  font-family: var(--emiljs-h2-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h2-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h2-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), 2))
+  );
+  line-height: var(
+    --emiljs-h2-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
   color: var(--emiljs-h2-color, var(--emiljs-header-color, var(--emiljs-fg)));
 }
 
 .emiljs .slide h3 {
-  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 1));
+  font-family: var(--emiljs-h3-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h3-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h3-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), 1))
+  );
+  line-height: var(
+    --emiljs-h3-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
   color: var(--emiljs-h3-color, var(--emiljs-header-color, var(--emiljs-fg)));
 }
 
 .emiljs .slide h4 {
-  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 0));
+  font-family: var(--emiljs-h4-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h4-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h4-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), 0))
+  );
+  line-height: var(
+    --emiljs-h4-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
   color: var(--emiljs-h4-color, var(--emiljs-header-color, var(--emiljs-fg)));
 }
 
 .emiljs .slide h5 {
-  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  font-family: var(--emiljs-h5-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h5-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h5-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), -1))
+  );
+  line-height: var(
+    --emiljs-h5-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
   color: var(--emiljs-h5-color, var(--emiljs-header-color, var(--emiljs-fg)));
 }
 
 .emiljs .slide h6 {
-  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -2));
+  font-family: var(--emiljs-h6-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h6-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h6-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), -2))
+  );
+  line-height: var(
+    --emiljs-h6-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
   color: var(--emiljs-h6-color, var(--emiljs-header-color, var(--emiljs-fg)));
 }
 
@@ -266,6 +314,21 @@
   text-underline-offset: 0.2em;
 }
 
+/* Hover color: `link-hover -> link -> fg`, so unset it matches the link. */
+.emiljs .slide a:hover {
+  color: var(--emiljs-link-hover, var(--emiljs-link, var(--emiljs-fg)));
+}
+
+/* Emphasis color. Root slots defaulting to `inherit`, not `fg`: they sit
+ * inside headings and links, which a chain ending in `fg` would recolor. */
+.emiljs .slide strong {
+  color: var(--emiljs-strong-color, inherit);
+}
+
+.emiljs .slide em {
+  color: var(--emiljs-em-color, inherit);
+}
+
 /* Keyboard focus (WCAG 2.4.7, 2.4.13): a 3px accent `outline` (not a
  * `box-shadow`, which forced-colors removes). Scoped to the interactive
  * elements, not `.slide` itself, since the runtime may focus the slide
@@ -283,6 +346,18 @@
 .emiljs .slide :is(code, pre) {
   background: var(--emiljs-code-bg);
   border-radius: var(--emiljs-radius);
+}
+
+/* Code color and the block's own slots (issue #19): `code-color` is a root slot
+ * defaulting to `inherit` (code sits inside headings and links);
+ * `pre-bg -> code-bg` and `pre-color -> code-color` style the block alone. */
+.emiljs .slide code {
+  color: var(--emiljs-code-color, inherit);
+}
+
+.emiljs .slide pre {
+  background: var(--emiljs-pre-bg, var(--emiljs-code-bg));
+  color: var(--emiljs-pre-color, var(--emiljs-code-color, inherit));
 }
 
 /* Inline code and `kbd` sit a step below the text around them. */
@@ -311,6 +386,7 @@
   font-size: inherit;
   padding: 0;
   background: none;
+  color: inherit;
 }
 
 .emiljs .slide kbd {
@@ -340,7 +416,7 @@
 }
 
 .emiljs .slide li + li {
-  margin-block-start: 0.25em;
+  margin-block-start: var(--emiljs-list-gap, 0.25em);
 }
 
 .emiljs .slide .emiljs-surface li > :is(ul, ol) {
@@ -349,7 +425,7 @@
 }
 
 .emiljs .slide li::marker {
-  color: var(--emiljs-accent);
+  color: var(--emiljs-list-marker-color, var(--emiljs-accent));
 }
 
 .emiljs .slide ol > li::marker {
@@ -362,7 +438,10 @@
 .emiljs .slide blockquote {
   margin-inline: 0;
   padding-inline-start: 0.7em;
-  border-inline-start: 0.12em solid var(--emiljs-accent);
+  border-inline-start: 0.12em solid
+    var(--emiljs-blockquote-border, var(--emiljs-accent));
+  color: var(--emiljs-blockquote-color, inherit);
+  background: var(--emiljs-blockquote-bg, transparent);
 }
 
 .emiljs .slide[data-variant~='statement'] blockquote {

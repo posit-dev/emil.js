@@ -88,6 +88,16 @@ Set under `style:` at document or slide level. The name is a hyphenated stem, an
 | `attribution-color` | unstable | `muted` |
 | `footer-color` | unstable | `muted` |
 | `caption-color` | unstable | `muted` |
+| `link-hover` | unstable | `link` → `fg` |
+| `strong-color` | unstable |  |
+| `em-color` | unstable |  |
+| `code-color` | unstable |  |
+| `pre-bg` | unstable | `code-bg` |
+| `pre-color` | unstable | `code-color` |
+| `blockquote-color` | unstable |  |
+| `blockquote-border` | unstable | `accent` |
+| `blockquote-bg` | unstable |  |
+| `list-marker-color` | unstable | `accent` |
 
 ### Typography
 
@@ -102,6 +112,31 @@ Set under `style:` at document or slide level. The name is a hyphenated stem, an
 | `header-weight` | unstable |  |
 | `title-font-family` | unstable | `header-font-family` |
 | `quote-font-family` | unstable | `font-family` |
+| `header-line-height` | unstable |  |
+| `h1-font-family` | unstable | `header-font-family` |
+| `h1-weight` | unstable | `header-weight` |
+| `h1-font-size` | unstable |  |
+| `h1-line-height` | unstable | `header-line-height` |
+| `h2-font-family` | unstable | `header-font-family` |
+| `h2-weight` | unstable | `header-weight` |
+| `h2-font-size` | unstable |  |
+| `h2-line-height` | unstable | `header-line-height` |
+| `h3-font-family` | unstable | `header-font-family` |
+| `h3-weight` | unstable | `header-weight` |
+| `h3-font-size` | unstable |  |
+| `h3-line-height` | unstable | `header-line-height` |
+| `h4-font-family` | unstable | `header-font-family` |
+| `h4-weight` | unstable | `header-weight` |
+| `h4-font-size` | unstable |  |
+| `h4-line-height` | unstable | `header-line-height` |
+| `h5-font-family` | unstable | `header-font-family` |
+| `h5-weight` | unstable | `header-weight` |
+| `h5-font-size` | unstable |  |
+| `h5-line-height` | unstable | `header-line-height` |
+| `h6-font-family` | unstable | `header-font-family` |
+| `h6-weight` | unstable | `header-weight` |
+| `h6-font-size` | unstable |  |
+| `h6-line-height` | unstable | `header-line-height` |
 
 ### Spacing
 
@@ -111,4 +146,5 @@ Set under `style:` at document or slide level. The name is a hyphenated stem, an
 | `gap` | stable |  |
 | `radius` | unstable |  |
 | `logo-size` | unstable |  |
+| `list-gap` | unstable |  |
 

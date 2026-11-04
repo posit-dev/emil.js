@@ -27,4 +27,4 @@ export {
   LAYOUT_VARIANTS,
   fallbackChain,
 } from './tokens.js';
-export type { TokenDef, Tier } from './tokens.js';
+export type { TokenDef, TokenSection, Tier } from './tokens.js';

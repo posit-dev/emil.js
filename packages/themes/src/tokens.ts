@@ -26,7 +26,58 @@ export interface TokenDef {
   tier: Tier;
   /** More general token this one falls through to when unset (chain parent). */
   fallback?: string;
+  /**
+   * Editor grouping for per-element tokens (issue #19): tokens with a section
+   * render in a collapsed group instead of the top-level Color / Typography /
+   * Spacing lists. Presentation only; it has no effect on the CSS or schema.
+   */
+  section?: TokenSection;
 }
+
+/** The editor sections the per-element tokens are grouped into. */
+export type TokenSection = 'headings' | 'code' | 'quotes-lists' | 'inline';
+
+/** Heading levels, for the generated per-level tokens below. */
+const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const;
+
+/**
+ * Per-level heading properties beyond color (issue #19). Generated, not
+ * hand-written: 4 properties x 6 levels. `font-family`, `weight` and
+ * `line-height` fall through to the general `header-*` token; `font-size` is a
+ * root slot whose default is the level's step on the `scale-ratio` ramp, which
+ * `base/rules.css` supplies.
+ */
+const HEADING_PROPERTY_TOKENS: readonly TokenDef[] = HEADING_LEVELS.flatMap(
+  (n): TokenDef[] => [
+    {
+      name: `h${n}-font-family`,
+      group: 'typography',
+      tier: 'unstable',
+      fallback: 'header-font-family',
+      section: 'headings',
+    },
+    {
+      name: `h${n}-weight`,
+      group: 'typography',
+      tier: 'unstable',
+      fallback: 'header-weight',
+      section: 'headings',
+    },
+    {
+      name: `h${n}-font-size`,
+      group: 'typography',
+      tier: 'unstable',
+      section: 'headings',
+    },
+    {
+      name: `h${n}-line-height`,
+      group: 'typography',
+      tier: 'unstable',
+      fallback: 'header-line-height',
+      section: 'headings',
+    },
+  ],
+);
 
 export const TOKEN_DEFS: readonly TokenDef[] = [
   // Color
@@ -139,7 +190,73 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
   { name: 'radius', group: 'spacing', tier: 'unstable' },
   // Logo chrome (issue #189, SPEC A30).
   { name: 'logo-size', group: 'spacing', tier: 'unstable' },
-] as const;
+  // Per-element tokens (issue #19). Inline elements (`code`, `strong`, `em`)
+  // are root slots whose CSS default is `inherit`, not `fg`: they sit inside
+  // headings, links and quotes, and a chain ending in `fg` would recolor them.
+  {
+    name: 'header-line-height',
+    group: 'typography',
+    tier: 'unstable',
+    section: 'headings',
+  },
+  ...HEADING_PROPERTY_TOKENS,
+  {
+    name: 'link-hover',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'link',
+    section: 'inline',
+  },
+  { name: 'strong-color', group: 'color', tier: 'unstable', section: 'inline' },
+  { name: 'em-color', group: 'color', tier: 'unstable', section: 'inline' },
+  { name: 'code-color', group: 'color', tier: 'unstable', section: 'code' },
+  {
+    name: 'pre-bg',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'code-bg',
+    section: 'code',
+  },
+  {
+    name: 'pre-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'code-color',
+    section: 'code',
+  },
+  {
+    name: 'blockquote-color',
+    group: 'color',
+    tier: 'unstable',
+    section: 'quotes-lists',
+  },
+  {
+    name: 'blockquote-border',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'accent',
+    section: 'quotes-lists',
+  },
+  {
+    name: 'blockquote-bg',
+    group: 'color',
+    tier: 'unstable',
+    section: 'quotes-lists',
+  },
+  {
+    name: 'list-marker-color',
+    group: 'color',
+    tier: 'unstable',
+    fallback: 'accent',
+    section: 'quotes-lists',
+  },
+  {
+    name: 'list-gap',
+    group: 'spacing',
+    tier: 'unstable',
+    section: 'quotes-lists',
+  },
+];
 
 /** The `style:` token names (hyphenated stems, == their `--emiljs-<name>` CSS stem), in registry order. */
 export const TOKENS: readonly string[] = TOKEN_DEFS.map((t) => t.name);
