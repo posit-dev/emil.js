@@ -100,7 +100,11 @@ describe.skipIf(!existsSync(bundle) || !hasDeno)('emiljs-build.mjs', () => {
       ),
     });
     const denoHtml = readFileSync(denoOut, 'utf8');
-    expect(denoHtml).toMatch(/<pre [^>]*class="shiki github-light"/);
+    // Both palettes come out under Deno too (the default light and dark pair).
+    expect(denoHtml).toMatch(
+      /<pre [^>]*class="shiki shiki-themes github-light github-dark"/,
+    );
+    expect(denoHtml).toContain('--shiki-light:#');
     expect(denoHtml).toBe(readFileSync(nodeOut, 'utf8'));
   });
 
