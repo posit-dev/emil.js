@@ -51,7 +51,7 @@ While you edit layouts, the filmstrip shows each layout's name above its thumbna
 - **Reorder** by dragging a thumbnail, as for slides. The order is the order in the **Add layout** picker.
 - A slide with no name shows "Unnamed layout (not offered)": **Add layout** only lists named slides.
 
-To make a layout from a slide you already have, right-click it in the filmstrip and choose **Save as layout...**, then name it. The slide's blocks, variant, class, background and style are copied into the template; its lock and hidden flags are not. If the deck has no template yet, this creates one from the built-in layouts first. Turning the filled-in content into placeholders is up to you.
+To make a layout from a slide you already have, right-click it in the filmstrip and choose **Save as layout...**, then name it. The slide's structure, variant, class, background and style are copied into the template; its lock and hidden flags are not. The real content is replaced with placeholders: headings, paragraphs, lists, quotes, code and images become "Click to add ..." prompts, while the `.columns` wrappers stay. If the deck has no template yet, this creates one from the built-in layouts first.
 
 Press <kbd>Tab</kbd> to start filling them in one after another. See [Placeholders](text.qmd#placeholders).
 
