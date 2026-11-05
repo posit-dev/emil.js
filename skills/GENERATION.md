@@ -14,7 +14,7 @@ How the `emiljs` agent skill pack relates to the source of truth, and how to kee
 | `packages/themes/src/tokens.ts` | `theme-vocabulary` (generated), `style-tokens`, `layout-variants` |
 | `packages/themes/src/vocabulary.css` | `layout-variants`, `layout-columns-rows` |
 | `packages/cli/README.md` | `core-cli`, `code-highlighting`, `style-tokens` (fonts) |
-| `packages/editor/src/blocks.ts`, `packages/editor-app/README.md`, `docs/editor/files.qmd` | `editor-roundtrip` |
+| `packages/editor/src/blocks.ts`, `packages/editor-app/README.md`, `docs/editor/files.qmd`, `docs/editor/slides.qmd` (template mode) | `editor-roundtrip` |
 | `examples/showcase-deck/deck.md` | worked examples across all references |
 
 ## Structure

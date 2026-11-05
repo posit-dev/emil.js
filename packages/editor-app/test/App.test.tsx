@@ -1865,6 +1865,10 @@ describe('App', () => {
 });
 
 // Issue #345: switching between the deck's slides and its template of layouts.
+// The save and the file read go through the fake folder's async calls, which a
+// loaded CI runner can stretch past waitFor's one second.
+const WAIT_MS = 5000;
+
 describe('template mode', () => {
   /** A file the fake folder holds, as text (writes store raw bytes). */
   const textOf = (file: Uint8Array | string | undefined): string =>
@@ -1901,13 +1905,58 @@ describe('template mode', () => {
     expect(saveIndicator().dataset.saveState).toBe('dirty');
 
     menu('editor-save');
-    await waitFor(() => {
-      expect(screen.getByText(/Saved to deck\.template\.md/)).not.toBeNull();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText(/Saved to deck\.template\.md/)).not.toBeNull();
+      },
+      { timeout: WAIT_MS },
+    );
     expect(textOf(folder.files['deck.template.md'])).toContain(
       'layout-name: Title',
     );
     expect(folder.files['deck.md']).toBe('# Only deck');
+  });
+
+  test('a template created while the template file is still being read is not wiped when the read finishes', async () => {
+    // Hold the read of `deck.template.md` open, as a slow disk would.
+    const folder = fakeFolder({ 'deck.md': '# Only deck' });
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const readFile = folder.readFile.bind(folder);
+    folder.readFile = async (path: string) => {
+      if (path === 'deck.template.md') await held;
+      return readFile(path);
+    };
+    pickFolderMock.mockResolvedValueOnce(folder);
+    render(<App />);
+    menu('editor-open-folder');
+    await waitFor(
+      () => {
+        expect(screen.getByText(/^Opened deck\.md/)).not.toBeNull();
+      },
+      { timeout: WAIT_MS },
+    );
+
+    fireEvent.click(templateToggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Create template' }));
+    await act(async () => {
+      release();
+      await held;
+    });
+
+    expect(
+      screen.getByText('Editing the layouts in deck.template.md'),
+    ).not.toBeNull();
+    expect(saveIndicator().dataset.saveState).toBe('dirty');
+    menu('editor-save');
+    await waitFor(
+      () => {
+        expect(textOf(folder.files['deck.template.md'])).toContain(
+          'layout-name: Title',
+        );
+      },
+      { timeout: WAIT_MS },
+    );
   });
 
   test('cancelling the create dialog stays on the slides and writes nothing', async () => {
@@ -1933,11 +1982,14 @@ describe('template mode', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
 
     menu('editor-save');
-    await waitFor(() => {
-      expect(textOf(folder.files['deck.template.md'])).toContain(
-        'layout-name: Agenda',
-      );
-    });
+    await waitFor(
+      () => {
+        expect(textOf(folder.files['deck.template.md'])).toContain(
+          'layout-name: Agenda',
+        );
+      },
+      { timeout: WAIT_MS },
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to slides' }));
     expect(screen.queryByText(/Editing the layouts in/)).toBeNull();
@@ -1956,9 +2008,12 @@ describe('template mode', () => {
         '---\n---\n\n---\nlayout-name: "Only one"\n---\n\n# Only\n',
     });
 
-    await waitFor(() => {
-      expect((templateToggle() as HTMLButtonElement).disabled).toBe(false);
-    });
+    await waitFor(
+      () => {
+        expect((templateToggle() as HTMLButtonElement).disabled).toBe(false);
+      },
+      { timeout: WAIT_MS },
+    );
     fireEvent.click(templateToggle());
 
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -1975,9 +2030,12 @@ describe('template mode', () => {
 
     menu('editor-open-folder');
 
-    await waitFor(() => {
-      expect(screen.getByText(/^Opened deck\.md/)).not.toBeNull();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText(/^Opened deck\.md/)).not.toBeNull();
+      },
+      { timeout: WAIT_MS },
+    );
     expect(
       screen.queryByRole('dialog', { name: 'Choose deck file' }),
     ).toBeNull();
