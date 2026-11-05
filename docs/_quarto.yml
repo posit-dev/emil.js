@@ -3,6 +3,7 @@ project:
   output-dir: _site
   pre-render:
     - node scripts/build-example-decks.mjs
+    - node scripts/check-theme-recipes.mjs
     - node --no-warnings scripts/build-editor-shortcuts.mjs
   resources:
     - examples/decks/

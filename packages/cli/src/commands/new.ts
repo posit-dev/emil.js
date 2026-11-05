@@ -115,6 +115,14 @@ ${stable.map((t) => `  ${line(t.name)}`).join('\n')}
   /* Unstable tokens (names may change): uncomment to override */
 ${unstable.map((t) => `  /* ${line(t.name)} */`).join('\n')}
 }
+
+/* Someone who asks for more contrast gets muted text at full strength. Keep
+ * this if you change \`muted\`. */
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
 `;
 }
 

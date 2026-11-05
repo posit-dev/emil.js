@@ -107,6 +107,35 @@ function resolveSource(source: string, deckDir: string): string {
 }
 
 /**
+ * The files of the theme sources the deck brings itself (a local path or an npm
+ * package, not a bundled name), as absolute paths, in written order. What
+ * `emiljs dev` watches, so an edit to a theme file updates the page. A source
+ * that cannot be resolved has no file to watch and is left out: resolving it is
+ * `resolveThemeCss`'s error to raise.
+ */
+export function customThemeFiles(
+  theme: string | string[] | undefined,
+  deckDir: string,
+): string[] {
+  const files: string[] = [];
+  for (const source of normalizeTheme(theme)) {
+    if (BUNDLED.has(source)) continue;
+    if (isPathForm(source)) {
+      files.push(isAbsolute(source) ? source : resolve(deckDir, source));
+      continue;
+    }
+    try {
+      files.push(
+        fileURLToPath(import.meta.resolve(source, `file://${deckDir}/`)),
+      );
+    } catch {
+      // Not installed: nothing to watch.
+    }
+  }
+  return files;
+}
+
+/**
  * The CSS of each theme source the deck brings itself (a local path or an npm
  * package, not a bundled name), in written order. This is what the theme lint
  * checks: the bundled themes are held to the same rules by their own tests.
