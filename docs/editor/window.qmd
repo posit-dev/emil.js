@@ -12,7 +12,7 @@ The bar has three fixed sections. Selecting a block never moves anything in them
 
 1. **Styling controls** (left): **Global style** (the deck's theme tokens), and the current slide's **Class**, **Variant**, **Background**, **Logo** and **Slide style**. Variant is a dropdown of the bundled layout variants (`title`, `section`, `content`, `statement` and `media`) with **None** to clear it and **Custom...** to type your own theme's words. See [Slides and layouts](slides.qmd#class-and-variant) and [Backgrounds and style](backgrounds.qmd).
 2. **The contextual toolbar** (middle): formatting for the selected block. It reads "Select an element to format it" when nothing is selected, shows the [text toolbar](text.qmd#the-formatting-toolbar) while you edit text, the [table toolbar](text.qmd#tables) in a table, and image controls (**Replace image**, alt text, opacity, flips, **Crop**) when an image is selected.
-3. **Actions** (right): **Undo** and **Redo**, **Deselect**, **Reset position**, **Add layout** and **Add element**. A browser tab, which has no menu bar, also shows **Sidebar**, **View source**, **Present** and **Shortcuts** buttons here.
+3. **Actions** (right): the **Slides | Template** switch (see [Edit the layouts](slides.qmd#edit-the-layouts)), **Undo** and **Redo**, **Deselect**, **Reset position**, **Add layout** and **Add element**. A browser tab, which has no menu bar, also shows **Sidebar**, **View source**, **Present** and **Shortcuts** buttons here.
 
 Each section wraps onto a second row before it gives anything up. When a window is too narrow for everything, the least important controls move into that section's **...** menu and come back as the window widens. They work the same inside the menu.
 

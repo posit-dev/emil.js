@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { DECK_FILENAME, extractAssetRefs } from '../src/folder.js';
+import {
+  DECK_FILENAME,
+  extractAssetRefs,
+  isLocalTemplateFile,
+  localTemplateFileName,
+} from '../src/folder.js';
 import { parse } from '../src/parse.js';
 
 describe('DECK_FILENAME', () => {
@@ -106,5 +111,18 @@ describe('extractAssetRefs', () => {
   test('returns an empty list for a deck with no assets', () => {
     const deck = parse(`# One\n\nplain text\n`);
     expect(extractAssetRefs(deck)).toEqual([]);
+  });
+});
+
+describe('localTemplateFileName / isLocalTemplateFile', () => {
+  test('names the deck-local template next to the deck', () => {
+    expect(localTemplateFileName()).toBe('deck.template.md');
+    expect(localTemplateFileName('talk.md')).toBe('talk.template.md');
+    expect(localTemplateFileName('talk')).toBe('talk.template.md');
+  });
+
+  test('tells a template from a deck', () => {
+    expect(isLocalTemplateFile('deck.template.md')).toBe(true);
+    expect(isLocalTemplateFile('deck.md')).toBe(false);
   });
 });

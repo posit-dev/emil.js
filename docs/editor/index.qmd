@@ -26,7 +26,7 @@ Open decks from disk and save them with the desktop app. A browser tab has no ac
 
 1. **Styling controls**: the deck's global style and the current slide's class, variant, background, logo and style.
 2. **The contextual toolbar**: formatting for whatever you have selected, such as text formatting or table editing.
-3. **Actions**: undo, redo, deselect, reset position, **Add layout** and **Add element**, plus the view buttons in a browser tab.
+3. **Actions**: the **Slides | Template** switch, undo, redo, deselect, reset position, **Add layout** and **Add element**, plus the view buttons in a browser tab.
 4. **Sidebar tabs**: switch between the **Slides** and **Elements** lists.
 5. **The filmstrip**: a thumbnail of every slide. Click one to go to it.
 6. **The canvas**: the current slide, where you select and move blocks.

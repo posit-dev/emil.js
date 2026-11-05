@@ -24,6 +24,8 @@ import type { Deck as DeckModel } from '@emiljs/core';
 import {
   DECK_FILENAME,
   getSlideSourceOffsets,
+  insertSlideAfter as insertSlideAfterInDeck,
+  localTemplateFileName,
   parse,
   serialize,
 } from '@emiljs/core';
@@ -74,6 +76,13 @@ import {
   openDeckFolder,
   saveDeckFolder,
 } from './storage/deckFolder.js';
+import { layoutNames, uniqueLayoutName } from './layoutNames.js';
+import {
+  restoreTemplateFrontmatter,
+  seedLocalTemplate,
+  withDeckLook,
+} from './templateDeck.js';
+import { CreateTemplateDialog, SaveAsLayoutDialog } from './TemplateDialogs.js';
 import { folderLabel, normalizeSession, recentKey } from './storage/recents.js';
 import type { RecentEntry } from './storage/recents.js';
 import {
@@ -172,11 +181,38 @@ const SAVE_STATE_KEYS: Record<SaveState, AppMessageKey> = {
   conflict: 'save.conflict',
 };
 
+const SAVE_STATE_SEVERITY: SaveState[] = [
+  'conflict',
+  'error',
+  'saving',
+  'dirty',
+  'clean',
+];
+
+/** The one save state to show for the deck and its template: the more pressing of the two. */
+function combineSaveStates(a: SaveState, b: SaveState): SaveState {
+  return SAVE_STATE_SEVERITY.find((s) => s === a || s === b) ?? 'clean';
+}
+
 export function App(): React.JSX.Element {
   const { t } = useT();
   const [deck, setDeck] = useState<DeckModel>(() => parse(INITIAL_SOURCE));
   const [adapter, setAdapter] = useState<TauriStorageAdapter | null>(null);
   const [currentFile, setCurrentFile] = useState<string>(DECK_FILENAME);
+  // Template mode (issue #345): the deck's own `<deck>.template.md`, edited as
+  // a deck of its own. `deck` below is always the main deck; `templateDeck` is
+  // the template, `null` until the deck has one. `editTarget` is which of the
+  // two the canvas, filmstrip and element list are showing.
+  const [templateDeck, setTemplateDeck] = useState<DeckModel | null>(null);
+  const [editTarget, setEditTarget] = useState<'slides' | 'template'>('slides');
+  const inTemplate = editTarget === 'template' && templateDeck !== null;
+  const [createTemplatePrompt, setCreateTemplatePrompt] = useState(false);
+  // The slide to copy into the template as a layout, while its name is asked.
+  const [saveAsLayoutFor, setSaveAsLayoutFor] = useState<number | null>(null);
+  const [templateConflictPrompt, setTemplateConflictPrompt] = useState(false);
+  // Each side's current slide, kept while the other is showing.
+  const slidesIndexRef = useRef(0);
+  const templateIndexRef = useRef(0);
   const [folderPicker, setFolderPicker] = useState<{
     adapter: TauriStorageAdapter;
     files: string[];
@@ -347,6 +383,9 @@ export function App(): React.JSX.Element {
    * trade for correct layout.
    */
   const [deckSeed, setDeckSeed] = useState<DeckModel>(deck);
+  /** What the canvas starts from right now: the deck, or in template mode the template under the deck's look. */
+  const currentSeed = (): DeckModel =>
+    inTemplate && templateDeck ? withDeckLook(templateDeck, deck) : deck;
 
   // Highlighting, on by default (issues #407, #418): the highlight hook is global and the slides are
   // memoized, so when the registration changes the `<Deck>` is remounted from
@@ -363,7 +402,7 @@ export function App(): React.JSX.Element {
   );
   useEffect(() => {
     if (highlightEpoch === 0) return;
-    setDeckSeed(deck);
+    setDeckSeed(currentSeed());
     setDeckEpoch((epoch) => epoch + 1);
     // Only a change of the registration remounts; `deck` is read as it is then.
   }, [highlightEpoch]);
@@ -374,16 +413,18 @@ export function App(): React.JSX.Element {
     useDeckExtensions(deck.frontmatter, showStatus);
   useEffect(() => {
     if (extensionEpoch === 0) return;
-    setDeckSeed(deck);
+    setDeckSeed(currentSeed());
     setDeckEpoch((epoch) => epoch + 1);
   }, [extensionEpoch]);
 
   /** Enter present mode (issue #134): hides the editing chrome and asks the OS/browser for real fullscreen, best-effort. */
   const enterPresentMode = useCallback((): void => {
+    // The template is layouts, not something to present (issue #345).
+    if (inTemplate) return;
     setDeckSeed(deck);
     setPresentMode(true);
     void setAppFullscreen(true);
-  }, [deck]);
+  }, [deck, inTemplate]);
 
   /** Exit present mode back to the editing canvas, restoring the previous (non-fullscreen) window/viewport state. */
   const exitPresentMode = useCallback((): void => {
@@ -454,15 +495,156 @@ export function App(): React.JSX.Element {
   });
   const { markSaved } = persistence;
 
+  // The template file saves like the deck: its own dirty/conflict state,
+  // autosave and on-disk check (issue #345). With no template there is no
+  // adapter to write to, so it stays clean.
+  const templateFile = localTemplateFileName(currentFile);
+  const templateSource = useMemo(
+    () => (templateDeck ? serialize(templateDeck) : ''),
+    [templateDeck],
+  );
+  const [resolvingTemplateConflict, setResolvingTemplateConflict] =
+    useState(false);
+  const templatePersistence = useDocumentPersistence({
+    deck: templateDeck ?? deck,
+    source: templateSource,
+    adapter: templateDeck ? adapter : null,
+    fileName: templateFile,
+    autosave: autosaveOn,
+    autosavePaused: presentMode || folderPicker !== null || choosingLocation,
+    onConflict: () => setTemplateConflictPrompt(true),
+    onAutosaveError: (message) =>
+      showStatus(`Autosave failed: ${message}`, 10_000),
+  });
+  const { markSaved: markTemplateSaved } = templatePersistence;
+  const anyDirty = persistence.isDirty || templatePersistence.isDirty;
+  const combinedSaveState = combineSaveStates(
+    persistence.saveState,
+    templatePersistence.saveState,
+  );
+
+  // Read the open deck's template when a deck is opened (or none, in which
+  // case the bundled layouts stand).
+  useEffect(() => {
+    if (!adapter) {
+      setTemplateDeck(null);
+      markTemplateSaved('');
+      return;
+    }
+    let cancelled = false;
+    void openDeckFolder(adapter, templateFile).then((loaded) => {
+      if (cancelled) return;
+      if (loaded) {
+        setTemplateDeck(loaded.deck);
+        markTemplateSaved(serialize(loaded.deck), loaded.text);
+      } else {
+        setTemplateDeck(null);
+        markTemplateSaved('');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [adapter, templateFile, markTemplateSaved]);
+
+  /**
+   * Show the deck's slides or its template (issue #345). `<Deck>` is
+   * remounted on the switch (like the present-mode toggle) so each side has
+   * its own undo history and starts from its own latest content; the slide
+   * the user was on is remembered per side.
+   */
+  function switchTo(
+    target: 'slides' | 'template',
+    template: DeckModel | null = templateDeck,
+  ): void {
+    if (target === editTarget) return;
+    if (target === 'template') {
+      if (!template) return;
+      slidesIndexRef.current = currentIndex;
+      setDeckSeed(withDeckLook(template, deck));
+      setCurrentIndex(
+        Math.min(templateIndexRef.current, template.slides.length - 1),
+      );
+    } else {
+      templateIndexRef.current = currentIndex;
+      setDeckSeed(deck);
+      setCurrentIndex(Math.min(slidesIndexRef.current, deck.slides.length - 1));
+    }
+    setSelected(null);
+    setEditing(false);
+    setCropping(false);
+    setAdjustingBackground(false);
+    setEditTarget(target);
+    setDeckEpoch((epoch) => epoch + 1);
+  }
+
+  /** The toggle: the first edit of the built-in layouts asks before creating the template file. */
+  function handleEditTarget(target: 'slides' | 'template'): void {
+    if (target === 'slides') {
+      switchTo('slides');
+    } else if (!adapter) {
+      showStatus(t('template.needFolder'));
+    } else if (templateDeck) {
+      switchTo('template');
+    } else {
+      setCreateTemplatePrompt(true);
+    }
+  }
+
+  function handleCreateTemplate(): void {
+    const seeded = seedLocalTemplate(extensionRegistry);
+    // The file does not exist yet, so it counts as unsaved until it is written.
+    markTemplateSaved(null);
+    setTemplateDeck(seeded);
+    setCreateTemplatePrompt(false);
+    switchTo('template', seeded);
+  }
+
+  // The names "Save as layout" must not reuse: the template's, or the bundled
+  // layouts' when the template is about to be created from them.
+  const saveAsTakenNames = useMemo(
+    () =>
+      saveAsLayoutFor === null
+        ? []
+        : layoutNames(
+            (templateDeck ?? seedLocalTemplate(extensionRegistry)).slides,
+          ),
+    [saveAsLayoutFor, templateDeck, extensionRegistry],
+  );
+
+  /** "Save as layout": copy a slide into the template under the name just chosen. */
+  function handleSaveAsLayout(name: string): void {
+    const slide =
+      saveAsLayoutFor === null ? undefined : deck.slides[saveAsLayoutFor];
+    setSaveAsLayoutFor(null);
+    if (!slide) return;
+    const base = templateDeck ?? seedLocalTemplate(extensionRegistry);
+    // A layout is a skeleton: the slide's own lock and hidden flags do not carry over.
+    const frontmatter = Object.fromEntries(
+      Object.entries(slide.frontmatter ?? {}).filter(
+        ([key]) => key !== 'locked' && key !== 'hidden',
+      ),
+    );
+    const draft = insertSlideAfterInDeck(
+      base,
+      base.slides.length - 1,
+      { ...frontmatter, 'layout-name': name },
+      slide.source,
+    );
+    if (!templateDeck) markTemplateSaved(null);
+    setTemplateDeck(parse(serialize(draft), extensionRegistry));
+    showStatus(t('template.saved', { name, file: templateFile }));
+  }
+
   useEffect(() => {
     void setWindowTitle(
       formatWindowTitle({
         fileName: currentFile,
         folderRoot,
-        dirty: persistence.isDirty,
+        dirty: anyDirty,
       }),
     );
-  }, [currentFile, folderRoot, persistence.isDirty]);
+  }, [currentFile, folderRoot, anyDirty]);
 
   const currentSlideMarkdown = useMemo(() => {
     const offsets = getSlideSourceOffsets(deck);
@@ -485,8 +667,8 @@ export function App(): React.JSX.Element {
     currentFile,
     sourceMarkdown,
     currentSlideMarkdown,
-    dirty: persistence.isDirty,
-    saveState: persistence.saveState,
+    dirty: anyDirty,
+    saveState: combinedSaveState,
   });
 
   // Escape closes the source pane (issue #474). Capture phase and
@@ -564,6 +746,8 @@ export function App(): React.JSX.Element {
     if (loaded && !alreadyConfirmed && !(await confirmLeave('open'))) {
       return null;
     }
+    // Back to the slides before the deck is replaced (issue #345).
+    switchTo('slides');
     setAdapter(picked);
     setCurrentFile(filename);
     if (loaded) {
@@ -823,9 +1007,13 @@ export function App(): React.JSX.Element {
       (adapter?.root.split(/[\\/]/).filter(Boolean).pop() ?? 'deck') + '-copy';
     const target = await chooseNewFolder(name);
     if (!target) return;
+    switchTo('slides');
     try {
       if (adapter) await copyProjectFiles(adapter, target);
       await saveDeckFolder(target, deck, currentFile);
+      // The deck's template goes with it (`copyProjectFiles` leaves out `.md`).
+      if (templateDeck)
+        await saveDeckFolder(target, templateDeck, templateFile);
     } catch (err) {
       showStatus(
         `Save failed: ${err instanceof Error ? err.message : String(err)}`,
@@ -835,7 +1023,9 @@ export function App(): React.JSX.Element {
     }
     setAdapter(target);
     markSaved(serialize(deck));
+    if (templateDeck) markTemplateSaved(serialize(templateDeck));
     setConflictPrompt(false);
+    setTemplateConflictPrompt(false);
     recordRecent(target.root, currentFile);
     showStatus(`Saved ${currentFile} to a new folder, ${target.label}`);
   }
@@ -855,6 +1045,7 @@ export function App(): React.JSX.Element {
       );
       return;
     }
+    switchTo('slides');
     setAdapter(target);
     setCurrentFile(DECK_FILENAME);
     setDeckSeed(blank);
@@ -871,7 +1062,7 @@ export function App(): React.JSX.Element {
   async function handleExportZip(): Promise<void> {
     if (!adapter) return;
     // The zip is made from what is on disk, so unsaved edits go in first.
-    if (persistence.isDirty && !(await saveAndReport())) return;
+    if (anyDirty && !(await saveAndReport())) return;
     const name = folderLabel(adapter.root);
     const root = adapter.root.replace(/[\\/]+$/, '');
     const parent = root.replace(/[\\/][^\\/]*$/, '');
@@ -902,7 +1093,7 @@ export function App(): React.JSX.Element {
   async function handleExportPdf(): Promise<void> {
     if (!adapter) return;
     // The export reads the deck from disk, so unsaved edits go in first.
-    if (persistence.isDirty && !(await saveAndReport())) return;
+    if (anyDirty && !(await saveAndReport())) return;
     const root = adapter.root.replace(/[\\/]+$/, '');
     const sep = root.includes('\\') ? '\\' : '/';
     const name = currentFile.replace(/\.[^.]*$/, '');
@@ -967,22 +1158,38 @@ export function App(): React.JSX.Element {
     await openPickedFolder(target, true);
   }
 
-  /** Save and report the outcome as a toast; true when it is safe to carry on as if saved (written, or nothing to write). */
+  /**
+   * Save the deck and, when it has one, its template (issue #345), and report
+   * the outcome as a toast; true when it is safe to carry on as if saved
+   * (written, or nothing to write).
+   */
   async function saveAndReport(): Promise<boolean> {
     if (!adapter) return false;
     const result = await persistence.save();
-    if (result.status === 'saved') {
-      showStatus(`Saved to ${currentFile} in ${adapter.label}`);
-    } else if (result.status === 'unchanged') {
-      showStatus('No changes to save');
-    } else if (result.status === 'conflict') {
-      // The conflict dialog (opened by the hook's `onConflict`) takes over.
-    } else if (result.status === 'error') {
+    const templateResult = templateDeck
+      ? await templatePersistence.save()
+      : ({ status: 'unchanged' } as const);
+    const written = [
+      result.status === 'saved' ? currentFile : null,
+      templateResult.status === 'saved' ? templateFile : null,
+    ].filter((name) => name !== null);
+    const failure = [result, templateResult].find((r) => r.status === 'error');
+    if (failure && failure.status === 'error') {
       // Longer than the usual toast: the user needs time to read why it
       // failed. The menu bar's "Save failed" label stays until it's retried.
-      showStatus(`Save failed: ${result.message}`, 10_000);
+      showStatus(`Save failed: ${failure.message}`, 10_000);
+    } else if (written.length > 0) {
+      showStatus(`Saved to ${written.join(' and ')} in ${adapter.label}`);
+    } else if (
+      result.status === 'unchanged' &&
+      templateResult.status === 'unchanged'
+    ) {
+      showStatus('No changes to save');
     }
-    return result.status === 'saved' || result.status === 'unchanged';
+    // A conflict is the dialog's to resolve (opened by the hook's `onConflict`).
+    const settled = (r: { status: string }): boolean =>
+      r.status === 'saved' || r.status === 'unchanged';
+    return settled(result) && settled(templateResult);
   }
 
   async function handleSave(): Promise<void> {
@@ -1016,11 +1223,76 @@ export function App(): React.JSX.Element {
       );
       return;
     }
-    setDeckSeed(loaded.deck);
+    // In template mode the canvas is showing the template; the deck is picked
+    // up from state when the author goes back to the slides.
+    if (!inTemplate) setDeckSeed(loaded.deck);
     setDeck(loaded.deck);
     markSaved(serialize(loaded.deck), loaded.text);
     setConflictPrompt(false);
     showStatus(`Reloaded ${currentFile} from disk`);
+  }
+
+  /** Template conflict dialog: replace the file on disk with the editor's version. */
+  async function resolveTemplateOverwrite(): Promise<void> {
+    if (!adapter) return;
+    setResolvingTemplateConflict(true);
+    const result = await templatePersistence.save({ overwrite: true });
+    setResolvingTemplateConflict(false);
+    if (result.status === 'error') {
+      showStatus(`Save failed: ${result.message}`, 10_000);
+      return;
+    }
+    setTemplateConflictPrompt(false);
+    showStatus(`Overwrote ${templateFile} in ${adapter.label}`);
+  }
+
+  /** Template conflict dialog: drop the editor's unsaved layout changes and load what is on disk now. */
+  async function resolveTemplateReload(): Promise<void> {
+    if (!adapter) return;
+    setResolvingTemplateConflict(true);
+    const loaded = await openDeckFolder(adapter, templateFile);
+    setResolvingTemplateConflict(false);
+    if (!loaded) {
+      showStatus(
+        `Could not read ${templateFile} from disk (it may have been deleted); use Overwrite or Save as copy`,
+        10_000,
+      );
+      return;
+    }
+    setTemplateDeck(loaded.deck);
+    markTemplateSaved(serialize(loaded.deck), loaded.text);
+    if (inTemplate) {
+      setDeckSeed(withDeckLook(loaded.deck, deck));
+      setDeckEpoch((epoch) => epoch + 1);
+    }
+    setTemplateConflictPrompt(false);
+    showStatus(`Reloaded ${templateFile} from disk`);
+  }
+
+  /** Template conflict dialog: keep both, writing the editor's layouts next to the file on disk. */
+  async function resolveTemplateSaveCopy(): Promise<void> {
+    if (!adapter || !templateDeck) return;
+    setResolvingTemplateConflict(true);
+    try {
+      const deckCopy = copyDeckFileName(
+        currentFile,
+        await adapter.listTopLevelFiles(),
+      );
+      const name = localTemplateFileName(deckCopy);
+      await saveDeckFolder(adapter, templateDeck, name);
+      setTemplateConflictPrompt(false);
+      showStatus(
+        `Saved a copy as ${name}; ${templateFile} on disk is unchanged`,
+        8000,
+      );
+    } catch (err) {
+      showStatus(
+        `Save failed: ${err instanceof Error ? err.message : String(err)}`,
+        10_000,
+      );
+    } finally {
+      setResolvingTemplateConflict(false);
+    }
   }
 
   /** Conflict dialog: keep both, writing the editor's version next to the file on disk. */
@@ -1056,11 +1328,14 @@ export function App(): React.JSX.Element {
    * not work (a conflict, a failed write), instead of prompting on every exit.
    */
   async function confirmLeave(context: DiscardContext): Promise<boolean> {
-    if (autosaveOn && adapter && persistence.isDirty) {
+    if (autosaveOn && adapter && anyDirty) {
       const result = await persistence.save({ notifyConflict: false });
-      if (result.status === 'saved' || result.status === 'unchanged') {
-        return true;
-      }
+      const templateResult = templateDeck
+        ? await templatePersistence.save({ notifyConflict: false })
+        : ({ status: 'unchanged' } as const);
+      const settled = (r: { status: string }): boolean =>
+        r.status === 'saved' || r.status === 'unchanged';
+      if (settled(result) && settled(templateResult)) return true;
     }
     return confirmDiscard(context);
   }
@@ -1069,14 +1344,14 @@ export function App(): React.JSX.Element {
   // ask first when the deck has unsaved changes. The leave-the-app half is
   // off in dev builds (see `closeGuard.ts`); in-app navigation always asks.
   const { confirmDiscard, dialog: discardDialog } = useDiscardGuard({
-    isDirty: persistence.isDirty,
+    isDirty: anyDirty,
     canSave: adapter !== null,
     fileName: currentFile,
     save: saveAndReport,
   });
   useCloseGuard({
     enabled: isCloseGuardEnabled(import.meta.env),
-    isDirty: persistence.isDirty,
+    isDirty: anyDirty,
     confirmDiscard: confirmLeave,
   });
 
@@ -1136,7 +1411,7 @@ export function App(): React.JSX.Element {
   const hasFolder = adapter !== null;
   useMenuEnabled(
     'editor-save',
-    hasFolder && persistence.isDirty && persistence.saveState !== 'saving',
+    hasFolder && anyDirty && combinedSaveState !== 'saving',
   );
   useMenuEnabled('editor-export-zip', hasFolder);
   useMenuEnabled('editor-export-pdf', hasFolder);
@@ -1246,17 +1521,43 @@ export function App(): React.JSX.Element {
             </>
           )}
 
+          {/* Template mode (issue #345): switch what the canvas edits, the deck's slides or its template of layouts. */}
+          <BarItem id="edit-target" order={20} keep={45} target={rightEl}>
+            <div
+              role="group"
+              aria-label={t('template.toggle')}
+              className="ed-edit-target"
+            >
+              <button
+                type="button"
+                aria-pressed={!inTemplate}
+                onClick={() => handleEditTarget('slides')}
+              >
+                {t('template.slides')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={inTemplate}
+                disabled={!adapter}
+                title={adapter ? undefined : t('template.needFolder')}
+                onClick={() => handleEditTarget('template')}
+              >
+                {t('template.layouts')}
+              </button>
+            </div>
+          </BarItem>
+
           {isTauriRuntime() && (
             <BarItem id="save-state" order={30} keep={40} target={rightEl}>
               <span
                 role="status"
-                data-save-state={persistence.saveState}
+                data-save-state={combinedSaveState}
                 style={{ fontSize: '0.85rem', whiteSpace: 'nowrap' }}
               >
                 <span aria-hidden="true">
-                  {persistence.saveState === 'clean' ? '✓' : '●'}
+                  {combinedSaveState === 'clean' ? '✓' : '●'}
                 </span>{' '}
-                {t(SAVE_STATE_KEYS[persistence.saveState])}
+                {t(SAVE_STATE_KEYS[combinedSaveState])}
               </span>
             </BarItem>
           )}
@@ -1303,6 +1604,14 @@ export function App(): React.JSX.Element {
             minHeight: 0,
           }}
         >
+          {!presentMode && inTemplate && (
+            <div role="status" className="ed-template-banner">
+              <span>{t('template.banner', { file: templateFile })}</span>
+              <button type="button" onClick={() => handleEditTarget('slides')}>
+                {t('template.back')}
+              </button>
+            </div>
+          )}
           <CanvasViewport
             view={presentMode ? DEFAULT_VIEWPORT : viewport}
             onChange={presentMode ? noopViewportChange : setViewport}
@@ -1351,7 +1660,14 @@ export function App(): React.JSX.Element {
                     : // The presenter view is for presenting; `S` while editing is a typo.
                       { transition: false, presenter: false }
                 }
-                onChange={(next) => setDeck(next)}
+                onChange={(next) =>
+                  inTemplate
+                    ? // The canvas shows the template under the deck's look; the file keeps its own frontmatter.
+                      setTemplateDeck(
+                        restoreTemplateFrontmatter(next, templateDeck),
+                      )
+                    : setDeck(next)
+                }
               >
                 <PresentNavSync
                   initialIndex={currentIndex}
@@ -1394,6 +1710,12 @@ export function App(): React.JSX.Element {
                     />
                     <FilmStrip
                       sidebarEl={sidebarView === 'slides' ? sidebarEl : null}
+                      layoutMode={inTemplate}
+                      onSaveAsLayout={
+                        adapter
+                          ? (index) => setSaveAsLayoutFor(index)
+                          : undefined
+                      }
                     />
                     <ElementList
                       sidebarEl={sidebarView === 'elements' ? sidebarEl : null}
@@ -1402,10 +1724,14 @@ export function App(): React.JSX.Element {
                       selectedChild={selectedChild}
                       onSelectedChildChange={setSelectedChild}
                     />
-                    <LayoutPicker
-                      menuEl={rightEl}
-                      extensions={extensionRegistry}
-                    />
+                    {/* In template mode the filmstrip's Add is the way to add a layout. */}
+                    {!inTemplate && (
+                      <LayoutPicker
+                        menuEl={rightEl}
+                        extensions={extensionRegistry}
+                        localTemplate={templateDeck}
+                      />
+                    )}
                     <AddElementMenu
                       menuEl={rightEl}
                       onSelectChange={setSelected}
@@ -1427,9 +1753,12 @@ export function App(): React.JSX.Element {
                     />
                     {navBarEl && (
                       <BarTargetContext.Provider value={navBarEl}>
-                        <BarItem id="global-style" order={0} keep={60}>
-                          <DocumentThemeEditor onPickLogo={pickLogo} />
-                        </BarItem>
+                        {/* The deck's look is shown under the template for display only, so its controls would edit nothing that is saved. */}
+                        {!inTemplate && (
+                          <BarItem id="global-style" order={0} keep={60}>
+                            <DocumentThemeEditor onPickLogo={pickLogo} />
+                          </BarItem>
+                        )}
                         {/* The slide's fields are placed into the bar one by one (`SlideFieldItem`), so the form they leave behind has nothing to show. */}
                         <div hidden>
                           <SlidePropertyEditor
@@ -1496,6 +1825,34 @@ export function App(): React.JSX.Element {
           onReload={() => void resolveReload()}
           onSaveCopy={() => void resolveSaveCopy()}
           onCancel={() => setConflictPrompt(false)}
+        />
+      )}
+
+      {templateConflictPrompt && adapter && (
+        <ConflictDialog
+          fileName={templateFile}
+          busy={resolvingTemplateConflict}
+          onOverwrite={() => void resolveTemplateOverwrite()}
+          onReload={() => void resolveTemplateReload()}
+          onSaveCopy={() => void resolveTemplateSaveCopy()}
+          onCancel={() => setTemplateConflictPrompt(false)}
+        />
+      )}
+
+      {createTemplatePrompt && (
+        <CreateTemplateDialog
+          file={templateFile}
+          onCreate={handleCreateTemplate}
+          onCancel={() => setCreateTemplatePrompt(false)}
+        />
+      )}
+
+      {saveAsLayoutFor !== null && deck.slides[saveAsLayoutFor] && (
+        <SaveAsLayoutDialog
+          initialName={uniqueLayoutName('New layout', saveAsTakenNames)}
+          takenNames={saveAsTakenNames}
+          onSave={handleSaveAsLayout}
+          onCancel={() => setSaveAsLayoutFor(null)}
         />
       )}
 

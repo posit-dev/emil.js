@@ -241,6 +241,15 @@ describe('listDeckFiles', () => {
     ]);
   });
 
+  test("leaves out a deck's local template, which holds layouts, not slides (#345)", async () => {
+    const adapter = new MemoryStorageAdapter({
+      [DECK_FILENAME]: SRC,
+      'deck.template.md': SRC,
+    });
+
+    expect(await listDeckFiles(adapter)).toEqual([DECK_FILENAME]);
+  });
+
   test('returns an empty list when the folder has no .md files', async () => {
     const adapter = new MemoryStorageAdapter({ 'assets/notes.txt': 'x' });
 

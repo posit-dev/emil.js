@@ -452,3 +452,34 @@
   padding: var(--ed-space-2);
   overflow-y: auto;
 }
+
+/* Template mode (issue #345): the Slides | Template toggle and the banner that
+   makes editing the layouts impossible to mistake for editing the deck. */
+.ed-edit-target {
+  display: inline-flex;
+  border: 1px solid var(--ed-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.ed-edit-target button {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ed-edit-target button[aria-pressed='true'] {
+  background: var(--ed-accent-selected);
+  font-weight: 600;
+}
+
+.ed-template-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  background: var(--ed-accent-soft);
+  border-bottom: 1px solid var(--ed-accent);
+  font-size: 0.85rem;
+}

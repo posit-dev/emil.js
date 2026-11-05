@@ -13,6 +13,22 @@ import type { Deck } from './types.js';
 /** The conventional filename for a folder-deck's primary Markdown file. */
 export const DECK_FILENAME = 'deck.md';
 
+/**
+ * The deck-local layout-skeleton file for a deck (SPEC A27): `deck.md` ->
+ * `deck.template.md`, next to the deck. When it exists it is the deck's whole
+ * set of layouts, not a layer over the theme's.
+ */
+export function localTemplateFileName(
+  deckFile: string = DECK_FILENAME,
+): string {
+  return `${deckFile.replace(/\.md$/i, '')}.template.md`;
+}
+
+/** Whether `file` is a deck-local template (`*.template.md`) rather than a deck. */
+export function isLocalTemplateFile(file: string): boolean {
+  return /\.template\.md$/i.test(file);
+}
+
 /** A reference that is not a path into the deck folder: scheme, protocol-relative, root-relative, fragment, or data URI. */
 function isExternalRef(ref: string): boolean {
   return /^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(ref);

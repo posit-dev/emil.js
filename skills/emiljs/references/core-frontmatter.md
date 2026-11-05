@@ -47,7 +47,7 @@ The `assetInlineLimit` and `noInline` build options also come from frontmatter; 
 | `slide-number` | boolean | Visible "N / M" in the footer bar |
 | `logo` | path, `theme:` ref, or `false` | Corner logo; `false` opts out |
 | `logo-alt` | string | Accessible name for the logo. Unset means decorative |
-| `layout-name` | string | Names a layout skeleton in a theme template. No rendered effect |
+| `layout-name` | string | Names a layout skeleton in a theme template or a deck's own `<deck>.template.md`. No rendered effect |
 | `locked` | boolean | Editor hint. No rendered effect |
 | `hidden` | boolean | Hide the slide from output. Never inherited from `defaults` |
 

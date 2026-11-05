@@ -129,6 +129,12 @@ import {
 } from './shortcuts/dispatcher.js';
 import { MenuShortcut, menuItemProps } from './shortcuts/MenuShortcut.js';
 import { Tooltip } from './shortcuts/Tooltip.js';
+import {
+  layoutNameOf,
+  layoutNameProblem,
+  layoutNames,
+  uniqueLayoutName,
+} from './layoutNames.js';
 import './filmstrip.css';
 
 const REF_WIDTH = 640;
@@ -358,10 +364,95 @@ function StepThumb({
   );
 }
 
+/**
+ * A layout's name above its thumbnail in template mode (issue #345): the name
+ * is the slide's `layout-name`, so this row is where it is shown and renamed.
+ * Click the current slide's name, double-click any, or pick "Rename layout"
+ * in the context menu to edit in place; Enter commits, Escape (or leaving the
+ * field) cancels. A blank name, or one another layout has, is refused with a
+ * message, because the layer merge keys on the name.
+ */
+function LayoutNameRow({
+  name,
+  otherNames,
+  editing,
+  onSelect,
+  onStartEdit,
+  onCommit,
+  onCancel,
+}: {
+  name: string | undefined;
+  otherNames: string[];
+  editing: boolean;
+  onSelect: () => void;
+  onStartEdit: () => void;
+  onCommit: (name: string) => void;
+  onCancel: () => void;
+}): React.JSX.Element {
+  const [draft, setDraft] = useState(name ?? '');
+  useEffect(() => {
+    if (editing) setDraft(name ?? '');
+    // Reset only when editing starts; typing must not be overwritten.
+  }, [editing]);
+  const problem = layoutNameProblem(draft, otherNames);
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        className="filmstrip-layout-name"
+        data-unnamed={name === undefined ? 'true' : undefined}
+        title="Double-click to rename"
+        onClick={onSelect}
+        onDoubleClick={onStartEdit}
+      >
+        {name ?? 'Unnamed layout (not offered)'}
+      </button>
+    );
+  }
+  return (
+    <div className="filmstrip-layout-name-edit">
+      <input
+        autoFocus
+        value={draft}
+        aria-label="Layout name"
+        aria-invalid={problem ? 'true' : undefined}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          // Typing here must not reach the slide shortcuts (delete, duplicate).
+          e.stopPropagation();
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (!problem) onCommit(draft.trim());
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            onCancel();
+          }
+        }}
+        onBlur={() => (problem ? onCancel() : onCommit(draft.trim()))}
+      />
+      {problem && (
+        <span role="alert" className="filmstrip-layout-name-error">
+          {problem === 'empty'
+            ? 'A layout needs a name'
+            : 'Another layout has this name'}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function FilmStrip({
   sidebarEl,
+  layoutMode = false,
+  onSaveAsLayout,
 }: {
   sidebarEl: HTMLDivElement | null;
+  /** Template mode (issue #345): the deck is the template, so each slide is a named layout. */
+  layoutMode?: boolean;
+  /** Slides mode: copy the slide at this index into the deck's template as a new layout (issue #345). */
+  onSaveAsLayout?: (index: number) => void;
 }): React.JSX.Element | null {
   const {
     deck,
@@ -378,6 +469,55 @@ export function FilmStrip({
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
   const [drag, setDrag] = useState<DragVisual | null>(null);
+  /** The layout whose name is being edited in place (template mode). */
+  const [renaming, setRenaming] = useState<number | null>(null);
+  const takenNames = layoutNames(deck.slides);
+
+  /**
+   * `insertSlideAfter`, except in template mode the new slide gets a layout
+   * name no other layout has: the name is what the layer merge keys on, so a
+   * copy or a paste must never shadow the layout it came from.
+   */
+  function insertAfter(
+    afterIndex: number,
+    frontmatter: SlideConfig | null,
+    source: string,
+    baseName = 'New layout',
+  ): void {
+    if (!layoutMode) {
+      insertSlideAfter(afterIndex, frontmatter, source);
+      return;
+    }
+    const given = frontmatter?.['layout-name'];
+    insertSlideAfter(
+      afterIndex,
+      {
+        ...frontmatter,
+        'layout-name': uniqueLayoutName(
+          typeof given === 'string' ? given : baseName,
+          takenNames,
+        ),
+      },
+      source,
+    );
+  }
+
+  function duplicate(i: number): void {
+    const slide = deck.slides[i];
+    if (!layoutMode || !slide) {
+      duplicateSlide(i);
+      return;
+    }
+    const name = layoutNameOf(slide);
+    insertAfter(
+      i,
+      {
+        ...slide.frontmatter,
+        ...(name === undefined ? {} : { 'layout-name': `Copy of ${name}` }),
+      },
+      slide.source,
+    );
+  }
 
   // Slide clipboard for Cmd/Ctrl+C/X/V on a focused thumbnail (issue #343).
   // In-app only (a distinct buffer from element copy/paste, #140): the raw
@@ -687,7 +827,7 @@ export function FilmStrip({
     const clip = slideClipboardRef.current;
     if (i === null || !clip) return false;
     pendingFocusRef.current = i + 1;
-    insertSlideAfter(i, clip.frontmatter, clip.source);
+    insertAfter(i, clip.frontmatter, clip.source);
     return true;
   }
 
@@ -696,7 +836,7 @@ export function FilmStrip({
     const i = thumbIndex(e);
     if (i === null) return false;
     pendingFocusRef.current = i + 1;
-    duplicateSlide(i);
+    duplicate(i);
     return true;
   }
 
@@ -774,26 +914,33 @@ export function FilmStrip({
       >
         <button
           type="button"
-          onClick={() => insertSlideAfter(index, null, '')}
+          onClick={() => insertAfter(index, null, '')}
+          aria-label={layoutMode ? 'Add layout' : undefined}
           style={{ flex: 1 }}
         >
           Add
         </button>
-        <Tooltip label="Duplicate slide" command="filmstripDuplicate">
+        <Tooltip
+          label={layoutMode ? 'Duplicate layout' : 'Duplicate slide'}
+          command="filmstripDuplicate"
+        >
           <button
             type="button"
-            onClick={() => duplicateSlide(index)}
-            aria-label="Duplicate slide"
+            onClick={() => duplicate(index)}
+            aria-label={layoutMode ? 'Duplicate layout' : 'Duplicate slide'}
             style={{ flex: 1 }}
           >
             Copy
           </button>
         </Tooltip>
-        <Tooltip label="Delete slide" command="filmstripDelete">
+        <Tooltip
+          label={layoutMode ? 'Delete layout' : 'Delete slide'}
+          command="filmstripDelete"
+        >
           <button
             type="button"
             onClick={() => removeSlide(index)}
-            aria-label="Delete slide"
+            aria-label={layoutMode ? 'Delete layout' : 'Delete slide'}
             disabled={!canDelete(index)}
             style={{ flex: 1 }}
           >
@@ -836,6 +983,30 @@ export function FilmStrip({
               style={{ display: hidden ? 'none' : undefined }}
             >
               <div className="filmstrip-slide-group">
+                {layoutMode && (
+                  <LayoutNameRow
+                    name={layoutNameOf(slide)}
+                    otherNames={layoutNames(
+                      deck.slides.filter((_, n) => n !== i),
+                    )}
+                    editing={renaming === i}
+                    onSelect={() => {
+                      if (i === index) setRenaming(i);
+                      else goToStep(i, 0);
+                    }}
+                    onStartEdit={() => {
+                      goToStep(i, 0);
+                      setRenaming(i);
+                    }}
+                    onCommit={(next) => {
+                      setRenaming(null);
+                      if (next !== layoutNameOf(slide)) {
+                        editSlideConfig(i, { 'layout-name': next });
+                      }
+                    }}
+                    onCancel={() => setRenaming(null)}
+                  />
+                )}
                 <StepThumb
                   slide={slide}
                   slideIndex={i}
@@ -851,6 +1022,9 @@ export function FilmStrip({
                         ? `Slide ${i + 1}, section`
                         : `Slide ${i + 1}`
                       : `Slide ${i + 1}, base state`) +
+                    (layoutMode
+                      ? `, layout ${layoutNameOf(slide) ?? '(unnamed)'}`
+                      : '') +
                     (isSlideLocked(slide) ? ', locked' : '') +
                     (isSlideHidden(slide) ? ', hidden' : '') +
                     (hasSlideNotes(slide.source) ? ', has speaker notes' : '')
@@ -944,7 +1118,7 @@ export function FilmStrip({
             role="menuitem"
             autoFocus
             onClick={() => {
-              duplicateSlide(contextMenu.slide);
+              duplicate(contextMenu.slide);
               setContextMenu(null);
             }}
             {...menuItemProps('filmstripDuplicate')}
@@ -952,6 +1126,33 @@ export function FilmStrip({
             Duplicate
             <MenuShortcut command="filmstripDuplicate" />
           </button>
+          {layoutMode && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                const target = contextMenu.slide;
+                setContextMenu(null);
+                goToStep(target, 0);
+                setRenaming(target);
+              }}
+            >
+              Rename layout
+            </button>
+          )}
+          {!layoutMode && onSaveAsLayout && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                const target = contextMenu.slide;
+                setContextMenu(null);
+                onSaveAsLayout(target);
+              }}
+            >
+              Save as layout...
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"

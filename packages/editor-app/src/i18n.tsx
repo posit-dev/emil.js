@@ -58,6 +58,25 @@ export const appEn = {
   'assets.none': 'No missing or orphaned assets found.',
   'assets.missing': 'Referenced but missing ({count})',
   'assets.orphaned': 'Unreferenced in folder ({count})',
+
+  // Template mode (issue #345)
+  'template.toggle': 'Editing',
+  'template.slides': 'Slides',
+  'template.layouts': 'Template',
+  'template.needFolder': 'Open a deck folder to edit its template',
+  'template.banner': 'Editing the layouts in {file}',
+  'template.back': 'Back to slides',
+  'template.createTitle': 'Create a template for this deck?',
+  'template.createBody':
+    'This deck uses the built-in layouts. Editing them creates {file} next to the deck with a copy of every built-in layout. From then on the deck offers only the layouts in that file.',
+  'template.create': 'Create template',
+  'template.saveAsTitle': 'Save slide as layout',
+  'template.saveAsName': 'Layout name',
+  'template.saveAs': 'Save layout',
+  'template.saveAsMenu': 'Save as layout...',
+  'template.saved': 'Saved the layout "{name}" to {file}',
+  'template.empty': 'A layout needs a name',
+  'template.duplicate': 'Another layout has this name',
 } as const;
 
 export type AppMessageKey = keyof typeof appEn;
@@ -98,6 +117,24 @@ export const appDa: Partial<Record<AppMessageKey, string>> = {
   'assets.none': 'Ingen manglende eller ubrugte ressourcer fundet.',
   'assets.missing': 'Refereret, men mangler ({count})',
   'assets.orphaned': 'Ikke refereret i mappen ({count})',
+
+  'template.toggle': 'Redigerer',
+  'template.slides': 'Slides',
+  'template.layouts': 'Skabelon',
+  'template.needFolder': 'Åbn en deckmappe for at redigere dens skabelon',
+  'template.banner': 'Redigerer layouts i {file}',
+  'template.back': 'Tilbage til slides',
+  'template.createTitle': 'Opret en skabelon til dette deck?',
+  'template.createBody':
+    'Dette deck bruger de indbyggede layouts. Når du redigerer dem, oprettes {file} ved siden af deck-filen med en kopi af alle indbyggede layouts. Derefter tilbyder deck-filen kun de layouts, der står i den fil.',
+  'template.create': 'Opret skabelon',
+  'template.saveAsTitle': 'Gem slide som layout',
+  'template.saveAsName': 'Layoutnavn',
+  'template.saveAs': 'Gem layout',
+  'template.saveAsMenu': 'Gem som layout...',
+  'template.saved': 'Gemte layoutet "{name}" i {file}',
+  'template.empty': 'Et layout skal have et navn',
+  'template.duplicate': 'Et andet layout har dette navn',
 };
 
 registerMessages('en', appEn);

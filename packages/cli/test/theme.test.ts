@@ -161,6 +161,34 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
   );
 
   test.skipIf(!bundledReady)(
+    "a deck-local <deck>.template.md replaces the theme's and the baseline's layouts entirely",
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
+      const local =
+        '---\n---\n\n---\nlayout-name: "Only"\n---\n\n# Only layout\n';
+      writeFileSync(join(dir, 'talk.template.md'), local);
+      const md = resolveTemplateDeck('default', dir, undefined, 'talk.md');
+      expect(md).toBe(local);
+      expect(md).not.toContain('layout-name: Title');
+    },
+  );
+
+  test.skipIf(!bundledReady)(
+    'a deck-local template with no named layout, or for another deck, is ignored',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
+      writeFileSync(join(dir, 'talk.template.md'), '# Not a layout\n');
+      writeFileSync(
+        join(dir, 'other.template.md'),
+        '---\nlayout-name: "Only"\n---\n\n# Only\n',
+      );
+      const md = resolveTemplateDeck('default', dir, undefined, 'talk.md');
+      expect(md).toContain('layout-name: Title');
+      expect(md).not.toMatch(/layout-name: Only$/m);
+    },
+  );
+
+  test.skipIf(!bundledReady)(
     'a layered theme list resolves the last (cascade-active) source, still merged with the baseline',
     () => {
       const dir = mkdtempSync(join(tmpdir(), 'emiljs-theme-'));
