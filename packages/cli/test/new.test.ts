@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { parse } from '@emiljs/core';
 import { TOKEN_DEFS, TOKENS } from '@emiljs/themes';
+import { lintTheme } from '@emiljs/themes/lint';
 import { build } from '../src/commands/build.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 import { newDeck, newTheme, themeSource } from '../src/commands/new.js';
@@ -72,6 +73,17 @@ describe('new theme', () => {
         new RegExp(`^ {2}--emiljs-${def.name}: initial;`, 'm'),
       );
     }
+  });
+
+  // The scaffold is the first theme a new author sees, so it should pass the
+  // theme lint without a note: it re-points `muted` under high contrast. The
+  // shared base layers are not loaded here, so `color-scheme` (which the default
+  // theme sets) is left out of the check.
+  test('the scaffold passes the theme lint with no findings', () => {
+    const findings = lintTheme(themeSource('brand'), {
+      skip: ['missing-color-scheme'],
+    });
+    expect(findings).toEqual([]);
   });
 
   test('rejects bad and bundled names, and existing files', () => {
