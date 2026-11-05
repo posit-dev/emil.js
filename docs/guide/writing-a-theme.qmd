@@ -2,7 +2,7 @@
 title: "Writing a theme"
 ---
 
-This guide is for someone writing a theme: a CSS file that gives a deck its look. It covers what a theme is made of, the conventions that keep it overridable, the one thing it cannot do, which token names are safe to rely on, and a small theme built from scratch. For the reference tables see [Themes](../reference/themes.qmd) and [Style tokens](../reference/tokens.qmd). To ship a theme as an npm package with layouts, assets and fonts, see [Building a template package](building-a-template-package.qmd).
+This guide is for someone writing a theme: a CSS file that gives a deck its look. It covers what a theme is made of, the conventions that keep it overridable, the one thing it cannot do, which token names and selectors are safe to rely on, how to preview and check a theme, a small theme built from scratch, and recipes for a dark theme, a title slide, the footer and a background. For the reference tables see [Themes](../reference/themes.qmd) and [Style tokens](../reference/tokens.qmd). To ship a theme as an npm package with layouts, assets and fonts, see [Building a template package](building-a-template-package.qmd).
 
 ## A theme is tokens plus rules
 
@@ -68,6 +68,34 @@ To recolor a slide through a variant, set the token on the slide rather than the
 A per-slide `style:` override sets the same token inline, and inline beats your rule, so the author still wins.
 
 For borders, tints and rules, mix from the text color (`color-mix(in srgb, currentColor 20%, transparent)`) like the shared rules do. The result adapts to any palette without a token of its own.
+
+## Selectors you can rely on
+
+Rules are free CSS, but only some of what a deck emits is a promise. These hooks are in the [contract](https://github.com/EmilHvitfeldt/emil.js/blob/main/packages/contract/SPEC.md), so a rule written against them keeps working. A test checks that each one appears in the conformance fixtures, so this list cannot go stale.
+
+| Selector | What it is | Contract |
+| --- | --- | --- |
+| `.emiljs` | The deck container. Declare tokens here. | A1, A2 |
+| `[data-mode]` | `scroll`, `deck` or `print`: one DOM, read three ways. | A2, A10 |
+| `.slide` | One slide, a `section.slide` that is a direct child of the container. Restyle it, never move it (see [the bounding box limit](#the-bounding-box-limit)). | A1, A4 |
+| `.emiljs-surface` | The slide's content box, laid out at a fixed size and scaled to fit. Author content is its direct children. | A4 |
+| `[data-variant~="x"]` | A slide's layout variant, a space-separated list. | A5 |
+| `[data-emiljs-current]` | The current slide. | A22 |
+| `.emiljs-footer`, `.emiljs-footer-text`, `.emiljs-footer-date`, `.emiljs-slide-number` | The footer chrome, real text. Core only anchors it to the bottom left; placement, color and type are the theme's. | A24 |
+| `.emiljs-logo` | The logo image, anchored to the bottom right by default. | A30 |
+| `.callout-note`, `.callout-tip`, `.callout-warning`, `.callout-caution`, `.callout-important`, `.callout-title` | Callouts. A collapsible one is a `details` with a `summary.callout-title`. | A39 |
+| `[data-step]` | An element revealed step by step. It stays visible in print. | A8 |
+
+A slide's own classes (`class: center`) are plain classes on the `section.slide` (A5), so `.slide.center` is a hook too, and a fenced div carries the classes its author gave it.
+
+These exist but are not promises:
+
+- `[data-role]` (`title`, `subtitle`, `quote`, `attribution`) is emitted by core and used by the shared rules, but no contract letter defines it, so it can change. Prefer `h1` and `blockquote` when you can.
+- `.columns`, `.column`, `.rows` and `.row` are the bundled layout classes from the shared rules, not the contract. Restyle their spacing, and leave their `display` alone.
+- `.emiljs-live` is the visually hidden live region for screen readers (A7). Leave it as it is.
+- `[data-emiljs-anchor]` addresses blocks for the editor (A12). Do not style by it.
+
+Ordinary elements from Markdown (`h1` to `h6`, `p`, `ul`, `table`, `pre`, `blockquote`) are fair game, and so are their pseudo-elements.
 
 ## Declaring variants
 
@@ -229,7 +257,141 @@ The `variants` line is the variants the theme adds, as the schema, the editor an
 
 A dark variant should declare `color-scheme: dark`, as `dusk` does. Besides the scrollbars and form controls, that is what makes highlighted code follow the slide: the syntax highlighter renders a block in a light and a dark theme (`github-light` and `github-dark` by default), and the slide's `color-scheme` picks one. `--emiljs-code-bg` recolors inline code and unhighlighted blocks, and a highlighted block keeps its Shiki theme's own background, so the two can differ a little. A deck can choose the pair with the `shiki` extension's `themes` option, see [Highlighting code](highlighting-code.qmd#pick-a-theme).
 
-Next steps:
+## Recipes
+
+Each recipe is a complete theme: save it as a `.css` file and use it with `theme:`. They are checked. The docs build runs every one of them through `emiljs lint-theme` and builds the [theme lab deck](#previewing-your-theme) with it, so a recipe that stops working fails the build.
+
+### A dark theme with its own type
+
+A palette and three type stacks, the way `dark` and `editorial` do between them. The headings get a serif and the body a sans, both from the system, so nothing needs to be bundled. `color-scheme: dark` makes the scrollbars, the form controls and the highlighted code follow, and the `prefers-contrast` block keeps `muted` readable for someone who asks for more contrast.
+
+```css
+/* midnight.css: a dark palette with its own type. */
+.emiljs {
+  color-scheme: dark;
+
+  --emiljs-bg: #0f172a;
+  --emiljs-fg: #e2e8f0;
+  --emiljs-accent: #38bdf8;
+  --emiljs-muted: #94a3b8;
+  --emiljs-link: #7dd3fc;
+  --emiljs-header-color: #f8fafc;
+  --emiljs-code-bg: #1e293b;
+  --emiljs-margin-bg: #020617;
+
+  --emiljs-font-family: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --emiljs-header-font-family: Georgia, 'Times New Roman', serif;
+  --emiljs-mono-font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --emiljs-header-weight: 600;
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
+```
+
+### A title slide treatment
+
+The bundled `title` layout already left-aligns the slide and draws a short accent bar above the heading, in `--emiljs-accent`. This recipe gives it its own ground and tighter display type. The palette is set as tokens on the variant, so a slide's own `style:` still wins, and the colors are literal so the lint can check their contrast. The heading's size is not restyled here: the shared rules size a title in the `title` layout from the scale, and fighting that is more trouble than a recipe should be.
+
+```css
+/* title.css: a treatment for the bundled `title` layout. */
+.emiljs .slide[data-variant~="title"] {
+  color-scheme: dark;
+
+  --emiljs-bg: #1e3a5f;
+  --emiljs-fg: #f1f5f9;
+  --emiljs-header-color: #ffffff;
+  --emiljs-accent: #fbbf24;
+  --emiljs-muted: #cbd5e1;
+  --emiljs-link: #fde68a;
+  --emiljs-code-bg: #16304f;
+}
+
+@media (prefers-contrast: more) {
+  .emiljs .slide[data-variant~="title"] {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
+
+.emiljs .slide[data-variant~="title"] h1 {
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+```
+
+### The footer, the slide number and the logo
+
+A deck turns these on with `footer`, `date`, `slide-number` and `logo` under `defaults:` (or on one slide), and core puts them in the slide as real text and an image. Where they sit and how they look is the theme's. This recipe restyles the footer's text and slide number and sizes the logo, with a rule above the footer. Keep the footer's size as it is: the shared rules size it so it stays readable.
+
+```css
+/* chrome.css: the footer, the slide number and the logo. */
+.emiljs {
+  /* Both are unstable-tier tokens: see "Stability tiers". */
+  --emiljs-footer-color: var(--emiljs-fg);
+  --emiljs-logo-size: calc(var(--emiljs-basis) * 0.06);
+}
+
+.emiljs .emiljs-footer {
+  border-block-start: 2px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.emiljs .emiljs-footer-text {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.emiljs .emiljs-slide-number {
+  color: var(--emiljs-accent);
+  font-weight: 600;
+}
+```
+
+### A layered background
+
+`bg-image` is a list of CSS images with the first layer on top, painted over the flat `bg` color, so a theme needs no pseudo-element for its ground. This one lays two soft pools of color over a cream. A slide's own `background:` replaces the whole list. A picture works the same way: put it next to your theme in a folder named after it (`paper.assets/dots.svg` for `paper.css`) and write `--emiljs-bg-image: url(theme:dots.svg)`, and a build copies it into the output and rewrites the URL.
+
+```css
+/* ground.css: a layered background. The first layer is on top. */
+.emiljs {
+  color-scheme: light;
+
+  --emiljs-bg: #fff7ed;
+  --emiljs-bg-image:
+    radial-gradient(circle at 12% 18%, rgb(251 146 60 / 0.22), transparent 38%),
+    radial-gradient(circle at 88% 82%, rgb(244 63 94 / 0.16), transparent 42%);
+}
+```
+
+## Previewing your theme
+
+The loop of writing a theme is to change the file and look at a deck. Point a deck at your theme in its frontmatter and run the dev server:
+
+```md
+---
+theme: ./sunrise.css
+---
+```
+
+```sh
+emiljs dev deck.md
+```
+
+Save the theme file and the page picks up the new CSS without reloading, and stays on the slide you were looking at. A theme outside the deck's folder is watched too. If the file cannot be read (a save caught half done), the error is printed in the terminal and the page keeps its last good styles until the next save. The dev server does not check your CSS, so run `emiljs lint-theme` for that. It reads `theme:` from the deck; `build` and `export` also take `--theme`, to try a theme on a deck without editing it.
+
+Use a deck that has something of everything. The reference deck's [`deck-theme-lab.md`](https://github.com/EmilHvitfeldt/emil.js/blob/main/examples/reference-deck/deck-theme-lab.md) has a title and a section slide, lists, a table, code, two columns, callouts, a statement, a quote, a footer and slide numbers. Copy it next to your theme, set `theme:`, and add a slide for each variant you defined.
+
+Before you call a theme done:
+
+1. Run `emiljs lint-theme your-theme.css`. Fix the errors and warnings, and read the notes.
+2. Resize the browser window. The layout should be identical at every size, and only the scale changes. If text re-wraps, a length is not in canvas units.
+3. Print it: `emiljs export deck.md --format pdf` (it needs a browser), or the browser's print preview. It should be one slide per page with the colors kept.
+4. Look at each variant, and at highlighted code on any dark one.
+5. Turn on high contrast in your system or in the browser's devtools and check that `muted` text is still readable.
+
+## Next steps
 
 - Add `sunrise.template.md` so the editor's new-slide picker offers layouts that use your variants, then publish it as an npm package: [Building a template package](building-a-template-package.qmd).
 - Bundle a font with `@font-face` and the `theme:` URL scheme (same page).

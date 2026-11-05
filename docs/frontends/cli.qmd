@@ -30,7 +30,7 @@ When `theme` is a list, the layout-skeleton deck resolves the same way the theme
 
 ## `emiljs dev`
 
-Serve a deck with live reload (HMR): a Vite dev server that swaps the deck on edit without a full page reload.
+Serve a deck with live reload (HMR): a Vite dev server that swaps the deck on edit without a full page reload. It also watches the deck's `theme:` files (a local path, including one outside the deck's folder): saving one pushes the new CSS to the page without a reload, and the page stays on the slide it was on. See [Previewing your theme](../guide/writing-a-theme.qmd#previewing-your-theme).
 
 ```sh
 emiljs dev deck.md --open
