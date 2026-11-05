@@ -26,7 +26,7 @@ emiljs build deck.md --out dist
 
 The three render modes come off one DOM: `scroll` (CSS scroll-snap reading view), `deck` (windowed, stepped presentation), and `print` (one slide per page).
 
-When `theme` is a list, the layout-skeleton deck resolves the same way the theme CSS itself does: only the *last* entry's own `<theme-name>.template.md` (if any) is layered on top of `@emiljs/themes`'s baseline `shared.template.md` — earlier list entries contribute CSS but not layouts. See [Themes → Layout skeletons](../reference/themes.qmd#layout-skeletons) and [Building a template package](../guide/building-a-template-package.qmd) for the full format.
+When `theme` is a list, the layout-skeleton deck resolves the same way the theme CSS itself does: only the *last* entry's own `<theme-name>.template.md` (if any) is layered on top of `@emiljs/themes`'s baseline `shared.template.md` — earlier list entries contribute CSS but not layouts. A deck's own `<deck>.template.md` (`deck.md` gives `deck.template.md`, written by the editor's template mode) goes first: when it has a named layout it is the deck's whole set, replacing the theme's and the baseline (`resolveTemplateDeck` takes the deck file for this). See [Themes → Layout skeletons](../reference/themes.qmd#layout-skeletons) and [Building a template package](../guide/building-a-template-package.qmd) for the full format.
 
 ## `emiljs dev`
 

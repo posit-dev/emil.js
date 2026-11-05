@@ -16,6 +16,16 @@ The emil.js editor (`packages/editor-app`) edits the same `deck.md` you do. It h
 | Resize a column or row with its splitter | `width=` on the `.column` or `.row` |
 | Edit speaker notes | the slide's `::: notes` block; an emptied box removes it |
 | Underline, color, highlight | an inline styled span, `[text]{style="..."}` |
+| Edit the deck's layouts (template mode) | a `<deck>.template.md` next to the deck, an ordinary deck whose slides each carry `layout-name: "Name"`. When it has at least one named slide it is the deck's whole set of layouts, **replacing** the theme's, not layered on them |
+
+## Layout templates
+
+A deck's own layouts live in `<deck>.template.md` (`deck.md` gives `deck.template.md`). Keep these when you edit it:
+
+- Every layout is one slide with a unique, non-empty `layout-name` (case-insensitive). The editor refuses a blank or repeated name, because the picker and the merge key on it. A slide with no name is not offered.
+- The file is the whole set: removing a layout removes it from the picker (a theme's layout of the same name does not come back), and slide order is picker order.
+- A layout is built from `variant`, placeholder blocks (`{placeholder="Click to add title"}`) and the `.columns`/`.column` vocabulary, like any slide ([core-syntax](core-syntax.md)).
+- The file is not a deck: do not list it as one, and do not add `layout-name` to `deck.md`.
 
 ## Rules
 
