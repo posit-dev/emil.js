@@ -2,7 +2,7 @@
 title: "Variants"
 ---
 
-`variant` is a first-class, list-valued per-slide styling axis. Unlike the [class vocabulary](classes.qmd), the library bundles **no** variant vocabulary: `data-variant` is a styling hook whose meaning the active theme supplies.
+`variant` is a first-class, list-valued per-slide styling axis. Unlike the [class vocabulary](classes.qmd), a variant has no fixed meaning: `data-variant` is a styling hook whose meaning the active theme supplies. The library bundles only a small starter set of layout shapes (`title`, `section`, `content`, `statement`, `media`), and a theme adds its own.
 
 ## Authoring
 
@@ -28,9 +28,9 @@ variant: [focus, inverse]
 
 A theme defines each variant's treatment via an attribute selector:
 
-```scss
+```css
 [data-variant~="focus"] {
-  // recolor, center, enlarge, etc.
+  /* recolor, center, enlarge, etc. */
 }
 ```
 
@@ -40,9 +40,15 @@ If the active theme defines no treatment for a variant, `data-variant="focus"` s
 
 Because a variant sets `--emiljs-*` custom properties on the slide's `section`, a per-slide `style:` override of the same token still wins: inline declarations beat the theme rule. See [Style tokens](tokens.qmd).
 
-## Schema autocomplete
+## Which variants a theme offers
 
-The schema generator constrains `variant` to a theme's declared names only when the theme declares them; otherwise it leaves the field open.
+The variants a theme offers are the ones its CSS styles: every `[data-variant~="name"]` (or `[data-variant="name"]`) selector it writes, on top of the bundled starter set. Nothing is declared separately, so the list cannot drift from the rules, and it works the same for a local file and an npm package. Three tools read it:
+
+- The **JSON Schema** for frontmatter autocomplete. `generateThemeSchema(themeVocabulary(css))` constrains `variant` to those names, so a typo is caught. With no vocabulary the schema knows only the starter set, and `variants: []` leaves the field open.
+- The editor's **Variant** dropdown, which lists the variants the CSS loaded in the page styles. The editor does not load a `theme:` path or npm package yet, so for now it only sees the bundled themes' variants. See [Slides and layouts](../editor/slides.qmd#class-and-variant).
+- The **AI skills** (`draft`, `restyle`, `suggest-layout`), which only choose from the vocabulary they are given: pass `themeVocabulary(css)` as the context's `vocabulary`.
+
+`emiljs lint-theme my-theme.css` prints the variants a file adds, so you can check that the scan finds yours. Two limits follow from reading a text scan of the CSS: it cannot carry a description of a variant, and a name that only appears inside `:not(...)` is not counted, since negating a variant is not offering it. A partial selector such as `[data-variant^="x"]` is not a variant either.
 
 ## `layout` is folded in
 

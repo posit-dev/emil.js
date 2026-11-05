@@ -80,6 +80,9 @@ describe('lint result handling', () => {
       'good.css',
       '  no findings',
     ]);
+    expect(formatFindings('dusk.css', [], ['dusk', 'ember']).at(-1)).toBe(
+      '  variants: dusk, ember',
+    );
     expect(countFindings(lintTheme(WARN))).toMatchObject({
       errors: 0,
       warnings: 1,
@@ -208,5 +211,21 @@ describe.skipIf(!themes)('emiljs lint-theme', () => {
       passed: false,
     });
     expect(payload.files[0].findings[0].rule).toBe('unknown-token-assigned');
+    expect(payload.files[0].variants).toEqual([]);
+  });
+
+  // The variants the schema, the editor and the AI skills will see for this
+  // theme, so an author can check the scan finds theirs.
+  test('shows the variants the theme adds, and --json carries them', async () => {
+    const css = `${GOOD}\n.emiljs .slide[data-variant~="dusk"] { --emiljs-bg: #431407; }\n.emiljs .slide[data-variant~="title"] { --emiljs-bg: #fff; }`;
+    const file = tmpFile('dusk.css', css);
+    const { log } = await run([file]);
+    // `title` is a bundled variant, so only `dusk` is something the theme adds.
+    expect(log.mock.calls.flat().join('\n')).toContain('variants: dusk');
+    expect(log.mock.calls.flat().join('\n')).not.toContain('dusk, title');
+
+    const { out } = await run([file, '--json']);
+    const payload = JSON.parse(out.mock.calls[0]![0] as string);
+    expect(payload.files[0].variants).toEqual(['dusk']);
   });
 });

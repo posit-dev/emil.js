@@ -354,6 +354,7 @@ export function createCli() {
           const results = files.map((file) => ({
             file,
             findings: lint.lintThemeFile(file),
+            variants: lint.addedVariantsOfFile(file),
           }));
           const all = results.flatMap((r) => r.findings);
           if (lint.failsLint(all, options.strict === true)) {
@@ -361,7 +362,7 @@ export function createCli() {
           }
           return {
             lines: results.flatMap((r) =>
-              lint.formatFindings(r.file, r.findings),
+              lint.formatFindings(r.file, r.findings, r.variants),
             ),
             data: {
               files: results,

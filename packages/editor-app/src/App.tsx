@@ -27,7 +27,11 @@ import {
   parse,
   serialize,
 } from '@emiljs/core';
-import { DocumentThemeEditor, SlidePropertyEditor } from '@emiljs/editor';
+import {
+  DocumentThemeEditor,
+  SlidePropertyEditor,
+  useLoadedVariants,
+} from '@emiljs/editor';
 import { Deck, useEmilDeck } from '@emiljs/react';
 import './editor.css';
 import './deck-embed.css';
@@ -242,6 +246,9 @@ export function App(): React.JSX.Element {
   const [editing, setEditing] = useState(false);
   const [cropping, setCropping] = useState(false);
   const [adjustingBackground, setAdjustingBackground] = useState(false);
+  // The variants the loaded theme CSS styles (issue #552), for the Variant
+  // dropdown: the bundled starter set plus whatever the page's CSS adds.
+  const variants = useLoadedVariants();
   const [currentIndex, setCurrentIndex] = useState(0);
   const devDeckSetupRef = useRef(false);
   const statusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1427,6 +1434,7 @@ export function App(): React.JSX.Element {
                         <div hidden>
                           <SlidePropertyEditor
                             showSlidePicker={false}
+                            variants={variants}
                             fieldWrapper={SlideFieldItem}
                             onPickLogo={pickLogo}
                             adjustingBackground={adjustingBackground}

@@ -45,7 +45,7 @@ brand.css
   1 error, 1 warning, 1 info note
 ```
 
-Contrast is checked for literal hex, `rgb()`, `hsl()` and named colors, for the theme's palette and for each variant block that re-points palette tokens. Anything else (`oklch`, `color-mix`, a `var()` chain) is reported as `contrast-unchecked`. A deliberate hardcoded color is silenced with `/* emiljs-lint-ignore hardcoded-color */` on the line before the declaration or the rule. `--json` prints one object with `files` (each with its `findings`), the `errors`, `warnings` and `infos` counts, and `passed`.
+Contrast is checked for literal hex, `rgb()`, `hsl()` and named colors, for the theme's palette and for each variant block that re-points palette tokens. Anything else (`oklch`, `color-mix`, a `var()` chain) is reported as `contrast-unchecked`. A deliberate hardcoded color is silenced with `/* emiljs-lint-ignore hardcoded-color */` on the line before the declaration or the rule. After a file's findings it prints the variants the theme adds to the bundled starter set (`variants: dusk, ember`), the `[data-variant~="x"]` selectors its CSS styles, which are the ones the schema, the editor's Variant dropdown and the AI skills offer for that theme (issue #552). `--json` prints one object with `files` (each with its `findings` and `variants`), the `errors`, `warnings` and `infos` counts, and `passed`.
 
 `build` and `dev` run the same lint, once, on a theme the deck brings itself (a local `.css` path or an npm package, not a bundled name) and print its errors and warnings as one `THEME_LINT` warning per theme. They never fail the build, and info findings stay out of them.
 

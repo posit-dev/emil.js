@@ -44,6 +44,11 @@ export {
 } from './tokenFields.js';
 export type { NumericTokenRange, ParsedNumericToken } from './tokenFields.js';
 export { useThemeSwatches } from './themeSwatches.js';
+export {
+  loadedCss,
+  loadedVariants,
+  useLoadedVariants,
+} from './loadedVariants.js';
 export { ColorPicker, type ColorPickerProps } from './ColorPicker.js';
 export { formatTokenField, parseTokenField } from './tokens.js';
 export {

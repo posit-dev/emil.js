@@ -69,6 +69,16 @@ A per-slide `style:` override sets the same token inline, and inline beats your 
 
 For borders, tints and rules, mix from the text color (`color-mix(in srgb, currentColor 20%, transparent)`) like the shared rules do. The result adapts to any palette without a token of its own.
 
+## Declaring variants
+
+A [variant](../reference/variants.qmd) is a name an author puts on a slide (`variant: dusk`), and your theme gives it a meaning with a rule on `[data-variant~="dusk"]`. There is nothing else to declare: the variants a theme offers are the ones its CSS styles, on top of the bundled starter set (`title`, `section`, `content`, `statement`, `media`). Write the rule and the tools find it:
+
+- the JSON Schema for frontmatter autocomplete offers `dusk` and catches a typo of it,
+- the editor's Variant dropdown lists it,
+- the AI skills can choose it.
+
+`emiljs lint-theme sunrise.css` prints the variants a file adds (`variants: dusk` for the example below), so you can check that yours are found. Because they are read from the CSS, a few things do not count: a variant only reached through `:not(...)`, a partial selector such as `[data-variant^="x"]`, and a value with a space in it. The scan cannot carry a description of a variant, so name them for what they do. For a variant that recolors the slide, set tokens on the variant's rule (as in the example) and, if it is dark, declare `color-scheme: dark`.
+
 ## Checking your theme
 
 The token registry (`packages/themes/src/tokens.ts`) is the single source of truth for names, and the theme lint holds a theme against it. The bundled themes are tested with it, and you run the same checks on your own file:
@@ -212,9 +222,10 @@ emiljs lint-theme sunrise.css
 ```
 sunrise.css
   no findings
+  variants: dusk
 ```
 
-The `dusk` variant is checked too: it re-points `muted`, `link` and `code-bg` so text stays readable on the dark background, and the lint would report any pair that fell under AA. The lint cannot see layout, so run the deck through your own eyes at a few window sizes and in print as well: if the layout stays identical, you have respected the bounding box.
+The `variants` line is the variants the theme adds, as the schema, the editor and the AI skills will see them (see [Declaring variants](#declaring-variants)). The `dusk` variant is checked too: it re-points `muted`, `link` and `code-bg` so text stays readable on the dark background, and the lint would report any pair that fell under AA. The lint cannot see layout, so run the deck through your own eyes at a few window sizes and in print as well: if the layout stays identical, you have respected the bounding box.
 
 A dark variant should declare `color-scheme: dark`, as `dusk` does. Besides the scrollbars and form controls, that is what makes highlighted code follow the slide: the syntax highlighter renders a block in a light and a dark theme (`github-light` and `github-dark` by default), and the slide's `color-scheme` picks one. `--emiljs-code-bg` recolors inline code and unhighlighted blocks, and a highlighted block keeps its Shiki theme's own background, so the two can differ a little. A deck can choose the pair with the `shiki` extension's `themes` option, see [Highlighting code](highlighting-code.qmd#pick-a-theme).
 

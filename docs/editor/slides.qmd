@@ -44,7 +44,7 @@ Press <kbd>Tab</kbd> to start filling them in one after another. See [Placeholde
 
 A slide's **Variant** and **Class** set how it is laid out. Both are plain words in the slide's frontmatter that the theme's CSS responds to, and the controls are a quick way to set them.
 
-- **Variant** is a dropdown of the layout variants (`title`, `section`, `content`, `statement`, `media`). Choose **None** to clear it, or **Custom...** to type your own theme's words.
+- **Variant** is a dropdown of the layout variants (`title`, `section`, `content`, `statement`, `media`), followed by any variant the loaded theme's CSS styles, read from the page's stylesheets so it follows a theme change. The editor loads the bundled themes, which add none, so a `theme:` path or npm package is not read there yet and its variants are typed with **Custom...** for now. Choose **None** to clear it, or **Custom...** to type words that are not in the list.
 - **Class** opens a panel of checkboxes: **Location** (`top-left`, `top`, `center`, `bottom-right` and the rest of the grid), **Edge behavior** (`pin-slide`, `bleed-*`, `full-bleed`, `allow-overflow`) and **Image fit** (`fit-cover`, `fit-contain`, `fit-slide`), plus an **Other classes** box for any class of your own.
 
 ![The Class panel, open, with checkboxes grouped as Location, Edge behavior and Image fit, and an Other classes text box](images/class-menu.png)

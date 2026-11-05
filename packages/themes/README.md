@@ -136,9 +136,9 @@ The vocabulary covers headings (`hN-color`, and per level `hN-font-family`, `hN-
 - **Aside (issue #265):** `aside`, on a fenced div. Smaller, lighter text pinned to the bottom of the slide, like Quarto revealjs.
 - **Callouts (issue #266):** `callout-note` `callout-tip` `callout-warning` `callout-caution` `callout-important`, on a fenced div. Core adds a `.callout-title` (a `<summary>` in a `<details>` for `collapse`) and `data-callout-appearance` / `data-callout-icon`; this package paints them (type color, icon, `default`/`simple`/`minimal`, collapse chevron). Colors come from block-local custom properties, not `style:` tokens.
 
-## `variant` (theme-defined hook; no bundled vocabulary)
+## `variant` (a theme-defined hook, with a small bundled starter set)
 
-`variant` is a list-valued per-slide key (mirroring `class`): authored as a string or list, emitted by core as one space-separated `data-variant` attribute. The library defines **no** variant names — a theme decides what each means, matched with the `~=` word-attribute selector:
+`variant` is a list-valued per-slide key (mirroring `class`): authored as a string or list, emitted by core as one space-separated `data-variant` attribute. The library bundles only a starter set of layout shapes (`LAYOUT_VARIANTS`: `title`, `section`, `content`, `statement`, `media`, styled in `base/rules.css`); a theme decides what any other name means, matched with the `~=` word-attribute selector:
 
 ```css
 .emiljs .slide[data-variant~='focus'] {
@@ -146,5 +146,14 @@ The vocabulary covers headings (`hN-color`, and per level `hN-font-family`, `hN-
   text-align: center;
 }
 ```
+
+### Which variants a theme offers
+
+The variants a theme offers are the ones its CSS styles (issue #552), so a theme declares nothing separately and its list cannot drift from its rules. Two functions in the main entry read them, with no parser and no dependency, so they run in the browser as well as in Node:
+
+- `scanVariants(css)` returns the names styled by `[data-variant~="x"]` and `[data-variant="x"]` selectors (quoted or bare, in `:is()`, `@media` or nesting), in first-seen order, once each. Comments, `:not(...)`, partial selectors (`^=`, `*=`) and values with a space are not counted.
+- `themeVocabulary(css)` is `{ variants }`: the bundled starter set first, then what the CSS adds. It takes one CSS string or the layers in cascade order, and its result goes to `generateThemeSchema` for autocomplete, to the AI skills as `ctx.vocabulary`, and to the editor's `variants` prop.
+
+It is a text scan, so it cannot carry a description of a variant, and it can find a selector that was not meant as one. Scanning the bundled CSS finds exactly the four starter variants the shared rules style (`content` needs no rule), and a test pins that. `emiljs lint-theme` prints the variants a file adds.
 
 `layout` was folded into `variant`: a spatial-arrangement variant is just another `data-variant` name. Two follow-ons are parked (not blocking) in [#28](https://github.com/EmilHvitfeldt/emil.js/issues/28): whether to ship a bundled baseline variant vocabulary, and spatial-arrangement variants.

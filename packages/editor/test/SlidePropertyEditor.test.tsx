@@ -80,6 +80,45 @@ describe('SlidePropertyEditor variant dropdown', () => {
     expect(screen.queryByLabelText('Custom variant')).toBeNull();
   });
 
+  // A theme's own variants (issue #552): the host passes them, so the dropdown
+  // lists them, a slide that carries one shows it selected rather than as
+  // Custom, and picking one writes exactly that token.
+  test('lists the variants a host passes, and treats them like the bundled ones', () => {
+    const onChange = vi.fn();
+    const variants = ['title', 'section', 'dusk'];
+    render(
+      <Deck
+        source={`# One\n\n***\n\n---\nvariant: dusk\n---\n\n# Two\n`}
+        onChange={onChange}
+      >
+        <SlidePropertyEditor index={1} variants={variants} />
+      </Deck>,
+    );
+    expect(
+      Array.from(variantSelect().options, (option) => option.value),
+    ).toEqual(['', 'title', 'section', 'dusk', '__custom__']);
+    // `dusk` is in the list, so it is a choice, not the free-text Custom field.
+    expect(variantSelect().value).toBe('dusk');
+    expect(screen.queryByLabelText('Custom variant')).toBeNull();
+
+    fireEvent.change(variantSelect(), { target: { value: 'section' } });
+    expect(onChange.mock.calls[0]![0].slides[1].config.variant).toEqual([
+      'section',
+    ]);
+  });
+
+  test('a variant outside the list still shows as Custom, so it is never rewritten', () => {
+    render(
+      <Deck source={`# One\n\n***\n\n---\nvariant: dusk\n---\n\n# Two\n`}>
+        <SlidePropertyEditor index={1} />
+      </Deck>,
+    );
+    expect(variantSelect().value).toBe('__custom__');
+    expect(
+      (screen.getByLabelText('Custom variant') as HTMLInputElement).value,
+    ).toBe('dusk');
+  });
+
   test('picking a bundled variant writes exactly that one token and the slide renders it', () => {
     const onChange = vi.fn();
     render(
