@@ -776,3 +776,153 @@ describe('FilmStrip intro-group divider (issue #154 follow-up)', () => {
     ).not.toBe('none');
   });
 });
+
+describe('FilmStrip in template mode (issue #345)', () => {
+  const LAYOUTS = `---\n---\n\n---\nlayout-name: "Title"\n---\n\n# Title\n\n***\n\n---\nlayout-name: "Content"\n---\n\n## Content\n\n***\n\n# Unnamed\n`;
+
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+  });
+
+  function LayoutHarness({
+    onChange,
+  }: {
+    onChange?: (deck: DeckModel) => void;
+  }): React.JSX.Element {
+    const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
+    return (
+      <>
+        <div ref={setSidebarEl} />
+        <Deck source={LAYOUTS} onChange={onChange}>
+          <FilmStrip sidebarEl={sidebarEl} layoutMode />
+          <CurrentIndex />
+        </Deck>
+      </>
+    );
+  }
+
+  function names(deck: DeckModel): (unknown | undefined)[] {
+    return deck.slides.map((s) => s.frontmatter?.['layout-name']);
+  }
+
+  test('shows each layout name under its thumbnail and flags an unnamed slide', () => {
+    render(<LayoutHarness />);
+
+    expect(screen.getByRole('button', { name: 'Title' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Content' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Unnamed layout (not offered)' }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByLabelText('Slide 1, layout Title')
+        .getAttribute('aria-current'),
+    ).toBe('true');
+  });
+
+  test('double-clicking a name renames the layout in place and writes `layout-name`', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<LayoutHarness onChange={onChange} />);
+
+    fireEvent.doubleClick(screen.getByRole('button', { name: 'Content' }));
+    const input = screen.getByLabelText('Layout name');
+    fireEvent.change(input, { target: { value: 'Agenda' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(names(onChange.mock.calls[0]![0])).toEqual([
+      'Title',
+      'Agenda',
+      undefined,
+    ]);
+    expect(screen.queryByLabelText('Layout name')).toBeNull();
+  });
+
+  test('a blank name or one another layout has is refused, and Escape cancels', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<LayoutHarness onChange={onChange} />);
+
+    fireEvent.doubleClick(screen.getByRole('button', { name: 'Content' }));
+    const input = screen.getByLabelText('Layout name');
+
+    fireEvent.change(input, { target: { value: '  ' } });
+    expect(screen.getByRole('alert').textContent).toBe('A layout needs a name');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: 'title' } });
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Another layout has this name',
+    );
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByLabelText('Layout name')).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('the right-click menu has Rename layout', () => {
+    render(<LayoutHarness />);
+
+    fireEvent.contextMenu(screen.getByLabelText('Slide 2, layout Content'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename layout' }));
+
+    expect(screen.getByLabelText('Layout name')).toBeTruthy();
+  });
+
+  test('Add gives the new layout a name, and Copy never reuses its original', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<LayoutHarness onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
+    expect(names(onChange.mock.calls[0]![0])).toEqual([
+      'Title',
+      'New layout',
+      'Content',
+      undefined,
+    ]);
+
+    fireEvent.click(screen.getByLabelText('Slide 1, layout Title'));
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate layout' }));
+    const copied = names(onChange.mock.calls.at(-1)![0]);
+    expect(copied.slice(0, 2)).toEqual(['Title', 'Copy of Title']);
+  });
+
+  test('a pasted layout is renamed when its name is taken', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<LayoutHarness onChange={onChange} />);
+
+    const thumb = screen.getByLabelText('Slide 1, layout Title');
+    fireEvent.keyDown(thumb, { key: 'c', metaKey: true });
+    fireEvent.keyDown(thumb, { key: 'v', metaKey: true });
+
+    const pasted = names(onChange.mock.calls.at(-1)![0]);
+    expect(pasted.slice(0, 2)).toEqual(['Title', 'Title 2']);
+  });
+
+  test('slides mode offers Save as layout only when asked to', () => {
+    const onSaveAsLayout = vi.fn<(index: number) => void>();
+    function SlidesHarness(): React.JSX.Element {
+      const [sidebarEl, setSidebarEl] = useState<HTMLDivElement | null>(null);
+      return (
+        <>
+          <div ref={setSidebarEl} />
+          <Deck source={SRC_3}>
+            <FilmStrip sidebarEl={sidebarEl} onSaveAsLayout={onSaveAsLayout} />
+          </Deck>
+        </>
+      );
+    }
+    render(<SlidesHarness />);
+
+    fireEvent.contextMenu(screen.getByLabelText('Slide 2'));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Save as layout...' }),
+    );
+
+    expect(onSaveAsLayout).toHaveBeenCalledWith(1);
+    expect(
+      screen.queryByRole('menuitem', { name: 'Rename layout' }),
+    ).toBeNull();
+  });
+});

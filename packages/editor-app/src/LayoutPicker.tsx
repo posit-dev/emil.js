@@ -6,17 +6,15 @@
  * one (`useEmilDeck().insertSlideAfter`, a narrow slice of issue #126's
  * fuller add/delete/duplicate-slide feature built just for this).
  *
- * The template deck is the bundled `default` theme's `default.template.md`
- * layered on top of `@emiljs/themes`'s theme-agnostic `shared.template.md`
- * baseline (`mergeLayoutSkeletons`, issue #279), both static Vite `?raw`
- * imports (`examples/showcase-deck/deck.md`'s own `?raw` import in `App.tsx`
- * is the precedent) rather than a runtime `resolveTemplateDeck` (`@emiljs/cli`'s
- * Node-`fs`-based resolver): this app has no theme-switching UI yet
- * (`main.tsx` statically imports `@emiljs/themes/themes/default.css`), so "the
- * active theme" is always `default` here. Swapping this for a real
- * per-document theme lookup is a follow-up once editor-app itself supports
- * choosing a theme; the baseline-merge step itself is not theme-specific and
- * stays as-is once that lands.
+ * The template deck comes from `templateDeck.ts`: the deck's own
+ * `<deck>.template.md` when it has one (issue #345, edited in template mode),
+ * else the bundled `default` theme's `default.template.md` layered on top of
+ * `@emiljs/themes`'s theme-agnostic `shared.template.md` baseline
+ * (`mergeLayoutSkeletons`, issue #279), both static Vite `?raw` imports rather
+ * than a runtime `resolveTemplateDeck` (`@emiljs/cli`'s Node-`fs`-based
+ * resolver): this app has no theme-switching UI yet (`main.tsx` statically
+ * imports `@emiljs/themes/themes/default.css`), so "the active theme" is
+ * always `default` here.
  *
  * Each entry's thumbnail is a real rendered `<Slide>` (not a schematic sketch
  * — there is no render-to-image utility in the repo, matching `FilmStrip`'s
@@ -42,17 +40,11 @@ import type {
   ExtensionRegistry,
   Slide as SlideModel,
 } from '@emiljs/core';
-import {
-  containerStyleEntries,
-  mergeExtensionTemplates,
-  mergeLayoutSkeletons,
-  parse,
-} from '@emiljs/core';
+import { containerStyleEntries } from '@emiljs/core';
 import { Slide, useEmilDeck } from '@emiljs/react';
-import DEFAULT_TEMPLATE_SOURCE from '@emiljs/themes/themes/default.template.md?raw';
-import SHARED_TEMPLATE_SOURCE from '@emiljs/themes/shared.template.md?raw';
 import { nextGridIndex, type GridKey } from './gridNav.js';
 import { BarItem } from './overflow/bar.js';
+import { resolveLayouts } from './templateDeck.js';
 
 const REF_WIDTH = 640;
 const COLUMNS = 4;
@@ -96,11 +88,14 @@ function namedLayouts(
 export function LayoutPicker({
   menuEl,
   extensions,
+  localTemplate,
 }: {
   /** Portal target in the menu bar's rightmost slot (`MenuBar`'s `endRef`), shared with `AddElementMenu`. */
   menuEl: HTMLDivElement | null;
   /** The deck's extensions: their layout skeletons sit between the baseline and the theme's own. */
   extensions?: ExtensionRegistry;
+  /** The deck's own `<deck>.template.md` (issue #345): when it has a named layout, it is the whole set offered. */
+  localTemplate?: DeckModel | null;
 }): React.JSX.Element | null {
   const { deck, index, insertSlideAfter } = useEmilDeck();
   const [open, setOpen] = useState(false);
@@ -108,14 +103,11 @@ export function LayoutPicker({
   const containerRef = useRef<HTMLDivElement>(null);
   const tileRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const templateDeck = useMemo(() => {
-    // Baseline, then the deck's extensions in list order, then the theme.
-    const baseline = parse(SHARED_TEMPLATE_SOURCE);
-    return mergeLayoutSkeletons(
-      extensions ? mergeExtensionTemplates(baseline, extensions) : baseline,
-      parse(DEFAULT_TEMPLATE_SOURCE),
-    );
-  }, [extensions]);
+  // The deck's own template when it has one, else baseline, extensions, theme.
+  const templateDeck = useMemo(
+    () => resolveLayouts(localTemplate ?? null, extensions),
+    [localTemplate, extensions],
+  );
   const layouts = useMemo(() => namedLayouts(templateDeck), [templateDeck]);
 
   // Resets the roving tile to the first one and moves real DOM focus onto it

@@ -32,11 +32,26 @@ Right-click a thumbnail for a menu.
 
 ![The layout picker with ten layouts: Title, Content, Title with Picture, Section Header, Two Content, Comparison, Statement, Quote, Title Only and Blank](images/add-layout-picker.png)
 
-The layouts come from the deck's theme, so a theme or an [extension](../guide/extensions.qmd) can offer its own. The bundled theme has ten. A theme's layout files (`.template.md`) are plain Markdown, which the editor reads and inserts.
+The layouts come from the deck's theme, so a theme or an [extension](../guide/extensions.qmd) can offer its own. The bundled theme has ten. A theme's layout files (`.template.md`) are plain Markdown, which the editor reads and inserts. A deck can also have layouts of its own, which [replace](#edit-the-layouts) the theme's.
 
 The new slide is full of prompts such as "Click to add title".
 
 ![A new Two Content slide with its placeholders: Click to add title and two Click to add text blocks](images/placeholders.png)
+
+## Edit the layouts
+
+The **Slides | Template** switch in the top bar changes what the canvas edits: the deck's slides, or the deck's template, the set of layouts that **Add layout** offers. Layouts are slides, so you edit them with the same canvas, filmstrip, element list and properties as any other slide. A band above the canvas, "Editing the layouts in `deck.template.md`", says which one you are in, and **Back to slides** returns. Each side keeps its own undo history and the slide you were on. **Template** needs a folder, so it is off in a browser tab. **Present** and **Global style** are off while you edit layouts, because the template is not something to present and the deck's look is shown under it for display only.
+
+The first time you switch to **Template** on a deck that uses the built-in layouts, the editor asks before it creates `deck.template.md` next to the deck, with a copy of every built-in layout. From then on that file is the deck's whole set of layouts, not a layer over the theme's, so deleting or reordering a layout there sticks. It saves with the deck: the same autosave, **Save**, and "changed on disk" check apply, and the status label covers both files.
+
+While you edit layouts, the filmstrip shows each layout's name under its thumbnail. The name is the slide's `layout-name`.
+
+- **Rename**: double-click the name, click the name of the current layout, or right-click the thumbnail and choose **Rename layout**. <kbd>Enter</kbd> keeps the new name, <kbd>Esc</kbd> cancels. A blank name, or one another layout already has (ignoring case), is refused with a message, because two layouts with one name would shadow each other.
+- **Add**, **Copy** and **Delete** act on layouts. A new layout is called "New layout" and a copy "Copy of ..."; a name that is taken gets a number ("Title 2"), including when you paste one.
+- **Reorder** by dragging a thumbnail, as for slides. The order is the order in the **Add layout** picker.
+- A slide with no name shows "Unnamed layout (not offered)": **Add layout** only lists named slides.
+
+To make a layout from a slide you already have, right-click it in the filmstrip and choose **Save as layout...**, then name it. The slide's blocks, variant, class, background and style are copied into the template; its lock and hidden flags are not. If the deck has no template yet, this creates one from the built-in layouts first. Turning the filled-in content into placeholders is up to you.
 
 Press <kbd>Tab</kbd> to start filling them in one after another. See [Placeholders](text.qmd#placeholders).
 

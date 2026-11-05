@@ -85,6 +85,8 @@ theme: ./packages/my-theme/dist/my-theme.css
 emiljs build deck.md
 ```
 
+A deck can also carry layouts of its own, without a theme package: a `<deck>.template.md` next to the deck (`deck.md` → `deck.template.md`), which the editor's template mode writes. When it has at least one named layout it is the deck's whole set of layouts: it **replaces** the theme's and the baseline rather than layering on them, so a layout removed or reordered in it stays that way (`resolveTemplateDeck(theme, deckDir, extensions, deckFile)` in `@emiljs/cli`). A file with no `layout-name` slide is ignored.
+
 The local-path form resolves `template.md` the same way (sibling file, `.css` → `.template.md`), so you can iterate on layouts without publishing. Switch `theme:` to the package name once it's installed from the registry.
 
 ## Default/placeholder assets (`.assets/`)

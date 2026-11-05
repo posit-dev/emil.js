@@ -18,6 +18,7 @@ import type { Deck } from '@emiljs/core';
 import {
   DECK_FILENAME,
   extractAssetRefs,
+  isLocalTemplateFile,
   parse,
   serialize,
 } from '@emiljs/core';
@@ -151,8 +152,9 @@ export async function copyDeckAssets(
 export async function listDeckFiles(
   adapter: StorageAdapter,
 ): Promise<string[]> {
-  const files = (await adapter.listTopLevelFiles()).filter((path) =>
-    path.endsWith('.md'),
+  // A deck's own `<deck>.template.md` (issue #345) is its layouts, not a deck.
+  const files = (await adapter.listTopLevelFiles()).filter(
+    (path) => path.endsWith('.md') && !isLocalTemplateFile(path),
   );
   return files.sort((a, b) => {
     if (a === DECK_FILENAME) return -1;

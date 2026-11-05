@@ -35,7 +35,8 @@ In an installed app, `.md` files can be opened with it (**Open With**, or droppe
 
 - **Autosave** (**File > Autosave**, on by default and remembered) saves two seconds after you stop editing and as soon as the window loses focus. With it on, opening another folder, closing and quitting save first and only ask if that fails.
 - With autosave off, **Open folder**, closing the window and quitting ask whether to **Save**, **Don't save** or **Cancel** when there are unsaved changes.
-- **Save as...** (<kbd>Cmd/Ctrl+Shift+S</kbd>) copies the whole project into a new folder you name, and keeps editing there. It copies the deck, its files, style sheets, fonts and the editor settings, but not other decks. A folder that already has files is refused rather than merged into.
+- A deck that has its own layouts also has a `deck.template.md` next to it (see [Edit the layouts](slides.qmd#edit-the-layouts)). It is saved, autosaved and checked for changes on disk together with the deck, and it is not listed as a deck to open.
+- **Save as...** (<kbd>Cmd/Ctrl+Shift+S</kbd>) copies the whole project into a new folder you name, and keeps editing there. It copies the deck, its template, its files, style sheets, fonts and the editor settings, but not other decks. A folder that already has files is refused rather than merged into.
 
 ### When the file changed on disk
 

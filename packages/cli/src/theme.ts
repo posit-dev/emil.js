@@ -30,6 +30,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  localTemplateFileName,
   mergeExtensionTemplates,
   mergeLayoutSkeletons,
   parse,
@@ -241,13 +242,29 @@ function resolveTemplatePath(
  * themes) never has an empty picker. A theme's own `<name>.template.md`, when
  * it has one, is layered on top via `mergeLayoutSkeletons`: its skeletons
  * replace same-named baseline ones in place, and any it doesn't define fall
- * through to the baseline untouched.
+ * through to the baseline untouched. When `deckFile` is given and the deck has
+ * its own `<deck>.template.md` with at least one named layout, that file is
+ * returned as is instead (the editor's template mode writes it).
  */
 export function resolveTemplateDeck(
   theme: string | string[] | undefined,
   deckDir: string,
   extensions?: Pick<ExtensionRegistry, 'templates'>,
+  deckFile?: string,
 ): string {
+  // A deck-local `<deck>.template.md` (SPEC A27) is the deck's whole set of
+  // layouts: it replaces the theme's and the baseline rather than layering on
+  // them, so a layout deleted or reordered there stays that way.
+  if (deckFile !== undefined) {
+    const localPath = resolve(deckDir, localTemplateFileName(deckFile));
+    if (existsSync(localPath)) {
+      const local = readFileSync(localPath, 'utf8');
+      const named = parse(local).slides.some(
+        (slide) => typeof slide.frontmatter?.['layout-name'] === 'string',
+      );
+      if (named) return local;
+    }
+  }
   const sources = normalizeTheme(theme);
   const active = sources[sources.length - 1]!;
   const sharedSource = readFileSync(sharedTemplatePath(), 'utf8');

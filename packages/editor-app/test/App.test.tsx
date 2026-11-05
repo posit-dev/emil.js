@@ -1863,3 +1863,123 @@ describe('App', () => {
     });
   });
 });
+
+// Issue #345: switching between the deck's slides and its template of layouts.
+describe('template mode', () => {
+  /** A file the fake folder holds, as text (writes store raw bytes). */
+  const textOf = (file: Uint8Array | string | undefined): string =>
+    typeof file === 'string'
+      ? file
+      : file
+        ? new TextDecoder().decode(file)
+        : '';
+  const templateToggle = (): HTMLElement =>
+    screen.getByRole('button', { name: 'Template' });
+
+  test('the Template toggle needs an open folder', () => {
+    render(<App />);
+
+    expect((templateToggle() as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  test('the first edit asks before creating the template, which is then unsaved until written', async () => {
+    render(<App />);
+    const folder = await openFolder({ 'deck.md': '# Only deck' });
+
+    fireEvent.click(templateToggle());
+    expect(
+      screen.getByRole('dialog', { name: 'Create a template for this deck?' }),
+    ).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Create template' }));
+
+    expect(
+      screen.getByText('Editing the layouts in deck.template.md'),
+    ).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Title' })).not.toBeNull();
+    expect(templateToggle().getAttribute('aria-pressed')).toBe('true');
+    expect(folder.files['deck.template.md']).toBeUndefined();
+    expect(saveIndicator().dataset.saveState).toBe('dirty');
+
+    menu('editor-save');
+    await waitFor(() => {
+      expect(screen.getByText(/Saved to deck\.template\.md/)).not.toBeNull();
+    });
+    expect(textOf(folder.files['deck.template.md'])).toContain(
+      'layout-name: Title',
+    );
+    expect(folder.files['deck.md']).toBe('# Only deck');
+  });
+
+  test('cancelling the create dialog stays on the slides and writes nothing', async () => {
+    render(<App />);
+    const folder = await openFolder({ 'deck.md': '# Only deck' });
+
+    fireEvent.click(templateToggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByText(/Editing the layouts in/)).toBeNull();
+    expect(folder.files['deck.template.md']).toBeUndefined();
+  });
+
+  test('a renamed layout is what the Add layout picker offers after going back to the slides', async () => {
+    render(<App />);
+    const folder = await openFolder({ 'deck.md': '# Only deck' });
+    fireEvent.click(templateToggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Create template' }));
+
+    fireEvent.doubleClick(screen.getByRole('button', { name: 'Content' }));
+    const input = screen.getByLabelText('Layout name');
+    fireEvent.change(input, { target: { value: 'Agenda' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    menu('editor-save');
+    await waitFor(() => {
+      expect(textOf(folder.files['deck.template.md'])).toContain(
+        'layout-name: Agenda',
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to slides' }));
+    expect(screen.queryByText(/Editing the layouts in/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add layout' })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
+    expect(screen.getByRole('gridcell', { name: 'Agenda' })).not.toBeNull();
+    expect(screen.queryByRole('gridcell', { name: 'Content' })).toBeNull();
+  });
+
+  test('a deck that already has a template opens it without asking', async () => {
+    render(<App />);
+    await openFolder({
+      'deck.md': '# Only deck',
+      'deck.template.md':
+        '---\n---\n\n---\nlayout-name: "Only one"\n---\n\n# Only\n',
+    });
+
+    await waitFor(() => {
+      expect((templateToggle() as HTMLButtonElement).disabled).toBe(false);
+    });
+    fireEvent.click(templateToggle());
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Only one' })).not.toBeNull();
+  });
+
+  test('the template is not offered as a deck to open', async () => {
+    const folder = fakeFolder({
+      'deck.md': '# Only deck',
+      'deck.template.md': '---\n---\n\n---\nlayout-name: "A"\n---\n\n# A\n',
+    });
+    pickFolderMock.mockResolvedValueOnce(folder);
+    render(<App />);
+
+    menu('editor-open-folder');
+
+    await waitFor(() => {
+      expect(screen.getByText(/^Opened deck\.md/)).not.toBeNull();
+    });
+    expect(
+      screen.queryByRole('dialog', { name: 'Choose deck file' }),
+    ).toBeNull();
+  });
+});
