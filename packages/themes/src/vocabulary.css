@@ -298,11 +298,13 @@
 /* ==== Placeholder blocks (contract SPEC A25, issue #274) ==== */
 /* An unfilled layout-skeleton/block-template block (`{placeholder="…"}`) has
  * no real content of its own; its prompt text is shown here as `::before`
- * generated content (never a real text node) so it's never picked up by the
+ * generated content (never a real text node; `::after`, because a `title` or
+ * `section` slide's title already draws its accent bar with `::before`, which
+ * would otherwise replace the prompt) so it's never picked up by the
  * editor's HTML->Markdown write-back (`elementToMarkdown`, `@emiljs/editor`)
  * and never ships as real exported content -- committing an untouched
  * placeholder block writes back empty content, not the prompt string. */
-.emiljs .slide [data-emiljs-placeholder='true']::before {
+.emiljs .slide [data-emiljs-placeholder='true']::after {
   content: attr(data-emiljs-placeholder-text);
   color: var(--emiljs-muted);
   font-style: italic;
