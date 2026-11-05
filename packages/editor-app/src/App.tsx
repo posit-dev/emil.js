@@ -523,9 +523,14 @@ export function App(): React.JSX.Element {
     templatePersistence.saveState,
   );
 
+  // Set when the author creates a template, so a read of the template file
+  // that was started earlier and finishes later ("no such file") cannot wipe it.
+  const templateCreatedRef = useRef(false);
+
   // Read the open deck's template when a deck is opened (or none, in which
   // case the bundled layouts stand).
   useEffect(() => {
+    templateCreatedRef.current = false;
     if (!adapter) {
       setTemplateDeck(null);
       markTemplateSaved('');
@@ -533,7 +538,7 @@ export function App(): React.JSX.Element {
     }
     let cancelled = false;
     void openDeckFolder(adapter, templateFile).then((loaded) => {
-      if (cancelled) return;
+      if (cancelled || templateCreatedRef.current) return;
       if (loaded) {
         setTemplateDeck(loaded.deck);
         markTemplateSaved(serialize(loaded.deck), loaded.text);
@@ -594,6 +599,7 @@ export function App(): React.JSX.Element {
   function handleCreateTemplate(): void {
     const seeded = seedLocalTemplate(extensionRegistry);
     // The file does not exist yet, so it counts as unsaved until it is written.
+    templateCreatedRef.current = true;
     markTemplateSaved(null);
     setTemplateDeck(seeded);
     setCreateTemplatePrompt(false);
@@ -631,7 +637,10 @@ export function App(): React.JSX.Element {
       { ...frontmatter, 'layout-name': name },
       slide.source,
     );
-    if (!templateDeck) markTemplateSaved(null);
+    if (!templateDeck) {
+      templateCreatedRef.current = true;
+      markTemplateSaved(null);
+    }
     setTemplateDeck(parse(serialize(draft), extensionRegistry));
     showStatus(t('template.saved', { name, file: templateFile }));
   }
