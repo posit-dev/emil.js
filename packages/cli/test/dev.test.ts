@@ -152,6 +152,112 @@ describe.skipIf(!ready)(
   },
 );
 
+// Issue #553: the theme-writing loop is edit the theme file, see the deck change.
+// A `theme:` file is not in Vite's module graph, so nothing used to tell the page.
+describe.skipIf(!ready)('createDevServer: editing a theme file', () => {
+  let cleanup: (() => Promise<void>) | undefined;
+  afterEach(async () => {
+    await cleanup?.();
+    cleanup = undefined;
+  });
+
+  type Sent = {
+    type: string;
+    event?: string;
+    data?: { themeCss?: string; fragment?: string };
+  };
+
+  /** Start the server and record every message it pushes to the page. */
+  async function start(input: string) {
+    const server = await createDevServer(input, { port: 0 });
+    const sent: Sent[] = [];
+    const send = server.ws.send.bind(server.ws) as (p: unknown) => void;
+    (server.ws as { send: unknown }).send = (payload: Sent) => {
+      sent.push(payload);
+      send(payload);
+    };
+    await server.listen();
+    cleanup = () => server.close();
+    return { base: server.resolvedUrls!.local[0]!, sent };
+  }
+
+  async function until(check: () => boolean, ms = 8000): Promise<void> {
+    const end = Date.now() + ms;
+    while (!check()) {
+      if (Date.now() > end) throw new Error('timed out waiting for the update');
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
+
+  // A theme-only update carries the new CSS and no slide fragment, so the page
+  // keeps the deck (and where it is) as it is. A change to the deck file itself
+  // sends a fragment too, which is a different update.
+  const themeUpdates = (sent: Sent[]) =>
+    sent.filter(
+      (m) =>
+        m.type === 'custom' &&
+        m.event === 'emiljs:update' &&
+        m.data?.fragment === undefined,
+    );
+
+  test('an edit to a local theme file pushes the new theme CSS to the page', async () => {
+    const { input, dir } = scaffoldDeck(
+      '---\ntitle: T\ntheme: ./brand.css\n---\n\n# One\n',
+    );
+    writeFileSync(
+      join(dir, 'brand.css'),
+      '.emiljs { --emiljs-accent: red; }\n',
+    );
+    const { base, sent } = await start(input);
+    expect(await (await fetch(base)).text()).toContain('--emiljs-accent: red;');
+
+    writeFileSync(
+      join(dir, 'brand.css'),
+      '.emiljs { --emiljs-accent: blue; }\n',
+    );
+    await until(() =>
+      themeUpdates(sent).some((m) =>
+        m.data?.themeCss?.includes('--emiljs-accent: blue;'),
+      ),
+    );
+    // The next page load serves the new CSS too.
+    expect(await (await fetch(base)).text()).toContain(
+      '--emiljs-accent: blue;',
+    );
+  }, 20000);
+
+  test('a theme file outside the deck folder is watched too', async () => {
+    // A shared theme in a folder of its own, so it is not under the deck's folder
+    // (Vite's watched root) and has to be watched on purpose.
+    const shared = join(
+      mkdtempSync(join(tmpdir(), 'emiljs-shared-theme-')),
+      'shared.css',
+    );
+    writeFileSync(shared, '.emiljs { --emiljs-accent: red; }\n');
+    const { input } = scaffoldDeck(
+      `---\ntitle: T\ntheme: ${shared}\n---\n\n# One\n`,
+    );
+    const { sent } = await start(input);
+
+    writeFileSync(shared, '.emiljs { --emiljs-accent: green; }\n');
+    await until(() =>
+      themeUpdates(sent).some((m) =>
+        m.data?.themeCss?.includes('--emiljs-accent: green;'),
+      ),
+    );
+  }, 20000);
+
+  test('an edit to a bundled theme or an unrelated file pushes nothing', async () => {
+    const { input, dir } = scaffoldDeck(
+      '---\ntitle: T\ntheme: dark\n---\n\n# One\n',
+    );
+    const { sent } = await start(input);
+    writeFileSync(join(dir, 'notes.css'), '.x { color: red; }\n');
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(themeUpdates(sent)).toEqual([]);
+  }, 20000);
+});
+
 describe.skipIf(!ready)('createDevServer: editing an extension', () => {
   let cleanup: (() => Promise<void>) | undefined;
   afterEach(async () => {

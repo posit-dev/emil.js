@@ -28,6 +28,7 @@ import { rewriteThemeRefs } from '../export/themeAssets.js';
 import { baseCssPath } from '../paths.js';
 import {
   aspectPrintCss,
+  customThemeFiles,
   resolveThemeAssetPath,
   resolveThemeCss,
 } from '../theme.js';
@@ -60,6 +61,8 @@ if (import.meta.hot) {
   import.meta.hot.on('emiljs:update', (data) => {
     const themeEl = document.getElementById('emiljs-theme');
     if (themeEl && typeof data.themeCss === 'string') themeEl.textContent = data.themeCss;
+    // A theme-only update (a theme file changed): the styles changed and the slides did not, so keep the deck as it is.
+    if (typeof data.fragment !== 'string') return;
     if (deck) deck.destroy();
     const tpl = document.createElement('template');
     tpl.innerHTML = data.fragment.trim();
@@ -204,6 +207,16 @@ export async function createDevServer(
   // Every file an extension is made of (its folder's files, the modules it
   // imports), so an edit to one rebuilds and reloads. Refreshed on each load.
   let extensionFiles = new Set<string>();
+  // The deck's own theme files (a `theme:` path or npm package), refreshed on
+  // each load since the deck's `theme:` may change. An edit to one pushes the
+  // new theme CSS to the page (issue #559); Vite would not, because a theme file
+  // is not in its module graph.
+  let themeFiles = new Set<string>();
+  const watchThemeFiles = (theme: string | string[] | undefined) => {
+    themeFiles = new Set(customThemeFiles(theme, root).map(realPath));
+    // A theme outside the deck folder is not under Vite's watched root.
+    server.watcher.add([...themeFiles]);
+  };
   // The deck's extensions and the built-in highlighter, loaded afresh per render
   // (an edited extension, a frontmatter change or a new fence is picked up). A
   // local extension module is loaded through Vite's `ssrLoadModule`, which
@@ -226,6 +239,7 @@ export async function createDevServer(
     });
     extensionFiles = await watchedFiles(server, loaded.files);
     server.watcher.add([...extensionFiles]);
+    watchThemeFiles(deck.frontmatter.theme);
     return {
       deck,
       highlighter: loaded.highlighter,
@@ -330,6 +344,30 @@ export async function createDevServer(
             });
             return []; // we handled it; no default full reload
           }
+          if (themeFiles.has(realPath(ctx.file))) {
+            // A theme file changed: send the new theme CSS and leave the slides
+            // (and where the deck is) alone. A save that is half done, or a
+            // mistake, must not take the server down: say so and keep the last
+            // good styles until the next save.
+            try {
+              const { deck, highlighter, extensions } =
+                await readDeckHighlighted();
+              ctx.server.ws.send({
+                type: 'custom',
+                event: 'emiljs:update',
+                data: {
+                  themeCss: themeCssFor(
+                    deck,
+                    root,
+                    registryFor(deck, highlighter, extensions),
+                  ),
+                },
+              });
+            } catch (err) {
+              console.error(`emiljs: ${(err as Error).message}`);
+            }
+            return [];
+          }
           if (extensionFiles.has(realPath(ctx.file))) {
             // An extension changed. Load it again now, so a mistake is reported
             // here and the last good page stays, then reload the page: its
@@ -351,6 +389,14 @@ export async function createDevServer(
       },
     ],
   });
+
+  // Watch the deck's theme files from the start, not from the first page load.
+  // A deck that does not parse yet has none; the next load finds them.
+  try {
+    watchThemeFiles(readDeck().frontmatter.theme);
+  } catch {
+    // Reported when the page loads.
+  }
 
   return server;
 }
