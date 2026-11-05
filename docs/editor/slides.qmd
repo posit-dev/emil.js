@@ -44,7 +44,7 @@ The **Slides | Template** switch in the top bar changes what the canvas edits: t
 
 The first time you switch to **Template** on a deck that uses the built-in layouts, the editor asks before it creates `deck.template.md` next to the deck, with a copy of every built-in layout. From then on that file is the deck's whole set of layouts, not a layer over the theme's, so deleting or reordering a layout there sticks. It saves with the deck: the same autosave, **Save**, and "changed on disk" check apply, and the status label covers both files.
 
-While you edit layouts, the filmstrip shows each layout's name under its thumbnail. The name is the slide's `layout-name`.
+While you edit layouts, the filmstrip shows each layout's name above its thumbnail. The name is the slide's `layout-name`.
 
 - **Rename**: double-click the name, click the name of the current layout, or right-click the thumbnail and choose **Rename layout**. <kbd>Enter</kbd> keeps the new name, <kbd>Esc</kbd> cancels. A blank name, or one another layout already has (ignoring case), is refused with a message, because two layouts with one name would shadow each other.
 - **Add**, **Copy** and **Delete** act on layouts. A new layout is called "New layout" and a copy "Copy of ..."; a name that is taken gets a number ("Title 2"), including when you paste one.

@@ -270,7 +270,7 @@
   font: 0.65rem/1.4 sans-serif;
 }
 
-/* Template mode (issue #345): a layout's name under its thumbnail. */
+/* Template mode (issue #345): a layout's name above its thumbnail. */
 .filmstrip-layout-name {
   width: 100%;
   padding: 0.15rem 0.25rem;

@@ -365,7 +365,7 @@ function StepThumb({
 }
 
 /**
- * A layout's name under its thumbnail in template mode (issue #345): the name
+ * A layout's name above its thumbnail in template mode (issue #345): the name
  * is the slide's `layout-name`, so this row is where it is shown and renamed.
  * Click the current slide's name, double-click any, or pick "Rename layout"
  * in the context menu to edit in place; Enter commits, Escape (or leaving the
@@ -983,6 +983,30 @@ export function FilmStrip({
               style={{ display: hidden ? 'none' : undefined }}
             >
               <div className="filmstrip-slide-group">
+                {layoutMode && (
+                  <LayoutNameRow
+                    name={layoutNameOf(slide)}
+                    otherNames={layoutNames(
+                      deck.slides.filter((_, n) => n !== i),
+                    )}
+                    editing={renaming === i}
+                    onSelect={() => {
+                      if (i === index) setRenaming(i);
+                      else goToStep(i, 0);
+                    }}
+                    onStartEdit={() => {
+                      goToStep(i, 0);
+                      setRenaming(i);
+                    }}
+                    onCommit={(next) => {
+                      setRenaming(null);
+                      if (next !== layoutNameOf(slide)) {
+                        editSlideConfig(i, { 'layout-name': next });
+                      }
+                    }}
+                    onCancel={() => setRenaming(null)}
+                  />
+                )}
                 <StepThumb
                   slide={slide}
                   slideIndex={i}
@@ -1039,30 +1063,6 @@ export function FilmStrip({
                     goToStep(i, 0);
                   }}
                 />
-                {layoutMode && (
-                  <LayoutNameRow
-                    name={layoutNameOf(slide)}
-                    otherNames={layoutNames(
-                      deck.slides.filter((_, n) => n !== i),
-                    )}
-                    editing={renaming === i}
-                    onSelect={() => {
-                      if (i === index) setRenaming(i);
-                      else goToStep(i, 0);
-                    }}
-                    onStartEdit={() => {
-                      goToStep(i, 0);
-                      setRenaming(i);
-                    }}
-                    onCommit={(next) => {
-                      setRenaming(null);
-                      if (next !== layoutNameOf(slide)) {
-                        editSlideConfig(i, { 'layout-name': next });
-                      }
-                    }}
-                    onCancel={() => setRenaming(null)}
-                  />
-                )}
                 {steps > 0 && (
                   <div
                     className="filmstrip-steps"
