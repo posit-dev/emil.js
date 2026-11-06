@@ -83,6 +83,7 @@ import {
   withDeckLook,
 } from './templateDeck.js';
 import { CreateTemplateDialog, SaveAsLayoutDialog } from './TemplateDialogs.js';
+import { slideToSkeletonSource } from './slideToSkeleton.js';
 import { folderLabel, normalizeSession, recentKey } from './storage/recents.js';
 import type { RecentEntry } from './storage/recents.js';
 import {
@@ -635,7 +636,7 @@ export function App(): React.JSX.Element {
       base,
       base.slides.length - 1,
       { ...frontmatter, 'layout-name': name },
-      slide.source,
+      slideToSkeletonSource(slide.source),
     );
     if (!templateDeck) {
       templateCreatedRef.current = true;
