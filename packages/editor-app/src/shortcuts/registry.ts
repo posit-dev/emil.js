@@ -485,6 +485,7 @@ export const COMMANDS = [
     scope: 'global',
     keys: ['Mod+='],
     native: { id: 'editor-zoom-in' },
+    note: 'text size when the source pane is focused',
   },
   {
     id: 'zoomOut',
@@ -493,6 +494,7 @@ export const COMMANDS = [
     scope: 'global',
     keys: ['Mod+-'],
     native: { id: 'editor-zoom-out' },
+    note: 'text size when the source pane is focused',
   },
   {
     id: 'zoomReset',
@@ -501,6 +503,7 @@ export const COMMANDS = [
     scope: 'global',
     keys: ['Mod+0'],
     native: { id: 'editor-zoom-reset' },
+    note: 'text size when the source pane is focused',
   },
   {
     id: 'pan',

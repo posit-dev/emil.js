@@ -13,8 +13,18 @@ import { createPortal } from 'react-dom';
 import { getSlideSourceOffsets, serialize } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
 import { usePref } from './appPrefs.js';
+import { useMenuEvents } from './nativeMenu.js';
+import {
+  DEFAULT_SOURCE_FONT_PX,
+  focusInSourcePane,
+  SOURCE_FONT_PREF,
+  SOURCE_FONT_STEP_PX,
+  SOURCE_PANE_ATTR,
+  stepSourceFont,
+} from './sourceFontSize.js';
 
-const LINE_HEIGHT_PX = 20;
+/** Line height as a multiple of the font size. */
+const LINE_HEIGHT_RATIO = 1.55;
 const MIN_WIDTH = 240;
 const DEFAULT_WIDTH = 420;
 
@@ -37,6 +47,7 @@ export function slideAtOffset(
  */
 function heightBefore(el: HTMLTextAreaElement, text: string): number {
   const style = getComputedStyle(el);
+  const lineHeight = parseFloat(style.lineHeight) || 20;
   const mirror = document.createElement('div');
   mirror.style.cssText = `position:absolute;visibility:hidden;left:-9999px;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;width:${el.clientWidth}px;padding:${style.padding};font:${style.font};line-height:${style.lineHeight}`;
   // A trailing newline adds no row to a block, but does in a textarea.
@@ -44,7 +55,7 @@ function heightBefore(el: HTMLTextAreaElement, text: string): number {
   document.body.appendChild(mirror);
   const height = mirror.offsetHeight - parseFloat(style.paddingBottom || '0');
   mirror.remove();
-  return Math.max(0, height - LINE_HEIGHT_PX);
+  return Math.max(0, height - lineHeight);
 }
 
 /**
@@ -150,6 +161,27 @@ export function SourcePane({
   const serialized = useMemo(() => serialize(deck), [deck]);
   const offsets = useMemo(() => getSlideSourceOffsets(deck), [deck]);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [fontPx, setFontPx] = usePref<number>(
+    SOURCE_FONT_PREF,
+    DEFAULT_SOURCE_FONT_PX,
+  );
+  const lineHeightPx = Math.round(fontPx * LINE_HEIGHT_RATIO);
+
+  // Desktop: the View > Zoom items (Cmd+= / Cmd+- / Cmd+0) change the text
+  // size while focus is in the pane. The canvas ignores them then.
+  useMenuEvents({
+    'editor-zoom-in': () => {
+      if (focusInSourcePane())
+        setFontPx(stepSourceFont(fontPx, SOURCE_FONT_STEP_PX));
+    },
+    'editor-zoom-out': () => {
+      if (focusInSourcePane())
+        setFontPx(stepSourceFont(fontPx, -SOURCE_FONT_STEP_PX));
+    },
+    'editor-zoom-reset': () => {
+      if (focusInSourcePane()) setFontPx(DEFAULT_SOURCE_FONT_PX);
+    },
+  });
   // The slide index the pane itself just selected, so following it does not
   // scroll the pane away from the caret.
   const fromCaretRef = useRef<number | null>(null);
@@ -166,7 +198,7 @@ export function SourcePane({
     const offset = offsets[index] ?? 0;
     el.scrollTop = Math.max(
       0,
-      heightBefore(el, serialized.slice(0, offset)) - LINE_HEIGHT_PX * 2,
+      heightBefore(el, serialized.slice(0, offset)) - lineHeightPx * 2,
     );
     // Only a change of slide moves the view, not each canvas edit.
   }, [index, sourceEl]);
@@ -186,6 +218,7 @@ export function SourcePane({
     <textarea
       ref={textareaRef}
       aria-label="Deck source"
+      {...{ [SOURCE_PANE_ATTR]: '' }}
       readOnly
       spellCheck={false}
       wrap="soft"
@@ -201,8 +234,8 @@ export function SourcePane({
         outline: 'none',
         padding: '0.75rem',
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-        fontSize: '0.8rem',
-        lineHeight: `${LINE_HEIGHT_PX}px`,
+        fontSize: `${fontPx}px`,
+        lineHeight: `${lineHeightPx}px`,
         whiteSpace: 'pre-wrap',
         overflowWrap: 'break-word',
         overflow: 'auto',
