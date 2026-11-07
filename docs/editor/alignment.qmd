@@ -15,7 +15,7 @@ All of the toggles on this page are shortcuts in the browser, which has no View 
 
 ## Zoom and pan
 
-The zoom slider at the bottom right of the canvas sets the zoom from 25% to 400%. In the desktop app, **View > Zoom In**, **Zoom Out** and **Actual Size** do the same (<kbd>Cmd/Ctrl+=</kbd>, <kbd>Cmd/Ctrl+-</kbd> and <kbd>Cmd/Ctrl+0</kbd>).
+The zoom slider at the bottom right of the canvas sets the zoom from 25% to 400%. In the desktop app, **View > Zoom In**, **Zoom Out** and **Actual Size** do the same (<kbd>Cmd/Ctrl+=</kbd>, <kbd>Cmd/Ctrl+-</kbd> and <kbd>Cmd/Ctrl+0</kbd>). With the cursor in the source pane (**View source**), the same three keys change the pane's text size instead, from 9 to 32 px, and the size is remembered across launches.
 
 ![The editor zoomed out to 50 percent: the slide is small in the middle of the canvas and the zoom control reads 50%](images/zoomed-out.png)
 

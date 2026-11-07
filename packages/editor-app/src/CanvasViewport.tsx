@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isEditableTarget } from '@emiljs/runtime';
 import { Tooltip } from './shortcuts/Tooltip.js';
 import { useMenuEnabled, useMenuEvents } from './nativeMenu.js';
+import { focusInSourcePane } from './sourceFontSize.js';
 import {
   DEFAULT_VIEWPORT,
   MAX_ZOOM,
@@ -138,9 +139,16 @@ export function CanvasViewport({
 
   // Desktop: View > Zoom In/Out/Actual Size mirror the on-canvas controls.
   useMenuEvents({
-    'editor-zoom-in': () => setZoom(view.zoom * ZOOM_STEP),
-    'editor-zoom-out': () => setZoom(view.zoom / ZOOM_STEP),
-    'editor-zoom-reset': () => onChange(DEFAULT_VIEWPORT),
+    // With focus in the source pane the same keys change its text size.
+    'editor-zoom-in': () => {
+      if (!focusInSourcePane()) setZoom(view.zoom * ZOOM_STEP);
+    },
+    'editor-zoom-out': () => {
+      if (!focusInSourcePane()) setZoom(view.zoom / ZOOM_STEP);
+    },
+    'editor-zoom-reset': () => {
+      if (!focusInSourcePane()) onChange(DEFAULT_VIEWPORT);
+    },
   });
   useMenuEnabled('editor-zoom-in', view.zoom < MAX_ZOOM);
   useMenuEnabled('editor-zoom-out', view.zoom > MIN_ZOOM);
