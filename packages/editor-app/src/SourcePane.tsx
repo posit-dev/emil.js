@@ -13,6 +13,8 @@ import { createPortal } from 'react-dom';
 import { getSlideSourceOffsets, serialize } from '@emiljs/core';
 import { useEmilDeck } from '@emiljs/react';
 import { usePref } from './appPrefs.js';
+import { classifyLines } from './sourceHighlight.js';
+import type { LineKind } from './sourceHighlight.js';
 import { useMenuEvents } from './nativeMenu.js';
 import {
   DEFAULT_SOURCE_FONT_PX,
@@ -22,6 +24,27 @@ import {
   SOURCE_PANE_ATTR,
   stepSourceFont,
 } from './sourceFontSize.js';
+
+/** How each kind of line is painted behind the text. */
+const LINE_STYLE: Record<LineKind, React.CSSProperties> = {
+  text: { display: 'block' },
+  separator: {
+    display: 'block',
+    color: 'var(--ed-accent)',
+    fontWeight: 700,
+    background: 'var(--ed-accent-tint)',
+  },
+  'yaml-fence': {
+    display: 'block',
+    color: 'var(--ed-text-faint)',
+    background: 'var(--ed-surface-hover)',
+  },
+  yaml: {
+    display: 'block',
+    color: 'var(--ed-text-muted)',
+    background: 'var(--ed-surface-hover)',
+  },
+};
 
 /** Line height as a multiple of the font size. */
 const LINE_HEIGHT_RATIO = 1.55;
@@ -203,6 +226,27 @@ export function SourcePane({
     // Only a change of slide moves the view, not each canvas edit.
   }, [index, sourceEl]);
 
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const lines = useMemo(() => serialized.split('\n'), [serialized]);
+  const kinds = useMemo(() => classifyLines(serialized), [serialized]);
+
+  const syncBackdrop = (): void => {
+    const text = textareaRef.current;
+    const back = backdropRef.current;
+    if (text && back) back.scrollTop = text.scrollTop;
+  };
+
+  // The textarea's scrollbar narrows its text column; give the backdrop the
+  // same right padding so both wrap at the same place.
+  useLayoutEffect(() => {
+    const text = textareaRef.current;
+    const back = backdropRef.current;
+    if (!text || !back) return;
+    const bar = text.offsetWidth - text.clientWidth;
+    back.style.paddingRight = `calc(0.75rem + ${Math.max(0, bar)}px)`;
+    syncBackdrop();
+  });
+
   const followCaret = (): void => {
     const el = textareaRef.current;
     if (!el) return;
@@ -214,34 +258,73 @@ export function SourcePane({
 
   if (!sourceEl) return null;
 
+  const textStyle: React.CSSProperties = {
+    padding: '0.75rem',
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    fontSize: `${fontPx}px`,
+    lineHeight: `${lineHeightPx}px`,
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'break-word',
+    boxSizing: 'border-box',
+  };
+
   return createPortal(
-    <textarea
-      ref={textareaRef}
-      aria-label="Deck source"
-      {...{ [SOURCE_PANE_ATTR]: '' }}
-      readOnly
-      spellCheck={false}
-      wrap="soft"
-      value={serialized}
-      onKeyUp={followCaret}
-      onClick={followCaret}
+    <div
       style={{
+        position: 'relative',
         flex: 1,
         minWidth: 0,
         minHeight: 0,
-        resize: 'none',
-        border: 'none',
-        outline: 'none',
-        padding: '0.75rem',
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-        fontSize: `${fontPx}px`,
-        lineHeight: `${lineHeightPx}px`,
-        whiteSpace: 'pre-wrap',
-        overflowWrap: 'break-word',
-        overflow: 'auto',
         background: 'var(--ed-surface-sunken)',
       }}
-    />,
+    >
+      {/* The highlighting sits behind the transparent textarea and scrolls
+          with it. */}
+      <div
+        ref={backdropRef}
+        aria-hidden="true"
+        style={{
+          ...textStyle,
+          position: 'absolute',
+          inset: 0,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          color: 'var(--ed-text)',
+        }}
+      >
+        {lines.map((line, i) => (
+          <span key={i} style={LINE_STYLE[kinds[i] ?? 'text']}>
+            {line || '​'}
+          </span>
+        ))}
+      </div>
+      <textarea
+        ref={textareaRef}
+        aria-label="Deck source"
+        {...{ [SOURCE_PANE_ATTR]: '' }}
+        readOnly
+        spellCheck={false}
+        wrap="soft"
+        value={serialized}
+        onKeyUp={followCaret}
+        onClick={followCaret}
+        onScroll={syncBackdrop}
+        style={{
+          ...textStyle,
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          resize: 'none',
+          border: 'none',
+          outline: 'none',
+          overflow: 'auto',
+          background: 'transparent',
+          color: 'transparent',
+          caretColor: 'var(--ed-text)',
+        }}
+      />
+    </div>,
     sourceEl,
   );
 }

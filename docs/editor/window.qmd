@@ -38,7 +38,7 @@ The zoom control at the bottom right sets the zoom from 25% to 400%, and **Reset
 ## Speaker notes and source panes
 
 - **Speaker notes** is a pane under the canvas that edits the current slide's notes. Click the bar to open it. See [Notes and presenting](notes-and-presenting.qmd).
-- **View source** shows the whole deck's Markdown in a pane to the right of the canvas, kept in step with the canvas as you edit and undo. Moving the caret into another slide's text goes to that slide, and going to another slide scrolls the pane to it. Drag its left edge to resize it. Toggle it with <kbd>Cmd/Ctrl+U</kbd> in the desktop app, or the **View source** button in a browser tab. <kbd>Escape</kbd> closes it. The pane is read-only: edit on the canvas.
+- **View source** shows the whole deck's Markdown in a pane to the right of the canvas, kept in step with the canvas as you edit and undo. Moving the caret into another slide's text goes to that slide, and going to another slide scrolls the pane to it. Drag its left edge to resize it. Toggle it with <kbd>Cmd/Ctrl+U</kbd> in the desktop app, or the **View source** button in a browser tab. <kbd>Escape</kbd> closes it. The pane is read-only: edit on the canvas. It highlights only two things, the `***` lines between slides and the YAML chunks (the deck's frontmatter and each slide's own), so the structure is easy to scan.
 
 ## Desktop app and browser tab
 
