@@ -57,7 +57,7 @@
 /* A row: name on the left, control on the right. */
 .ed-token-row {
   display: grid !important;
-  grid-template-columns: minmax(5.5rem, 0.8fr) minmax(0, 1.4fr);
+  grid-template-columns: minmax(6.5rem, 0.9fr) minmax(0, 1.4fr);
   align-items: center;
   gap: var(--ed-space-2) !important;
   padding: var(--ed-space-1) 0;
@@ -72,10 +72,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--ed-space-1);
-  overflow: hidden;
   color: var(--ed-text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ed-token-row[data-set='true'] .ed-token-name {

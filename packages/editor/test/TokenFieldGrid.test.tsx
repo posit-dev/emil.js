@@ -6,7 +6,7 @@
 import { TOKEN_DEFS } from '@emiljs/themes';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { TokenFieldGrid } from '../src/TokenFieldGrid.js';
+import { TokenFieldGrid, tokenLabel } from '../src/TokenFieldGrid.js';
 import { NUMERIC_TOKEN_RANGES } from '../src/tokenFields.js';
 
 afterEach(cleanup);
@@ -30,6 +30,14 @@ const section = (name: string) =>
     `details[data-section="${name}"]`,
   )!;
 
+test('tokenLabel spells out bg and fg for display only', () => {
+  expect(tokenLabel('bg')).toBe('background color');
+  expect(tokenLabel('fg')).toBe('text color');
+  expect(tokenLabel('code-bg')).toBe('code background');
+  expect(tokenLabel('bg-image')).toBe('background image');
+  expect(tokenLabel('accent')).toBe('accent');
+});
+
 describe('TokenFieldGrid per-element sections', () => {
   test('renders the four sections, collapsed by default', () => {
     renderGrid();
@@ -43,7 +51,7 @@ describe('TokenFieldGrid per-element sections', () => {
     renderGrid();
     const accent = screen.getByLabelText('accent');
     expect(accent.closest('details')).toBeNull();
-    const h2Size = screen.getByLabelText('h2-font-size');
+    const h2Size = screen.getByLabelText('h2 font size');
     expect(h2Size.closest('details')).toBe(section('headings'));
   });
 
@@ -51,7 +59,7 @@ describe('TokenFieldGrid per-element sections', () => {
     renderGrid();
     for (const def of TOKEN_DEFS.filter((t) => t.section)) {
       const inSection = section(def.section!).querySelectorAll(
-        `[aria-label="${def.name}"]`,
+        `[aria-label="${tokenLabel(def.name)}"]`,
       );
       expect(inSection.length).toBeGreaterThan(0);
     }
@@ -66,7 +74,7 @@ describe('TokenFieldGrid per-element sections', () => {
   test('editing a field in a section commits a single key', () => {
     const onFieldChange = vi.fn();
     renderGrid(undefined, onFieldChange);
-    fireEvent.change(screen.getByLabelText('h2-font-size'), {
+    fireEvent.change(screen.getByLabelText('h2 font size'), {
       target: { value: '2' },
     });
     expect(onFieldChange).toHaveBeenCalledTimes(1);
@@ -76,7 +84,7 @@ describe('TokenFieldGrid per-element sections', () => {
   test('a text-only token in a section commits on blur', () => {
     const onFieldChange = vi.fn();
     renderGrid(undefined, onFieldChange);
-    const field = screen.getByLabelText('h3-font-family');
+    const field = screen.getByLabelText('h3 font family');
     fireEvent.change(field, { target: { value: 'Georgia' } });
     fireEvent.blur(field);
     expect(onFieldChange).toHaveBeenCalledWith('h3-font-family', 'Georgia');

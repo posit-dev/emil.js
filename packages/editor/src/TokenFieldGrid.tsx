@@ -58,6 +58,32 @@ export interface TokenFieldGridProps {
   scopeKey: string;
 }
 
+const LABEL_WORDS: Record<string, string> = {
+  bg: 'background',
+  fg: 'text',
+};
+
+const LABEL_NAMES: Record<string, string> = {
+  bg: 'background color',
+  fg: 'text color',
+};
+
+/**
+ * The name a token shows in the UI: `bg` and `fg` become `background color`
+ * and `text color`, and inside a longer name the parts are spelled out
+ * (`code-bg` becomes `code background`), and hyphens become spaces. Display only: the `style:` key stays
+ * the token name.
+ */
+export function tokenLabel(name: string): string {
+  return (
+    LABEL_NAMES[name] ??
+    name
+      .split('-')
+      .map((w) => LABEL_WORDS[w] ?? w)
+      .join(' ')
+  );
+}
+
 function tokenValue(
   style: Record<string, unknown> | undefined,
   name: string,
@@ -258,10 +284,10 @@ function TokenField({
       // form control it contains, not just the first), making them
       // indistinguishable to assistive tech and to `getByLabelText` alike.
       <div {...rowProps}>
-        <RowHead name={def.name} isSet={isSet} onClear={clear} />
+        <RowHead name={tokenLabel(def.name)} isSet={isSet} onClear={clear} />
         <div className="ed-token-control" style={controlStyle}>
           <ColorPicker
-            label={def.name}
+            label={tokenLabel(def.name)}
             value={value || undefined}
             swatches={swatches}
             onChange={onChange}
@@ -286,12 +312,12 @@ function TokenField({
       // above: two form controls (the range and its paired number box) would
       // otherwise share one accessible name.
       <div {...rowProps}>
-        <RowHead name={def.name} isSet={isSet} onClear={clear} />
+        <RowHead name={tokenLabel(def.name)} isSet={isSet} onClear={clear} />
         <div className="ed-token-control" style={controlStyle}>
           <input
             type="range"
             className="ed-token-range"
-            aria-label={def.name}
+            aria-label={tokenLabel(def.name)}
             min={range.min}
             max={range.max}
             step={range.step}
@@ -303,7 +329,7 @@ function TokenField({
           <span className="ed-token-number">
             <input
               type="number"
-              aria-label={`${def.name} value`}
+              aria-label={`${tokenLabel(def.name)} value`}
               min={range.min}
               max={range.max}
               step={range.step}
@@ -322,11 +348,11 @@ function TokenField({
 
   return (
     <div {...rowProps}>
-      <RowHead name={def.name} isSet={isSet} onClear={clear} />
+      <RowHead name={tokenLabel(def.name)} isSet={isSet} onClear={clear} />
       <input
         type="text"
         className="ed-token-text"
-        aria-label={def.name}
+        aria-label={tokenLabel(def.name)}
         placeholder="inherited"
         defaultValue={value}
         onBlur={(e) => onChange(e.target.value.trim() || undefined)}

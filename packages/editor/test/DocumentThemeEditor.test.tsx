@@ -63,7 +63,7 @@ describe('DocumentThemeEditor', () => {
     );
 
     openThemePopover();
-    fireEvent.change(screen.getByLabelText('font-size'), {
+    fireEvent.change(screen.getByLabelText('font size'), {
       target: { value: '1.5' },
     });
 
