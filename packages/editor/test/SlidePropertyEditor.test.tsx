@@ -555,8 +555,8 @@ describe('SlidePropertyEditor', () => {
     );
 
     openStyleDropdown();
-    expect(screen.queryByLabelText('bg')).toBeNull();
-    expect(screen.getByLabelText('fg')).not.toBeNull();
+    expect(screen.queryByLabelText('background color')).toBeNull();
+    expect(screen.getByLabelText('text color')).not.toBeNull();
   });
 
   test("setting a color token in the Style panel writes it to the slide's style map", () => {
@@ -568,7 +568,7 @@ describe('SlidePropertyEditor', () => {
     );
 
     openStyleDropdown();
-    pickHex('header-color', '#123456');
+    pickHex('header color', '#123456');
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const next = onChange.mock.calls[0]![0];
@@ -585,7 +585,7 @@ describe('SlidePropertyEditor', () => {
     );
 
     openStyleDropdown();
-    pickHex('fg', '#eeeeee');
+    pickHex('text color', '#eeeeee');
 
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[1].config.style?.bg).toBe('#111111');
@@ -602,7 +602,7 @@ describe('SlidePropertyEditor', () => {
     );
 
     openStyleDropdown();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear fg' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear text color' }));
 
     const next = onChange.mock.calls[0]![0];
     expect(next.slides[1].config.style?.fg).toBeUndefined();

@@ -166,7 +166,7 @@ test('a slide field moved into the menu still works there', async ({
   // "Slide style" is the last field, so it is the first into the menu.
   await panel.getByText('Slide style', { exact: true }).click();
   // Its dropdown opens in place, inside the menu.
-  await expect(panel.getByText('bg-image', { exact: true })).toBeVisible();
+  await expect(panel.getByText('background image', { exact: true })).toBeVisible();
 });
 
 test('the Variant dropdown sets a layout variant on the current slide, and Custom keeps your own words', async ({

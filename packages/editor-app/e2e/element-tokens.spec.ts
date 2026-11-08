@@ -31,7 +31,7 @@ test('Global style offers a collapsed Headings section whose fields write the to
   // puts on the `.emiljs` container as the matching custom property. (The
   // first slide's h1 is a hero title whose size a variant rule fixes, so the
   // computed size is not the right thing to read here.)
-  const size = headings.getByLabel('h1-font-size', { exact: true });
+  const size = headings.getByLabel('h1 font size', { exact: true });
   await size.fill('2.5');
   await expect
     .poll(() =>
