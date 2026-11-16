@@ -284,20 +284,6 @@
   text-align: start;
 }
 
-/* A short accent bar above the title. It is a zero-height box whose top border
- * is the bar, not a background, so it survives `forced-colors` (which removes
- * backgrounds but keeps borders) and prints with `print-color-adjust`. Pure
- * decoration: generated content, never in the document text. */
-.emiljs
-  .slide:is([data-variant~='title'], [data-variant~='section'])
-  [data-role='title']::before {
-  content: '';
-  display: block;
-  width: 1.2em;
-  margin-block-end: 0.3em;
-  border-block-start: 0.07em solid var(--emiljs-accent);
-}
-
 /* Image/media-forward, minimal chrome: typically pairs with the `full-bleed`
  * *class* (`vocabulary.css`) on the actual media element — a deliberately
  * different name than this *variant* (a whole slide being media-forward) to
