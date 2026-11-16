@@ -159,6 +159,9 @@ function fakeFolder(
       if (text === undefined) throw new Error(`no file at ${path}`);
       return typeof text === 'string' ? new TextEncoder().encode(text) : text;
     },
+    async deleteFile(path: string) {
+      delete files[path];
+    },
     async writeFile(path: string, data: Uint8Array) {
       files[path] = data;
     },
@@ -1737,6 +1740,43 @@ describe('App', () => {
     expect(screen.getByText('assets/bg.png')).not.toBeNull();
     expect(screen.getByText('images/unused.png')).not.toBeNull();
     expect(screen.queryByText('images/cat.png')).toBeNull();
+  });
+
+  // Issue #356: the asset check can delete unreferenced files, after a confirm.
+  test('Check assets deletes orphaned files only after confirmation', async () => {
+    const folder = fakeFolder({
+      'deck.md': '![cat](images/cat.png)\n',
+      'images/cat.png': 'cat-bytes',
+      'images/unused.png': 'unused-bytes',
+    });
+    pickFolderMock.mockResolvedValueOnce(folder);
+    render(<App />);
+    menu('editor-open-folder');
+    await waitFor(() => {
+      expect(screen.getByText(/Opened deck\.md/)).not.toBeNull();
+    });
+    menu('editor-check-assets');
+    await waitFor(() => {
+      expect(screen.getByText('images/unused.png')).not.toBeNull();
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Delete unused files' }),
+    );
+    // Nothing is deleted until confirmed.
+    expect(folder.files['images/unused.png']).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(folder.files['images/unused.png']).toBeDefined();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Delete unused files' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Delete 1 file' }));
+    await waitFor(() => {
+      expect(folder.files['images/unused.png']).toBeUndefined();
+    });
+    expect(folder.files['images/cat.png']).toBeDefined();
+    expect(screen.queryByText('images/unused.png')).toBeNull();
   });
 
   // File > Check Overflow...: needs no folder, and lists nothing for a deck

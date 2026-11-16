@@ -50,6 +50,16 @@ export function describeStorageAdapter(
       expect(await adapter.listFiles()).toEqual(['deck.md']);
     });
 
+    test('deleteFile removes one file and leaves the others', async () => {
+      const adapter = await create();
+      await adapter.writeFile('deck.md', encode('# x'));
+      await adapter.writeFile('assets/a.png', encode('a'));
+
+      await adapter.deleteFile('assets/a.png');
+
+      expect(await adapter.listFiles()).toEqual(['deck.md']);
+    });
+
     test('creates the folders a nested path needs, and lists nested files with relative paths', async () => {
       const adapter = await create();
 

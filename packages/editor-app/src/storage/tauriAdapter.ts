@@ -65,6 +65,10 @@ export class TauriStorageAdapter implements StorageAdapter {
     return readFile(await join(this.root, path));
   }
 
+  async deleteFile(path: string): Promise<void> {
+    await remove(await join(this.root, path));
+  }
+
   async writeFile(path: string, data: Uint8Array): Promise<void> {
     const dest = await join(this.root, path);
     // Nested destinations (`assets/<name>`, or the editor-config sidecar

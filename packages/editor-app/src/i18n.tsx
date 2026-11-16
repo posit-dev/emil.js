@@ -58,6 +58,11 @@ export const appEn = {
   'assets.none': 'No missing or orphaned assets found.',
   'assets.missing': 'Referenced but missing ({count})',
   'assets.orphaned': 'Unreferenced in folder ({count})',
+  'assets.delete': 'Delete unused files',
+  'assets.deleteOne': 'Delete 1 file',
+  'assets.deleteMany': 'Delete {count} files',
+  'assets.deleteWarning':
+    'Unused files are deleted from the folder and cannot be restored.',
 
   // Template mode (issue #345)
   'template.toggle': 'Editing',
@@ -117,6 +122,11 @@ export const appDa: Partial<Record<AppMessageKey, string>> = {
   'assets.none': 'Ingen manglende eller ubrugte ressourcer fundet.',
   'assets.missing': 'Refereret, men mangler ({count})',
   'assets.orphaned': 'Ikke refereret i mappen ({count})',
+  'assets.delete': 'Slet ubrugte filer',
+  'assets.deleteOne': 'Slet 1 fil',
+  'assets.deleteMany': 'Slet {count} filer',
+  'assets.deleteWarning':
+    'Ubrugte filer slettes fra mappen og kan ikke gendannes.',
 
   'template.toggle': 'Redigerer',
   'template.slides': 'Slides',
