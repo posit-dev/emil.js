@@ -24,7 +24,7 @@ Quarto-only span classes become inline styles:
 
 ## Steps (stepped reveal)
 
-emil.js calls Quarto's fragments steps and has one spelling: `{.step}`. There is no `. . .` and no list-level `.incremental`, so expand them.
+emil.js calls Quarto's fragments steps and has one spelling: `{.step}`. There is no `. . .`, so expand it. `.incremental` is supported on a list or a div.
 
 **Pause `. . .`**: Quarto wraps everything after the pause, up to the next pause or the end of the slide, in one fragment. Do the same with a div, and delete the `. . .` line:
 
@@ -49,7 +49,7 @@ When the pause falls between items of one list, or is followed by more items of 
 
 Empty `.fragment` divs that only exist so a script can advance something (`::: {.fragment .advance-slide}`) have no use here: remove them and leave a `CUSTOM_JS` todo.
 
-**Incremental lists**: `.incremental` on a heading (the whole slide), on a div around a list, or `incremental: true` in the YAML means each top-level list item is its own step. Put `{.step}` on each item and remove the `.incremental` marker. `.nonincremental` cancels it.
+**Incremental lists**: `.incremental` on a heading (the whole slide), on a div around a list, or `incremental: true` in the YAML means each top-level list item is its own step. `.incremental` on a list or on a div (`::: incremental`) is supported as is, for a list or for plain paragraphs, so keep it. For a heading `.incremental` (the whole slide) or `incremental: true` in the YAML, wrap the slide's content in `::: incremental`. `.nonincremental` is not supported: put `{.step}` only on the items that should step.
 
 ```md
 - One {.step}

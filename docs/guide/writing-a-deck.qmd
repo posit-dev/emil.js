@@ -85,6 +85,24 @@ Steps reveal one press at a time, in document order. Add `at=` to pin a number: 
 - Shown on the second press {.step}
 ```
 
+To step every item of a list, put `.incremental` on a fenced div around it (or on the list itself). The div also works around plain paragraphs: each paragraph becomes a step. An item you mark `{.step at=2}` yourself keeps its own marking.
+
+```markdown
+::: incremental
+- hello
+- new
+- world
+:::
+
+::: incremental
+hello
+
+new
+
+world
+:::
+```
+
 The numbers are compacted, so a lone `at=5` is one press, not five. Nothing is hidden in the static output, in scroll mode or in print: every step shows in its final state there.
 
 A few more keys cover other shapes of reveal:

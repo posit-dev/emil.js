@@ -16,6 +16,9 @@ A step is an element that appears on a keypress in deck mode. Steps are visible 
 - `at=N` pins a number. Elements with the same number appear together, and a lower number later in the slide reveals earlier
 - Numbers are compacted: a lone `at=5` is one press, not five
 
+- `.incremental` on a fenced div (`::: incremental`) or on a list steps every item. Around a list each item is a step, around plain paragraphs each paragraph is. Items already marked `{.step ...}` keep their own marking
+- There is no global `incremental: true` in the frontmatter
+
 Mistake to avoid: write `at=2`, not `data-step-at=2`. The `data-step-*` names are what the build emits.
 
 ## One element, several steps
