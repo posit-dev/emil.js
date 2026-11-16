@@ -185,7 +185,7 @@
   );
   color: var(
     --emiljs-title-color,
-    var(--emiljs-header-color, var(--emiljs-fg))
+    var(--emiljs-h1-color, var(--emiljs-header-color, var(--emiljs-fg)))
   );
 }
 

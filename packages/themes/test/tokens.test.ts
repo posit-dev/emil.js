@@ -8,9 +8,10 @@ import { fallbackChain, TOKEN_DEFS } from '../src/tokens.js';
 // attribution color, title/quote font-family) — found while auditing test
 // coverage for the tokens this PR adds.
 describe('fallbackChain', () => {
-  test('title-color falls through header-color to fg (shares the heading chain)', () => {
+  test('title-color falls through h1-color and header-color to fg (shares the heading chain)', () => {
     expect(fallbackChain('title-color')).toEqual([
       'title-color',
+      'h1-color',
       'header-color',
       'fg',
     ]);
