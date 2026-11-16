@@ -5,10 +5,6 @@ name: Update snapshots
 # Actions tab after an intentional theme change, then review the image diff.
 on:
   workflow_dispatch:
-  # TEMPORARY: bootstrap the first baselines before this workflow exists on main.
-  push:
-    branches: [test/theme-visual-snapshots]
-    paths: [.github/workflows/update-snapshots.yml]
 
 permissions:
   contents: write
@@ -41,4 +37,3 @@ jobs:
           git add packages/themes/e2e/snapshots.spec.ts-snapshots
           git diff --cached --quiet || git commit -m "test(themes): update visual snapshots"
           git push
-# regenerate

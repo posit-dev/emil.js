@@ -128,6 +128,10 @@ The vocabulary covers headings (`hN-color`, and per level `hN-font-family`, `hN-
 | `aspect` | `--emiljs-aspect` | canvas aspect ratio      | stable (document key, not `style:`) |
 | `basis`  | `--emiljs-basis`  | fixed pixel canvas basis | reserved (not overridable)          |
 
+## Visual snapshots
+
+`pnpm --filter @emiljs/themes test:e2e` includes screenshot tests of the bundled themes (`e2e/snapshots.spec.ts`): a review deck under `default`, `dark` and `editorial`, per slide on screen and in print. Baselines are rendered on Linux only, with fonts pinned to Liberation, so the tests skip on other platforms. After an intentional theme change, run the "Update snapshots" workflow from the Actions tab (it commits new baselines to the branch), then review the image diff in the PR.
+
 ## Class vocabulary (bundled, theme-independent) — Phase 3
 
 - **Location grid:** `top-left` `top` `top-right` `left` `center` `right` `bottom-left` `bottom` `bottom-right`, plus a `pin-slide` modifier.
