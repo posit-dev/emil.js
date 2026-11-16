@@ -5,6 +5,8 @@
  *
  *   - `new deck`  -> `<dir>/deck.md` (`DECK_FILENAME`) with a starter slide or
  *     two, plus an empty `<dir>/assets/` folder.
+ *   - `new theme-package` -> `<name>/` with the CSS, a starter `template.md`,
+ *     `<name>.assets/` and a `package.json` (issue #281).
  *   - `new theme` -> `<name>.css`, a token-bridge-correct theme: every `stable`
  *     token is assigned as `--emiljs-<stem>`, every `unstable` one is listed
  *     commented out, both generated from `@emiljs/themes`'s `TOKEN_DEFS` (the
@@ -13,7 +15,7 @@
  * Nothing existing is ever overwritten: a scaffold target that already exists
  * is an error.
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DECK_FILENAME } from '@emiljs/core';
 import { BUNDLED_THEMES, TOKEN_DEFS } from '@emiljs/themes';
@@ -126,11 +128,7 @@ ${unstable.map((t) => `  /* ${line(t.name)} */`).join('\n')}
 `;
 }
 
-/** Create `<dir>/<name>.css`. Returns the path written. */
-export function newTheme(
-  name: string,
-  options: NewThemeOptions = {},
-): string[] {
+function assertThemeName(name: string): void {
   if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) {
     throw new ScaffoldError(
       `Invalid theme name "${name}": use lowercase letters, digits and hyphens.`,
@@ -141,6 +139,124 @@ export function newTheme(
       `"${name}" is a bundled theme name and would be shadowed by it; pick another.`,
     );
   }
+}
+
+/** The starter `<name>.template.md`: a few layouts that pass `lint-template`. */
+export function templateSource(): string {
+  return `---
+---
+
+---
+layout-name: "Title"
+variant: title
+---
+
+# {placeholder="Click to add title"}
+
+{placeholder="Click to add subtitle"}
+
+***
+
+---
+layout-name: "Content"
+variant: content
+---
+
+## {placeholder="Click to add title"}
+
+{placeholder="Click to add text"}
+
+***
+
+---
+layout-name: "Title with Picture"
+variant: media
+---
+
+## {placeholder="Click to add title"}
+
+:::: {.columns}
+::: {.column}
+{placeholder="Click to add text"}
+:::
+
+::: {.column}
+![Click to add a picture](){placeholder="Click to add a picture"}
+:::
+::::
+`;
+}
+
+/** The font-wiring boilerplate appended to a package's CSS, commented out. */
+const FONT_BOILERPLATE = `
+/* Bundled font: put the file in <name>.assets/fonts/, uncomment, and point a
+ * font token at the family. \`theme:\` resolves inside <name>.assets/.
+ *
+ * @font-face {
+ *   font-family: 'My Font';
+ *   src: url(theme:fonts/my-font.woff2) format('woff2');
+ *   font-display: swap;
+ * }
+ *
+ * Then set \`--emiljs-header-font-family: 'My Font', Georgia, serif;\` above.
+ * Check the font's license allows redistribution and ship its text too.
+ */
+`;
+
+export interface NewThemePackageOptions {
+  /** Directory to create `<name>/` in (default: the working directory). */
+  dir?: string;
+}
+
+/**
+ * Create a template package `<dir>/<name>/` (issue #281): the theme CSS, a
+ * starter `template.md`, an `assets/` directory and a `package.json` whose `"."`
+ * export is the CSS, laid out the way the resolver finds them (siblings sharing
+ * one base name). Returns the paths written.
+ */
+export function newThemePackage(
+  name: string,
+  options: NewThemePackageOptions = {},
+): string[] {
+  assertThemeName(name);
+  const root = join(resolve(options.dir ?? '.'), name);
+  if (existsSync(root) && readdirSync(root).length > 0) {
+    throw new ScaffoldError(`${root} already exists; not overwriting.`);
+  }
+  const assets = join(root, `${name}.assets`);
+  mkdirSync(join(assets, 'fonts'), { recursive: true });
+  const files: Record<string, string> = {
+    [join(root, 'package.json')]:
+      JSON.stringify(
+        {
+          name,
+          version: '0.1.0',
+          description: `The ${name} emil.js theme and layouts.`,
+          type: 'module',
+          exports: { '.': `./${name}.css` },
+          files: [`${name}.css`, `${name}.template.md`, `${name}.assets`],
+          scripts: {
+            lint: `emiljs lint-theme --strict ${name}.css && emiljs lint-template ${name}.css`,
+          },
+        },
+        null,
+        2,
+      ) + '\n',
+    [join(root, `${name}.css`)]: themeSource(name) + FONT_BOILERPLATE,
+    [join(root, `${name}.template.md`)]: templateSource(),
+    [join(assets, '.gitkeep')]: '',
+    [join(assets, 'fonts', '.gitkeep')]: '',
+  };
+  for (const [file, text] of Object.entries(files)) writeFileSync(file, text);
+  return Object.keys(files);
+}
+
+/** Create `<dir>/<name>.css`. Returns the path written. */
+export function newTheme(
+  name: string,
+  options: NewThemeOptions = {},
+): string[] {
+  assertThemeName(name);
   const dir = resolve(options.dir ?? '.');
   const file = join(dir, `${name}.css`);
   if (existsSync(file)) {

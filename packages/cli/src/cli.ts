@@ -10,7 +10,7 @@ import { parse } from '@emiljs/core';
 import { addExtension } from './add.js';
 import { build, type BuildOptions } from './commands/build.js';
 import { checkDeck } from './commands/check.js';
-import { newDeck, newTheme } from './commands/new.js';
+import { newDeck, newTheme, newThemePackage } from './commands/new.js';
 import { createDevServer, type DevOptions } from './commands/dev.js';
 import {
   formatInspect,
@@ -314,10 +314,13 @@ export function createCli() {
   cli
     .command(
       'new <kind> <target>',
-      'Scaffold a project: "new deck <dir>" or "new theme <name>"',
+      'Scaffold a project: "new deck <dir>", "new theme <name>" or "new theme-package <name>"',
     )
     .option('--title <title>', 'Deck title (new deck; default: folder name)')
-    .option('--dir <dir>', 'Where to write the theme CSS (new theme)')
+    .option(
+      '--dir <dir>',
+      'Where to write the theme CSS (new theme) or the package folder (new theme-package)',
+    )
     .action((kind: string, target: string, options: NewCliOptions) =>
       run('new', options, () => {
         let written: string[];
@@ -325,8 +328,12 @@ export function createCli() {
           written = newDeck(target, { title: options.title });
         } else if (kind === 'theme') {
           written = newTheme(target, { dir: options.dir });
+        } else if (kind === 'theme-package') {
+          written = newThemePackage(target, { dir: options.dir });
         } else {
-          throw new Error('usage: emiljs new deck <dir> | new theme <name>');
+          throw new Error(
+            'usage: emiljs new deck <dir> | new theme <name> | new theme-package <name>',
+          );
         }
         return {
           written,
@@ -368,6 +375,37 @@ export function createCli() {
               files: results,
               ...lint.countFindings(all),
               passed: !lint.failsLint(all, options.strict === true),
+            },
+          };
+        }),
+    );
+
+  cli
+    .command(
+      'lint-template <...files>',
+      "Check a template package's layout skeletons (<name>.css or <name>.template.md) against its theme",
+    )
+    .option('--strict', 'Exit non-zero on warnings too (errors always fail)')
+    .action(
+      async (files: string[], options: JsonOption & { strict?: boolean }) =>
+        run('lint-template', options, async () => {
+          const lint = await import('./commands/lint-theme.js');
+          const tpl = await import('./commands/lint-template.js');
+          const results = files.map((file) => ({
+            file,
+            findings: tpl.lintTemplateFile(file),
+          }));
+          const all = results.flatMap((r) => r.findings);
+          const strict = options.strict === true;
+          if (lint.failsLint(all, strict)) process.exitCode = 1;
+          return {
+            lines: results.flatMap((r) =>
+              lint.formatFindings(r.file, r.findings),
+            ),
+            data: {
+              files: results,
+              ...lint.countFindings(all),
+              passed: !lint.failsLint(all, strict),
             },
           };
         }),
