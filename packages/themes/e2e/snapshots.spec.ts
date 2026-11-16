@@ -79,11 +79,15 @@ test.describe('theme snapshots', () => {
   for (const theme of themes) {
     test(`${theme}: screen`, async ({ page }) => {
       await render(page, theme);
-      await expect(page).toHaveScreenshot(`${theme}-screen.png`, {
-        fullPage: true,
-        animations: 'disabled',
-        maxDiffPixelRatio: 0.002,
-      });
+      const slides = page.locator('.slide');
+      const count = await slides.count();
+      expect(count).toBe(4);
+      for (let i = 0; i < count; i++) {
+        await expect(slides.nth(i)).toHaveScreenshot(
+          `${theme}-screen-${i + 1}.png`,
+          { animations: 'disabled', maxDiffPixelRatio: 0.002 },
+        );
+      }
     });
 
     test(`${theme}: print`, async ({ page }) => {

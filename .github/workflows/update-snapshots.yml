@@ -41,3 +41,4 @@ jobs:
           git add packages/themes/e2e/snapshots.spec.ts-snapshots
           git diff --cached --quiet || git commit -m "test(themes): update visual snapshots"
           git push
+# regenerate
