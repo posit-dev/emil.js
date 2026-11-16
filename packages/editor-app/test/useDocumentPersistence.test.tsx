@@ -132,6 +132,7 @@ describe('useDocumentPersistence', () => {
       label: adapter.label,
       resolveUrl: (path) => adapter.resolveUrl(path),
       listTopLevelFiles: () => adapter.listTopLevelFiles(),
+      deleteFile: (path) => adapter.deleteFile(path),
       readFile: (path) => adapter.readFile(path),
       writeFile: async (path, data) => {
         if (failNext) throw new Error('disk full');
@@ -170,6 +171,7 @@ describe('useDocumentPersistence', () => {
       label: adapter.label,
       resolveUrl: (path) => adapter.resolveUrl(path),
       listTopLevelFiles: () => adapter.listTopLevelFiles(),
+      deleteFile: (path) => adapter.deleteFile(path),
       readFile: (path) => adapter.readFile(path),
       writeFile: async (path, data) => {
         writing = true;
@@ -210,6 +212,7 @@ describe('useDocumentPersistence', () => {
       label: adapter.label,
       resolveUrl: (path) => adapter.resolveUrl(path),
       listTopLevelFiles: () => adapter.listTopLevelFiles(),
+      deleteFile: (path) => adapter.deleteFile(path),
       readFile: (path) => adapter.readFile(path),
       writeFile: async (path, data) => {
         writes += 1;
@@ -390,6 +393,7 @@ describe('useDocumentPersistence autosave', () => {
       label: inner.label,
       resolveUrl: (path) => inner.resolveUrl(path),
       listTopLevelFiles: () => inner.listTopLevelFiles(),
+      deleteFile: (path) => inner.deleteFile(path),
       readFile: (path) => inner.readFile(path),
       writeFile: async (path, data) => {
         stats.attempts += 1;

@@ -31,4 +31,6 @@ export interface StorageAdapter extends UrlResolver {
   readFile(path: string): Promise<Uint8Array>;
   /** Write raw bytes to one file, given a path relative to the folder root. */
   writeFile(path: string, data: Uint8Array): Promise<void>;
+  /** Delete one file, given a path relative to the folder root. Used to clean up unreferenced assets (issue #356). */
+  deleteFile(path: string): Promise<void>;
 }

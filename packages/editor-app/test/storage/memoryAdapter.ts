@@ -37,4 +37,8 @@ export class MemoryStorageAdapter implements StorageAdapter {
   async writeFile(path: string, data: Uint8Array): Promise<void> {
     this.files.set(path, data);
   }
+
+  async deleteFile(path: string): Promise<void> {
+    this.files.delete(path);
+  }
 }

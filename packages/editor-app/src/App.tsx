@@ -240,6 +240,7 @@ export function App(): React.JSX.Element {
   // Bumped to remount `<Deck>` at `currentIndex` (session restore).
   const [deckEpoch, setDeckEpoch] = useState(0);
   const [assetAudit, setAssetAudit] = useState<AssetAudit | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   // The bar's rows: the left section's (styling controls; `EditorCanvas` still
   // calls it `navBarEl`), the middle section's (the contextual toolbar) and the
@@ -1468,7 +1469,20 @@ export function App(): React.JSX.Element {
   async function handleCheckAssets(): Promise<void> {
     if (!adapter) return;
     const files = await adapter.listFiles();
+    setConfirmingDelete(false);
     setAssetAudit(findAssetIssues(deck, files));
+  }
+
+  /** Issue #356: delete the audit's unreferenced files (the dialog asks first), then re-scan. */
+  async function handleDeleteOrphans(): Promise<void> {
+    if (!adapter || !assetAudit) return;
+    setConfirmingDelete(false);
+    try {
+      for (const file of assetAudit.orphaned) await adapter.deleteFile(file);
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : String(err));
+    }
+    setAssetAudit(findAssetIssues(deck, await adapter.listFiles()));
   }
 
   return (
@@ -2017,6 +2031,39 @@ export function App(): React.JSX.Element {
                         </li>
                       ))}
                     </ul>
+                    {confirmingDelete ? (
+                      <div style={{ marginTop: '0.6rem' }}>
+                        <p style={{ margin: '0 0 0.4rem' }}>
+                          {t('assets.deleteWarning')}
+                        </p>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteOrphans()}
+                          >
+                            {assetAudit.orphaned.length === 1
+                              ? t('assets.deleteOne')
+                              : t('assets.deleteMany', {
+                                  count: assetAudit.orphaned.length,
+                                })}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingDelete(false)}
+                          >
+                            {t('dialog.cancel')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        style={{ marginTop: '0.6rem' }}
+                        onClick={() => setConfirmingDelete(true)}
+                      >
+                        {t('assets.delete')}
+                      </button>
+                    )}
                   </section>
                 )}
               </>
