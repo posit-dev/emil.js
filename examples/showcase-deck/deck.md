@@ -625,6 +625,21 @@ footer: "variant: section"
 
 ***
 
+## Incremental
+
+::: incremental
+- A list in an `incremental` div
+- steps one item at a time
+:::
+
+::: incremental
+So do plain paragraphs
+
+each one its own step
+:::
+
+***
+
 ## Step constructs
 
 <style>

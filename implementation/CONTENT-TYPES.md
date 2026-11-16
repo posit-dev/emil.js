@@ -43,7 +43,7 @@ Status legend:
 - **Task lists (`- [ ]` / `- [x]`)** — Done. _Quarto MD basics._ `markdown-it-task-lists` (`packages/core/src/render.ts`), default options (checkboxes always `disabled`, no `<label>` wrapper — this is static content, not an interactive control, SPEC A17); `input` added to the sanitizer's `allowedTags`/`allowedAttributes`. Fixture: [`16-task-lists`](../packages/contract/fixtures/16-task-lists); unit tests: `packages/core/test/markdown-constructs.test.ts`.
 - **Definition lists** — Done. _Quarto MD basics._ `markdown-it-deflist` (`packages/core/src/render.ts`); `dl`/`dt`/`dd` added to the sanitizer's `allowedTags`. Fixture: [`17-definition-lists`](../packages/contract/fixtures/17-definition-lists); unit tests: `packages/core/test/markdown-constructs.test.ts`.
 
-Incremental lists (`.incremental`) are deferred, out of this doc's scope for now — list sugar over steps isn't being picked up currently. Tracked as [issue #185](https://github.com/EmilHvitfeldt/emil.js/issues/185).
+Incremental lists (`.incremental`) are supported as sugar over steps (SPEC A8, [issue #185](https://github.com/EmilHvitfeldt/emil.js/issues/185)): on a list, or on a fenced div around a list or plain paragraphs. A global `incremental: true` is not.
 
 **Decided (issue #186): no `. . .` pause syntax.** Quarto's reveal.js format also supports a `. . .` (three spaced dots) line as pause/fragment-break sugar, distinct from `.step` (SPEC A8; the earlier `.fragment` spelling was renamed). emil.js does not add this as authoring sugar; `.step` is the one supported spelling for a step, and this is a documented difference from Quarto rather than a parity gap to close.
 
