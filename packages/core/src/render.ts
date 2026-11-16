@@ -830,6 +830,72 @@ function isSelectorLike(selector: string): boolean {
   return !quote && stack.length === 0;
 }
 
+function hasClass(token: Token, name: string): boolean {
+  return (token.attrGet('class') ?? '').split(/\s+/).includes(name);
+}
+
+function markStep(token: Token): void {
+  if (token.attrGet('data-step') == null && !hasClass(token, 'step')) {
+    token.attrSet('data-step', '');
+  }
+}
+
+/** The index of the token that closes the open token at `open`. */
+function closeIndex(tokens: Token[], open: number): number {
+  const level = tokens[open]!.level;
+  for (let j = open + 1; j < tokens.length; j++) {
+    const t = tokens[j]!;
+    if (t.nesting === -1 && t.level === level) return j;
+  }
+  return tokens.length;
+}
+
+/** Make each direct item of the list opening at `open` a step. */
+function stepListItems(tokens: Token[], open: number): void {
+  const itemLevel = tokens[open]!.level + 1;
+  const end = closeIndex(tokens, open);
+  for (let j = open + 1; j < end; j++) {
+    const t = tokens[j]!;
+    if (t.type === 'list_item_open' && t.level === itemLevel) markStep(t);
+  }
+}
+
+const LIST_OPEN = new Set(['bullet_list_open', 'ordered_list_open']);
+
+/**
+ * The `.incremental` sugar (issue #185): a list carrying the class makes each
+ * of its items a step, and a fenced div carrying it makes each of its direct
+ * children a step, except that a list child contributes its items rather than
+ * itself, so `::: incremental` around a list and around plain paragraphs both
+ * reveal one item at a time. An element the author already marked `.step` keeps
+ * its own marking (so `{.step at=2}` still pins a number). The class stays on
+ * the element as a styling hook.
+ */
+function expandIncremental(tokens: Token[]): void {
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]!;
+    if (!hasClass(token, 'incremental')) continue;
+    if (LIST_OPEN.has(token.type)) {
+      stepListItems(tokens, i);
+    } else if (token.type === 'container_div_open') {
+      const childLevel = token.level + 1;
+      const end = closeIndex(tokens, i);
+      for (let j = i + 1; j < end; j++) {
+        const child = tokens[j]!;
+        if (
+          child.level !== childLevel ||
+          child.nesting === -1 ||
+          child.type === 'inline'
+        ) {
+          continue;
+        }
+        if (LIST_OPEN.has(child.type)) stepListItems(tokens, j);
+        else markStep(child);
+      }
+    }
+  }
+}
+
 const REMOVED_FRAGMENT_MESSAGE =
   '`.fragment` was renamed to `.step` (and `data-fragment-index` to `at`, as in `{.step at=2}`)';
 
@@ -864,6 +930,7 @@ const REMOVED_FRAGMENT_MESSAGE =
  *   below rather than sharing the text-block branch.
  */
 function processAttributeTokens(tokens: Token[]): void {
+  expandIncremental(tokens);
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]!;
     const classAttr = token.attrGet('class');

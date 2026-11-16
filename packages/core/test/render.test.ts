@@ -665,6 +665,57 @@ describe('.step authoring sugar (SPEC A8)', () => {
   });
 });
 
+describe('.incremental authoring sugar (issue #185)', () => {
+  const count = (html: string) => (html.match(/data-step=""/g) ?? []).length;
+
+  test('a fenced div around a list steps each item', () => {
+    const html = renderMarkdown(
+      '::: incremental\n- hello\n- new\n- world\n:::\n',
+      false,
+    );
+    expect(count(html)).toBe(3);
+    expect(html).toContain('<li data-step="">hello</li>');
+    expect(html).not.toMatch(/<ul[^>]*data-step/);
+  });
+
+  test('a fenced div around paragraphs steps each paragraph', () => {
+    const html = renderMarkdown(
+      '::: incremental\nhello\n\nnew\n\nworld\n:::\n',
+      false,
+    );
+    expect(count(html)).toBe(3);
+    expect(html).toContain('<p data-step="">hello</p>');
+    expect(html).not.toMatch(/<div[^>]*data-step/);
+  });
+
+  test('a list with the class steps its items', () => {
+    const html = renderMarkdown('- a\n- b\n{.incremental}\n', false);
+    expect(count(html)).toBe(2);
+  });
+
+  test('nested sublist items are not stepped', () => {
+    const html = renderMarkdown(
+      '::: incremental\n- a\n  - inner\n- b\n:::\n',
+      false,
+    );
+    expect(count(html)).toBe(2);
+  });
+
+  test('an explicit .step on an item keeps its own attributes', () => {
+    const html = renderMarkdown(
+      '::: incremental\n- a {.step at=3}\n- b\n:::\n',
+      false,
+    );
+    expect(count(html)).toBe(2);
+    expect(html).toContain('data-step-at="3"');
+  });
+
+  test('a div without the class is untouched', () => {
+    const html = renderMarkdown('::: foo\n- a\n- b\n:::\n', false);
+    expect(html).not.toContain('data-step');
+  });
+});
+
 describe('step constructs (SPEC A45)', () => {
   test('count=N becomes data-step-count', () => {
     const html = renderMarkdown('- Code {.step count=3}\n', false);
