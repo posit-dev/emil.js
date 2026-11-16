@@ -82,7 +82,7 @@ Set under `style:` at document or slide level. The name is a hyphenated stem, an
 | `h4-color` | unstable | `header-color` → `fg` |
 | `h5-color` | unstable | `header-color` → `fg` |
 | `h6-color` | unstable | `header-color` → `fg` |
-| `title-color` | unstable | `header-color` → `fg` |
+| `title-color` | unstable | `h1-color` → `header-color` → `fg` |
 | `quote-color` | unstable | `fg` |
 | `subtitle-color` | unstable | `muted` |
 | `attribution-color` | unstable | `muted` |

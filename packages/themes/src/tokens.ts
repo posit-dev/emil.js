@@ -138,7 +138,7 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
     name: 'title-color',
     group: 'color',
     tier: 'unstable',
-    fallback: 'header-color',
+    fallback: 'h1-color',
   },
   { name: 'quote-color', group: 'color', tier: 'unstable', fallback: 'fg' },
   {

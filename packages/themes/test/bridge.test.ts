@@ -156,7 +156,7 @@ describe('CSS token bridge', () => {
     // (prettier), unlike the single-line chains below.
     const collapsed = rulesCss.replace(/\s+/g, ' ');
     expect(collapsed).toContain(
-      'color: var( --emiljs-title-color, var(--emiljs-header-color, var(--emiljs-fg)) )',
+      'color: var( --emiljs-title-color, var(--emiljs-h1-color, var(--emiljs-header-color, var(--emiljs-fg))) )',
     );
     expect(rulesCss).toContain(
       'color: var(--emiljs-subtitle-color, var(--emiljs-muted))',
