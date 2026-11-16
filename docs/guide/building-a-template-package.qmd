@@ -130,13 +130,29 @@ The theme's own token values name the family as the first stack entry, with a fa
 
 When themes are layered (`theme: [sunrise, overrides]`), a `theme:` reference is looked up in the active (last) theme first and then in the earlier ones, so `sunrise`'s font keeps loading under a theme layered on top of it. Check the font's license allows redistribution before bundling it (the SIL Open Font License does) and ship the license text next to the file.
 
-## Planned, not yet available
+## Scaffolding a package
 
-The rest of what "template package" is meant to cover is still open work:
+`emiljs new theme-package sunrise` writes the whole layout below, ready to edit ([issue #281](https://github.com/EmilHvitfeldt/emil.js/issues/281)):
 
-- **Scaffold + validation tooling** ([issue #281](https://github.com/EmilHvitfeldt/emil.js/issues/281)) — a CLI command to generate a starter template package, and a lint step that checks a `template.md`'s skeletons against the paired theme's declared tokens/classes. The theme half of validation exists today: `emiljs lint-theme --strict theme.css` checks the CSS (see [Writing a theme](writing-a-theme.qmd#checking-your-theme)), and is worth running in your package's CI. Checking the skeletons is still open.
+```
+sunrise/
+├── package.json          # "." exports ./sunrise.css; a `lint` script
+├── sunrise.css           # tokens + a commented @font-face
+├── sunrise.template.md   # Title, Content, Title with Picture
+└── sunrise.assets/
+    └── fonts/
+```
 
-This page will gain sections for each once they ship — see the [template-system epic (#268)](https://github.com/EmilHvitfeldt/emil.js/issues/268) for the overall plan.
+The files sit at the package root, so there is no build step: the CSS, the template and the assets directory are siblings sharing one base name, which is how the resolver finds them.
+
+## Checking the package
+
+Two linters cover a package, and both belong in its CI (the scaffold's `npm run lint` runs them):
+
+- `emiljs lint-theme --strict sunrise.css` checks the CSS (see [Writing a theme](writing-a-theme.qmd#checking-your-theme)).
+- `emiljs lint-template sunrise.css` checks the skeletons against that CSS. It catches a duplicate `layout-name`, a `variant:` the theme never styles, a `.class` no loaded CSS defines, a `style:` key that is not a registered token, a slide with no `layout-name`, and a `theme:<ref>` (in a skeleton or an `@font-face`) that `sunrise.assets/` does not hold. Errors fail the run; warnings fail it with `--strict`.
+
+"Loaded CSS" means what a build loads: core's base CSS, the shared rules, the `default` tokens and class vocabulary, then your CSS, so a skeleton may use `.columns` and the bundled variants without the theme redefining them.
 
 ## Worked example
 

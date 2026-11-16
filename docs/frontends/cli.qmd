@@ -75,6 +75,22 @@ emiljs lint-theme sunrise.css
 
 `build` and `dev` run the same lint on a theme the deck brings itself (a local `.css` path or an npm package) and print its errors and warnings as one non-blocking warning.
 
+## `emiljs new theme-package`
+
+Scaffold a [template package](../guide/building-a-template-package.qmd): `emiljs new theme-package sunrise` writes `sunrise/` with the theme CSS (and a commented `@font-face`), a starter `sunrise.template.md`, `sunrise.assets/`, and a `package.json`. `--dir <dir>` chooses where the folder is created.
+
+## `emiljs lint-template`
+
+Check a template package's layout skeletons against its theme: unique layout names, variants and classes the CSS actually defines, registered `style:` tokens, and `theme:` assets that exist.
+
+```sh
+emiljs lint-template sunrise/sunrise.css
+```
+
+| Option     | Description                                                          |
+| ---------- | -------------------------------------------------------------------- |
+| `--strict` | Exit non-zero on warnings too. Errors (duplicate names, unknown tokens) always fail. |
+
 ## JSON output
 
 Every command accepts `--json` to emit machine-readable JSON for errors and results.
