@@ -6,9 +6,13 @@
  * is idempotent.
  */
 import { stringify as stringifyYaml } from 'yaml';
+import { originalFrontmatterSource } from './frontmatterSource.js';
 import type { Deck } from './types.js';
 
 function fence(obj: Record<string, unknown>): string {
+  // Unchanged frontmatter keeps its original text (issue #350).
+  const original = originalFrontmatterSource(obj);
+  if (original !== null) return `---\n${original}\n---`;
   // yaml.stringify appends a trailing newline; trim it so the fence is tight.
   return `---\n${stringifyYaml(obj).trimEnd()}\n---`;
 }

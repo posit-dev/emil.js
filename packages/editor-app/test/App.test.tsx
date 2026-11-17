@@ -1951,8 +1951,9 @@ describe('template mode', () => {
       },
       { timeout: WAIT_MS },
     );
-    expect(textOf(folder.files['deck.template.md'])).toContain(
-      'layout-name: Title',
+    // The bundled skeleton keeps its original quoting (issue #350).
+    expect(textOf(folder.files['deck.template.md'])).toMatch(
+      /layout-name: "?Title"?$/m,
     );
     expect(folder.files['deck.md']).toBe('# Only deck');
   });
@@ -1991,8 +1992,8 @@ describe('template mode', () => {
     menu('editor-save');
     await waitFor(
       () => {
-        expect(textOf(folder.files['deck.template.md'])).toContain(
-          'layout-name: Title',
+        expect(textOf(folder.files['deck.template.md'])).toMatch(
+          /layout-name: "?Title"?$/m,
         );
       },
       { timeout: WAIT_MS },
