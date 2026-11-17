@@ -287,7 +287,7 @@ In `emiljs dev`, editing a local extension (its files, or a module it imports) r
 |-------|------------------|-------|
 | `emiljs build`, `dev`, `export` | Yes | `build --check` loads them too |
 | Quarto `format: emiljs` | Yes | Reads `emiljs-extensions/` next to the document, with the same loader. `shiki` and `katex` are built in, `graphviz` is not available |
-| Editor app | First-party only | A local file or folder extension is reported and the deck shows without it |
+| Editor app | Yes | Reads `emiljs-extensions/` next to the open deck (folder, `.js` or `.mjs`) and `./` paths, through the app's file access. A local module must be self-contained, since a relative `import` inside it does not resolve there. An entry that cannot be loaded is reported and the deck shows without it. A malformed `extensions` entry, or an option that breaks an extension's schema, is reported too |
 
 ## Trust
 
@@ -301,4 +301,4 @@ An extension is code that runs in the build, so it only runs on a trusted build:
 
 - Loading from `node_modules`, and publishing to npm.
 - The `vocabulary.layouts` names are carried and reported, but nothing checks a layout name in a deck against them.
-- Loading local extensions in the editor app.
+- Relative `import`s inside a local extension in the editor app (a single self-contained module or folder works).

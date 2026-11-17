@@ -64,6 +64,7 @@ export {
   extensionCss,
   extensionsKeySchema,
   mergeExtensionTemplates,
+  validateExtensionsKey,
   SUPPORTED_EXTENSION_API_VERSION,
 } from './extensions.js';
 export type {
