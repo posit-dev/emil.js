@@ -109,13 +109,16 @@ describe('resolveThemeCss', () => {
 
 describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
   const cwd = process.cwd();
+  // Frontmatter keeps its original text (issue #350), so a value may or may not be quoted.
+  const layoutName = (name: string, flags = 'm') =>
+    new RegExp(`layout-name: "?${name}"?$`, flags);
 
   test.skipIf(!bundledReady)(
     'resolves a bundled theme name to its own layout-skeleton deck, baseline included',
     () => {
       const md = resolveTemplateDeck('default', cwd);
-      expect(md).toContain('layout-name: Title');
-      expect(md).toContain('layout-name: Quote');
+      expect(md).toMatch(layoutName('Title'));
+      expect(md).toMatch(layoutName('Quote'));
     },
   );
 
@@ -139,8 +142,8 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
         '---\n---\n\n---\nlayout-name: "Custom"\n---\n\n# Custom\n',
       );
       const md = resolveTemplateDeck('./brand.css', dir);
-      expect(md).toContain('layout-name: Custom');
-      expect(md).toContain('layout-name: Title');
+      expect(md).toMatch(layoutName('Custom'));
+      expect(md).toMatch(layoutName('Title'));
     },
   );
 
@@ -154,7 +157,7 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
         '---\n---\n\n---\nlayout-name: "Title"\n---\n\n# Branded title\n',
       );
       const md = resolveTemplateDeck('./brand.css', dir);
-      expect(md.match(/layout-name: Title$/gm)).toHaveLength(1);
+      expect(md.match(layoutName('Title', 'gm'))).toHaveLength(1);
       expect(md).toContain('# Branded title');
       expect(md).not.toContain('Click to add subtitle'); // only the baseline Title skeleton has this line
     },
@@ -183,8 +186,8 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
         '---\nlayout-name: "Only"\n---\n\n# Only\n',
       );
       const md = resolveTemplateDeck('default', dir, undefined, 'talk.md');
-      expect(md).toContain('layout-name: Title');
-      expect(md).not.toMatch(/layout-name: Only$/m);
+      expect(md).toMatch(layoutName('Title'));
+      expect(md).not.toMatch(layoutName('Only'));
     },
   );
 
@@ -198,8 +201,8 @@ describe('resolveTemplateDeck (SPEC A27, issue #271)', () => {
         '---\n---\n\n---\nlayout-name: "Override"\n---\n\n# Override\n',
       );
       const md = resolveTemplateDeck(['default', './over.css'], dir);
-      expect(md).toContain('layout-name: Override');
-      expect(md).toContain('layout-name: Title');
+      expect(md).toMatch(layoutName('Override'));
+      expect(md).toMatch(layoutName('Title'));
     },
   );
 });
