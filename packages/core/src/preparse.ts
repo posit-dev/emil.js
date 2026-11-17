@@ -7,6 +7,7 @@
  * `***` (never `---`) and lifting fences here avoids that collision entirely.
  */
 import { parse as parseYaml, YAMLParseError } from 'yaml';
+import { rememberFrontmatterSource } from './frontmatterSource.js';
 
 /** The frontmatter YAML could not be parsed. `line`/`column` are 1-based positions in the whole deck source. */
 export class FrontmatterYamlError extends Error {
@@ -100,6 +101,7 @@ function extractLeadingFrontmatter(
     parsed && typeof parsed === 'object' && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
+  rememberFrontmatterSource(frontmatter, yamlSource);
   const rest = lines.slice(close + 1).join('\n');
   return { frontmatter, rest, consumed: close + 1 };
 }
