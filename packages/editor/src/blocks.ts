@@ -252,18 +252,23 @@ function lineHasFlag(line: string, name: string): boolean {
 /**
  * Whether a trailing `{name=true}` on the block's own last line is a safe
  * home for a boolean flag: a heading or a plain paragraph, where
- * `markdown-it-attrs` attaches the attribute to the block itself. Everything
- * else (images, lists, quotes, tables, code, raw HTML, containers) falls back
- * to a fenced-div wrapper, since a trailing attribute there lands on an inner
- * element or isn't attribute syntax at all.
+ * `markdown-it-attrs` attaches the attribute to the block itself. This is an
+ * allow-list: only an ATX heading, or a paragraph whose every line opens with
+ * a letter or digit (at most three spaces of indent), qualifies. Everything
+ * else falls back to a fenced-div wrapper, so a construct this function has
+ * never heard of (display math, a footnote, a line block) is wrapped, never
+ * corrupted. A `|` anywhere (a table without edge pipes), a numbered-list
+ * marker and a line holding a `$$` (a display-math delimiter) also fall back.
  */
 function canFlagInline(lines: string[]): boolean {
   if (CONTAINER_FENCE_OPEN.test(lines[0]!)) return false;
   if (lines.length === 1 && /^#{1,6}\s/.test(lines[0]!)) return true;
   return lines.every(
     (line) =>
-      !/^\s*([-*+>|`~:<!\[#]|\d+[.)]|={2,}|-{3,})/.test(line) &&
-      !line.includes('|'),
+      /^ {0,3}[\p{L}\p{N}]/u.test(line) &&
+      !/^ {0,3}\d+[.)](\s|$)/.test(line) &&
+      !line.includes('|') &&
+      !line.includes('$$'),
   );
 }
 

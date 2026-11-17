@@ -82,7 +82,7 @@ See [Classes](../reference/classes.qmd) and [Variants](../reference/variants.qmd
 
 - **Aa** matches case, **ab** matches whole words, and **.\*** treats the search as a regular expression.
 - The list shows every match. <kbd>Enter</kbd> or the arrow buttons step through them, and choosing one goes to its slide and selects its block. <kbd>Shift+Enter</kbd> steps backward.
-- **Replace** (or <kbd>Cmd/Ctrl+Alt+F</kbd>) adds a replace row. **Replace** swaps the current match, and **Replace all** swaps every match in the deck as a single undo step. In regular expression mode, `$1` and `$&` work in the replacement.
+- **Replace** (or <kbd>Cmd/Ctrl+Alt+F</kbd>) adds a replace row. **Replace** swaps the current match, and **Replace all** swaps every match in the deck as a single undo step. Matches in a [locked](selecting-and-moving.qmd#locking-and-hiding) block or slide are listed but never replaced. In regular expression mode, `$1` and `$&` work in the replacement.
 - <kbd>Escape</kbd> closes the panel.
 
 ## Related

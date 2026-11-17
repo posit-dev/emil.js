@@ -196,17 +196,12 @@ export function FindPanel({
       bySlide.set(match.slide, [...(bySlide.get(match.slide) ?? []), match]);
     }
     for (const [slideIndex, slideMatches] of bySlide) {
-      edits.push({
-        index: slideIndex,
-        source: replaceMatches(
-          deck.slides[slideIndex]!.source,
-          slideMatches,
-          replacement,
-          options,
-        ),
-      });
+      const before = deck.slides[slideIndex]!.source;
+      const source = replaceMatches(before, slideMatches, replacement, options);
+      // A slide whose matches are all locked comes back unchanged: no edit.
+      if (source !== before) edits.push({ index: slideIndex, source });
     }
-    editSlides(edits);
+    if (edits.length > 0) editSlides(edits);
   }
 
   function toggle(key: keyof FindOptions): void {
@@ -332,14 +327,19 @@ export function FindPanel({
           />
           <button
             type="button"
-            disabled={matches.length === 0}
+            disabled={matches.length === 0 || !!matches[current]?.locked}
+            title={
+              matches[current]?.locked
+                ? 'This match is in a locked element'
+                : undefined
+            }
             onClick={replaceCurrent}
           >
             Replace
           </button>
           <button
             type="button"
-            disabled={matches.length === 0}
+            disabled={matches.every((match) => match.locked)}
             onClick={replaceAll}
           >
             Replace all
