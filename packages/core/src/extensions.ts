@@ -546,3 +546,30 @@ export function extensionsKeySchema(
     },
   };
 }
+
+/**
+ * Checks a deck's `extensions` value against `extensionsKeySchema` for the
+ * loaded extensions, returning one readable line per problem (empty when it is
+ * valid). For hosts that show findings as they are found, such as the editor.
+ */
+export function validateExtensionsKey(
+  value: unknown,
+  optionsSchemas: ReadonlyArray<{
+    name: string;
+    schema: Record<string, unknown>;
+  }>,
+): string[] {
+  if (value === undefined) return [];
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  try {
+    const validate = ajv.compile(extensionsKeySchema(optionsSchemas));
+    if (validate(value)) return [];
+    // `anyOf` and `if`/`then` add noise lines; keep the ones that name a value.
+    const lines = (validate.errors ?? [])
+      .filter((e) => e.keyword !== 'anyOf' && e.keyword !== 'if')
+      .map((e) => `extensions${e.instancePath} ${e.message ?? 'is invalid'}`);
+    return [...new Set(lines)];
+  } catch (e) {
+    return [`extensions: could not be validated (${(e as Error).message})`];
+  }
+}

@@ -409,10 +409,10 @@ export function App(): React.JSX.Element {
     // Only a change of the registration remounts; `deck` is read as it is then.
   }, [highlightEpoch]);
 
-  // The deck's first-party extensions (`graphviz`), loaded on demand; the slides
+  // The deck's extensions (first-party `graphviz`, and local ones from the deck's folder); the slides
   // are memoized, so a change of the registry remounts `<Deck>` the same way.
   const { registry: extensionRegistry, epoch: extensionEpoch } =
-    useDeckExtensions(deck.frontmatter, showStatus);
+    useDeckExtensions(deck.frontmatter, showStatus, adapter ?? undefined);
   useEffect(() => {
     if (extensionEpoch === 0) return;
     setDeckSeed(currentSeed());

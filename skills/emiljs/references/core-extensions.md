@@ -121,6 +121,6 @@ An extension is code that runs in the build, so it runs only on a trusted build:
 - The `vocabulary.layouts` names are carried and reported but nothing constrains a layout name in a deck.
 - Nothing about Shiki and KaTeX is left for later: they are the built-in extensions (above).
 - Loading from `node_modules`, and publishing to npm.
-- In the editor app only the first-party extensions load (today `graphviz`); a local file or folder extension is reported and the deck shows without it.
+- The editor app loads the first-party extensions (today `graphviz`) and local ones from `emiljs-extensions/` or a `./` path next to the open deck; a local module must be self-contained (a relative `import` inside it does not resolve there), and an entry that cannot be loaded is reported while the deck shows without it.
 
 See [core-frontmatter](core-frontmatter.md) for the `extensions` key and [core-cli](core-cli.md) for the flags.
