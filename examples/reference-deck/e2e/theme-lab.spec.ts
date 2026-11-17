@@ -59,7 +59,7 @@ test('the footer is set at the chrome size, inside the content padding', async (
   expect(paddingLeft).not.toBe('0px');
 });
 
-test('cover and section slides are left-aligned with an accent bar; a statement stays centered', async ({
+test('cover and section slides are left-aligned with no decoration above the title; a statement stays centered', async ({
   page,
 }) => {
   for (const variant of ['title', 'section']) {
@@ -77,18 +77,11 @@ test('cover and section slides are left-aligned with an accent bar; a statement 
       return (range.getBoundingClientRect().left - s.left) / s.width;
     });
     expect(left).toBeLessThan(0.1);
-    // The bar is a border, not a background, so forced-colors keeps it.
-    const bar = await title.evaluate((el) => {
-      const s = getComputedStyle(el, '::before');
-      return {
-        border: parseFloat(s.borderBlockStartWidth),
-        height: parseFloat(s.height),
-        background: s.backgroundColor,
-      };
-    });
-    expect(bar.border).toBeGreaterThan(0);
-    expect(bar.height).toBe(0);
-    expect(bar.background).toBe('rgba(0, 0, 0, 0)');
+    // No decoration above the title.
+    const before = await title.evaluate(
+      (el) => getComputedStyle(el, '::before').content,
+    );
+    expect(['none', 'normal']).toContain(before);
   }
   const statement = page.locator('section.slide[data-variant="statement"]');
   await expect(statement.locator('.emiljs-surface')).toHaveCSS(
