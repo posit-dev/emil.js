@@ -128,3 +128,34 @@ describe('replaceMatches', () => {
     expect(replaceMatches(s.source, literal, '$1', opts())).toBe('$1 smith');
   });
 });
+
+describe('locked elements (issue #556)', () => {
+  it('marks matches in a locked block, but still finds them', () => {
+    const s = slide('foo {locked=true}\n\nfoo');
+    const found = findInDeck([s], 'foo', opts());
+    expect(found.map((m) => m.locked)).toEqual([true, false]);
+  });
+
+  it('replaceMatches leaves matches in locked blocks alone', () => {
+    const s = slide('# foo {locked=true}\n\nfoo');
+    const found = findInDeck([s], 'foo', opts());
+    expect(replaceMatches(s.source, found, 'bar', opts())).toBe(
+      '# foo {locked=true}\n\nbar',
+    );
+  });
+
+  it('a block inside a fenced wrapper lock is skipped too', () => {
+    const s = slide('::: {locked=true}\nfoo\n:::\n\nfoo');
+    const found = findInDeck([s], 'foo', opts());
+    expect(replaceMatches(s.source, found, 'bar', opts())).toBe(
+      '::: {locked=true}\nfoo\n:::\n\nbar',
+    );
+  });
+
+  it('a locked slide is never rewritten', () => {
+    const s = { ...slide('foo\n\nfoo'), frontmatter: { locked: true } };
+    const found = findInDeck([s], 'foo', opts());
+    expect(found.every((m) => m.locked)).toBe(true);
+    expect(replaceMatches(s.source, found, 'bar', opts())).toBe(s.source);
+  });
+});
