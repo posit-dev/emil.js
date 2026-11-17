@@ -77,7 +77,7 @@ With a block (or several) selected:
 
 Two toggles on each row of the Elements tab change how a block behaves. They show when you hover the row or focus it, and stay visible once switched on.
 
-- **Lock** keeps a block in place. A locked block can be selected but not moved, resized, edited or deleted until you unlock it. This suits backgrounds and decoration you do not want to nudge by accident. It is saved as `{locked=true}` on the block, without wrapping or moving it. A theme's layout can mark its logos and shapes locked, so slides made from it keep them fixed while the placeholders stay editable.
+- **Lock** keeps a block in place. A locked block can be selected but not moved, resized, edited, reordered or deleted until you unlock it, and Find and replace skips its text. Copying it or duplicating it gives you a locked copy. This suits backgrounds and decoration you do not want to nudge by accident. A heading or a plain paragraph is saved as `{locked=true}` on the block itself. Any other block, such as a picture, a list or an equation, is wrapped in a `:::` fenced div carrying `locked=true`. Writing `$$ {locked=true}` by hand does not work for an equation: use the wrapper. A theme's layout can mark its logos and shapes locked, so slides made from it keep them fixed while the placeholders stay editable.
 - **Hide** keeps a block in place but stops drawing it, so nothing around it shifts. While you edit, a hidden block shows dimmed so you can still select it. A hidden block is not drawn when presenting or printing.
 
 To lock or hide a whole slide, right-click it in the filmstrip. See [Slides and layouts](slides.qmd#the-filmstrip).
