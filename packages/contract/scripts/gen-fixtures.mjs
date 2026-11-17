@@ -615,19 +615,32 @@ const fixtures = {
   // issue #172: the editor-only `locked` hint (SPEC A13 on a block, A32 on a
   // slide) is inert -- consumed or ignored, never emitted onto the DOM.
   '41-locked': {
-    input: `# Intro {locked=true}\n\n***\n\n---\nlocked: true\n---\n\n::: {left=5 top=5 width=30 height=20 locked=true}\nBrand mark\n:::\n\nBody text\n`,
-    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 2">
+    input: `# Intro {locked=true}\n\n***\n\n---\nlocked: true\n---\n\n::: {left=5 top=5 width=30 height=20 locked=true}\nBrand mark\n:::\n\nBody text\n\n***\n\n::: {locked=true}\n- one\n- two\n:::\n\n::: {locked=true}\n$$\nx^2\n$$\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 3">
 <h1 data-emiljs-anchor="b0">Intro</h1>
 </section>
-<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 2">
+<section class="slide" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 3">
 <div data-emiljs-positioned="true" style="--emiljs-pos-x: 5%; --emiljs-pos-y: 5%; --emiljs-pos-w: 30%; --emiljs-pos-h: 20%" data-emiljs-anchor="b0">
 <p>Brand mark</p>
 </div>
 <p data-emiljs-anchor="b1">Body text</p>
+</section>
+<section class="slide" id="s3" aria-roledescription="slide" aria-label="Slide 3 of 3">
+<div data-emiljs-anchor="b0">
+<ul>
+<li>one</li>
+<li>two</li>
+</ul>
+</div>
+<div data-emiljs-anchor="b1">
+<p>$$
+x^2
+$$</p>
+</div>
 </section>`,
     schema: {
       document: { valid: true },
-      slides: [{ valid: true }, { valid: true }],
+      slides: [{ valid: true }, { valid: true }, { valid: true }],
     },
   },
   // issue #173: `hidden` is a rendered hint -- a block's `hidden=true` becomes

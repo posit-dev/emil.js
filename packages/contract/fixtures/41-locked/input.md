@@ -11,3 +11,16 @@ Brand mark
 :::
 
 Body text
+
+***
+
+::: {locked=true}
+- one
+- two
+:::
+
+::: {locked=true}
+$$
+x^2
+$$
+:::
