@@ -141,6 +141,21 @@ describe('ElementList', () => {
     expect(screen.queryByLabelText('Container block')).toBeNull();
   });
 
+  test('a lock wrapper is labeled by what it wraps, not HTML (issue #556)', () => {
+    const src = [
+      '::: {locked=true}\n- a\n- b\n:::',
+      '::: {locked=true}\n| a | b |\n| - | - |\n| 1 | 2 |\n:::',
+      '::: {locked=true}\n```js\nconst a = 1;\n```\n:::',
+      '::: {locked=true}\n$$\nx^2\n$$\n:::',
+      '::: {locked=true hidden=true}\n> quote\n:::',
+    ].join('\n\n');
+    render(<Harness source={src} selected={null} onSelectChange={vi.fn()} />);
+
+    expect(screen.queryByLabelText('HTML block')).toBeNull();
+    expect(screen.getByLabelText('List block')).not.toBeNull();
+    expect(screen.getByLabelText('Table block')).not.toBeNull();
+  });
+
   test('a raw HTML block (fence or bare) is labeled HTML, not Container', () => {
     const src =
       '```{=html}\n<div class="raw-demo"><strong>Raw</strong></div>\n```\n\n<div>bare</div>\n';
@@ -615,6 +630,80 @@ describe('ElementList', () => {
 
       expect(within(elementList()).queryAllByRole('listitem')).toHaveLength(0);
       expect(screen.getByText('No elements on this slide.')).not.toBeNull();
+    });
+  });
+
+  describe('locked blocks keep their stacking order (issue #556)', () => {
+    const LOCKED =
+      '## Title {locked=true}\n\nfirst paragraph\n\nsecond paragraph\n';
+
+    test('Alt+ArrowDown on a locked row does not reorder', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={LOCKED}
+          selected={null}
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+      const heading = screen.getByLabelText('Heading block');
+      heading.focus();
+      fireEvent.keyDown(heading, { key: 'ArrowDown', altKey: true });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    test('the arrange buttons are disabled for a locked selection', () => {
+      render(
+        <Harness
+          source={LOCKED}
+          selected="b0"
+          onSelectChange={vi.fn()}
+          onChange={vi.fn()}
+        />,
+      );
+      expect(
+        (
+          screen.getByRole('button', {
+            name: 'Bring to front',
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true);
+    });
+
+    test('an unlocked block still reorders past a locked one', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={LOCKED}
+          selected="b1"
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Bring to front' }));
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    test('every block on a locked slide keeps its order', () => {
+      const onChange = vi.fn<(d: DeckModel) => void>();
+      render(
+        <Harness
+          source={`# Cover\n\n***\n\n---\nlocked: true\n---\n\n${HEADING_AND_TWO_PARAS}`}
+          selected="b1"
+          onSelectChange={vi.fn()}
+          onChange={onChange}
+        />,
+      );
+      fireEvent.click(screen.getByText('Next slide'));
+      expect(
+        (
+          screen.getByRole('button', {
+            name: 'Bring to front',
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true);
+      expect(onChange).not.toHaveBeenCalled();
     });
   });
 });

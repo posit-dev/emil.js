@@ -220,6 +220,26 @@ function isEmptyStepGate(el: Element | null): boolean {
   );
 }
 
+/**
+ * The label of a wrapper's one child, when the wrapper holds nothing else and
+ * the child has a recognised type (not another generic container or raw HTML),
+ * else `null`.
+ */
+function soleChildLabel(el: Element): string | null {
+  if (el.children.length !== 1) return null;
+  const text = Array.from(el.childNodes).some(
+    (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
+  );
+  if (text) return null;
+  const label = labelFor(el.children[0]!);
+  return label === 'HTML' ||
+    label === 'Block' ||
+    label === 'Container' ||
+    label.endsWith(' container')
+    ? null
+    : label;
+}
+
 /** A human label for a block's type, read off its live DOM node's tag (a `<p>` wrapping only an `<img>` is labeled "Image" rather than "Paragraph"). */
 export function labelFor(el: Element | null): string {
   if (!el) return 'Block';
@@ -247,14 +267,17 @@ export function labelFor(el: Element | null): string {
   }
   // A raw HTML block (SPEC A34) renders inside a wrapper `<div>` carrying
   // only the anchor. The DOM does not mark where the wrapper came from, so a
-  // `<div>` with no class, id or style is read as raw HTML.
+  // `<div>` with no class, id or style is read as raw HTML, unless it holds
+  // exactly one element that has a type of its own: a lock or hide wrapper
+  // (`::: {locked=true}`, issue #556) around a list, table, code block or
+  // equation is named by that element, the same as when it is unwrapped.
   if (
     el.tagName === 'DIV' &&
     el.classList.length === 0 &&
     !el.id &&
     !el.hasAttribute('style')
   ) {
-    return 'HTML';
+    return soleChildLabel(el) ?? 'HTML';
   }
   // Any other `<div>` (a positioned `::: {left=5 top=25}`, a custom class) is
   // a generic container, named by what its first child is: "Paragraph
@@ -455,7 +478,14 @@ export function ElementList({
     );
   }
 
+  /** A locked block (or any block on a locked slide) keeps its place in the stacking order (issue #172). */
+  function isMoveBlocked(from: number): boolean {
+    const block = slide!.blocks[from];
+    return !block || isBlockLocked(slide!, block);
+  }
+
   function commitMove(from: number, to: number): void {
+    if (isMoveBlocked(from)) return;
     setAnnouncement(
       `Moved ${labelForBlock(slide!.blocks[from]!)} to position ${to + 1} of ${total}.`,
     );
@@ -516,7 +546,7 @@ export function ElementList({
     i: number,
   ): void {
     const list = listRef.current;
-    if (!list) return;
+    if (!list || isMoveBlocked(i)) return;
     const rects = Array.from(
       list.querySelectorAll<HTMLElement>('.element-list-row'),
     ).map((el): RowRect => {
@@ -611,6 +641,7 @@ export function ElementList({
                 className="element-list-arrange-button"
                 aria-label={label}
                 disabled={
+                  isMoveBlocked(selectedIndex) ||
                   arrangeTarget(selectedIndex, total, action) === selectedIndex
                 }
                 onClick={() => arrange(selectedIndex, action)}
