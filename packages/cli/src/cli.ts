@@ -10,7 +10,12 @@ import { parse } from '@emiljs/core';
 import { addExtension } from './add.js';
 import { build, type BuildOptions } from './commands/build.js';
 import { checkDeck } from './commands/check.js';
-import { newDeck, newTheme, newThemePackage } from './commands/new.js';
+import {
+  newDeck,
+  newExtension,
+  newTheme,
+  newThemePackage,
+} from './commands/new.js';
 import { createDevServer, type DevOptions } from './commands/dev.js';
 import {
   formatInspect,
@@ -414,8 +419,9 @@ export function createCli() {
   cli
     .command(
       'extensions <action> <target>',
-      'See what a build includes: "extensions list <deck>" or "extensions inspect <deck|name>"',
+      'See what a build includes ("extensions list <deck>", "extensions inspect <deck|name>") or scaffold one ("extensions new <name>")',
     )
+    .option('--dir <dir>', 'Where to create the folder (extensions new)')
     .option(
       '--no-extensions',
       'Leave out every third-party extension the deck lists (built-in ones still show)',
@@ -424,12 +430,22 @@ export function createCli() {
       async (
         action: string,
         target: string,
-        options: JsonOption & { extensions?: boolean },
+        options: JsonOption & { extensions?: boolean; dir?: string },
       ) =>
         run(`extensions ${action}`, options, async () => {
+          if (action === 'new') {
+            const written = newExtension(target, { dir: options.dir });
+            return {
+              written,
+              lines: [
+                `Created ${written.length} file(s):`,
+                ...written.map((f) => `  ${f}`),
+              ],
+            };
+          }
           if (action !== 'list' && action !== 'inspect') {
             throw new Error(
-              'usage: emiljs extensions list <deck> | inspect <deck|name>',
+              'usage: emiljs extensions list <deck> | inspect <deck|name> | new <name>',
             );
           }
           const report = await loadReport(target, {
