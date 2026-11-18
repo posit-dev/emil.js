@@ -15,11 +15,22 @@
  * Nothing existing is ever overwritten: a scaffold target that already exists
  * is an error.
  */
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DECK_FILENAME } from '@emiljs/core';
 import { BUNDLED_THEMES, TOKEN_DEFS } from '@emiljs/themes';
 import { EmiljsError } from '../errors.js';
+import { BUILT_IN_NAMES } from '../builtins.js';
+import { FIRST_PARTY } from '../extensions.js';
+
+/** Lowercase letters, digits and single hyphens, starting with a letter. */
+const NAME_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
 /** The target of a scaffold already exists, or its name is unusable. */
 export class ScaffoldError extends EmiljsError {
@@ -129,7 +140,7 @@ ${unstable.map((t) => `  /* ${line(t.name)} */`).join('\n')}
 }
 
 function assertThemeName(name: string): void {
-  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) {
+  if (!NAME_RE.test(name)) {
     throw new ScaffoldError(
       `Invalid theme name "${name}": use lowercase letters, digits and hyphens.`,
     );
@@ -265,4 +276,111 @@ export function newTheme(
   mkdirSync(dir, { recursive: true });
   writeFileSync(file, themeSource(name));
   return [file];
+}
+
+export interface NewExtensionOptions {
+  /** Directory to create `<name>/` in (default: the working directory). */
+  dir?: string;
+}
+
+function assertExtensionName(name: string): void {
+  if (!NAME_RE.test(name)) {
+    throw new ScaffoldError(
+      `Invalid extension name "${name}": use lowercase letters, digits and hyphens.`,
+    );
+  }
+  if (
+    (BUILT_IN_NAMES as readonly string[]).includes(name) ||
+    Object.hasOwn(FIRST_PARTY, name)
+  ) {
+    throw new ScaffoldError(
+      `"${name}" is a built-in extension name and would be ignored as a local folder; pick another.`,
+    );
+  }
+}
+
+/**
+ * Create a folder extension `<dir>/<name>/`: a manifest `index.js`, a sibling
+ * `style.css` and `template.md`, a `package.json`, and a `deck.md` that loads it
+ * with `extensions: [./]` so `emiljs dev deck.md` shows it at once. The shape
+ * mirrors `examples/extensions/callouts`. Returns the paths written.
+ */
+export function newExtension(
+  name: string,
+  options: NewExtensionOptions = {},
+): string[] {
+  assertExtensionName(name);
+  const root = join(resolve(options.dir ?? '.'), name);
+  if (
+    existsSync(root) &&
+    (!statSync(root).isDirectory() || readdirSync(root).length > 0)
+  ) {
+    throw new ScaffoldError(`${root} already exists; not overwriting.`);
+  }
+  mkdirSync(root, { recursive: true });
+  const cls = name;
+  const layout = name
+    .split('-')
+    .map((w) => w[0]!.toUpperCase() + w.slice(1))
+    .join(' ');
+  const files: Record<string, string> = {
+    [join(root, 'index.js')]:
+      `// The extension's manifest. The stylesheet is the sibling \`style.css\` and the
+// layout skeleton is \`template.md\` (the folder form). The vocabulary names what
+// a deck may use, so the schema, the editor's completion and the class lint
+// accept it.
+export default {
+  name: ${JSON.stringify(name)},
+  apiVersion: 1,
+  vocabulary: {
+    classes: [${JSON.stringify(cls)}],
+    layouts: [${JSON.stringify(layout)}],
+  },
+};
+`,
+    [join(root, 'style.css')]:
+      `/* In this extension's own cascade layer, below the theme: the theme and the deck
+   can override any of it without raising specificity. */
+.${cls} {
+  border-inline-start: 0.35em solid currentColor;
+  padding: 0.5em 1em;
+  margin-block: 1em;
+}
+`,
+    [join(root, 'template.md')]: `---
+---
+
+---
+layout-name: ${JSON.stringify(layout)}
+---
+
+## {placeholder="Click to add title"}
+
+{.${cls} placeholder="Click to add text"}
+`,
+    [join(root, 'deck.md')]: `---
+title: ${JSON.stringify(layout)}
+extensions:
+  - ./
+---
+
+# ${layout}
+
+Text styled by the extension. {.${cls}}
+`,
+    [join(root, 'package.json')]:
+      JSON.stringify(
+        {
+          name,
+          version: '0.1.0',
+          description: `The ${name} emil.js extension.`,
+          type: 'module',
+          files: ['index.js', 'style.css', 'template.md'],
+        },
+        null,
+        2,
+      ) + '\n',
+  };
+  for (const [file, text] of Object.entries(files)) writeFileSync(file, text);
+  return Object.keys(files);
 }

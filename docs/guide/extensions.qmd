@@ -273,6 +273,7 @@ export default {
 
 ```sh
 emiljs extensions list deck.md
+emiljs extensions new my-note      # scaffold a folder extension
 emiljs extensions inspect deck.md
 emiljs extensions inspect ./emiljs-extensions/callouts
 ```

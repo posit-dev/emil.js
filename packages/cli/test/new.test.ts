@@ -1,6 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { parse } from '@emiljs/core';
@@ -8,7 +14,15 @@ import { TOKEN_DEFS, TOKENS } from '@emiljs/themes';
 import { lintTheme } from '@emiljs/themes/lint';
 import { build } from '../src/commands/build.js';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
-import { newDeck, newTheme, themeSource } from '../src/commands/new.js';
+import {
+  newDeck,
+  newExtension,
+  newTheme,
+  ScaffoldError,
+  themeSource,
+} from '../src/commands/new.js';
+import { formatInspect, loadReport } from '../src/commands/extensions.js';
+import { loadExtensions } from '../src/extensions.js';
 
 const built =
   existsSync(baseCssPath()) &&
@@ -92,5 +106,64 @@ describe('new theme', () => {
     expect(() => newTheme('dark', { dir })).toThrow(/bundled/);
     newTheme('brand', { dir });
     expect(() => newTheme('brand', { dir })).toThrow(/already exists/);
+  });
+});
+
+describe('new extension', () => {
+  test('writes a folder extension that a deck can load', async () => {
+    const dir = tmp();
+    const written = newExtension('my-note', { dir });
+    const root = join(dir, 'my-note');
+    expect(written).toContain(join(root, 'index.js'));
+    const report = await loadReport(join(root, 'deck.md'));
+    const ext = report.extensions.find((e) => e.name === 'my-note');
+    expect(ext).toBeDefined();
+    const text = formatInspect(report).join('\n');
+    expect(text).toMatch(/classes: +my-note/);
+    expect(text).toMatch(/layouts: +My Note/);
+    expect(text).toMatch(/css: +\d+ B/);
+  });
+
+  test('refuses built-in names and a file in the way', () => {
+    const dir = tmp();
+    for (const name of ['katex', 'shiki', 'graphviz']) {
+      expect(() => newExtension(name, { dir })).toThrow(/built-in/);
+    }
+    writeFileSync(join(dir, 'taken'), '');
+    expect(() => newExtension('taken', { dir })).toThrow(/not overwriting/);
+  });
+
+  // The scaffolded deck loads cleanly, builds, and the class lands on the text.
+  test.skipIf(!built)(
+    'the scaffolded deck builds with the class applied and no warning',
+    async () => {
+      const dir = tmp();
+      newExtension('my-note', { dir });
+      const root = join(dir, 'my-note');
+      const deck = join(root, 'deck.md');
+      const { registry } = await loadExtensions({
+        entries: ['./'],
+        deckDir: root,
+        frontmatter: {},
+      });
+      expect(registry.warnings).toEqual([]);
+      const out = build(deck, {
+        out: join(root, 'dist'),
+        extensions: registry,
+      });
+      expect(readFileSync(out, 'utf8')).toMatch(/class="[^"]*my-note[^"]*"/);
+      const css = readdirSync(dirname(out))
+        .filter((f) => f.endsWith('.css'))
+        .map((f) => readFileSync(join(dirname(out), f), 'utf8'))
+        .join('\n');
+      expect(css).toContain('@layer emiljs-ext.my-note');
+    },
+  );
+
+  test('refuses a bad name and a non-empty target', () => {
+    const dir = tmp();
+    expect(() => newExtension('Bad Name', { dir })).toThrow(ScaffoldError);
+    newExtension('ok', { dir });
+    expect(() => newExtension('ok', { dir })).toThrow(/not overwriting/);
   });
 });
