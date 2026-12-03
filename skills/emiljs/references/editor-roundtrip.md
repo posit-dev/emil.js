@@ -26,6 +26,7 @@ A deck's own layouts live in `<deck>.template.md` (`deck.md` gives `deck.templat
 - The file is the whole set: removing a layout removes it from the picker (a theme's layout of the same name does not come back), and slide order is picker order.
 - A layout is built from `variant`, placeholder blocks (`{placeholder="Click to add title"}`) and the `.columns`/`.column` vocabulary, like any slide ([core-syntax](core-syntax.md)).
 - The file is not a deck: do not list it as one, and do not add `layout-name` to `deck.md`.
+- Inserting a layout is a one-time copy, with no link back. The editor drops `layout-name` from the inserted slide, and editing the template later never changes slides already made from it. When you add a slide from a layout, copy its blocks and leave `layout-name` out, and do not try to "sync" existing slides to a changed layout.
 
 ## Rules
 

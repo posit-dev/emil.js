@@ -157,7 +157,12 @@ export function LayoutPicker({
   const cStyle = containerStyle(deck);
 
   function handleInsert(layout: SlideModel): void {
-    insertSlideAfter(index, layout.frontmatter, layout.source);
+    // Insertion is a one-time copy: the slide must not keep any link back to the
+    // layout. `layout-name` is the template's own key (SPEC A27), so it stays
+    // behind, and later edits to the template never reach this slide.
+    const frontmatter = { ...layout.frontmatter };
+    delete frontmatter['layout-name'];
+    insertSlideAfter(index, frontmatter, layout.source);
     setOpen(false);
   }
 

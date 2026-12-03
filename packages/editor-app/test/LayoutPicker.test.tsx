@@ -11,7 +11,7 @@
  * with roving-tabindex arrow-key navigation, covered below.
  */
 import { useState } from 'react';
-import { createExtensionRegistry } from '@emiljs/core';
+import { createExtensionRegistry, serialize } from '@emiljs/core';
 import type { Deck as DeckModel } from '@emiljs/core';
 import { Deck, useEmilDeck } from '@emiljs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -85,6 +85,18 @@ describe('LayoutPicker', () => {
     expect(next.slides).toHaveLength(3);
     expect(next.slides[1]!.source).toContain('Click to add quote');
     expect(screen.queryByRole('grid', { name: 'Add layout' })).toBeNull();
+  });
+
+  test('an inserted slide is a copy: it carries no layout-name back to the template', () => {
+    const onChange = vi.fn<(d: DeckModel) => void>();
+    render(<Harness source={SRC} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add layout' }));
+    fireEvent.click(screen.getByRole('gridcell', { name: 'Quote' }));
+
+    const inserted = onChange.mock.calls[0]![0].slides[1]!;
+    expect(inserted.frontmatter?.['layout-name']).toBeUndefined();
+    expect(serialize(onChange.mock.calls[0]![0])).not.toContain('layout-name');
   });
 
   test('lands focus on the newly inserted slide', () => {
