@@ -32,6 +32,8 @@ Right-click a thumbnail for a menu.
 
 ![The layout picker with ten layouts: Title, Content, Title with Picture, Section Header, Two Content, Comparison, Statement, Quote, Title Only and Blank](images/add-layout-picker.png)
 
+Inserting is a one-time copy. The new slide is an ordinary slide with no link back to the layout: it does not keep the layout's `layout-name`, and editing or deleting the layout later never changes slides already added from it. To change those slides, edit them.
+
 The layouts come from the deck's theme, so a theme or an [extension](../guide/extensions.qmd) can offer its own. The bundled theme has ten. A theme's layout files (`.template.md`) are plain Markdown, which the editor reads and inserts. A deck can also have layouts of its own, which [replace](#edit-the-layouts) the theme's.
 
 The new slide is full of prompts such as "Click to add title".
