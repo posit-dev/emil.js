@@ -1476,7 +1476,13 @@ samp {
   font-variant-ligatures: none;
 }
 
-// "On this page".
+// "On this page". Quarto renders the list as a Bootstrap `collapse` and opens it
+// from script. Opened from file:// the browser blocks that script, so show it
+// in CSS instead; it is never meant to be collapsed on wide screens anyway.
+#TOC > ul.collapse,
+#TOC .toc-actions > ul.collapse {
+  display: block;
+}
 #TOC,
 .sidebar.margin-sidebar {
   font-size: 14px;
