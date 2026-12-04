@@ -1,0 +1,239 @@
+---
+pagetitle: "Features"
+description-meta: "Everything emil.js does: authoring, accessibility, print and export, steps, themes, extensions and AI skills."
+page-layout: custom
+toc: false
+---
+
+```{=html}
+<div class="mk">
+  <div class="wrap pagehero">
+    <div class="kicker">Features</div>
+    <h1>Everything a deck needs, and nothing it can't print.</h1>
+    <p class="lead">One Markdown file, one HTML contract. Here is what that gives you, from writing to presenting to handing over a PDF.</p>
+    <nav class="subnav" aria-label="On this page">
+      <a href="#authoring">Authoring</a>
+      <a href="#content">Content</a>
+      <a href="#accessibility">Accessibility</a>
+      <a href="#export">Print and export</a>
+      <a href="#steps">Steps</a>
+      <a href="#themes">Themes</a>
+      <a href="#extensions">Extensions</a>
+      <a href="#ai">AI skills</a>
+    </nav>
+  </div>
+
+  <section class="alt" id="authoring">
+    <div class="wrap">
+      <div class="kicker">Authoring</div>
+      <h2>Plain Markdown, with just enough on top.</h2>
+      <p class="sub">Frontmatter for the document and for each slide. Attributes in <code>{ }</code> place, reveal and style a block without leaving the file.</p>
+      <div class="two">
+        <div class="code">
+          <div class="tab">deck.md</div>
+<pre><span class="c-m">---</span>
+<span class="c-k">title</span>: Q3 review
+<span class="c-k">theme</span>: dark
+<span class="c-k">aspect</span>: 1.7778
+<span class="c-m">---</span>
+
+# Q3 review
+
+<span class="c-m">***</span>
+
+<span class="c-m">---</span>
+<span class="c-k">variant</span>: statement
+<span class="c-k">background</span>: url(city.jpg)
+<span class="c-m">---</span>
+
+## Churn is the lowest it has been.
+
+<span class="c-s">::: {left=60 top=10 width=30 rotate=4}</span>
+![Revenue chart](chart.png)
+<span class="c-s">:::</span></pre>
+        </div>
+        <div class="grid g2" style="margin-top:0">
+          <article class="card mini"><h3>Per-slide options</h3><p><code>class</code>, <code>variant</code>, <code>style</code>, <code>background</code>, <code>footer</code>, <code>logo</code>, <code>lang</code>, <code>dir</code>, <code>hidden</code> and <code>locked</code>.</p></article>
+          <article class="card mini"><h3>Placed blocks</h3><p>Position, size, rotate, opacity, flip and crop on any block, in percent of the slide.</p></article>
+          <article class="card mini"><h3>Backgrounds</h3><p>Colors, gradients, images, video and iframes, layered if you want.</p></article>
+          <article class="card mini"><h3>Layouts</h3><p>Layout skeletons with placeholders, shipped by a theme or kept next to the deck.</p></article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="content">
+    <div class="wrap">
+      <div class="kicker">Content</div>
+      <h2>The constructs you would expect from Quarto.</h2>
+      <p class="sub">Parity with the Markdown that Quarto's revealjs format supports, so existing decks move over.</p>
+      <div class="grid g4" style="margin-top:40px">
+        <article class="card mini"><h3>Tables</h3><p>Pipe tables with alignment.</p></article>
+        <article class="card mini"><h3>Callouts</h3><p>Note, tip, warning, caution, important.</p></article>
+        <article class="card mini"><h3>Tabsets</h3><p><code>.panel-tabset</code> panels.</p></article>
+        <article class="card mini"><h3>Speaker notes</h3><p><code>::: notes</code>, with a presenter view.</p></article>
+        <article class="card mini"><h3>Math</h3><p>KaTeX, with labelled equations.</p></article>
+        <article class="card mini"><h3>Code</h3><p>Shiki, light and dark pairs.</p></article>
+        <article class="card mini"><h3>Diagrams</h3><p>Graphviz <code>dot</code> as inline SVG.</p></article>
+        <article class="card mini"><h3>Captions</h3><p><code>{.caption}</code> on figures.</p></article>
+        <article class="card mini"><h3>Task lists</h3><p>Static, disabled checkboxes.</p></article>
+        <article class="card mini"><h3>Columns</h3><p><code>.columns</code> and <code>.rows</code>.</p></article>
+        <article class="card mini"><h3>Footer, date, number</h3><p>Real text, not generated content.</p></article>
+        <article class="card mini"><h3>Fonts</h3><p>Self-hosted or Google families.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="accessibility">
+    <div class="wrap">
+      <div class="kicker">Accessibility and i18n</div>
+      <h2>Built into the markup, not bolted on.</h2>
+      <p class="sub">The static page is already accessible. JavaScript only adds navigation on top of it.</p>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>What</th><th>Static page (no JS)</th><th>Deck mode (JS)</th></tr></thead>
+          <tbody>
+            <tr><td>Structure</td><td>Each slide is a labelled region: "Slide 3 of 12"</td><td>Same markup, one slide shown at a time</td></tr>
+            <tr><td>Announcements</td><td>An empty live region is in the DOM</td><td>Slide changes are announced politely</td></tr>
+            <tr><td>Keyboard</td><td>The deck is focusable and scrollable</td><td>Navigation by <code>KeyboardEvent.key</code>, so it works on any layout</td></tr>
+            <tr><td>Motion</td><td>No animation</td><td>Transitions off under <code>prefers-reduced-motion</code></td></tr>
+            <tr><td>Timed content</td><td>Not applicable</td><td>Autoplay has a Pause control (WCAG 2.2.2)</td></tr>
+            <tr><td>Language</td><td><code>lang</code>, <code>dir</code> and <code>writing-mode</code> on the container</td><td>Unchanged</td></tr>
+            <tr><td>Contrast</td><td>Bundled themes are tested against WCAG AA</td><td><code>prefers-contrast: more</code> is honored</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="export">
+    <div class="wrap">
+      <div class="kicker">Print and export</div>
+      <h2>Print is a first-class output.</h2>
+      <p class="sub">Every deck prints one slide per page at its own aspect ratio. The export commands drive a browser you already have.</p>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>Output</th><th>Command</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Static HTML</td><td><code>emiljs build deck.md</code></td><td>Scroll, deck or print mode</td></tr>
+            <tr><td>One file</td><td><code>--self-contained</code></td><td>CSS, runtime and assets inlined, works from <code>file://</code></td></tr>
+            <tr><td>PDF</td><td><code>emiljs export deck.md --format pdf</code></td><td>Vector, one page per slide; <code>--steps</code> gives one page per reveal</td></tr>
+            <tr><td>PNG</td><td><code>--format png --scale 2</code></td><td>One image per slide</td></tr>
+            <tr><td>PPTX</td><td><code>--format pptx</code></td><td>Editable text and picture shapes, not screenshots</td></tr>
+            <tr><td>Social card</td><td><code>--og-image</code></td><td>1200 by 630 from any slide</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note"><b>Honest limit:</b> PPTX output covers block-level text and images. Tables, SVG, code and non-16:9 decks are not mapped yet.</p>
+    </div>
+  </section>
+
+  <section class="alt" id="steps">
+    <div class="wrap">
+      <div class="kicker">Steps</div>
+      <h2>Reveals without writing script.</h2>
+      <p class="sub">Mark a block as a step and the runtime stamps <code>before</code>, <code>current</code> or <code>after</code> on it. Most effects are plain CSS.</p>
+      <div class="two">
+        <div class="code">
+          <div class="tab">deck.md</div>
+<pre>- First point <span class="c-s">{.step}</span>
+- Second point <span class="c-s">{.step at=3}</span>
+
+<span class="c-s">::: {.step .fade count=2}</span>
+Appears, then stays for two presses
+<span class="c-s">:::</span>
+
+<span class="c-s">::: {.step for="#chart"}</span>
+<span class="c-s">:::</span>  <span class="c-m"># a gate: drives another element</span></pre>
+        </div>
+        <div class="grid g2" style="margin-top:0">
+          <article class="card mini"><h3><code>at</code>, <code>count</code></h3><p>Pin a number, or span several presses with one element.</p></article>
+          <article class="card mini"><h3><code>for</code>, gates</h3><p>A step with no content that triggers a change elsewhere.</p></article>
+          <article class="card mini"><h3>Ready-made effects</h3><p><code>.fade</code> and <code>.highlight-current</code> ship with every deck.</p></article>
+          <article class="card mini"><h3>Behavior API</h3><p><code>deck.steps.define</code> for effects that need script, always a function of the current step.</p></article>
+          <article class="card mini"><h3>Linkable</h3><p>The step lives in the URL: <code>#s3/2</code>.</p></article>
+          <article class="card mini"><h3>Prints right</h3><p>Print shows the finished slide, or every state with <code>--steps</code>.</p></article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="themes">
+    <div class="wrap">
+      <div class="kicker">Themes</div>
+      <h2>Tokens first, plain CSS underneath.</h2>
+      <p class="sub">A token such as <code>accent</code> is the same word in YAML, in CSS (<code>--emiljs-accent</code>) and in the editor. A theme can add any CSS it wants on top.</p>
+      <div class="swatches">
+        <div class="swatch"><div style="background:#ffffff;color:#111">Aa default</div><span>default</span></div>
+        <div class="swatch"><div style="background:#14161a;color:#f2f2f2">Aa dark</div><span>dark</span></div>
+        <div class="swatch"><div style="background:#faf9f6;color:#1a1a1a;font-family:Georgia,serif">Aa editorial</div><span>editorial</span></div>
+      </div>
+      <div class="grid" style="margin-top:36px">
+        <article class="card"><h3>Variants</h3><p>A per-slide <code>variant</code> (title, section, statement, media or your own) restyles the slide with no raw CSS.</p></article>
+        <article class="card"><h3>Theme lint</h3><p><code>emiljs lint-theme</code> checks token names, slide-box limits, units and contrast.</p><span class="cmd">emiljs lint-theme my-theme.css</span></article>
+        <article class="card"><h3>Template packages</h3><p>Ship a theme with its layouts, fonts and placeholder assets as one folder.</p><span class="cmd">emiljs new theme-package acme</span></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="extensions">
+    <div class="wrap">
+      <div class="kicker">Extensions</div>
+      <h2>Add to the build without forking it.</h2>
+      <p class="sub">An extension is a folder with a manifest. List it in the deck's frontmatter and it loads, nothing is auto-discovered.</p>
+      <div class="two">
+        <div class="code">
+          <div class="tab">deck.md</div>
+<pre><span class="c-m">---</span>
+<span class="c-k">extensions</span>:
+  - graphviz
+  - shiki
+  - name: progress
+    <span class="c-k">options</span>:
+      seconds: 4
+<span class="c-m">---</span></pre>
+        </div>
+        <div class="grid g2" style="margin-top:0">
+          <article class="card mini"><h3>Build half</h3><p>Fence handlers, markdown-it plugins, highlighting, math.</p></article>
+          <article class="card mini"><h3>Declarative half</h3><p>CSS in its own layer, vocabulary, layout templates.</p></article>
+          <article class="card mini"><h3>Runtime half</h3><p>A small module that runs in the page and cleans up after itself.</p></article>
+          <article class="card mini"><h3>Safe by default</h3><p>Third-party code never runs on the sanitizing path.</p></article>
+        </div>
+      </div>
+      <span class="cmd" style="display:block;margin-top:24px;font-family:var(--mono);font-size:14px;color:var(--muted)">emiljs extensions new my-ext &nbsp;&middot;&nbsp; emiljs add org/name &nbsp;&middot;&nbsp; emiljs extensions list deck.md</span>
+    </div>
+  </section>
+
+  <section id="ai">
+    <div class="wrap">
+      <div class="kicker">AI skills</div>
+      <h2>Edits you can review.</h2>
+      <p class="sub">Each skill changes a parsed deck, validates the result against the schema and hands back a diff. Nothing is written without you seeing it.</p>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>Skill</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>a11y-repair</td><td>Fixes missing alt text, skipped heading levels and source order that differs from the visual order</td></tr>
+            <tr><td>translate</td><td>Translates content and sets <code>lang</code> and <code>dir</code></td></tr>
+            <tr><td>draft-from-outline</td><td>Turns an outline into slides</td></tr>
+            <tr><td>restyle</td><td>Applies variants and tokens from a description</td></tr>
+            <tr><td>tighten-overflow</td><td>Shrinks or splits slides whose content escapes the box</td></tr>
+            <tr><td>suggest-layout</td><td>Suggests a layout for each slide from its content, and reports unless you ask it to apply</td></tr>
+            <tr><td>reorder-slides</td><td>Reorders slides to a given flow</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note"><b>For coding agents:</b> two skill packs teach an agent to author emil.js decks, and to convert Quarto revealjs decks.</p>
+    </div>
+  </section>
+
+  <div class="wrap final">
+    <h2>See it work.</h2>
+    <p class="sub">Read how a deck goes from Markdown to a page, or open the editor.</p>
+    <div class="cta">
+      <a class="btn primary" href="how-it-works.html">How it works</a>
+      <a class="btn" href="editor.html">Try the editor</a>
+    </div>
+  </div>
+</div>
+```

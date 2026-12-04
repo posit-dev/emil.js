@@ -2,72 +2,53 @@ project:
   type: website
   output-dir: _site
   pre-render:
+    - node scripts/build-hero-deck.mjs
     - node scripts/build-example-decks.mjs
     - node scripts/check-theme-recipes.mjs
     - node --no-warnings scripts/build-editor-shortcuts.mjs
   resources:
-    - examples/decks/
+    - assets/
   render:
-    - '*.qmd'
-    - guide/
-    - editor/
-    - frontends/
-    - reference/
-    - examples/*.qmd
-    - '!editor/CLAUDE.md'
+    - index.qmd
+    - features.qmd
+    - how-it-works.qmd
+    - editor.qmd
+    - packages.qmd
+    - docs.qmd
 
 website:
   title: 'emil.js'
   description: 'Accessible-by-default HTML slides. Markdown in, static HTML out.'
   repo-url: https://github.com/EmilHvitfeldt/emil.js
-  repo-actions: [edit, issue]
   navbar:
+    logo: assets/logo.svg
+    logo-alt: emil.js
+    title: 'emil.js'
+    background: '#181825'
     left:
-      - text: Guide
-        href: guide/getting-started.qmd
+      - text: Features
+        href: features.qmd
+      - text: How it works
+        href: how-it-works.qmd
       - text: Editor
-        href: editor/index.qmd
-      - text: Front-ends
-        href: frontends/cli.qmd
-      - text: Reference
-        href: reference/classes.qmd
-      - text: Examples
-        href: examples/index.qmd
+        href: editor.qmd
+      - text: Packages
+        href: packages.qmd
+      - text: Docs
+        href: docs.qmd
     right:
       - icon: github
         href: https://github.com/EmilHvitfeldt/emil.js
-  # The editor section has its own sidebar, listed explicitly so the order is
-  # the reading order. Quarto gives a page the first sidebar that lists it, so
-  # the editor sidebar must come before the catch-all one.
-  sidebar:
-    - id: editor
-      title: Editor
-      style: floating
-      contents:
-        - editor/index.qmd
-        - editor/window.qmd
-        - editor/selecting-and-moving.qmd
-        - editor/resizing-and-rotating.qmd
-        - editor/text.qmd
-        - editor/slides.qmd
-        - editor/elements.qmd
-        - editor/backgrounds.qmd
-        - editor/alignment.qmd
-        - editor/notes-and-presenting.qmd
-        - editor/files.qmd
-        - editor/shortcuts.qmd
-    - id: site
-      style: floating
-      contents:
-        - examples/index.qmd
-        - auto: frontends/*
-        - auto: guide/*
-        - auto: reference/*
+        aria-label: emil.js on GitHub
+  page-footer:
+    left: 'emil.js, MIT licensed'
+    right:
+      - text: GitHub
+        href: https://github.com/EmilHvitfeldt/emil.js
 
 format:
   html:
-    theme:
-      light: [cosmo, styles.scss]
-      dark: [darkly, styles.scss]
+    theme: theme.scss
+    highlight-style: emiljs.theme
     toc: true
     code-copy: true

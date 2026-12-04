@@ -1,0 +1,254 @@
+---
+pagetitle: "emil.js: accessible slides from Markdown"
+description-meta: "An accessible-by-default HTML slides library. Markdown in, static HTML out."
+page-layout: custom
+toc: false
+---
+
+```{=html}
+<script src="assets/editor-demo.js" defer></script>
+```
+
+```{=html}
+<div class="mk">
+  <div class="wrap hero">
+    <div>
+      <span class="eyebrow">Markdown in, static HTML out</span>
+      <h1>Slides that work for <em>everyone</em>, everywhere.</h1>
+      <p class="lead">emil.js is an accessible-by-default slides library. Write Markdown, get a deck that reads, prints and presents the same on a laptop, a projector or a PDF.</p>
+      <div class="cta">
+        <a class="btn primary" href="how-it-works.html">Get started</a>
+        <a class="btn" href="features.html">See what it does</a>
+      </div>
+      <div class="install" aria-label="Example command"><b>$</b> emiljs dev deck.md --open</div>
+    </div>
+    <div class="stage">
+      <div class="slide back back2" aria-hidden="true"></div>
+      <div class="slide back" aria-hidden="true"></div>
+      <div class="slide deckframe">
+        <iframe src="assets/hero-deck/index.html" title="emil.js, an auto-advancing slide deck built with emil.js" loading="lazy"></iframe>
+      </div>
+      <span class="badge" aria-hidden="true">built with emil.js</span>
+    </div>
+  </div>
+
+  <section class="alt" id="features">
+    <div class="wrap">
+      <div class="kicker">Principles</div>
+      <h2>Built on a few promises it actually keeps.</h2>
+      <p class="sub">Every feature sits behind the same rules: static first, print included, accessible from the first line of markup.</p>
+      <div class="grid">
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></div>
+          <h3>Static first</h3>
+          <p>Every slide is plain HTML and CSS. No build step or server is needed to read or print a deck. Deck mode is JavaScript layered on top, and removing it restores the static page byte for byte.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h8l4 4v12H7zM15 4v4h4"/></svg></div>
+          <h3>Print and PDF</h3>
+          <p>One slide per page at the deck's aspect ratio, designed in from the start. Export PDF, PNG or PPTX, even one page per reveal step.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v6m0 0l-3 5m3-5l3 5"/></svg></div>
+          <h3>Accessible and international</h3>
+          <p>Slide landmarks, a live region, <code>KeyboardEvent.key</code> navigation, <code>prefers-reduced-motion</code>, <code>prefers-color-scheme</code> and right-to-left text are part of the contract.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg></div>
+          <h3>Stable canvas</h3>
+          <p>A fixed-size slide scaled to fit. Text never rewraps and nothing shifts between your laptop and the projector.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div>
+          <h3>Steps without script</h3>
+          <p>Mark blocks with <code>{.step}</code> and the runtime stamps before, current and after state on the DOM, so most effects are plain CSS.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4v4L4 18a2 2 0 002 3h12a2 2 0 002-3l-5-10V4M8 4h8"/></svg></div>
+          <h3>Themes are plain CSS</h3>
+          <p>A token cascade maps <code>style:</code> keys to <code>--emiljs-*</code> variables. A theme linter checks contrast, units and slide-box limits.</p>
+        </article>
+      </div>
+      <p class="more"><a href="features.html">All features &rarr;</a></p>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="kicker">Writing a deck</div>
+      <h2>A deck is a Markdown file.</h2>
+      <p class="sub">Frontmatter for the document, <code>***</code> between slides, optional frontmatter per slide. Attributes like <code>{.step}</code> or <code>{left=10 top=20}</code> cover reveals and placement.</p>
+      <div class="split">
+        <div class="code">
+          <div class="tab">deck.md</div>
+<pre><span class="c-m">---</span>
+<span class="c-k">title</span>: My deck
+<span class="c-k">lang</span>: en
+<span class="c-k">theme</span>: editorial
+<span class="c-m">---</span>
+
+<span class="c-p"># First slide</span>
+
+Some content.
+
+<span class="c-m">***</span>
+
+<span class="c-m">---</span>
+<span class="c-k">variant</span>: statement
+<span class="c-m">---</span>
+
+<span class="c-p">## Second slide</span>
+
+- Reveals one at a time <span class="c-s">{.step}</span>
+- Then the next <span class="c-s">{.step}</span></pre>
+        </div>
+        <div class="code">
+          <div class="tab">terminal</div>
+<pre><span class="c-m"># Live reload while you write</span>
+emiljs dev deck.md --open
+
+<span class="c-m"># Static HTML, or one portable file</span>
+emiljs build deck.md --out dist
+emiljs build deck.md --self-contained
+
+<span class="c-m"># Print-ready exports</span>
+emiljs export deck.md --format pdf
+emiljs export deck.md --format pdf --steps
+emiljs export deck.md --format pptx
+
+<span class="c-m"># Scaffold and check</span>
+emiljs new deck talk
+emiljs build deck.md --check</pre>
+        </div>
+      </div>
+      <p class="more"><a href="how-it-works.html">How it works, step by step &rarr;</a></p>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap">
+      <div class="kicker">One contract</div>
+      <h2>Many front-ends, identical output.</h2>
+      <p class="sub">The HTML contract is the product. The CLI, React and Quarto all produce the same markup, checked by a shared conformance suite.</p>
+      <div class="flow">
+        <div class="node"><b>deck.md</b><small>Markdown and YAML</small></div>
+        <div class="arrow">→</div>
+        <div class="node core"><b>@emiljs/core</b><small>Parse, emit, base CSS. One engine for every front-end.</small></div>
+        <div class="arrow">→</div>
+        <div class="node"><b>Contract HTML</b><small>Scroll, deck and print modes off one DOM</small></div>
+        <div class="arrow">→</div>
+        <div class="fronts">
+          <div class="node"><b>CLI</b></div>
+          <div class="node"><b>React</b></div>
+          <div class="node"><b>Quarto</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="editor">
+    <div class="wrap">
+      <div class="kicker">Editor</div>
+      <h2>Edit visually. Get clean Markdown back.</h2>
+      <p class="sub">A canvas editor lets you select, drag, resize, rotate and crop. Every edit writes back through the parser, so your diff stays small and reviewable, and opening then saving leaves the file untouched.</p>
+      <p class="try">Try it: click a block, drag it, resize from the corner, rotate from the dot, double-click to edit text, or use the arrow keys. The Markdown underneath is what gets saved.</p>
+      <div class="editor" id="ed-demo" role="group" aria-label="Interactive editor demo">
+        <div class="bar">
+          <i></i><i></i><i></i><span class="pill">talk.md</span>
+          <div class="sp">
+            <button class="tb" type="button" data-act="undo" disabled>Undo</button>
+            <button class="tb" type="button" data-act="redo" disabled>Redo</button>
+            <button class="tb" type="button" data-act="add">+ Text</button>
+            <button class="tb" type="button" data-act="restore">Reset demo</button>
+          </div>
+        </div>
+        <div class="ed">
+          <div class="film" data-film aria-label="Slides"></div>
+          <div class="canvas" data-cv></div>
+          <div class="props">
+            <label>Slide variant
+              <select data-p="variant">
+                <option value="content">content</option>
+                <option value="title">title</option>
+                <option value="statement">statement</option>
+                <option value="section">section</option>
+              </select>
+            </label>
+            <div class="ptitle" data-ptitle>Nothing selected</div>
+            <div class="pgrid">
+              <label>Left %<input type="number" data-f="x" min="0" max="100" disabled></label>
+              <label>Top %<input type="number" data-f="y" min="0" max="100" disabled></label>
+              <label>Width %<input type="number" data-f="w" min="5" max="100" disabled></label>
+              <label>Height %<input type="number" data-f="h" min="4" max="100" disabled></label>
+              <label>Rotate &deg;<input type="number" data-f="rot" min="0" max="359" disabled></label>
+            </div>
+            <div class="prow">
+              <button class="tb" type="button" data-act="reset" disabled>Reset position</button>
+              <button class="tb" type="button" data-act="delete" disabled>Delete</button>
+            </div>
+          </div>
+        </div>
+        <div class="srcpane">
+          <div class="srchead"><span data-src-title>talk.md</span><span class="legend"><i></i>changed by your last edit</span></div>
+          <pre data-src aria-label="Markdown source of this slide"></pre>
+        </div>
+      </div>
+
+      <div class="grid">
+        <article class="card"><h3>Layouts and templates</h3><p>Pick from layout skeletons, or edit the deck's own layouts in template mode.</p></article>
+        <article class="card"><h3>Snap, guides and grid</h3><p>Rulers, smart guides and snapping, with zoom and pan on a large canvas.</p></article>
+        <article class="card"><h3>Overflow and asset checks</h3><p>Find slides whose content escapes the box, and images that are missing or unused.</p></article>
+      </div>
+      <p class="more"><a href="editor.html">About the editor &rarr;</a></p>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap">
+      <div class="kicker">Extensions and AI</div>
+      <h2>Extend the build. Let an agent help.</h2>
+      <div class="grid" style="grid-template-columns: repeat(2, 1fr)">
+        <article class="card">
+          <h3>Extensions</h3>
+          <p>A folder with a manifest can add fence handlers, markdown-it plugins, CSS, layouts and a browser-side half. List them in frontmatter, scaffold with <code>emiljs extensions new</code>, install with <code>emiljs add</code>. Shiki, KaTeX and Graphviz are built in. Third-party code never runs on the sanitizing path.</p>
+        </article>
+        <article class="card">
+          <h3>Schema-checked AI skills</h3>
+          <p>Seven operations edit a parsed deck and return a reviewable diff: accessibility repair, translation, outline to draft, restyle, tighten overflow, suggest layout and reorder. Agent skill packs teach tools how to author, and how to convert Quarto revealjs decks.</p>
+        </article>
+      </div>
+      <div class="tags">
+        <span>Shiki highlighting</span><span>KaTeX math</span><span>Graphviz diagrams</span><span>Callouts</span><span>Tabsets</span><span>Speaker notes</span><span>Presenter view</span><span>Self-hosted fonts</span>
+      </div>
+      <p class="more"><a href="features.html#extensions">Extensions and AI skills &rarr;</a></p>
+    </div>
+  </section>
+
+  <section id="packages">
+    <div class="wrap">
+      <div class="kicker">Packages</div>
+      <h2>Small pieces with clear jobs.</h2>
+      <div class="pkgs">
+        <div class="pkg"><code>@emiljs/contract</code><span>Markup contract, JSON Schemas, conformance fixtures</span></div>
+        <div class="pkg"><code>@emiljs/core</code><span>Markdown parser, emitter and base CSS</span></div>
+        <div class="pkg"><code>@emiljs/runtime</code><span>Deck-mode enhancement: navigation, steps, presenter</span></div>
+        <div class="pkg"><code>@emiljs/themes</code><span>Token cascade, bundled themes, theme linter</span></div>
+        <div class="pkg"><code>@emiljs/cli</code><span>Build, dev server and export</span></div>
+        <div class="pkg"><code>@emiljs/react</code><span>React renderer onto the same contract</span></div>
+        <div class="pkg"><code>@emiljs/editor</code><span>Direct-manipulation editing that writes clean Markdown</span></div>
+        <div class="pkg"><code>@emiljs/ai</code><span>Schema-checked authoring skills with reviewable diffs</span></div>
+      </div>
+      <p class="more"><a href="packages.html">All packages &rarr;</a></p>
+    </div>
+  </section>
+
+  <div class="wrap final">
+    <h2>Make a deck that holds up anywhere.</h2>
+    <p class="sub">Start with a Markdown file and one command.</p>
+    <div class="cta">
+      <a class="btn primary" href="docs.html">Read the docs</a>
+      <a class="btn" href="https://github.com/EmilHvitfeldt/emil.js">View on GitHub</a>
+    </div>
+  </div>
+</div>
+```
