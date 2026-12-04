@@ -53,10 +53,10 @@ toc: false
 <span class="c-s">:::</span></pre>
         </div>
         <div class="grid g2" style="margin-top:0">
-          <article class="card mini"><h3>Per-slide options</h3><p><code>class</code>, <code>variant</code>, <code>style</code>, <code>background</code>, <code>footer</code>, <code>logo</code>, <code>lang</code>, <code>dir</code>, <code>hidden</code> and <code>locked</code>.</p></article>
-          <article class="card mini"><h3>Placed blocks</h3><p>Position, size, rotate, opacity, flip and crop on any block, in percent of the slide.</p></article>
-          <article class="card mini"><h3>Backgrounds</h3><p>Colors, gradients, images, video and iframes, layered if you want.</p></article>
-          <article class="card mini"><h3>Layouts</h3><p>Layout skeletons with placeholders, shipped by a theme or kept next to the deck.</p></article>
+          <article class="card mini"><h3><a href="reference/frontmatter.html#slide">Per-slide options</a></h3><p><code>class</code>, <code>variant</code>, <code>style</code>, <code>background</code>, <code>footer</code>, <code>logo</code>, <code>lang</code>, <code>dir</code>, <code>hidden</code> and <code>locked</code>.</p></article>
+          <article class="card mini"><h3><a href="reference/classes.html#location-grid">Placed blocks</a></h3><p>Position, size, rotate, opacity, flip and crop on any block, in percent of the slide.</p></article>
+          <article class="card mini"><h3><a href="reference/frontmatter.html#backgrounds">Backgrounds</a></h3><p>Colors, gradients, images, video and iframes, layered if you want.</p></article>
+          <article class="card mini"><h3><a href="guide/building-a-template-package.html#layout-skeletons-template.md">Layouts</a></h3><p>Layout skeletons with placeholders, shipped by a theme or kept next to the deck.</p></article>
         </div>
       </div>
     </div>
@@ -93,13 +93,13 @@ toc: false
         <table class="tbl">
           <thead><tr><th>What</th><th>Static page (no JS)</th><th>Deck mode (JS)</th></tr></thead>
           <tbody>
-            <tr><td>Structure</td><td>Each slide is a labelled region: "Slide 3 of 12"</td><td>Same markup, one slide shown at a time</td></tr>
-            <tr><td>Announcements</td><td>An empty live region is in the DOM</td><td>Slide changes are announced politely</td></tr>
-            <tr><td>Keyboard</td><td>The deck is focusable and scrollable</td><td>Navigation by <code>KeyboardEvent.key</code>, so it works on any layout</td></tr>
-            <tr><td>Motion</td><td>No animation</td><td>Transitions off under <code>prefers-reduced-motion</code></td></tr>
-            <tr><td>Timed content</td><td>Not applicable</td><td>Autoplay has a Pause control (WCAG 2.2.2)</td></tr>
-            <tr><td>Language</td><td><code>lang</code>, <code>dir</code> and <code>writing-mode</code> on the container</td><td>Unchanged</td></tr>
-            <tr><td>Contrast</td><td>Bundled themes are tested against WCAG AA</td><td><code>prefers-contrast: more</code> is honored</td></tr>
+            <tr><td><a href="guide/accessibility.html#accessible-by-default">Structure</a></td><td>Each slide is a labelled region: "Slide 3 of 12"</td><td>Same markup, one slide shown at a time</td></tr>
+            <tr><td><a href="guide/accessibility.html#accessible-by-default">Announcements</a></td><td>An empty live region is in the DOM</td><td>Slide changes are announced politely</td></tr>
+            <tr><td><a href="guide/accessibility.html#accessible-by-default">Keyboard</a></td><td>The deck is focusable and scrollable</td><td>Navigation by <code>KeyboardEvent.key</code>, so it works on any layout</td></tr>
+            <tr><td><a href="guide/accessibility.html#accessible-by-default">Motion</a></td><td>No animation</td><td>Transitions off under <code>prefers-reduced-motion</code></td></tr>
+            <tr><td><a href="guide/accessibility.html#accessible-by-default">Timed content</a></td><td>Not applicable</td><td>Autoplay has a Pause control (WCAG 2.2.2)</td></tr>
+            <tr><td><a href="guide/accessibility.html#international-by-default">Language</a></td><td><code>lang</code>, <code>dir</code> and <code>writing-mode</code> on the container</td><td>Unchanged</td></tr>
+            <tr><td><a href="guide/accessibility.html#accessible-by-default">Contrast</a></td><td>Bundled themes are tested against WCAG AA</td><td><code>prefers-contrast: more</code> is honored</td></tr>
           </tbody>
         </table>
       </div>
@@ -115,12 +115,12 @@ toc: false
         <table class="tbl">
           <thead><tr><th>Output</th><th>Command</th><th>Notes</th></tr></thead>
           <tbody>
-            <tr><td>Static HTML</td><td><code>emiljs build deck.md</code></td><td>Scroll, deck or print mode</td></tr>
-            <tr><td>One file</td><td><code>--self-contained</code></td><td>CSS, runtime and assets inlined, works from <code>file://</code></td></tr>
-            <tr><td>PDF</td><td><code>emiljs export deck.md --format pdf</code></td><td>Vector, one page per slide; <code>--steps</code> gives one page per reveal</td></tr>
-            <tr><td>PNG</td><td><code>--format png --scale 2</code></td><td>One image per slide</td></tr>
-            <tr><td>PPTX</td><td><code>--format pptx</code></td><td>Editable text and picture shapes, not screenshots</td></tr>
-            <tr><td>Social card</td><td><code>--og-image</code></td><td>1200 by 630 from any slide</td></tr>
+            <tr><td><a href="reference/cli.html#build">Static HTML</a></td><td><code>emiljs build deck.md</code></td><td>Scroll, deck or print mode</td></tr>
+            <tr><td><a href="reference/cli.html#build-self-contained">One file</a></td><td><code>--self-contained</code></td><td>CSS, runtime and assets inlined, works from <code>file://</code></td></tr>
+            <tr><td><a href="guide/printing-pdf.html#pdf-via-the-cli">PDF</a></td><td><code>emiljs export deck.md --format pdf</code></td><td>Vector, one page per slide; <code>--steps</code> gives one page per reveal</td></tr>
+            <tr><td><a href="guide/printing-pdf.html#other-export-formats">PNG</a></td><td><code>--format png --scale 2</code></td><td>One image per slide</td></tr>
+            <tr><td><a href="guide/printing-pdf.html#other-export-formats">PPTX</a></td><td><code>--format pptx</code></td><td>Editable text and picture shapes, not screenshots</td></tr>
+            <tr><td><a href="reference/cli.html#export-og-image">Social card</a></td><td><code>--og-image</code></td><td>1200 by 630 from any slide</td></tr>
           </tbody>
         </table>
       </div>
@@ -147,12 +147,12 @@ Appears, then stays for two presses
 <span class="c-s">:::</span>  <span class="c-m"># a gate: drives another element</span></pre>
         </div>
         <div class="grid g2" style="margin-top:0">
-          <article class="card mini"><h3><code>at</code>, <code>count</code></h3><p>Pin a number, or span several presses with one element.</p></article>
-          <article class="card mini"><h3><code>for</code>, gates</h3><p>A step with no content that triggers a change elsewhere.</p></article>
-          <article class="card mini"><h3>Ready-made effects</h3><p><code>.fade</code> and <code>.highlight-current</code> ship with every deck.</p></article>
-          <article class="card mini"><h3>Behavior API</h3><p><code>deck.steps.define</code> for effects that need script, always a function of the current step.</p></article>
-          <article class="card mini"><h3>Linkable</h3><p>The step lives in the URL: <code>#s3/2</code>.</p></article>
-          <article class="card mini"><h3>Prints right</h3><p>Print shows the finished slide, or every state with <code>--steps</code>.</p></article>
+          <article class="card mini"><h3><a href="guide/writing-a-deck.html#steps"><code>at</code>, <code>count</code></a></h3><p>Pin a number, or span several presses with one element.</p></article>
+          <article class="card mini"><h3><a href="guide/writing-a-deck.html#steps"><code>for</code>, gates</a></h3><p>A step with no content that triggers a change elsewhere.</p></article>
+          <article class="card mini"><h3><a href="reference/classes.html#step-effects">Ready-made effects</a></h3><p><code>.fade</code> and <code>.highlight-current</code> ship with every deck.</p></article>
+          <article class="card mini"><h3><a href="reference/step-behaviors.html">Behavior API</a></h3><p><code>deck.steps.define</code> for effects that need script, always a function of the current step.</p></article>
+          <article class="card mini"><h3><a href="guide/writing-a-deck.html#steps">Linkable</a></h3><p>The step lives in the URL: <code>#s3/2</code>.</p></article>
+          <article class="card mini"><h3><a href="guide/printing-pdf.html#one-page-per-step">Prints right</a></h3><p>Print shows the finished slide, or every state with <code>--steps</code>.</p></article>
         </div>
       </div>
     </div>
@@ -169,9 +169,9 @@ Appears, then stays for two presses
         <div class="swatch"><div style="background:#faf9f6;color:#1a1a1a;font-family:Georgia,serif">Aa editorial</div><span>editorial</span></div>
       </div>
       <div class="grid" style="margin-top:36px">
-        <article class="card"><h3>Variants</h3><p>A per-slide <code>variant</code> (title, section, statement, media or your own) restyles the slide with no raw CSS.</p></article>
-        <article class="card"><h3>Theme lint</h3><p><code>emiljs lint-theme</code> checks token names, slide-box limits, units and contrast.</p><span class="cmd"><code>emiljs lint-theme my-theme.css</code></span></article>
-        <article class="card"><h3>Template packages</h3><p>Ship a theme with its layouts, fonts and placeholder assets as one folder.</p><span class="cmd"><code>emiljs new theme-package acme</code></span></article>
+        <article class="card"><h3><a href="reference/variants.html">Variants</a></h3><p>A per-slide <code>variant</code> (title, section, statement, media or your own) restyles the slide with no raw CSS.</p></article>
+        <article class="card"><h3><a href="guide/writing-a-theme.html#checking-your-theme">Theme lint</a></h3><p><code>emiljs lint-theme</code> checks token names, slide-box limits, units and contrast.</p><span class="cmd"><code>emiljs lint-theme my-theme.css</code></span></article>
+        <article class="card"><h3><a href="guide/building-a-template-package.html">Template packages</a></h3><p>Ship a theme with its layouts, fonts and placeholder assets as one folder.</p><span class="cmd"><code>emiljs new theme-package acme</code></span></article>
       </div>
     </div>
   </section>
@@ -194,10 +194,10 @@ Appears, then stays for two presses
 <span class="c-m">---</span></pre>
         </div>
         <div class="grid g2" style="margin-top:0">
-          <article class="card mini"><h3>Build half</h3><p>Fence handlers, markdown-it plugins, highlighting, math.</p></article>
-          <article class="card mini"><h3>Declarative half</h3><p>CSS in its own layer, vocabulary, layout templates.</p></article>
-          <article class="card mini"><h3>Runtime half</h3><p>A small module that runs in the page and cleans up after itself.</p></article>
-          <article class="card mini"><h3>Safe by default</h3><p>Third-party code never runs on the sanitizing path.</p></article>
+          <article class="card mini"><h3><a href="guide/extensions.html#the-build-hooks">Build half</a></h3><p>Fence handlers, markdown-it plugins, highlighting, math.</p></article>
+          <article class="card mini"><h3><a href="guide/extensions.html#css-vocabulary-and-layouts-with-no-code">Declarative half</a></h3><p>CSS in its own layer, vocabulary, layout templates.</p></article>
+          <article class="card mini"><h3><a href="guide/extensions.html#a-runtime-half-for-behavior-on-the-page">Runtime half</a></h3><p>A small module that runs in the page and cleans up after itself.</p></article>
+          <article class="card mini"><h3><a href="guide/extensions.html#trust">Safe by default</a></h3><p>Third-party code never runs on the sanitizing path.</p></article>
         </div>
       </div>
       <span class="cmd" style="display:block;margin-top:24px;font-family:var(--mono);font-size:14px;color:var(--muted)"><code>emiljs extensions new my-ext &nbsp;&middot;&nbsp; emiljs add org/name &nbsp;&middot;&nbsp; emiljs extensions list deck.md</code></span>
@@ -213,17 +213,17 @@ Appears, then stays for two presses
         <table class="tbl">
           <thead><tr><th>Skill</th><th>What it does</th></tr></thead>
           <tbody>
-            <tr><td>a11y-repair</td><td>Fixes missing alt text, skipped heading levels and source order that differs from the visual order</td></tr>
-            <tr><td>translate</td><td>Translates content and sets <code>lang</code> and <code>dir</code></td></tr>
-            <tr><td>draft-from-outline</td><td>Turns an outline into slides</td></tr>
-            <tr><td>restyle</td><td>Applies variants and tokens from a description</td></tr>
-            <tr><td>tighten-overflow</td><td>Shrinks or splits slides whose content escapes the box</td></tr>
-            <tr><td>suggest-layout</td><td>Suggests a layout for each slide from its content, and reports unless you ask it to apply</td></tr>
-            <tr><td>reorder-slides</td><td>Reorders slides to a given flow</td></tr>
+            <tr><td><a href="guide/ai-skills.html#a11y-repair">a11y-repair</a></td><td>Fixes missing alt text, skipped heading levels and source order that differs from the visual order</td></tr>
+            <tr><td><a href="guide/ai-skills.html#translate">translate</a></td><td>Translates content and sets <code>lang</code> and <code>dir</code></td></tr>
+            <tr><td><a href="guide/ai-skills.html#draft-from-outline">draft-from-outline</a></td><td>Turns an outline into slides</td></tr>
+            <tr><td><a href="guide/ai-skills.html#restyle">restyle</a></td><td>Applies variants and tokens from a description</td></tr>
+            <tr><td><a href="guide/ai-skills.html#tighten-overflow">tighten-overflow</a></td><td>Shrinks or splits slides whose content escapes the box</td></tr>
+            <tr><td><a href="guide/ai-skills.html#suggest-layout">suggest-layout</a></td><td>Suggests a layout for each slide from its content, and reports unless you ask it to apply</td></tr>
+            <tr><td><a href="guide/ai-skills.html#reorder-slides">reorder-slides</a></td><td>Reorders slides to a given flow</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note"><b>For coding agents:</b> two skill packs teach an agent to author emil.js decks, and to convert Quarto revealjs decks.</p>
+      <p class="note"><b>For coding agents:</b> <a href="guide/ai-skills.html#skill-packs">two skill packs</a> teach an agent to author emil.js decks, and to convert Quarto revealjs decks.</p>
     </div>
   </section>
 

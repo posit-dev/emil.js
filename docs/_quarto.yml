@@ -70,6 +70,7 @@ website:
             - guide/supported-markdown.qmd
             - guide/highlighting-code.qmd
             - reference/step-behaviors.qmd
+            - guide/ai-skills.qmd
         - section: Present and export
           contents:
             - guide/printing-pdf.qmd
