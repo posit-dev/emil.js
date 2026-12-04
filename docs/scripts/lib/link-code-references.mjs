@@ -27,8 +27,8 @@ const SKIP = new Set(['script', 'style', 'title']);
 
 /**
  * @param {string} html a rendered page
- * @param {{ cliIds: Set<string>, commands: Set<string>, keys: { document: Set<string>, slide: Set<string> }, root: string }} refs
- *   `cliIds`: row ids on the CLI page; `commands`: command names; `keys`: schema keys; `root`: path from this page to the site root, e.g. `../`
+ * @param {{ cliIds: Set<string>, commands: Set<string>, keys: { document: Set<string>, slide: Set<string> }, root: string, choices?: Map<string, Set<string>> }} refs
+ *   `cliIds`: row ids on the CLI page; `commands`: command names; `keys`: schema keys; `root`: path from this page to the site root, e.g. `../`; `choices`: option id to its fixed values, e.g. `export-format` to pdf, png, pptx
  */
 export function linkCodeReferences(html, refs) {
   const cliHref = (id) => `${refs.root}reference/cli.html#${id}`;
@@ -41,6 +41,8 @@ export function linkCodeReferences(html, refs) {
     pending: false,
     scope: 'document',
     keySpan: false,
+    choice: null,
+    pairs: 0,
   };
   const parts = html.split(/(<[^>]*>)/);
 
@@ -109,8 +111,15 @@ export function linkCodeReferences(html, refs) {
       : linkShellText(part, state, refs, cliHref);
     state.keySpan = false;
   }
-  return parts.join('');
+  const out = parts.join('');
+  // The script that lights up a flag's value while the flag is hovered.
+  return state.pairs > 0 && /<\/body>/.test(out)
+    ? out.replace(/<\/body>/, `${PAIR_SCRIPT}</body>`)
+    : out;
 }
+
+// Hovering or focusing a flag link marks the value it takes (data-pair ids match).
+const PAIR_SCRIPT = `<script>(function(){function m(e,on){var a=e.target.closest&&e.target.closest("a.flaglink[data-pair]");if(!a)return;var n=a.getAttribute("data-pair");document.querySelectorAll('.flagval[data-pair="'+n+'"]').forEach(function(v){v.classList.toggle("on",on)})}["mouseover","focusin"].forEach(function(t){document.addEventListener(t,function(e){m(e,true)})});["mouseout","focusout"].forEach(function(t){document.addEventListener(t,function(e){m(e,false)})})})()</script>`;
 
 const TOKEN =
   /(?<![\w-])(emiljs)(?![\w-])|(?<![\w-])(--[a-z][a-z0-9-]*)|(?<![\w-])([a-z][a-z0-9-]*)(?![\w-])/g;
@@ -122,13 +131,17 @@ function linkShellText(text, state, refs, cliHref) {
       if (chunk === '\n') {
         state.cmd = null;
         state.pending = false;
+        state.choice = null;
         return chunk;
       }
       let out = '';
       let last = 0;
       for (const m of chunk.matchAll(TOKEN)) {
         const gap = chunk.slice(last, m.index);
-        if (/\S/.test(gap)) state.pending = false;
+        if (/\S/.test(gap)) {
+          state.pending = false;
+          state.choice = null;
+        }
         out += gap;
         last = m.index + m[0].length;
         if (m[1]) {
@@ -144,16 +157,33 @@ function linkShellText(text, state, refs, cliHref) {
           const id = [`${state.cmd}-${flag}`, `global-${flag}`].find((x) =>
             refs.cliIds.has(x),
           );
-          out += id
-            ? `<a class="flaglink" href="${cliHref(id)}" title="${m[2]}: CLI reference">${m[2]}</a>`
-            : m[0];
+          state.choice = null;
+          if (id && refs.choices?.get(id)) {
+            state.choice = { id, n: ++state.pairs };
+            out += `<a class="flaglink" data-pair="${state.choice.n}" href="${cliHref(id)}" title="${m[2]}: CLI reference">${m[2]}</a>`;
+          } else {
+            out += id
+              ? `<a class="flaglink" href="${cliHref(id)}" title="${m[2]}: CLI reference">${m[2]}</a>`
+              : m[0];
+          }
+        } else if (
+          m[3] &&
+          state.choice &&
+          refs.choices.get(state.choice.id).has(m[3])
+        ) {
+          out += `<span class="flagval" data-pair="${state.choice.n}">${m[3]}</span>`;
+          state.choice = null;
         } else {
           state.pending = false;
+          state.choice = null;
           out += m[0];
         }
       }
       const tail = chunk.slice(last);
-      if (/\S/.test(tail)) state.pending = false;
+      if (/\S/.test(tail)) {
+        state.pending = false;
+        state.choice = null;
+      }
       return out + tail;
     })
     .join('');

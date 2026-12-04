@@ -4,8 +4,9 @@
 // Runs over every rendered page except the two reference pages themselves.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { linkCodeReferences } from './lib/link-code-references.mjs';
+import { optionId } from './lib/cli-reference.mjs';
 
 const siteDir = resolve(dirname(fileURLToPath(import.meta.url)), '../_site');
 const cliPage = join(siteDir, 'reference/cli.html');
@@ -24,6 +25,29 @@ const commands = new Set(
     .map((m) => m[1])
     .filter((id) => !['global', 'json', 'exit'].includes(id)),
 );
+// Options whose description is `...: a | b | c` take one of a fixed set of values.
+const { createCli } = await import(
+  pathToFileURL(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../packages/cli/dist/index.js',
+    ),
+  ).href
+);
+const cli = createCli();
+const choices = new Map();
+for (const c of [cli.globalCommand, ...cli.commands]) {
+  for (const o of c.options) {
+    const m = /:\s*(\w[\w-]*(?:\s*\|\s*\w[\w-]*)+)\s*$/.exec(
+      o.description ?? '',
+    );
+    if (m)
+      choices.set(
+        optionId(c.name === '@@global@@' ? 'global' : c.name, o.rawName),
+        new Set(m[1].split('|').map((v) => v.trim())),
+      );
+  }
+}
 const keys = {
   document: new Set(idsOf(keysHtml, 'document-')),
   slide: new Set(idsOf(keysHtml, 'slide-')),
@@ -51,6 +75,7 @@ for (const file of pages(siteDir)) {
     cliIds,
     commands,
     keys,
+    choices,
     root: '../'.repeat(depth),
   });
   if (after !== before) {

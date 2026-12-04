@@ -12,7 +12,14 @@ const { linkCodeReferences } = (await import(
 };
 
 const refs = {
-  cliIds: new Set(['build-out', 'build-check', 'dev-open', 'global-json']),
+  cliIds: new Set([
+    'build-out',
+    'build-check',
+    'dev-open',
+    'global-json',
+    'export-format',
+  ]),
+  choices: new Map([['export-format', new Set(['pdf', 'png', 'pptx'])]]),
   commands: new Set(['build', 'dev', 'export']),
   keys: {
     document: new Set(['title', 'lang', 'defaults']),
@@ -39,6 +46,25 @@ describe('commands and flags', () => {
     );
     // A flag that is global links to the global row.
     expect(out).toContain('href="../reference/cli.html#global-json"');
+  });
+
+  test('pairs a flag with the fixed value it takes, so hovering one lights the other', () => {
+    const out = link(
+      `<body>${shell(
+        '<span class="ex">emiljs</span> export deck.md <span class="at">--format</span> <span class="dt">pdf</span> <span class="at">--out</span> pdf',
+      )}</body>`,
+    );
+    expect(out).toContain('class="flaglink" data-pair="1"');
+    expect(out).toContain('<span class="flagval" data-pair="1">pdf</span>');
+    // Only the value right after the flag, and only one that is a listed choice.
+    expect(out.match(/class="flagval"/g)).toHaveLength(1);
+    expect(out).toContain('<script>');
+    expect(
+      link('<code>emiljs export deck.md --format html</code>'),
+    ).not.toContain('flagval');
+    expect(link('<code>emiljs build deck.md --out pdf</code>')).not.toContain(
+      'flagval',
+    );
   });
 
   test('links inline code', () => {

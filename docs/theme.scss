@@ -1690,6 +1690,13 @@ a.keylink:focus-visible {
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
+// The value a hovered flag takes (`--format` lights up `pdf`).
+.flagval.on {
+  color: var(--yellow);
+  text-decoration: underline dotted var(--yellow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
 a.keylink:hover,
 a.keylink:focus-visible {
   color: var(--pink);
