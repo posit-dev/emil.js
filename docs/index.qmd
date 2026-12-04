@@ -40,32 +40,32 @@ toc: false
       <div class="grid">
         <article class="card">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></div>
-          <h3>Static first</h3>
+          <h3><a href="how-it-works.html#modes">Static first</a></h3>
           <p>Every slide is plain HTML and CSS. No build step or server is needed to read or print a deck. Deck mode is JavaScript layered on top, and removing it restores the static page byte for byte.</p>
         </article>
         <article class="card">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h8l4 4v12H7zM15 4v4h4"/></svg></div>
-          <h3>Print and PDF</h3>
+          <h3><a href="guide/printing-pdf.html">Print and PDF</a></h3>
           <p>One slide per page at the deck's aspect ratio, designed in from the start. Export PDF, PNG or PPTX, even one page per reveal step.</p>
         </article>
         <article class="card">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v6m0 0l-3 5m3-5l3 5"/></svg></div>
-          <h3>Accessible and international</h3>
+          <h3><a href="guide/accessibility.html">Accessible and international</a></h3>
           <p>Slide landmarks, a live region, <code>KeyboardEvent.key</code> navigation, <code>prefers-reduced-motion</code>, <code>prefers-color-scheme</code> and right-to-left text are part of the contract.</p>
         </article>
         <article class="card">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg></div>
-          <h3>Stable canvas</h3>
+          <h3><a href="guide/stable-canvas.html">Stable canvas</a></h3>
           <p>A fixed-size slide scaled to fit. Text never rewraps and nothing shifts between your laptop and the projector.</p>
         </article>
         <article class="card">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div>
-          <h3>Steps without script</h3>
+          <h3><a href="guide/writing-a-deck.html#steps">Steps without script</a></h3>
           <p>Mark blocks with <code>{.step}</code> and the runtime stamps before, current and after state on the DOM, so most effects are plain CSS.</p>
         </article>
         <article class="card">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4v4L4 18a2 2 0 002 3h12a2 2 0 002-3l-5-10V4M8 4h8"/></svg></div>
-          <h3>Themes are plain CSS</h3>
+          <h3><a href="guide/writing-a-theme.html">Themes are plain CSS</a></h3>
           <p>A token cascade maps <code>style:</code> keys to <code>--emiljs-*</code> variables. A theme linter checks contrast, units and slide-box limits.</p>
         </article>
       </div>

@@ -345,6 +345,32 @@ button:focus-visible {
     color: var(--muted);
     font-size: 15.5px;
   }
+  /* A card with a heading link is clickable as a whole: the link's ::after covers the card. */
+  .card:has(h3 > a) {
+    position: relative;
+    transition: border-color 0.15s;
+  }
+  .card:has(h3 > a):hover,
+  .card:has(h3 > a):focus-within {
+    border-color: var(--accent);
+  }
+  .card h3 > a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .card h3 > a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .card h3 > a:focus-visible {
+    outline: none;
+  }
+  .card:has(h3 > a:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 
   /* code */
   .split {
