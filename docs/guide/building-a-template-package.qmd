@@ -126,7 +126,7 @@ sunrise.assets/
   fonts/sunrise-sans.woff2
 ```
 
-The theme's own token values name the family as the first stack entry, with a fallback stack after it, so the token bridge works as it does for any other font. A `linked` build copies the file into `theme-assets/` and rewrites the URL; `--self-contained` inlines it as a `data:` URI; `emiljs dev` serves it from the `/theme-assets/` route. Unlike a deck's own [`fonts:` frontmatter](../frontends/cli.qmd) (woff2 only, validated), a theme's CSS is free-form, so use woff2 for the same reasons: smallest, and supported everywhere. A font file the theme does not ship is a non-blocking warning, and the stack falls back to the next family.
+The theme's own token values name the family as the first stack entry, with a fallback stack after it, so the token bridge works as it does for any other font. A `linked` build copies the file into `theme-assets/` and rewrites the URL; `--self-contained` inlines it as a `data:` URI; `emiljs dev` serves it from the `/theme-assets/` route. Unlike a deck's own [`fonts:` frontmatter](../reference/cli.qmd) (woff2 only, validated), a theme's CSS is free-form, so use woff2 for the same reasons: smallest, and supported everywhere. A font file the theme does not ship is a non-blocking warning, and the stack falls back to the next family.
 
 When themes are layered (`theme: [sunrise, overrides]`), a `theme:` reference is looked up in the active (last) theme first and then in the earlier ones, so `sunrise`'s font keeps loading under a theme layered on top of it. Check the font's license allows redistribution before bundling it (the SIL Open Font License does) and ship the license text next to the file.
 

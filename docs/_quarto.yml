@@ -12,19 +12,21 @@ project:
     - node --no-warnings scripts/build-editor-shortcuts.mjs
   resources:
     - assets/
+    - examples/decks/
   render:
-    - index.qmd
-    - features.qmd
-    - how-it-works.qmd
-    - editor.qmd
-    - packages.qmd
-    - docs.qmd
+    - '*.qmd'
+    - guide/
+    - editor/
+    - frontends/
     - reference/
+    - examples/*.qmd
+    - '!editor/CLAUDE.md'
 
 website:
   title: 'emil.js'
   description: 'Accessible-by-default HTML slides. Markdown in, static HTML out.'
   repo-url: https://github.com/EmilHvitfeldt/emil.js
+  repo-actions: [edit, issue]
   navbar:
     logo: assets/logo.svg
     logo-alt: emil.js
@@ -51,10 +53,59 @@ website:
       - text: GitHub
         href: https://github.com/EmilHvitfeldt/emil.js
 
+  # The docs sidebar is organised by goal and written out so the order is the
+  # reading order. Marketing pages (outside these lists) get no sidebar.
   sidebar:
     - id: docs
       style: floating
       contents:
+        - section: Start
+          contents:
+            - text: Docs home
+              href: docs.qmd
+            - guide/getting-started.qmd
+            - guide/writing-a-deck.qmd
+        - section: Write
+          contents:
+            - guide/supported-markdown.qmd
+            - guide/highlighting-code.qmd
+            - reference/step-behaviors.qmd
+        - section: Present and export
+          contents:
+            - guide/printing-pdf.qmd
+            - examples/index.qmd
+        - section: Style
+          contents:
+            - reference/themes.qmd
+            - reference/tokens.qmd
+            - reference/variants.qmd
+            - reference/classes.qmd
+            - guide/stable-canvas.qmd
+            - guide/writing-a-theme.qmd
+            - guide/building-a-template-package.qmd
+        - section: Edit visually
+          contents:
+            - editor/index.qmd
+            - editor/window.qmd
+            - editor/selecting-and-moving.qmd
+            - editor/resizing-and-rotating.qmd
+            - editor/text.qmd
+            - editor/slides.qmd
+            - editor/elements.qmd
+            - editor/backgrounds.qmd
+            - editor/alignment.qmd
+            - editor/notes-and-presenting.qmd
+            - editor/files.qmd
+            - editor/shortcuts.qmd
+        - section: Accessibility
+          contents:
+            - guide/accessibility.qmd
+        - section: Extend
+          contents:
+            - guide/extensions.qmd
+            - frontends/react.qmd
+            - frontends/quarto.qmd
+            - guide/development.qmd
         - section: Reference
           contents:
             - reference/cli.qmd

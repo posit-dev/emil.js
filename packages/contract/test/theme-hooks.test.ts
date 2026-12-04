@@ -11,7 +11,7 @@ import { describe, expect, test } from 'vitest';
 // one place that ties them together.
 const here = dirname(fileURLToPath(import.meta.url));
 const guide = readFileSync(
-  join(here, '../../../docs/legacy/guide/writing-a-theme.qmd'),
+  join(here, '../../../docs/guide/writing-a-theme.qmd'),
   'utf8',
 );
 const fixturesDir = join(here, '../fixtures');

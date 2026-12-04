@@ -1691,3 +1691,35 @@ a.keylink:focus-visible {
   color: var(--pink);
   text-decoration-color: var(--pink);
 }
+
+// Embedded example decks: a 16:9 frame that scales to the content column.
+.deck-embed {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  margin-block: 1.25rem;
+}
+
+// Narrow screens: a wide Markdown table scrolls inside the article instead of
+// widening the page, and a long inline command wraps.
+main.content table:not(.tbl) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+main.content :not(pre) > code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+// Bootstrap's .card is a flex column; the marketing cards are plain blocks.
+.mk .card {
+  display: block;
+}
+
+// Callout titles: no tinted header bar, only the note look.
+main.content div.callout.callout-style-default > .callout-header {
+  background-color: transparent;
+}

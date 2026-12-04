@@ -2,8 +2,8 @@
 // Pre-render step for the docs site: write the editor guide's shortcut tables
 // from the editor's own tables, so the guide cannot drift from the app.
 //
-//   docs/legacy/editor/_shortcuts.md  every keyboard shortcut (editor-app's command registry)
-//   docs/legacy/editor/_gestures.md   every pointer gesture and its modifier keys (editor-app's gesture table)
+//   docs/editor/_shortcuts.md  every keyboard shortcut (editor-app's command registry)
+//   docs/editor/_gestures.md   every pointer gesture and its modifier keys (editor-app's gesture table)
 //
 // `shortcuts.qmd` includes both. The files are generated (and git-ignored), and
 // Quarto does not render a file whose name starts with an underscore on its own.
@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const docsDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const shortcutsDir = join(docsDir, '../packages/editor-app/src/shortcuts');
-const outDir = join(docsDir, 'legacy/editor');
+const outDir = join(docsDir, 'editor');
 
 const { COMMANDS, GROUPS, parseBinding } = await import(
   pathToFileURL(join(shortcutsDir, 'registry.ts')).href

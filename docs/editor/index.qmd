@@ -2,7 +2,7 @@
 title: "The editor"
 ---
 
-The emil.js editor is a canvas-based slide editor. You work on the slides themselves: click a block to select it, drag it, resize it, double-click it to type. Every change is written back to the deck's plain Markdown file, so the deck stays a normal emil.js document that you can also edit by hand, diff in git, or build with the [CLI](../frontends/cli.qmd).
+The emil.js editor is a canvas-based slide editor. You work on the slides themselves: click a block to select it, drag it, resize it, double-click it to type. Every change is written back to the deck's plain Markdown file, so the deck stays a normal emil.js document that you can also edit by hand, diff in git, or build with the [CLI](../reference/cli.qmd).
 
 This guide is task by task. If you only want a list of keys and mouse gestures, go straight to [Shortcuts and gestures](shortcuts.qmd).
 

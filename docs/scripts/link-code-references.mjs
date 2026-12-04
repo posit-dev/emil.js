@@ -33,7 +33,7 @@ function pages(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
-      if (['site_libs', 'assets', 'legacy'].includes(name)) continue;
+      if (['site_libs', 'assets'].includes(name)) continue;
       pages(path, out);
     } else if (name.endsWith('.html') && path !== cliPage && path !== keysPage)
       out.push(path);

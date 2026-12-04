@@ -40,4 +40,4 @@ emiljs export deck.md --format pptx
 - **PNG** snapshots the fixed canvas per slide.
 - **PPTX** maps the canvas coordinates to PowerPoint EMUs (block-level text becomes text shapes, images become picture shapes). It ships at an editability floor; richer fidelity is tracked upstream.
 
-See the [CLI reference](../frontends/cli.qmd) for all export options.
+See the [CLI reference](../reference/cli.qmd) for all export options.

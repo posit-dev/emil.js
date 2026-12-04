@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copy the images a `docs:shots` run produced (`docs-shots/.out/`) into the docs
-// site (`docs/legacy/editor/images/`), but only the ones that really changed.
+// site (`docs/editor/images/`), but only the ones that really changed.
 //
 // The committed images are history forever, so a re-run on an unchanged UI must
 // give an empty `git diff`. Two runs never match to the byte (and rarely to the
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = process.env.DOCS_SHOTS_OUT ?? join(here, '.out');
-const imagesDir = resolve(here, '../../../docs/legacy/editor/images');
+const imagesDir = resolve(here, '../../../docs/editor/images');
 
 /** Pixels allowed to differ (each by more than the fuzz) before an image counts as changed. */
 const MAX_CHANGED_PIXELS = 40;
@@ -85,7 +85,7 @@ for (const name of names) {
   copyFileSync(optimized, target);
   rmSync(optimized);
   updated += 1;
-  console.log(`  updated docs/legacy/editor/images/${name}`);
+  console.log(`  updated docs/editor/images/${name}`);
 }
 console.log(
   `docs shots: ${updated} of ${names.length} image(s) changed, ${names.length - updated} left as they were`,

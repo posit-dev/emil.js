@@ -79,7 +79,7 @@ jobs:
 
       - run: pnpm --filter @emiljs/editor-app test:e2e
 
-      # The editor guide's screenshots (docs/legacy/editor/images) are committed; this
+      # The editor guide's screenshots (docs/editor/images) are committed; this
       # only runs the shots into a temp directory, so a PR that breaks a selector
       # they depend on fails here instead of at the next regeneration.
       - run: pnpm --filter @emiljs/editor-app docs:shots:run

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Pre-render step for the docs site: build the repository's reference decks as
-// self-contained HTML and drop them under docs/legacy/examples/decks/<name>/ so pages
+// self-contained HTML and drop them under docs/examples/decks/<name>/ so pages
 // can embed them in an <iframe>. Runs against the shipped CLI, so it exercises
 // exactly what a user would run.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +12,7 @@ const docsDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(docsDir, '..');
 const cli = join(repoRoot, 'packages/cli/dist/bin.js');
 const deckDir = join(repoRoot, 'examples/reference-deck');
-const outRoot = join(docsDir, 'legacy/examples/decks');
+const outRoot = join(docsDir, 'examples/decks');
 
 // The decks to publish. `name` becomes the URL slug under examples/decks/.
 const decks = [
@@ -39,11 +39,12 @@ for (const { name, file } of decks) {
   console.log(`  embedded deck: examples/decks/${name}/index.html`);
 }
 
-// Copy any asset referenced by the decks alongside the output, so relative
-// asset URLs that the self-contained pass left external still resolve.
+// Copy any asset referenced by the decks into each deck's own folder, so
+// relative asset URLs that the self-contained pass left external (a video, an
+// embedded page) resolve from the deck's page.
 const assets = join(deckDir, 'assets');
-try {
-  cpSync(assets, join(outRoot, 'assets'), { recursive: true });
-} catch {
-  // no assets directory; nothing to copy
+if (existsSync(assets)) {
+  for (const { name } of decks) {
+    cpSync(assets, join(outRoot, name, 'assets'), { recursive: true });
+  }
 }

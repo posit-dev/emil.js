@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { baseCssPath, runtimeBundlePath } from '../src/paths.js';
 
-// The theme guide (docs/legacy/guide/writing-a-theme.qmd) holds a worked example and
+// The theme guide (docs/guide/writing-a-theme.qmd) holds a worked example and
 // four recipes that are complete themes. The docs pre-render step
 // (docs/scripts/check-theme-recipes.mjs) lints each and builds the theme lab
 // deck with it, so a broken recipe fails the docs build. The docs build only
@@ -19,7 +19,7 @@ const script = fileURLToPath(
   new URL('../../../docs/scripts/check-theme-recipes.mjs', import.meta.url),
 );
 const guide = fileURLToPath(
-  new URL('../../../docs/legacy/guide/writing-a-theme.qmd', import.meta.url),
+  new URL('../../../docs/guide/writing-a-theme.qmd', import.meta.url),
 );
 const bin = fileURLToPath(new URL('../dist/bin.js', import.meta.url));
 const ready =

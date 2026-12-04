@@ -145,4 +145,4 @@ In deck mode the runtime marks each step `before`, `current` or `after` (never t
 A step element also gets `--emiljs-step-local` (0 before, then 1 up to its `count`, then its `count`), and the slide gets `data-emiljs-step` with `--emiljs-step` and `--emiljs-steps`. Prefer `transition` over `@keyframes`: a transition retargets cleanly if the audience steps back mid-animation. The runtime hides a step before its turn with a rule in a cascade layer, so an ordinary rule of yours wins without `!important`, which also means a plain `visibility: visible` on a step shows it early. When an effect needs script, see [Step behaviors](../reference/step-behaviors.qmd).
 ## Raw HTML
 
-Raw HTML passes through in the trusted authoring path, so you can drop in `<figure>`, `<blockquote>`, and other markup directly. When building from untrusted input, use `--sanitize` (see the [CLI](../frontends/cli.qmd)).
+Raw HTML passes through in the trusted authoring path, so you can drop in `<figure>`, `<blockquote>`, and other markup directly. When building from untrusted input, use `--sanitize` (see the [CLI](../reference/cli.qmd)).

@@ -53,13 +53,22 @@ function pages(dir = siteDir, out = []) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) {
-      if (['site_libs', 'assets', 'legacy'].includes(name)) continue;
+      if (['site_libs', 'assets'].includes(name)) continue;
       pages(p, out);
     } else if (name.endsWith('.html'))
       out.push('/' + p.slice(siteDir.length + 1));
   }
   return out;
 }
+
+// The reference deck's "Media embeds" slide names a sample video that is not in
+// the repository (it only demonstrates the markup), so its 404 is expected.
+const KNOWN_MISSING = [
+  '/examples/decks/content-types/assets/sample.mp4',
+  '/examples/decks/content-types/assets/sample.webm',
+];
+const isKnownMissing = (url) =>
+  KNOWN_MISSING.some((path) => url.endsWith(path));
 
 const browser = await chromium.launch();
 const failures = [];
@@ -75,12 +84,17 @@ for (const path of pages()) {
     const page = await ctx.newPage();
     const tag = `${path} @${width}`;
     page.on('console', (m) => {
+      if (isKnownMissing(m.location().url ?? '')) return;
       if (m.type() === 'error') fail(tag, `console error: ${m.text()}`);
     });
     page.on('pageerror', (e) => fail(tag, `page error: ${e.message}`));
-    page.on('requestfailed', (r) => fail(tag, `request failed: ${r.url()}`));
+    page.on(
+      'requestfailed',
+      (r) => isKnownMissing(r.url()) || fail(tag, `request failed: ${r.url()}`),
+    );
     page.on('response', (r) => {
-      if (r.status() >= 400) fail(tag, `HTTP ${r.status()}: ${r.url()}`);
+      if (r.status() >= 400 && !isKnownMissing(r.url()))
+        fail(tag, `HTTP ${r.status()}: ${r.url()}`);
     });
     await page.goto(base + path, { waitUntil: 'load' });
     await page.waitForTimeout(300);
