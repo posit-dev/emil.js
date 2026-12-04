@@ -78,7 +78,7 @@ In the editor, Global style and Slide style list these in collapsed groups (Head
 
 A theme is tokens plus rules. Tokens are the overridable seam with authors; everything else a theme writes (selectors, typography, decorative styling, variant treatments) is ordinary CSS that is not enumerated and not overridable via `style:`. By convention a theme consumes tokens through `var()` so author overrides take effect:
 
-```scss
+```css
 h1 { color: var(--emiljs-header-color); }
 ```
 

@@ -25,14 +25,14 @@ theme: dark
 `theme` accepts:
 
 - a **bundled name** (`default`, `dark`, `editorial`),
-- a **local path** to a `.scss` or `.css` file,
+- a **local path** to a `.css` file,
 - an **npm package**, or
 - a **list** to layer several, applied in order.
 
 You can also override at build time:
 
 ```sh
-emiljs build deck.md --theme ./my-theme.scss
+emiljs build deck.md --theme ./my-theme.css
 ```
 
 ## Authoring a theme
