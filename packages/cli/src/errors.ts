@@ -110,6 +110,29 @@ export class ExtensionInstallError extends EmiljsError {
   }
 }
 
+/**
+ * Every machine `code` a failure can carry under `--json`, with what it means.
+ * The docs site's CLI reference page is generated from this, and a test checks
+ * that each error class above has an entry, so the page cannot drift.
+ */
+export const ERROR_CODES = {
+  FRONTMATTER_YAML_INVALID:
+    'The frontmatter is not valid YAML. Carries `location`.',
+  DOCUMENT_FRONTMATTER_INVALID:
+    'A document frontmatter key is unknown or has the wrong type of value.',
+  SLIDE_FRONTMATTER_INVALID:
+    'A slide frontmatter key is unknown or has the wrong type of value.',
+  THEME_NOT_FOUND: 'A `theme:` value could not be resolved.',
+  MISSING_FORMAT: '`export` needs `--format` or `--og-image`.',
+  INVALID_RANGE: 'The `--range` spec could not be read.',
+  INVALID_OG_IMAGE: 'The `--og-image` spec could not be read.',
+  STEPS_NEEDS_PDF: '`--steps` was used with a format other than PDF.',
+  EXTENSION_LOAD_FAILED:
+    'A listed extension is missing, invalid or threw while loading.',
+  EXTENSION_INSTALL_FAILED: '`add` could not install the extension.',
+  INTERNAL_ERROR: 'Anything else: an unexpected failure, which is a bug.',
+} as const;
+
 /** The shape of the JSON object printed to stderr on failure under `--json`. */
 export interface ErrorPayload {
   ok: false;
