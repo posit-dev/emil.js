@@ -3,6 +3,7 @@ title: emil.js
 lang: en
 theme: dark
 autoplay: 4
+loop: true
 extensions:
   - name: progress
     options:

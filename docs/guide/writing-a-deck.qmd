@@ -20,7 +20,9 @@ Common keys:
 
 - `title`: the document title (used for the page `<title>` and metadata).
 - `lang`: the document language, driving `lang=` and directionality.
-- `theme`: a bundled theme name, a local `.scss`/`.css` path, an npm package, or a list to layer several. See [Themes](../reference/themes.qmd).
+- `theme`: a bundled theme name, a local `.css` path, an npm package, or a list to layer several. See [Themes](../reference/themes.qmd).
+- `autoplay`: seconds between slides, for a deck that advances by itself. It is pausable. See the [timed autoplay example](../examples/index.qmd#timed-autoplay).
+- `loop`: `true` wraps from the last slide to the first (and back) instead of stopping at the ends, so an autoplaying deck runs forever.
 - `ogImage`: request a social card rendered from a slide.
 - `defaults`: a map of per-slide keys (anything from the list below) applied to every slide unless a slide sets its own value. This is how a deck-wide `footer`, `logo`, or `style` override gets authored once instead of repeated on every slide:
 

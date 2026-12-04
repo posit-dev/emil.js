@@ -49,6 +49,36 @@ describe.skipIf(!ready)('build', () => {
     expect(existsSync(join(out, 'assets', 'bg.svg'))).toBe(true);
   });
 
+  describe('runtime options from frontmatter', () => {
+    const optionsOf = (frontmatter: string): Record<string, unknown> => {
+      const dir = mkdtempSync(join(tmpdir(), 'emiljs-options-'));
+      writeFileSync(
+        join(dir, 'deck.md'),
+        `${frontmatter}# One\n\n***\n\n# Two\n`,
+      );
+      const html = readFileSync(
+        build(join(dir, 'deck.md'), { out: join(dir, 'dist') }),
+        'utf8',
+      );
+      const match = /window\.__EMILJS_OPTIONS__ = (\{.*?\})<\/script>/.exec(
+        html,
+      );
+      return JSON.parse(match![1]!) as Record<string, unknown>;
+    };
+
+    test('autoplay is in seconds and loop turns on wrapping', () => {
+      expect(optionsOf('---\nautoplay: 4\nloop: true\n---\n\n')).toEqual({
+        autoplay: 4000,
+        loop: true,
+      });
+    });
+
+    test('loop is off unless asked for', () => {
+      expect(optionsOf('---\ntitle: T\n---\n\n')).toEqual({});
+      expect(optionsOf('---\nloop: false\n---\n\n')).toEqual({});
+    });
+  });
+
   describe('speaker notes (SPEC A42)', () => {
     const notesDeck = (frontmatter = ''): { input: string; out: string } => {
       const dir = mkdtempSync(join(tmpdir(), 'emiljs-notes-'));

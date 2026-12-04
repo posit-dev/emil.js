@@ -39,6 +39,11 @@
         { "type": "number", "exclusiveMinimum": 0 }
       ]
     },
+    "loop": {
+      "type": "boolean",
+      "description": "Deck mode wraps from the last slide to the first (and from the first back to the last) instead of stopping at the ends, so an autoplaying deck runs forever. A runtime option: it changes no markup. Default `false`.",
+      "default": false
+    },
     "self-contained": {
       "type": "boolean",
       "description": "Inline all CSS/JS/assets into a single .html file (DESIGN 5.2).",

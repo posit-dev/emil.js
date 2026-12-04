@@ -21,6 +21,10 @@ export const DOCUMENT = {
     'Canvas aspect ratio, width over height: `1.7778` for 16:9, `1.3333` for 4:3',
   ],
   autoplay: ['number', 'Seconds between slides. The deck gets a Pause button'],
+  loop: [
+    'boolean',
+    'Wrap from the last slide to the first, and back, instead of stopping at the ends. With `autoplay` the deck runs forever',
+  ],
   'self-contained': [
     'boolean',
     '`true` builds one portable HTML file, like `--self-contained`',
