@@ -1,6 +1,8 @@
 project:
   type: website
   output-dir: _site
+  post-render:
+    - node scripts/link-code-references.mjs
   pre-render:
     - node scripts/build-hero-deck.mjs
     - node scripts/build-cli-reference.mjs

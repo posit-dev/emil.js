@@ -20,7 +20,7 @@ toc: false
         <a class="btn primary" href="how-it-works.html">Get started</a>
         <a class="btn" href="features.html">See what it does</a>
       </div>
-      <div class="install" aria-label="Example command"><b>$</b> emiljs dev deck.md --open</div>
+      <div class="install" aria-label="Example command"><b>$</b> <code>emiljs dev deck.md --open</code></div>
     </div>
     <div class="stage">
       <div class="slide back back2" aria-hidden="true"></div>

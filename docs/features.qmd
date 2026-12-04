@@ -170,8 +170,8 @@ Appears, then stays for two presses
       </div>
       <div class="grid" style="margin-top:36px">
         <article class="card"><h3>Variants</h3><p>A per-slide <code>variant</code> (title, section, statement, media or your own) restyles the slide with no raw CSS.</p></article>
-        <article class="card"><h3>Theme lint</h3><p><code>emiljs lint-theme</code> checks token names, slide-box limits, units and contrast.</p><span class="cmd">emiljs lint-theme my-theme.css</span></article>
-        <article class="card"><h3>Template packages</h3><p>Ship a theme with its layouts, fonts and placeholder assets as one folder.</p><span class="cmd">emiljs new theme-package acme</span></article>
+        <article class="card"><h3>Theme lint</h3><p><code>emiljs lint-theme</code> checks token names, slide-box limits, units and contrast.</p><span class="cmd"><code>emiljs lint-theme my-theme.css</code></span></article>
+        <article class="card"><h3>Template packages</h3><p>Ship a theme with its layouts, fonts and placeholder assets as one folder.</p><span class="cmd"><code>emiljs new theme-package acme</code></span></article>
       </div>
     </div>
   </section>
@@ -200,7 +200,7 @@ Appears, then stays for two presses
           <article class="card mini"><h3>Safe by default</h3><p>Third-party code never runs on the sanitizing path.</p></article>
         </div>
       </div>
-      <span class="cmd" style="display:block;margin-top:24px;font-family:var(--mono);font-size:14px;color:var(--muted)">emiljs extensions new my-ext &nbsp;&middot;&nbsp; emiljs add org/name &nbsp;&middot;&nbsp; emiljs extensions list deck.md</span>
+      <span class="cmd" style="display:block;margin-top:24px;font-family:var(--mono);font-size:14px;color:var(--muted)"><code>emiljs extensions new my-ext &nbsp;&middot;&nbsp; emiljs add org/name &nbsp;&middot;&nbsp; emiljs extensions list deck.md</code></span>
     </div>
   </section>
 
