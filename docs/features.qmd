@@ -65,21 +65,21 @@ toc: false
   <section id="content">
     <div class="wrap">
       <div class="kicker">Content</div>
-      <h2>The constructs you would expect from Quarto.</h2>
-      <p class="sub">Parity with the Markdown that Quarto's revealjs format supports, so existing decks move over.</p>
+      <h2>Everything a deck needs, built in.</h2>
+      <p class="sub">Tables, callouts, math, code, diagrams, layout and speaker notes work out of the box, all as plain Markdown.</p>
       <div class="grid g4" style="margin-top:40px">
-        <article class="card mini"><h3>Tables</h3><p>Pipe tables with alignment.</p></article>
-        <article class="card mini"><h3>Callouts</h3><p>Note, tip, warning, caution, important.</p></article>
-        <article class="card mini"><h3>Tabsets</h3><p><code>.panel-tabset</code> panels.</p></article>
-        <article class="card mini"><h3>Speaker notes</h3><p><code>::: notes</code>, with a presenter view.</p></article>
-        <article class="card mini"><h3>Math</h3><p>KaTeX, with labelled equations.</p></article>
-        <article class="card mini"><h3>Code</h3><p>Shiki, light and dark pairs.</p></article>
-        <article class="card mini"><h3>Diagrams</h3><p>Graphviz <code>dot</code> as inline SVG.</p></article>
-        <article class="card mini"><h3>Captions</h3><p><code>{.caption}</code> on figures.</p></article>
-        <article class="card mini"><h3>Task lists</h3><p>Static, disabled checkboxes.</p></article>
-        <article class="card mini"><h3>Columns</h3><p><code>.columns</code> and <code>.rows</code>.</p></article>
-        <article class="card mini"><h3>Footer, date, number</h3><p>Real text, not generated content.</p></article>
-        <article class="card mini"><h3>Fonts</h3><p>Self-hosted or Google families.</p></article>
+        <article class="card mini"><h3><a href="guide/supported-markdown.html#tables">Tables</a></h3><p>Pipe tables with alignment.</p></article>
+        <article class="card mini"><h3><a href="guide/supported-markdown.html#layout-asides-callouts-overflow">Callouts</a></h3><p>Note, tip, warning, caution, important.</p></article>
+        <article class="card mini"><h3><a href="guide/supported-markdown.html#tabsets">Tabsets</a></h3><p><code>.panel-tabset</code> panels.</p></article>
+        <article class="card mini"><h3><a href="guide/supported-markdown.html#speaker-notes">Speaker notes</a></h3><p><code>::: notes</code>, with a presenter view.</p></article>
+        <article class="card mini"><h3><a href="guide/supported-markdown.html#math">Math</a></h3><p>KaTeX, with labelled equations.</p></article>
+        <article class="card mini"><h3><a href="guide/highlighting-code.html">Code</a></h3><p>Shiki, light and dark pairs.</p></article>
+        <article class="card mini"><h3><a href="guide/extensions.html#diagrams-with-graphviz">Diagrams</a></h3><p>Graphviz <code>dot</code> as inline SVG.</p></article>
+        <article class="card mini"><h3><a href="guide/supported-markdown.html#captions">Captions</a></h3><p><code>{.caption}</code> on figures.</p></article>
+        <article class="card mini"><h3><a href="guide/supported-markdown.html#lists">Task lists</a></h3><p>Static, disabled checkboxes.</p></article>
+        <article class="card mini"><h3><a href="guide/supported-markdown.html#columns">Columns</a></h3><p><code>.columns</code> and <code>.rows</code>.</p></article>
+        <article class="card mini"><h3><a href="reference/frontmatter.html#slide-footer">Footer, date, number</a></h3><p>Real text, not generated content.</p></article>
+        <article class="card mini"><h3><a href="reference/frontmatter.html#fonts">Fonts</a></h3><p>Self-hosted or Google families.</p></article>
       </div>
     </div>
   </section>

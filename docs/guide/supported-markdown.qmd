@@ -66,7 +66,35 @@ The second tab.
 
 In deck mode the headings become a row of clickable tabs, and <kbd>←</kbd>, <kbd>→</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> move between them without stepping the deck. Without script, in scroll mode and in print, every panel shows as a headed section, so nothing is hidden from a reader or a PDF. Quarto's `group=` tab syncing is not supported.
 
-Multi-column layouts (Quarto's `.columns`/`.column`) are tracked separately as [issue #79](https://github.com/EmilHvitfeldt/emil.js/issues/79).
+## Columns and rows {#columns}
+
+Side-by-side content is built from fenced divs and the bundled classes `.columns`, `.column`, `.rows` and `.row`. No JavaScript is involved.
+
+```markdown
+:::: {.columns}
+::: {.column}
+Left column, ordinary prose.
+:::
+
+::: {.column width=30}
+Right column, narrower via `width`.
+:::
+::::
+```
+
+Each `.column` shares the space equally, and `width=N` fixes one to N percent. The outer fence needs more colons than the inner ones. `.rows` is the vertical counterpart: a `.row` with `width=30` takes 30 percent of the slide height. Nest one inside the other's child for a grid, adding a colon for each level. Prefer columns to absolute positioning, so the source order stays the reading order.
+
+## Captions {#captions}
+
+An image alone in a paragraph, followed by a paragraph marked `{.caption}`, becomes a `<figure>` with a `<figcaption>`.
+
+```markdown
+![A line chart of monthly signups rising](assets/signups.png)
+
+Signups per month, 2025 {.caption}
+```
+
+The alt text and the caption are separate: alt text is for assistive technology, the caption is visible text.
 
 ## Code
 
@@ -74,7 +102,15 @@ Fenced code blocks render as HTML-escaped `<pre><code>` in core, which deliberat
 
 ## Math
 
-Not yet supported. `$...$` and `$$...$$` currently render as literal text. Wiring this up needs both delimiter detection ([issue #191](https://github.com/EmilHvitfeldt/emil.js/issues/191)) and a decision on how a math renderer's typical inline-style-heavy output interacts with sanitizing untrusted content ([issue #190](https://github.com/EmilHvitfeldt/emil.js/issues/190)).
+Dollar delimiters follow Pandoc's rules: inline `$x^2$`, and display `$$ ... $$` on their own lines. `$5 and $10` stays currency, and `\$` is a literal dollar sign. Formulas are rendered to MathML by KaTeX at build time. A formula KaTeX cannot parse stays as text and the build reports `MATH_INVALID`.
+
+A labelled block, `$$ ... $$ {#eq-x number=1}`, carries an id and prints `(1)` after the formula. The `number` is any string you write, and is not counted for you.
+
+```markdown
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+```
 
 ## Media embeds
 
@@ -86,7 +122,7 @@ Graphviz diagrams are supported through the opt-in `graphviz` extension: list it
 
 Not supported, and not currently planned — they're uncommon enough in slide decks that they were deliberately dropped from scope rather than left as a silent gap.
 
-## Speaker notes, backgrounds, and other presentation mechanics
+## Speaker notes, backgrounds, and other presentation mechanics {#speaker-notes}
 
 Backgrounds (color, gradient, image) are supported via a slide's `background:` frontmatter key, and a muted looping video or an embedded page can sit behind a slide with `background-video:` or `background-iframe:`. See [Backgrounds](../reference/frontmatter.qmd#backgrounds). A title-slide-specific background is tracked as a separate issue ([#188](https://github.com/EmilHvitfeldt/emil.js/issues/188)) rather than documented here as done.
 
