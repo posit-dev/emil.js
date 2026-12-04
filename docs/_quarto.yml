@@ -3,6 +3,8 @@ project:
   output-dir: _site
   pre-render:
     - node scripts/build-hero-deck.mjs
+    - node scripts/build-cli-reference.mjs
+    - node scripts/build-frontmatter-reference.mjs
     - node scripts/build-example-decks.mjs
     - node scripts/check-theme-recipes.mjs
     - node --no-warnings scripts/build-editor-shortcuts.mjs
@@ -15,6 +17,7 @@ project:
     - editor.qmd
     - packages.qmd
     - docs.qmd
+    - reference/
 
 website:
   title: 'emil.js'
@@ -46,8 +49,21 @@ website:
       - text: GitHub
         href: https://github.com/EmilHvitfeldt/emil.js
 
+  sidebar:
+    - id: docs
+      style: floating
+      contents:
+        - section: Reference
+          contents:
+            - reference/cli.qmd
+            - reference/frontmatter.qmd
+
 format:
   html:
+    # Our generated reference tables are raw HTML with row ids; keep them as written.
+    html-table-processing: none
+    toc-title: On this page
+    toc-depth: 2
     theme: theme.scss
     highlight-style: emiljs.theme
     toc: true

@@ -9,7 +9,7 @@ $link-hover-color: #ffe84d;
 $link-decoration: none;
 $link-hover-decoration: underline;
 $border-color: #2f3048;
-$code-color: #ff91af;
+$code-color: #ecedf5;
 $code-bg: #131320;
 $pre-bg: #131320;
 $pre-color: #ecedf5;
@@ -1369,4 +1369,288 @@ button:focus-visible {
   a {
     color: var(--muted);
   }
+}
+
+// ---------------------------------------------------------------- docs articles
+// Quarto's own article, sidebar and "On this page" markup, restyled to the
+// mockup's docs layout. Components shared with the marketing pages (tables,
+// notes, chips, key caps) are global here and not scoped to .mk.
+#quarto-content {
+  background: var(--bg);
+}
+
+main.content {
+  h1.title {
+    font-size: clamp(30px, 4vw, 42px);
+    margin-bottom: 16px;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  h2 {
+    font-size: 26px;
+    margin: 40px 0 12px;
+    border-bottom: 0;
+    letter-spacing: -0.02em;
+    scroll-margin-top: 84px;
+  }
+  h3 {
+    font-size: 20px;
+    margin: 28px 0 8px;
+    letter-spacing: -0.01em;
+    scroll-margin-top: 84px;
+  }
+  p,
+  li {
+    color: var(--muted);
+  }
+  p {
+    max-width: 44em;
+  }
+  strong {
+    color: var(--fg);
+  }
+  .quarto-title-meta,
+  .quarto-title-block .description {
+    color: var(--muted);
+  }
+  :not(pre) > code {
+    background: var(--code-bg);
+    color: var(--fg);
+    padding: 0.1em 0.38em;
+    border-radius: 5px;
+    font-size: 0.88em;
+  }
+}
+
+// Sidebar: pink section labels, muted links, the current page in yellow.
+#quarto-sidebar {
+  font-size: 15px;
+  .sidebar-item-text,
+  .sidebar-link {
+    color: var(--muted);
+  }
+  .sidebar-item {
+    margin-block: 1px;
+  }
+  .sidebar-link {
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .sidebar-link:hover {
+    color: var(--fg);
+    background: var(--surface);
+  }
+  .sidebar-link.active,
+  .sidebar-link[aria-current='page'] {
+    color: var(--yellow);
+    background: var(--yellow-soft);
+    font-weight: 600;
+  }
+  .sidebar-item-section > .sidebar-item-container .sidebar-item-toggle {
+    margin: 18px 0 6px;
+    padding: 0 10px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    background: none;
+    border: 0;
+    cursor: default;
+    .menu-text {
+      color: var(--pink);
+    }
+    i {
+      display: none;
+    }
+  }
+  .sidebar-item-section:first-child
+    > .sidebar-item-container
+    .sidebar-item-toggle {
+    margin-top: 0;
+  }
+}
+
+// Ligatures turn `--flag` into a dash in some mono fonts; command lines must read literally.
+code,
+pre,
+kbd,
+samp {
+  font-variant-ligatures: none;
+}
+
+// "On this page".
+#TOC,
+.sidebar.margin-sidebar {
+  font-size: 14px;
+  .nav-link {
+    color: var(--muted);
+    padding: 3px 0 3px 16px;
+  }
+  .nav-link:hover,
+  .nav-link.active {
+    color: var(--fg);
+  }
+  .nav-link.active {
+    border-inline-start-color: var(--yellow);
+  }
+  #toc-title,
+  .toc-title,
+  h2 {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
+
+// Previous and next page.
+.nav-page {
+  .pagination-link {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    text-decoration: none;
+  }
+}
+
+// Tables: the generated reference tables (.tblwrap > .tbl) and Markdown tables.
+.tblwrap {
+  margin: 24px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-x: auto;
+  background: var(--bg);
+}
+.tbl,
+main.content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15.5px;
+}
+.tbl {
+  min-width: 560px;
+}
+.tbl th,
+main.content table th {
+  text-align: left;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.tbl td,
+main.content table td {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  color: var(--muted);
+}
+.tbl tr:last-child td {
+  border-bottom: 0;
+}
+.tbl td:first-child {
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.tbl td code {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.tbl tr[id] {
+  scroll-margin-top: 100px;
+}
+.tbl tr:target td {
+  background: var(--yellow-soft);
+}
+
+// Notes: Quarto callouts in the mockup's note style.
+.callout {
+  border: 1px solid var(--line) !important;
+  border-left: 4px solid var(--pink) !important;
+  background: var(--surface);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.callout .callout-body-container,
+.callout .callout-title-container {
+  color: var(--muted);
+}
+.callout strong {
+  color: var(--fg);
+}
+
+// Code blocks: the file name as a tab above the block.
+div.sourceCode {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+div.sourceCode pre {
+  background: transparent;
+}
+.code-with-filename {
+  margin: 16px 0;
+}
+.code-with-filename .code-with-filename-file {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  padding: 10px 18px;
+  font-size: 13px;
+  color: var(--muted);
+  font-family: var(--mono);
+  pre {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--muted);
+  }
+  strong {
+    font-weight: 400;
+  }
+}
+.code-with-filename div.sourceCode {
+  border-radius: 0 0 14px 14px;
+  margin-top: 0;
+}
+.code-copy-button {
+  color: var(--muted);
+}
+
+// Chips and key caps.
+.chip {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.chip.y {
+  border-color: rgba(255, 223, 0, 0.5);
+  color: var(--yellow);
+}
+.chip.p {
+  border-color: rgba(255, 145, 175, 0.55);
+  color: var(--pink);
+}
+kbd {
+  font-family: var(--mono);
+  font-size: 0.82em;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  box-shadow: none;
 }
