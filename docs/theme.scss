@@ -57,13 +57,11 @@ $font-size-root: 17px;
     Arial, sans-serif;
 }
 
+/* Anchor links (including the code-sample links to the reference pages) jump
+   straight to their target; no smooth scrolling. */
+:root,
 html {
-  scroll-behavior: smooth;
-}
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  scroll-behavior: auto;
 }
 
 a:focus-visible,
