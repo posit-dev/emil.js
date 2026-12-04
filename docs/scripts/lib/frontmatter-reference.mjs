@@ -71,5 +71,49 @@ defaults:
   logo: assets/logo.svg
 ---
 \`\`\`
+
+A slide can still change one of these for itself, for example \`footer: false\` to hide the footer on a title slide.
+
+## Fonts {#fonts}
+
+\`fonts\` registers font families. Declaring a family does not apply it: name it in a font token, either for the whole deck (as below) or for one slide in its own \`style\`. The [token vocabulary](tokens.qmd#token-vocabulary) lists the font tokens.
+
+\`\`\`{.yaml filename="deck.md"}
+---
+fonts:
+  # Self-hosted: .woff2 files next to the deck
+  - family: Brand Sans
+    src: [fonts/brand-regular.woff2, fonts/brand-bold.woff2]
+    weight: 400
+  # A Google family, linked in the page head
+  - family: Inter
+    provider: google
+    weights: [400, 700]
+style:
+  font-family: "Inter, sans-serif"
+  header-font-family: "Brand Sans, sans-serif"
+---
+\`\`\`
+
+A self-hosted entry needs \`family\` and \`src\`. Only \`.woff2\` is supported, and any other file type is skipped with a build warning. \`weight\` is one value such as \`700\` or a variable-font range such as \`"400 900"\`, and defaults to 400. \`style\` is \`normal\` or \`italic\`. \`display\` is the CSS \`font-display\` value and defaults to \`swap\`.
+
+## Backgrounds {#backgrounds}
+
+A slide can have a color, gradient or image \`background\`, or a video or a web page behind its content. They are independent: a video or iframe is painted over the \`background\`, which stays underneath it and shows in print.
+
+\`\`\`{.yaml filename="deck.md"}
+---
+background: "#0b1220"           # the fallback, and what print shows
+background-video: media/loop.mp4
+---
+\`\`\`
+
+\`\`\`{.yaml filename="deck.md"}
+---
+background: url(city.jpg)
+background-position: "-10% 0%"  # X% Y% of the slide
+background-size: "120% 120%"
+---
+\`\`\`
 `;
 }

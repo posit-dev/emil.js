@@ -88,7 +88,7 @@ Not supported, and not currently planned — they're uncommon enough in slide de
 
 ## Speaker notes, backgrounds, and other presentation mechanics
 
-Backgrounds (color, gradient, image) are supported via a slide's `background:` frontmatter key. Video/iframe backgrounds and a title-slide-specific background are tracked as separate issues ([#187](https://github.com/EmilHvitfeldt/emil.js/issues/187) and [#188](https://github.com/EmilHvitfeldt/emil.js/issues/188) respectively) rather than documented here as done.
+Backgrounds (color, gradient, image) are supported via a slide's `background:` frontmatter key, and a muted looping video or an embedded page can sit behind a slide with `background-video:` or `background-iframe:`. See [Backgrounds](../reference/frontmatter.qmd#backgrounds). A title-slide-specific background is tracked as a separate issue ([#188](https://github.com/EmilHvitfeldt/emil.js/issues/188)) rather than documented here as done.
 
 Speaker notes are a `::: notes` fenced div in the slide they belong to, the same syntax as Quarto and reveal.js. The content is Markdown, and the notes are hidden from the audience in every mode, print included.
 

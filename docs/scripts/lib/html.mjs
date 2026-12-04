@@ -8,8 +8,7 @@ export function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
-/** Inline Markdown for a table cell: `code` spans become <code>, the rest is escaped. */
-export function inline(md) {
+function codeSpans(md) {
   return String(md)
     .split(/(`[^`]*`)/)
     .map((part) =>
@@ -17,6 +16,23 @@ export function inline(md) {
         ? `<code>${escapeHtml(part.slice(1, -1))}</code>`
         : escapeHtml(part),
     )
+    .join('');
+}
+
+/**
+ * Inline Markdown for a table cell: `code` spans become <code>, [text](href)
+ * becomes a link (its text may hold code spans), and the rest is escaped. A
+ * link's href may not contain spaces or parentheses.
+ */
+export function inline(md) {
+  return String(md)
+    .split(/(\[[^\]]+\]\([^)\s]+\))/)
+    .map((part) => {
+      const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+      return link
+        ? `<a href="${escapeHtml(link[2])}">${codeSpans(link[1])}</a>`
+        : codeSpans(part);
+    })
     .join('');
 }
 

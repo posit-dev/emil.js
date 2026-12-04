@@ -24,6 +24,7 @@ Common keys:
 - `autoplay`: seconds between slides, for a deck that advances by itself. It is pausable. See the [timed autoplay example](../examples/index.qmd#timed-autoplay).
 - `loop`: `true` wraps from the last slide to the first (and back) instead of stopping at the ends, so an autoplaying deck runs forever.
 - `ogImage`: request a social card rendered from a slide.
+- `fonts`: register self-hosted `.woff2` files or Google families, then name them in a font token. See [Fonts](../reference/frontmatter.qmd#fonts).
 - `defaults`: a map of per-slide keys (anything from the list below) applied to every slide unless a slide sets its own value. This is how a deck-wide `footer`, `logo`, or `style` override gets authored once instead of repeated on every slide:
 
   ```md
@@ -66,9 +67,13 @@ Per-slide keys:
 - `class`: one or more space-separated class names from the bundled [class vocabulary](../reference/classes.qmd) (e.g. `center`).
 - `variant`: a theme-defined styling axis, authored as a string or list. See [Variants](../reference/variants.qmd).
 - `background`: a background for the slide canvas, e.g. `url(assets/city.svg)`. It is clipped to the slide box, not the window.
+- `background-video` and `background-iframe`: a muted looping video, or an embedded `https` page, behind the slide content. Use one or the other. Both are hidden in print, which falls back to `background`. See [Backgrounds](../reference/frontmatter.qmd#backgrounds).
+- `hidden`: `true` keeps the slide in the source but out of the deck, print and scroll output. It is never inherited from `defaults`.
 - `style`: a flat map of [style tokens](../reference/tokens.qmd) emitted as `--emiljs-*` inline declarations, e.g. `header-color: "#2563eb"`.
 - `logo`: a logo image path/URL for the slide, usually set once via document `defaults` and cascaded to every slide; a slide sets its own `logo: false` to opt out. `logo-alt` is optional accessible-name text -- an unset logo is decorative (`alt=""`), since a logo is branding chrome, not content.
 - `footer`: footer text for the slide, usually set once via document `defaults`; a slide sets its own `footer: false` to hide the whole footer/date/slide-number bar. `date` shows a date in that bar (`"auto"` resolves to today's date; `false` hides just the date). `slide-number` (`true`/`false`) shows a visible "N / M" counter in the same bar.
+
+Every key, with its type, default and links to the page that explains it, is in the [frontmatter reference](../reference/frontmatter.qmd).
 
 ## Steps
 
