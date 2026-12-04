@@ -26,3 +26,8 @@
     transform: scaleX(1);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .ext-progress-bar {
+    display: none;
+  }
+}

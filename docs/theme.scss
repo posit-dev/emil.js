@@ -1723,3 +1723,134 @@ main.content :not(pre) > code {
 main.content div.callout.callout-style-default > .callout-header {
   background-color: transparent;
 }
+
+// ---------------------------------------------------------------- accessibility
+// The decorative --line (1.4:1 on the page) is too faint to mark where a control
+// is, so form controls and buttons use a stronger border (3.4:1 or more).
+:root {
+  --control-line: #6f7294;
+}
+.mk .tb,
+.mk .props input,
+.mk .props select,
+.mk .props .field,
+.mk .btn:not(.primary),
+.mk .subnav a {
+  border-color: var(--control-line);
+}
+// Keyboard focus on the new link styles and the demo's controls.
+.mk a:focus-visible,
+.mk .tb:focus-visible,
+main.content a:focus-visible,
+.navbar a:focus-visible,
+#quarto-sidebar a:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk *,
+  .mk *::before,
+  .mk *::after {
+    transition: none;
+    animation: none;
+  }
+}
+
+// ---------------------------------------------------------------- print
+// The site is dark only, but a printed page is light: white paper, dark ink, no
+// navigation, and no splitting a code block, table row or callout across pages.
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #f4f4f7;
+    --fg: #14141f;
+    --muted: #3b3d52;
+    --line: #c9cad8;
+    --code-bg: #f4f4f7;
+    --yellow: #6b5300;
+    --yellow-soft: #fff4b8;
+    --pink: #a0204a;
+    --pink-soft: #fde4ec;
+  }
+  body,
+  #quarto-content,
+  main.content {
+    background: #fff;
+    color: #14141f;
+  }
+  .navbar,
+  #quarto-sidebar,
+  #quarto-margin-sidebar,
+  .nav-footer,
+  .code-copy-button,
+  .quarto-page-breadcrumbs,
+  .nav-page,
+  .mk .install,
+  iframe {
+    display: none;
+  }
+  main.content h1,
+  main.content h2,
+  main.content h3 {
+    color: #14141f;
+    break-after: avoid;
+  }
+  main.content p,
+  main.content li,
+  main.content td {
+    color: #14141f;
+  }
+  a {
+    color: #0b3d91;
+  }
+  div.sourceCode,
+  pre,
+  .callout {
+    background: #f4f4f7;
+    break-inside: avoid;
+  }
+  div.sourceCode,
+  pre.sourceCode,
+  code.sourceCode {
+    background: #f4f4f7;
+    color: #14141f;
+  }
+  pre code span {
+    color: #14141f !important; // syntax colors are tuned for a dark page
+  }
+  .tbl tr,
+  .tblwrap,
+  .card,
+  figure {
+    break-inside: avoid;
+  }
+  .mk section.alt,
+  .mk .card,
+  .mk .editor {
+    background: #fff;
+    box-shadow: none;
+  }
+  .mk h1,
+  .mk h2,
+  .mk h3,
+  .mk h4,
+  code {
+    color: #14141f;
+  }
+  .mk .stage {
+    display: none; // the hero deck is an iframe, which does not print
+  }
+  .mk .btn.primary {
+    background: #fff;
+    color: #14141f;
+    border-color: #14141f;
+  }
+}
+
+// Option and key names in table cells stay on one line.
+main.content .tbl td code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
