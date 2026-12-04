@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Pre-render step for the docs site: check the code in the theme guide
-// (docs/guide/writing-a-theme.qmd). The worked example and every recipe under
+// (docs/legacy/guide/writing-a-theme.qmd). The worked example and every recipe under
 // "Recipes" is a complete theme, so each is run through `emiljs lint-theme` and
 // used to build the reference deck's theme lab deck. A recipe that stops
 // working (a token renamed, a rule the lint now rejects, a build that warns)
@@ -26,7 +26,7 @@ const cli = join(repoRoot, 'packages/cli/dist/bin.js');
 const labDeck = join(repoRoot, 'examples/reference-deck/deck-theme-lab.md');
 const guidePath = process.argv[2]
   ? resolve(process.argv[2])
-  : join(docsDir, 'guide/writing-a-theme.qmd');
+  : join(docsDir, 'legacy/guide/writing-a-theme.qmd');
 
 /** The text under a `## heading`, up to the next `## `. */
 function section(text, heading) {

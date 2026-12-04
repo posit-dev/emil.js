@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Pre-render step for the docs site: build the repository's reference decks as
-// self-contained HTML and drop them under docs/examples/decks/<name>/ so pages
+// self-contained HTML and drop them under docs/legacy/examples/decks/<name>/ so pages
 // can embed them in an <iframe>. Runs against the shipped CLI, so it exercises
 // exactly what a user would run.
 import { execFileSync } from 'node:child_process';
@@ -12,7 +12,7 @@ const docsDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(docsDir, '..');
 const cli = join(repoRoot, 'packages/cli/dist/bin.js');
 const deckDir = join(repoRoot, 'examples/reference-deck');
-const outRoot = join(docsDir, 'examples/decks');
+const outRoot = join(docsDir, 'legacy/examples/decks');
 
 // The decks to publish. `name` becomes the URL slug under examples/decks/.
 const decks = [
