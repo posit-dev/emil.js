@@ -151,7 +151,6 @@ emiljs build deck.md --check</pre>
     <div class="wrap">
       <h2>Edit visually. Get clean Markdown back.</h2>
       <p class="sub">A canvas editor lets you select, drag, resize, rotate and crop. Every edit writes back through the parser, so your diff stays small and reviewable, and opening then saving leaves the file untouched.</p>
-      <p class="try">Try it: click a block, drag it, resize from the corner, rotate from the dot, double-click to edit text, or use the arrow keys. The Markdown underneath is what gets saved.</p>
       <div class="editor" id="ed-demo" role="group" aria-label="Interactive editor demo">
         <div class="bar">
           <i></i><i></i><i></i><span class="pill">talk.md</span>
