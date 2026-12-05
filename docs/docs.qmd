@@ -8,7 +8,6 @@ toc: false
 ```{=html}
 <div class="mk">
   <div class="wrap pagehero">
-    <div class="kicker">Documentation</div>
     <h1>Find the thing you are trying to do.</h1>
     <p class="lead">Guides are organized by goal, not by package. Start with the first deck, or use the search box in the header.</p>
   </div>
@@ -35,7 +34,6 @@ toc: false
   </section>
   <section class="alt" id="goals">
     <div class="wrap">
-      <div class="kicker">By goal</div>
       <h2>What do you want to do?</h2>
       <div class="grid" style="margin-top:40px">
         <article class="card dgroup">
@@ -101,7 +99,6 @@ toc: false
   </section>
   <section id="reference">
     <div class="wrap">
-      <div class="kicker">Reference</div>
       <h2>Look something up.</h2>
       <div class="tblwrap">
         <table class="tbl">

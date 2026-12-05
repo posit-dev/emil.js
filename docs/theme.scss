@@ -143,16 +143,6 @@ button:focus-visible {
       padding-top: 56px;
     }
   }
-  .eyebrow {
-    display: inline-block;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--yellow);
-    background: var(--yellow-soft);
-    padding: 5px 12px;
-    border-radius: 99px;
-    margin-bottom: 22px;
-  }
   .hero h1 {
     font-size: clamp(38px, 5.4vw, 62px);
   }
@@ -275,16 +265,19 @@ button:focus-visible {
     background: var(--surface);
     border-block: 1px solid var(--line);
   }
-  .kicker {
-    color: var(--pink);
-    font-weight: 600;
-    font-size: 14px;
-    letter-spacing: 0.02em;
-    margin-bottom: 12px;
-  }
   h2 {
     font-size: clamp(28px, 3.6vw, 42px);
     max-width: 20em;
+  }
+  // Section headings read like Markdown headings. Decorative: the empty
+  // alternative text keeps the "#" out of the accessibility tree.
+  section .wrap > h2::before {
+    content: '#' / '';
+    font-family: var(--mono);
+    font-weight: 400;
+    color: var(--yellow);
+    opacity: 0.55;
+    margin-right: 0.4em;
   }
   .sub {
     color: var(--muted);

@@ -13,7 +13,6 @@ toc: false
 <div class="mk">
   <div class="wrap hero">
     <div>
-      <span class="eyebrow">Markdown in, static HTML out</span>
       <h1>Slides that work for <em>everyone</em>, everywhere.</h1>
       <p class="lead">emil.js is an accessible-by-default slides library. Write Markdown, get a deck that reads, prints and presents the same on a laptop, a projector or a PDF.</p>
       <div class="cta">
@@ -34,7 +33,6 @@ toc: false
 
   <section class="alt" id="features">
     <div class="wrap">
-      <div class="kicker">Principles</div>
       <h2>Built on a few promises it actually keeps.</h2>
       <p class="sub">Every feature sits behind the same rules: static first, print included, accessible from the first line of markup.</p>
       <div class="grid">
@@ -75,7 +73,6 @@ toc: false
 
   <section id="how">
     <div class="wrap">
-      <div class="kicker">Writing a deck</div>
       <h2>A deck is a Markdown file.</h2>
       <p class="sub">Frontmatter for the document, <code>***</code> between slides, optional frontmatter per slide. Attributes like <code>{.step}</code> or <code>{left=10 top=20}</code> cover reveals and placement.</p>
       <div class="split">
@@ -127,7 +124,6 @@ emiljs build deck.md --check</pre>
 
   <section class="alt">
     <div class="wrap">
-      <div class="kicker">One contract</div>
       <h2>Many front-ends, identical output.</h2>
       <p class="sub">The HTML contract is the product. The CLI, React and Quarto all produce the same markup, checked by a shared conformance suite.</p>
       <div class="flow">
@@ -148,7 +144,6 @@ emiljs build deck.md --check</pre>
 
   <section id="editor">
     <div class="wrap">
-      <div class="kicker">Editor</div>
       <h2>Edit visually. Get clean Markdown back.</h2>
       <p class="sub">A canvas editor lets you select, drag, resize, rotate and crop. Every edit writes back through the parser, so your diff stays small and reviewable, and opening then saving leaves the file untouched.</p>
       <p class="try">Try it: click a block, drag it, resize from the corner, rotate from the dot, double-click to edit text, or use the arrow keys. The Markdown underneath is what gets saved.</p>
@@ -205,7 +200,6 @@ emiljs build deck.md --check</pre>
 
   <section class="alt">
     <div class="wrap">
-      <div class="kicker">Extensions and AI</div>
       <h2>Extend the build. Let an agent help.</h2>
       <div class="grid" style="grid-template-columns: repeat(2, 1fr)">
         <article class="card">
@@ -226,7 +220,6 @@ emiljs build deck.md --check</pre>
 
   <section id="packages">
     <div class="wrap">
-      <div class="kicker">Packages</div>
       <h2>Small pieces with clear jobs.</h2>
       <div class="pkgs">
         <div class="pkg"><code>@emiljs/contract</code><span>Markup contract, JSON Schemas, conformance fixtures</span></div>

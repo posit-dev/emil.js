@@ -8,7 +8,6 @@ toc: false
 ```{=html}
 <div class="mk">
   <div class="wrap pagehero">
-    <div class="kicker">How it works</div>
     <h1>From a Markdown file to a deck, a PDF or a single page.</h1>
     <p class="lead">Write once. emil.js turns the file into plain HTML first, then adds navigation on top if there is JavaScript to run it.</p>
     <nav class="subnav" aria-label="On this page">
@@ -21,7 +20,6 @@ toc: false
 
   <section class="alt" id="workflow">
     <div class="wrap">
-      <div class="kicker">The workflow</div>
       <h2>Five commands cover most of it.</h2>
       <ol class="stepslist">
         <li>
@@ -67,7 +65,6 @@ emiljs export talk/deck.md --format pptx</pre></div>
 
   <section id="modes">
     <div class="wrap">
-      <div class="kicker">Three modes</div>
       <h2>One DOM, three ways to read it.</h2>
       <p class="sub">The mode is a single attribute on the container. The markup never forks, so nothing quietly disappears in print.</p>
       <div class="modes">
@@ -96,7 +93,6 @@ emiljs export talk/deck.md --format pptx</pre></div>
 
   <section class="alt" id="canvas">
     <div class="wrap">
-      <div class="kicker">The stable canvas</div>
       <h2>What you lay out is what everyone sees.</h2>
       <p class="sub">A slide is laid out once at a fixed size, then scaled to fit. Text never rewraps. Below, the same slide at three sizes.</p>
       <div class="canvasdemo" aria-label="The same slide drawn at three sizes">
@@ -113,7 +109,6 @@ emiljs export talk/deck.md --format pptx</pre></div>
 
   <section id="contract">
     <div class="wrap">
-      <div class="kicker">The contract</div>
       <h2>The HTML is the product.</h2>
       <p class="sub">The CLI, the React renderer and Quarto all produce this same markup, and a shared conformance suite checks it. Minimal DOM, no wrapper soup.</p>
       <div class="two">

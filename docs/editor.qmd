@@ -12,7 +12,6 @@ toc: false
 ```{=html}
 <div class="mk">
   <div class="wrap pagehero">
-    <div class="kicker">Editor</div>
     <h1>Edit visually. Get clean Markdown back.</h1>
     <p class="lead">A canvas editor for people who would rather drag than type attributes. Every change writes back through the parser, so the diff stays small and reviewable.</p>
     <nav class="subnav" aria-label="On this page">
@@ -25,7 +24,6 @@ toc: false
 
   <section class="alt" id="try">
     <div class="wrap">
-      <div class="kicker">Try it</div>
       <h2>A small working version, right here.</h2>
       <p class="sub">This is a simulation written for this page, not the real editor. It shows the idea: your edits become ordinary Markdown.</p>
       <p class="try">Try it: click a block, drag it, resize from the corner, rotate from the dot, double-click to edit text, or use the arrow keys. The Markdown underneath is what gets saved.</p>
@@ -76,7 +74,6 @@ toc: false
 
   <section id="abilities">
     <div class="wrap">
-      <div class="kicker">What it can do</div>
       <h2>The whole deck, on a canvas.</h2>
       <div class="grid">
         <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3l14 8-6 2-2 6z"/></svg></div><h3>Select and move</h3><p>Click, Shift-click, or draw a box around blocks. Drag to move, corners to resize, the dot to rotate, Shift to snap.</p></article>
@@ -94,7 +91,6 @@ toc: false
 
   <section class="alt" id="keys">
     <div class="wrap">
-      <div class="kicker">Keys and gestures</div>
       <h2>Everything has a shortcut.</h2>
       <p class="sub">A few of them. The full tables are generated from the editor's own definitions, and a cheat sheet opens with <kbd>?</kbd>.</p>
       <div class="two">
@@ -131,7 +127,6 @@ toc: false
 
   <section id="runs">
     <div class="wrap">
-      <div class="kicker">Where it runs</div>
       <h2>A desktop app, or a browser tab.</h2>
       <div class="grid g2">
         <article class="card"><span class="chip y">Desktop</span><h3 style="margin-top:12px">Tauri app</h3><p>Native menus, folder access, autosave and recent decks. Open a folder and edit its <code>deck.md</code> and images in place.</p></article>

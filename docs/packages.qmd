@@ -8,7 +8,6 @@ toc: false
 ```{=html}
 <div class="mk">
   <div class="wrap pagehero">
-    <div class="kicker">Packages</div>
     <h1>Small pieces with clear jobs.</h1>
     <p class="lead">emil.js is a pnpm monorepo. Most people only ever touch the CLI. The rest are there when you want to embed, extend or build on it.</p>
     <nav class="subnav" aria-label="On this page">
@@ -22,7 +21,6 @@ toc: false
 
   <section class="alt" id="map">
     <div class="wrap">
-      <div class="kicker">How they fit</div>
       <h2>The contract in the middle.</h2>
       <p class="sub">Everything depends on the contract. Nothing depends on the CLI. Front-ends are peers, not layers.</p>
       <div class="flow">
@@ -46,7 +44,6 @@ toc: false
 
   <section id="core">
     <div class="wrap">
-      <div class="kicker">Core pipeline</div>
       <h2>Markdown in, deck out.</h2>
       <div class="tblwrap">
         <table class="tbl">
@@ -65,7 +62,6 @@ toc: false
 
   <section class="alt" id="frontends">
     <div class="wrap">
-      <div class="kicker">Front-ends and tools</div>
       <h2>Other ways in.</h2>
       <div class="grid">
         <article class="card"><span class="chip y">Front-end</span><h3 style="margin-top:12px">@emiljs/react</h3><p>A React renderer that produces the identical contract DOM, with live-edit reconciliation and server rendering.</p><span class="cmd">&lt;Deck source={markdown} /&gt;</span></article>
@@ -80,7 +76,6 @@ toc: false
 
   <section id="hooks">
     <div class="wrap">
-      <div class="kicker">Render hooks</div>
       <h2>Built-in extensions.</h2>
       <p class="sub">Each is an ordinary extension you configure from the deck's frontmatter.</p>
       <div class="grid">
@@ -94,7 +89,6 @@ toc: false
 
   <section class="alt" id="start">
     <div class="wrap">
-      <div class="kicker">Install from source</div>
       <h2>Clone, build, run.</h2>
       <p class="sub">Node 24 or newer and pnpm.</p>
       <div class="two">

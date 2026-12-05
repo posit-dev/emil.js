@@ -8,7 +8,6 @@ toc: false
 ```{=html}
 <div class="mk">
   <div class="wrap pagehero">
-    <div class="kicker">Features</div>
     <h1>Everything a deck needs, and nothing it can't print.</h1>
     <p class="lead">One Markdown file, one HTML contract. Here is what that gives you, from writing to presenting to handing over a PDF.</p>
     <nav class="subnav" aria-label="On this page">
@@ -25,7 +24,6 @@ toc: false
 
   <section class="alt" id="authoring">
     <div class="wrap">
-      <div class="kicker">Authoring</div>
       <h2>Plain Markdown, with just enough on top.</h2>
       <p class="sub">Frontmatter for the document and for each slide. Attributes in <code>{ }</code> place, reveal and style a block without leaving the file.</p>
       <div class="two">
@@ -64,7 +62,6 @@ toc: false
 
   <section id="content">
     <div class="wrap">
-      <div class="kicker">Content</div>
       <h2>Everything a deck needs, built in.</h2>
       <p class="sub">Tables, callouts, math, code, diagrams, layout and speaker notes work out of the box, all as plain Markdown.</p>
       <div class="grid g4" style="margin-top:40px">
@@ -86,7 +83,6 @@ toc: false
 
   <section class="alt" id="accessibility">
     <div class="wrap">
-      <div class="kicker">Accessibility and i18n</div>
       <h2>Built into the markup, not bolted on.</h2>
       <p class="sub">The static page is already accessible. JavaScript only adds navigation on top of it.</p>
       <div class="tblwrap">
@@ -108,7 +104,6 @@ toc: false
 
   <section id="export">
     <div class="wrap">
-      <div class="kicker">Print and export</div>
       <h2>Print is a first-class output.</h2>
       <p class="sub">Every deck prints one slide per page at its own aspect ratio. The export commands drive a browser you already have.</p>
       <div class="tblwrap">
@@ -130,7 +125,6 @@ toc: false
 
   <section class="alt" id="steps">
     <div class="wrap">
-      <div class="kicker">Steps</div>
       <h2>Reveals without writing script.</h2>
       <p class="sub">Mark a block as a step and the runtime stamps <code>before</code>, <code>current</code> or <code>after</code> on it. Most effects are plain CSS.</p>
       <div class="two">
@@ -160,7 +154,6 @@ Appears, then stays for two presses
 
   <section id="themes">
     <div class="wrap">
-      <div class="kicker">Themes</div>
       <h2>Tokens first, plain CSS underneath.</h2>
       <p class="sub">A token such as <code>accent</code> is the same word in YAML, in CSS (<code>--emiljs-accent</code>) and in the editor. A theme can add any CSS it wants on top.</p>
       <div class="swatches">
@@ -178,7 +171,6 @@ Appears, then stays for two presses
 
   <section class="alt" id="extensions">
     <div class="wrap">
-      <div class="kicker">Extensions</div>
       <h2>Add to the build without forking it.</h2>
       <p class="sub">An extension is a folder with a manifest. List it in the deck's frontmatter and it loads, nothing is auto-discovered.</p>
       <div class="two">
@@ -206,7 +198,6 @@ Appears, then stays for two presses
 
   <section id="ai">
     <div class="wrap">
-      <div class="kicker">AI skills</div>
       <h2>Edits you can review.</h2>
       <p class="sub">Each skill changes a parsed deck, validates the result against the schema and hands back a diff. Nothing is written without you seeing it.</p>
       <div class="tblwrap">
