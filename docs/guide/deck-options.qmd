@@ -157,10 +157,19 @@ The clip plays on a forward press only (a link, going back or reduced motion lea
 In deck mode the runtime marks each step `before`, `current` or `after` (never two at once) with `data-emiljs-step-state`, so an effect is plain CSS. Write the final look as the default and describe the earlier state as a change, so print and the static page show the final look with no extra work:
 
 ```css
-.slide-in { transition: opacity 300ms, transform 300ms; }
-.slide-in[data-emiljs-step-state="before"] { opacity: 0; transform: translateY(1rem); }
+.slide-in {
+  transition:
+    opacity 300ms,
+    transform 300ms;
+}
+.slide-in[data-emiljs-step-state='before'] {
+  opacity: 0;
+  transform: translateY(1rem);
+}
 
-.mark[data-emiljs-step-state="current"] { background: yellow; }
+.mark[data-emiljs-step-state='current'] {
+  background: yellow;
+}
 ```
 
 Applied with `{.step .slide-in}` and `{.step .mark}` (the file is loaded with `theme: [default, ./step-state.css]`), the rules above give this. Step through it to see each state:
