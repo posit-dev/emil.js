@@ -21,6 +21,10 @@ deck.steps.define({
 
 `match` is a selector for step elements, so `{.step .count-up count=3}` in Markdown gives an element that this behavior drives over three presses.
 
+The live deck below runs exactly this behavior, shipped as an [extension](#as-an-extension), with `0 {.step .count-up count=3}` on the slide. Each press counts up by ten.
+
+{{< deck-live deck="behavior-count-up" label="a first behavior" title="A slide whose number counts up by ten over three presses" hint="Click the slide, then press the right arrow three times" >}}
+
 ## What a behavior can define
 
 | Hook | When | Use it for |
@@ -55,12 +59,19 @@ A `member` is `{ el, start, width, target, payload }`: the element, the step it 
 deck.steps.define({
   match: '.slide-in',
   apply(member, state, ctx) {
-    ctx.animate(member.el, [{ transform: 'translateX(-2em)', opacity: 0 }, { transform: 'none', opacity: 1 }], {
-      duration: 300,
-    });
+    ctx.animate(
+      member.el,
+      [
+        { transform: 'translateX(-2em)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 300 },
+    );
   },
 });
 ```
+
+{{< deck-live deck="behavior-slide-in" label="animating" title="A list whose items slide in from the left, one per press" hint="Click the slide, press the right arrow, then the left arrow to see it reverse" >}}
 
 ## What the runtime guarantees
 

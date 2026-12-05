@@ -31,6 +31,22 @@ const decks = [
     name: `options-${n}`,
     path: join(docsDir, `deck-options-decks/${n}.md`),
   })),
+  // The live samples on the Supported Markdown page (docs/supported-markdown-decks/<name>.md).
+  ...['callouts', 'tabsets', 'columns', 'captions', 'math'].map((n) => ({
+    name: `markdown-${n}`,
+    path: join(docsDir, `supported-markdown-decks/${n}.md`),
+  })),
+  // The live samples on the Highlighting code page (docs/highlighting-code-decks/<name>.md).
+  ...['basic', 'dark', 'themes', 'aliases'].map((n) => ({
+    name: `highlight-${n}`,
+    path: join(docsDir, `highlighting-code-decks/${n}.md`),
+  })),
+  // The live samples on the Step behaviors page: each is a folder with a deck and
+  // the extension (docs/step-behaviors-decks/<name>/) that carries the behavior.
+  ...['count-up', 'slide-in'].map((n) => ({
+    name: `behavior-${n}`,
+    path: join(docsDir, `step-behaviors-decks/${n}/deck.md`),
+  })),
 ];
 
 rmSync(outRoot, { recursive: true, force: true });

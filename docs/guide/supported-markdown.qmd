@@ -48,6 +48,8 @@ Lighter weight, no icon.
 :::
 ```
 
+{{< deck-live deck="markdown-callouts" label="callouts" title="Three slides, each with one callout: a tip, a collapsed warning and a simple note" hint="Click the slide, then use the arrow keys to see each callout" >}}
+
 `appearance` is `default` (colored header and icon), `simple` (no header background) or `minimal` (a colored rule only, no icon, and no title unless you give one). `callout-appearance` and `callout-icon` in the document frontmatter set the defaults for every callout, and a callout's own attribute wins. A collapsible callout is a native `<details>`, so it needs no script, but a collapsed one stays closed in print.
 
 ## Tabsets
@@ -63,6 +65,8 @@ The first tab.
 The second tab.
 :::
 ```
+
+{{< deck-live deck="markdown-tabsets" label="tabsets" title="A slide with a two-tab panel set" hint="Click a tab, or focus one and use the arrow keys" >}}
 
 In deck mode the headings become a row of clickable tabs, and <kbd>←</kbd>, <kbd>→</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> move between them without stepping the deck. Without script, in scroll mode and in print, every panel shows as a headed section, so nothing is hidden from a reader or a PDF. Quarto's `group=` tab syncing is not supported.
 
@@ -82,6 +86,8 @@ Right column, narrower via `width`.
 ::::
 ```
 
+{{< deck-live deck="markdown-columns" label="columns" title="A slide with a wide left column and a narrow right column" hint="Resize the window to see the columns follow" >}}
+
 Each `.column` shares the space equally, and `width=N` fixes one to N percent. The outer fence needs more colons than the inner ones. `.rows` is the vertical counterpart: a `.row` with `width=30` takes 30 percent of the slide height. Nest one inside the other's child for a grid, adding a colon for each level. Prefer columns to absolute positioning, so the source order stays the reading order.
 
 ## Captions {#captions}
@@ -93,6 +99,8 @@ An image alone in a paragraph, followed by a paragraph marked `{.caption}`, beco
 
 Signups per month, 2025 {.caption}
 ```
+
+{{< deck-live deck="markdown-captions" label="captions" title="A slide with an image and a visible caption beneath it" hint="The caption is visible text, separate from the alt text" >}}
 
 The alt text and the caption are separate: alt text is for assistive technology, the caption is visible text.
 
@@ -111,6 +119,8 @@ $$
 x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
 $$
 ```
+
+{{< deck-live deck="markdown-math" label="math" title="A slide with inline math and a display formula" hint="Rendered to MathML at build time" >}}
 
 ## Media embeds
 
