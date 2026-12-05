@@ -74,7 +74,7 @@ Put one of these on a fenced div (`::: {.callout-note}`). Each gets a type color
 
 ## Step effects
 
-Put one of these, with `.step`, on any block (`{.step .fade}`). They are written entirely in CSS keyed to the [step state](../guide/writing-a-deck.qmd#styling-by-step-state), so they need no script, and they print as the finished slide.
+Put one of these, with `.step`, on any block (`{.step .fade}`). They are written entirely in CSS keyed to the [step state](../guide/deck-options.qmd#styling-by-step-state), so they need no script, and they print as the finished slide.
 
 | Class               | Effect                                                                                       |
 | ------------------- | -------------------------------------------------------------------------------------------- |

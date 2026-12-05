@@ -141,11 +141,11 @@ Appears, then stays for two presses
 <span class="c-s">:::</span>  <span class="c-m"># a gate: drives another element</span></pre>
         </div>
         <div class="grid g2" style="margin-top:0">
-          <article class="card mini"><h3><a href="guide/writing-a-deck.html#steps"><code>at</code>, <code>count</code></a></h3><p>Pin a number, or span several presses with one element.</p></article>
-          <article class="card mini"><h3><a href="guide/writing-a-deck.html#steps"><code>for</code>, gates</a></h3><p>A step with no content that triggers a change elsewhere.</p></article>
+          <article class="card mini"><h3><a href="guide/deck-options.html#steps"><code>at</code>, <code>count</code></a></h3><p>Pin a number, or span several presses with one element.</p></article>
+          <article class="card mini"><h3><a href="guide/deck-options.html#steps"><code>for</code>, gates</a></h3><p>A step with no content that triggers a change elsewhere.</p></article>
           <article class="card mini"><h3><a href="reference/classes.html#step-effects">Ready-made effects</a></h3><p><code>.fade</code> and <code>.highlight-current</code> ship with every deck.</p></article>
           <article class="card mini"><h3><a href="reference/step-behaviors.html">Behavior API</a></h3><p><code>deck.steps.define</code> for effects that need script, always a function of the current step.</p></article>
-          <article class="card mini"><h3><a href="guide/writing-a-deck.html#steps">Linkable</a></h3><p>The step lives in the URL: <code>#s3/2</code>.</p></article>
+          <article class="card mini"><h3><a href="guide/deck-options.html#steps">Linkable</a></h3><p>The step lives in the URL: <code>#s3/2</code>.</p></article>
           <article class="card mini"><h3><a href="guide/printing-pdf.html#one-page-per-step">Prints right</a></h3><p>Print shows the finished slide, or every state with <code>--steps</code>.</p></article>
         </div>
       </div>

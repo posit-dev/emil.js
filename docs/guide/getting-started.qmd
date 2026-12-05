@@ -19,6 +19,12 @@ emil.js is a pnpm/TypeScript monorepo. The pieces you author against are publish
 
 For the command-line workflow you only need the CLI, which pulls the rest in as dependencies.
 
+<!-- TODO: add real install instructions (e.g. `npm install -g @emiljs/cli`) once emil.js can be installed easily. Tracked in a GitHub issue. -->
+
+::: {.callout-note}
+Install instructions are coming soon. For now, emil.js is built from source in the repository.
+:::
+
 ## Your first deck
 
 Create `deck.md`:
@@ -52,9 +58,13 @@ Or serve it with live reload while you write:
 emiljs dev deck.md --open
 ```
 
+This is what that deck looks like. It is a real, running deck, so try it:
+
+{{< deck-live deck="first" label="built from the Markdown above" title="The first deck, built from the Markdown above" >}}
+
 ## Where to go next
 
-- [Writing a deck](writing-a-deck.qmd): frontmatter, slide separators, and per-slide options.
+- [Deck options](deck-options.qmd): frontmatter, slide separators, and per-slide options.
 - [The Stable Canvas](stable-canvas.qmd): why nothing ever reflows.
 - [Printing & PDF](printing-pdf.qmd): the first-class print path.
 - [Accessibility & i18n](accessibility.qmd): what you get by default.

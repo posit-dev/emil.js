@@ -43,4 +43,4 @@ The presenter view opens as a popup window. It has not been tried in the desktop
 
 - [Slides and layouts](slides.qmd#the-filmstrip) for hiding a slide
 - [Printing and PDF](../guide/printing-pdf.qmd) for getting the deck onto paper
-- [Writing a deck](../guide/writing-a-deck.qmd) for notes in the Markdown
+- [Deck options](../guide/deck-options.qmd) for notes in the Markdown

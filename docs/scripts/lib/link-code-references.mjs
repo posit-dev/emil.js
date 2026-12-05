@@ -87,12 +87,15 @@ export function linkCodeReferences(html, refs) {
       const el = { name, noLink: /\sdata-no-link(\s|=|>|\/)/.test(part) };
       if (name === 'code' || name === 'pre') {
         el.yaml = /class="[^"]*\byaml\b/.test(part);
+        el.md = /class="[^"]*\b(md|markdown)\b/.test(part);
         state.scope = 'document';
       }
       // A YAML key is `fu` in Quarto's highlighter and `c-k` in hand-written <pre> samples.
+      // In a Markdown sample the frontmatter keys are `an` spans that include the colon.
       if (
         name === 'span' &&
         ((/class="fu"/.test(part) && stack.some((e) => e.yaml)) ||
+          (/class="an"/.test(part) && stack.some((e) => e.md)) ||
           /class="c-k"/.test(part))
       )
         state.keySpan = true;
@@ -190,7 +193,7 @@ function linkShellText(text, state, refs, cliHref) {
 }
 
 function linkYamlText(text, state, refs, keyHref) {
-  const key = text.trim();
+  const key = text.trim().replace(/:$/, '');
   if (!/^[a-z][\w-]*$/.test(key)) return text;
   const inDoc = refs.keys.document.has(key);
   const inSlide = refs.keys.slide.has(key);

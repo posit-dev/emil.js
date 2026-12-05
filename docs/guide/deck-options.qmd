@@ -1,5 +1,5 @@
 ---
-title: "Writing a deck"
+title: "Deck options"
 ---
 
 A deck is a single Markdown file. It has two levels of frontmatter: one for the whole deck, and one per slide.
@@ -34,8 +34,12 @@ Common keys:
     logo-alt: "Acme Corp"
     footer: "Acme Corp"
     slide-number: true
+    style:
+      logo-size: "40px"
   ---
   ```
+
+  {{< deck-live deck="options-defaults" label="deck-wide defaults" title="Two slides that share a footer and slide number from defaults" >}}
 
 ## Splitting slides
 
@@ -62,16 +66,22 @@ variant: inverse
 ## A centered, inverse slide
 ```
 
+{{< deck-live deck="options-per-slide" label="per-slide options" title="A plain slide, then a centered inverse slide" hint="Click the slide, then use the arrow keys to see the second slide" >}}
+
 Per-slide keys:
 
-- `class`: one or more space-separated class names from the bundled [class vocabulary](../reference/classes.qmd) (e.g. `center`).
-- `variant`: a theme-defined styling axis, authored as a string or list. See [Variants](../reference/variants.qmd).
-- `background`: a background for the slide canvas, e.g. `url(assets/city.svg)`. It is clipped to the slide box, not the window.
-- `background-video` and `background-iframe`: a muted looping video, or an embedded `https` page, behind the slide content. Use one or the other. Both are hidden in print, which falls back to `background`. See [Backgrounds](../reference/frontmatter.qmd#backgrounds).
-- `hidden`: `true` keeps the slide in the source but out of the deck, print and scroll output. It is never inherited from `defaults`.
-- `style`: a flat map of [style tokens](../reference/tokens.qmd) emitted as `--emiljs-*` inline declarations, e.g. `header-color: "#2563eb"`.
-- `logo`: a logo image path/URL for the slide, usually set once via document `defaults` and cascaded to every slide; a slide sets its own `logo: false` to opt out. `logo-alt` is optional accessible-name text: an unset logo is decorative (`alt=""`), since a logo is branding chrome, not content.
-- `footer`: footer text for the slide, usually set once via document `defaults`; a slide sets its own `footer: false` to hide the whole footer/date/slide-number bar. `date` shows a date in that bar (`"auto"` resolves to today's date; `false` hides just the date). `slide-number` (`true`/`false`) shows a visible "N / M" counter in the same bar.
+| Key | What it does |
+|-----|--------------|
+| `class` | One or more space-separated class names from the bundled [class vocabulary](../reference/classes.qmd), e.g. `center`. |
+| `variant` | A theme-defined styling axis, written as a string or a list. See [Variants](../reference/variants.qmd). |
+| `background` | A background for the slide canvas, e.g. `url(assets/city.svg)`. It is clipped to the slide box, not the window. |
+| `background-video`, `background-iframe` | A muted looping video, or an embedded `https` page, behind the slide content. Use one or the other. Both are hidden in print, which falls back to `background`. See [Backgrounds](../reference/frontmatter.qmd#backgrounds). |
+| `hidden` | `true` keeps the slide in the source but out of the deck, print and scroll output. It is never inherited from `defaults`. |
+| `style` | A flat map of [style tokens](../reference/tokens.qmd), emitted as `--emiljs-*` inline declarations, e.g. `header-color: "#2563eb"`. |
+| `logo`, `logo-alt` | A logo image path or URL, usually set once in `defaults` and cascaded to every slide. A slide sets its own `logo: false` to opt out. `logo-alt` is the accessible name: with none, the logo is decorative (`alt=""`), since a logo is branding chrome, not content. |
+| `footer` | Footer text, usually set once in `defaults`. A slide sets its own `footer: false` to hide the whole footer bar (footer text, date and slide number). |
+| `date` | Shows a date in the footer bar. `"auto"` resolves to today's date, and `false` hides just the date. |
+| `slide-number` | `true` or `false`: shows a visible "N / M" counter in the footer bar. |
 
 Every key, with its type, default and links to the page that explains it, is in the [frontmatter reference](../reference/frontmatter.qmd).
 
@@ -91,6 +101,8 @@ Steps reveal one press at a time, in document order. Add `at=` to pin a number: 
 - Shown together with the one above {.step at=1}
 - Shown on the second press {.step}
 ```
+
+{{< deck-live deck="options-steps" label="steps" title="Slides that reveal their content one press at a time" hint="Click the slide, then press the right arrow to reveal each step" >}}
 
 To step every item of a list, put `.incremental` on a fenced div around it (or on the list itself). The div also works around plain paragraphs: each paragraph becomes a step. An item you mark `{.step at=2}` yourself keeps its own marking.
 
@@ -125,6 +137,8 @@ A few more keys cover other shapes of reveal:
 
 Two [classes](../reference/classes.qmd#step-effects) cover the common cases with no CSS: `{.step .fade}` fades an element in on its step, and `{.step .highlight-current}` highlights it while its step is the current one.
 
+{{< deck-live deck="options-effects" label="step effects" title="A list using the fade and highlight-current effects" hint="Click the slide, then press the right arrow to step through" >}}
+
 ### Playing a clip of a video
 
 A gate that names a `<video>` plays a clip of it. Give the clip's start and end in seconds:
@@ -143,13 +157,18 @@ The clip plays on a forward press only (a link, going back or reduced motion lea
 In deck mode the runtime marks each step `before`, `current` or `after` (never two at once) with `data-emiljs-step-state`, so an effect is plain CSS. Write the final look as the default and describe the earlier state as a change, so print and the static page show the final look with no extra work:
 
 ```css
-.fade { transition: opacity 200ms; }
-.fade[data-emiljs-step-state="before"] { opacity: 0; }
+.slide-in { transition: opacity 300ms, transform 300ms; }
+.slide-in[data-emiljs-step-state="before"] { opacity: 0; transform: translateY(1rem); }
 
 .mark[data-emiljs-step-state="current"] { background: yellow; }
 ```
 
+Applied with `{.step .slide-in}` and `{.step .mark}` (the file is loaded with `theme: [default, ./step-state.css]`), the rules above give this. Step through it to see each state:
+
+{{< deck-live deck="options-step-state" label="styling by step state" title="A list whose steps slide in and highlight using custom CSS keyed to the step state" hint="Click the slide, then press the right arrow to step through" >}}
+
 A step element also gets `--emiljs-step-local` (0 before, then 1 up to its `count`, then its `count`), and the slide gets `data-emiljs-step` with `--emiljs-step` and `--emiljs-steps`. Prefer `transition` over `@keyframes`: a transition retargets cleanly if the audience steps back mid-animation. The runtime hides a step before its turn with a rule in a cascade layer, so an ordinary rule of yours wins without `!important`, which also means a plain `visibility: visible` on a step shows it early. When an effect needs script, see [Step behaviors](../reference/step-behaviors.qmd).
+
 ## Raw HTML
 
 Raw HTML passes through in the trusted authoring path, so you can drop in `<figure>`, `<blockquote>`, and other markup directly. When building from untrusted input, use `--sanitize` (see the [CLI](../reference/cli.qmd)).

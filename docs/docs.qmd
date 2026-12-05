@@ -40,7 +40,7 @@ toc: false
           <h3>Write a deck</h3>
           <ul>
             <li><a href="guide/getting-started.html">Your first deck</a></li>
-            <li><a href="guide/writing-a-deck.html">Writing a deck</a></li>
+            <li><a href="guide/deck-options.html">Deck options</a></li>
             <li><a href="reference/frontmatter.html">Frontmatter keys</a></li>
             <li><a href="guide/supported-markdown.html">Supported Markdown</a></li>
             <li><a href="guide/highlighting-code.html">Highlighting code</a></li>

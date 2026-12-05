@@ -44,7 +44,7 @@ toc: false
         </article>
         <article class="card">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div>
-          <h3><a href="guide/writing-a-deck.html#steps">Steps without script</a></h3>
+          <h3><a href="guide/deck-options.html#steps">Steps without script</a></h3>
           <p>Mark blocks with <code>{.step}</code> and the runtime stamps before, current and after state on the DOM, so most effects are plain CSS.</p>
         </article>
         <article class="card">

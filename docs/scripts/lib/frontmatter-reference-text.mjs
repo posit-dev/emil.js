@@ -10,7 +10,7 @@
 // and check each claim against the schema (the source of truth) or SPEC.md.
 
 export const INTRO =
-  'A deck has two kinds of frontmatter. The block at the very top sets options for the whole **document**. A block at the top of a slide, right after `***`, sets options for that **slide** only. For a guided tour of the common keys, see [Writing a deck](../guide/writing-a-deck.qmd).';
+  'A deck has two kinds of frontmatter. The block at the very top sets options for the whole **document**. A block at the top of a slide, right after `***`, sets options for that **slide** only. For a guided tour of the common keys, see [Deck options](../guide/deck-options.qmd).';
 
 export const DOCUMENT = {
   title: [

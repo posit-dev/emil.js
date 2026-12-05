@@ -73,4 +73,4 @@ Dropping a folder on the window, and renaming or duplicating a deck file, are no
 ## Related
 
 - [The window](window.qmd#desktop-app-and-browser-tab) for how the two forms differ
-- [Writing a deck](../guide/writing-a-deck.qmd) for the Markdown file itself
+- [Deck options](../guide/deck-options.qmd) for the Markdown file itself

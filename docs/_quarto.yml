@@ -58,7 +58,7 @@ website:
             - text: Docs home
               href: docs.qmd
             - guide/getting-started.qmd
-            - guide/writing-a-deck.qmd
+            - guide/deck-options.qmd
         - section: Write
           contents:
             - guide/supported-markdown.qmd

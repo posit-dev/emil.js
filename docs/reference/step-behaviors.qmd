@@ -2,7 +2,7 @@
 title: "Step behaviors"
 ---
 
-A step behavior is a small piece of script that decides what steps look like. Most effects need none: [style by step state](../guide/writing-a-deck.qmd#styling-by-step-state) in CSS covers fades, highlights and anything that is a change of style. Reach for a behavior when an effect needs script: measuring the DOM, driving a widget, animating along a path, building extra steps.
+A step behavior is a small piece of script that decides what steps look like. Most effects need none: [style by step state](../guide/deck-options.qmd#styling-by-step-state) in CSS covers fades, highlights and anything that is a change of style. Reach for a behavior when an effect needs script: measuring the DOM, driving a widget, animating along a path, building extra steps.
 
 The idea is that **a behavior is a function of the current step**, not a pair of "show" and "hide" handlers. You describe what one step element looks like at a state, and the runtime calls it on every path that can change what is visible: a keypress, a jump, entering a slide, loading a link, a behavior registered late. Because it always receives the absolute state, it cannot drift, and going backward is not something you write.
 
@@ -83,7 +83,7 @@ A `claim` or `rescan` made from inside a hook (say, in `prepare`) takes effect r
 
 ## Built in: video clips
 
-One behavior ships and is always registered: a step gate whose `for` names a `<video>` plays a clip of it (see [Playing a clip of a video](../guide/writing-a-deck.qmd#playing-a-clip-of-a-video)). It is a worked example of the shape. Every gate is a member, but what a video shows depends on all the gates that name it, so the work is in `settle`: the latest revealed gate of each video decides, which is why a jump, a link and stepping back all land on the same picture. Its stop timer is `ctx.after`, so a change of mind cancels it, and a video that no changed gate names is left alone, with its stop timer re-armed for what is left of the clip.
+One behavior ships and is always registered: a step gate whose `for` names a `<video>` plays a clip of it (see [Playing a clip of a video](../guide/deck-options.qmd#playing-a-clip-of-a-video)). It is a worked example of the shape. Every gate is a member, but what a video shows depends on all the gates that name it, so the work is in `settle`: the latest revealed gate of each video decides, which is why a jump, a link and stepping back all land on the same picture. Its stop timer is `ctx.after`, so a change of mind cancels it, and a video that no changed gate names is left alone, with its stop timer re-armed for what is left of the clip.
 
 ## Events
 

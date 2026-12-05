@@ -1881,6 +1881,66 @@ a.keylink:focus-visible {
   margin-block: 1.25rem;
 }
 
+// An inline, interactive deck on a guide page: a window frame with a title bar
+// (label and hint) above the slide.
+.deck-live {
+  margin-block: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.deck-live-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--code-bg);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.deck-live-dots {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+.deck-live-dots i {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+.deck-live-label b {
+  color: var(--accent-2);
+  margin-right: 0.35rem;
+}
+.deck-live-label b::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: 0 0 0 3px var(--accent-2-soft);
+}
+.deck-live-hint {
+  margin-left: auto;
+  text-align: right;
+}
+.deck-live iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+@media (max-width: 600px) {
+  .deck-live-hint {
+    display: none;
+  }
+}
+
 // Narrow screens: a wide Markdown table scrolls inside the article instead of
 // widening the page, and a long inline command wraps.
 main.content table:not(.tbl) {
@@ -1891,6 +1951,27 @@ main.content table:not(.tbl) {
 main.content :not(pre) > code {
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+// Breathing room in docs prose: space between list items (so a long, wrapping
+// item reads as its own block) and a slightly looser line height, and tighter
+// chips for inline code so "`key`: text" does not open a gap before the colon.
+main.content li {
+  line-height: 1.6;
+}
+main.content li + li {
+  margin-top: 0.45em;
+}
+main.content li > ul,
+main.content li > ol {
+  margin-top: 0.45em;
+}
+main.content :not(pre) > code {
+  padding-inline: 0.28em;
+}
+// A key name in a table's first column never breaks at its hyphen.
+main.content table td:first-child > code {
+  white-space: nowrap;
 }
 
 // Bootstrap's .card is a flex column; the marketing cards are plain blocks.

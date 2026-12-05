@@ -29,7 +29,7 @@ Or load the standalone bundle (`dist/auto.global.js`), which enhances every `.em
 
 ## Steps
 
-The runtime numbers steps (`{.step}`, `at`, `count`) from the DOM, stamps their state for CSS, and runs step behaviors. See the [step behaviors reference](../../docs/reference/step-behaviors.qmd) for `deck.steps.define`, `rescan`, `claim` and `idle`, and the guide for [styling by step state](../../docs/guide/writing-a-deck.qmd).
+The runtime numbers steps (`{.step}`, `at`, `count`) from the DOM, stamps their state for CSS, and runs step behaviors. See the [step behaviors reference](../../docs/reference/step-behaviors.qmd) for `deck.steps.define`, `rescan`, `claim` and `idle`, and the guide for [styling by step state](../../docs/guide/deck-options.qmd).
 
 ## Built-in behavior
 

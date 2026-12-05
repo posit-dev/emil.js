@@ -1,0 +1,13 @@
+.slide-in {
+  transition:
+    opacity 300ms,
+    transform 300ms;
+}
+.slide-in[data-emiljs-step-state='before'] {
+  opacity: 0;
+  transform: translateY(1rem);
+}
+
+.mark[data-emiljs-step-state='current'] {
+  background: yellow;
+}

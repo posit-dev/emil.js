@@ -23,14 +23,22 @@ const decks = [
   { name: 'layered', file: 'deck-layered.md' },
   { name: 'autoplay', file: 'deck-autoplay.md' },
   { name: 'content-types', file: 'deck-content-types.md' },
+  // Embedded with the `deck-live` shortcode (docs/_extensions/deck-live/) on pages.
+  // This one is the "Your first deck" sample on Getting started (keep in step with it).
+  { name: 'first', path: join(docsDir, 'first-deck/deck.md') },
+  // The live samples on the Deck options page (docs/deck-options-decks/<name>.md).
+  ...['per-slide', 'defaults', 'steps', 'effects', 'step-state'].map((n) => ({
+    name: `options-${n}`,
+    path: join(docsDir, `deck-options-decks/${n}.md`),
+  })),
 ];
 
 rmSync(outRoot, { recursive: true, force: true });
 mkdirSync(outRoot, { recursive: true });
 
-for (const { name, file } of decks) {
+for (const { name, file, path } of decks) {
   const outDir = join(outRoot, name);
-  const input = join(deckDir, file);
+  const input = path ?? join(deckDir, file);
   execFileSync(
     process.execPath,
     [cli, 'build', input, '--self-contained', '--out', outDir],

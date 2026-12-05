@@ -91,4 +91,4 @@ See [Classes](../reference/classes.qmd) and [Variants](../reference/variants.qmd
 
 - [Notes and presenting](notes-and-presenting.qmd) for hidden slides and the order you present in
 - [Adding elements](elements.qmd) for what goes on a slide
-- [Writing a deck](../guide/writing-a-deck.qmd) for the Markdown behind slides, frontmatter and layouts
+- [Deck options](../guide/deck-options.qmd) for the Markdown behind slides, frontmatter and layouts
