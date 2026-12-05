@@ -63,7 +63,7 @@ export const DOCUMENT = {
   ],
   style: [
     'map',
-    'Token overrides for the whole deck, such as `accent: "#ffdf00"`. Each key is a [style token](tokens.qmd#token-vocabulary), set as a `--emiljs-*` custom property. A slide can override it for itself with its own [`style`](#slide-style)',
+    'Token overrides for the whole deck, such as `accent: "#78E2D6"`. Each key is a [style token](tokens.qmd#token-vocabulary), set as a `--emiljs-*` custom property. A slide can override it for itself with its own [`style`](#slide-style)',
   ],
   defaults: [
     'map',

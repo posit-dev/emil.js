@@ -1,11 +1,11 @@
 /*-- scss:defaults --*/
 // emil.js docs theme. Dark only: there is no light variant (see the plan in
-// implementation/). Colors are the mockup's tokens; the green only appears in the logo.
+// implementation/). Colors are the mockup's tokens; the logo uses the same green as --accent-2.
 $body-bg: #181825;
 $body-color: #ecedf5;
 $text-muted: #a3a5bb;
-$link-color: #ffdf00;
-$link-hover-color: #ffe84d;
+$link-color: #78E2D6;
+$link-hover-color: #9AEBE1;
 $link-decoration: none;
 $link-hover-decoration: underline;
 $border-color: #2f3048;
@@ -24,8 +24,8 @@ $navbar-fg: #a3a5bb;
 $navbar-hl: #ecedf5;
 $footer-bg: #181825;
 $footer-fg: #a3a5bb;
-$primary: #ffdf00;
-$secondary: #ff91af;
+$primary: #78E2D6;
+$secondary: #A8E16E;
 $input-bg: #1f1f31;
 $input-color: #ecedf5;
 $card-bg: #1f1f31;
@@ -42,13 +42,13 @@ $font-size-root: 17px;
   --fg: #ecedf5;
   --muted: #a3a5bb;
   --line: #2f3048;
-  --accent: #ffdf00;
-  --accent-soft: rgba(255, 223, 0, 0.12);
+  --accent: #78E2D6;
+  --accent-soft: rgba(120, 226, 214, 0.12);
   --accent-fg: #181825;
-  --yellow: #ffdf00;
-  --yellow-soft: rgba(255, 223, 0, 0.12);
-  --pink: #ff91af;
-  --pink-soft: rgba(255, 145, 175, 0.13);
+  --accent-1: #78E2D6;
+  --accent-1-soft: rgba(120, 226, 214, 0.12);
+  --accent-2: #A8E16E;
+  --accent-2-soft: rgba(168, 225, 110, 0.13);
   --code-bg: #131320;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.45);
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -123,7 +123,7 @@ button:focus-visible {
   }
   .btn.primary:hover {
     filter: none;
-    background: #ffe84d;
+    background: #9AEBE1;
   }
   .btn:hover {
     filter: brightness(1.05);
@@ -148,7 +148,7 @@ button:focus-visible {
   }
   .hero h1 em {
     font-style: normal;
-    color: var(--yellow);
+    color: var(--accent-1);
   }
   .hero p.lead {
     font-size: 20px;
@@ -206,7 +206,7 @@ button:focus-visible {
     font-size: clamp(12px, 1.6vw, 17px);
   }
   .slide li::marker {
-    color: var(--yellow);
+    color: var(--accent-1);
   }
   .slide .foot {
     position: absolute;
@@ -232,7 +232,7 @@ button:focus-visible {
     position: absolute;
     right: -6px;
     top: -14px;
-    background: var(--pink);
+    background: var(--accent-2);
     color: #181825;
     font-size: 12px;
     font-weight: 600;
@@ -394,10 +394,10 @@ button:focus-visible {
     cursor: pointer;
   }
   .deckctl button:hover {
-    border-color: var(--yellow);
+    border-color: var(--accent-1);
   }
   .deckctl button:focus-visible {
-    outline: 2px solid var(--yellow);
+    outline: 2px solid var(--accent-1);
     outline-offset: 2px;
   }
 
@@ -419,7 +419,7 @@ button:focus-visible {
     content: '#' / '';
     font-family: var(--mono);
     font-weight: 400;
-    color: var(--yellow);
+    color: var(--accent-1);
     opacity: 0.55;
     margin-right: 0.4em;
   }
@@ -457,8 +457,8 @@ button:focus-visible {
     background: var(--bg);
   }
   .grid .card:nth-child(even) .ico {
-    background: var(--pink-soft);
-    color: var(--pink);
+    background: var(--accent-2-soft);
+    color: var(--accent-2);
   }
   .card .ico {
     width: 40px;
@@ -543,13 +543,13 @@ button:focus-visible {
     overflow-x: auto;
   }
   .c-k {
-    color: var(--yellow);
+    color: var(--accent-1);
   }
   .c-m {
     color: var(--muted);
   }
   .c-s {
-    color: var(--pink);
+    color: var(--accent-2);
   }
   .c-p {
     color: var(--fg);
@@ -627,7 +627,7 @@ button:focus-visible {
     border: 0;
   }
   .pkg code {
-    color: var(--pink);
+    color: var(--accent-2);
     font-size: 14px;
   }
   .pkg span {
@@ -723,7 +723,7 @@ button:focus-visible {
     box-shadow: none;
   }
   .sel {
-    outline: 2px solid var(--yellow);
+    outline: 2px solid var(--accent-1);
     outline-offset: 4px;
     border-radius: 3px;
     position: relative;
@@ -736,7 +736,7 @@ button:focus-visible {
     bottom: -7px;
     width: 9px;
     height: 9px;
-    background: var(--yellow);
+    background: var(--accent-1);
     border-radius: 2px;
   }
   .props {
@@ -772,11 +772,11 @@ button:focus-visible {
   }
   .tags span:nth-child(odd),
   .tags a:nth-child(odd) {
-    border-color: rgba(255, 223, 0, 0.45);
+    border-color: rgba(120, 226, 214, 0.45);
   }
   .tags span:nth-child(even),
   .tags a:nth-child(even) {
-    border-color: rgba(255, 145, 175, 0.5);
+    border-color: rgba(168, 225, 110, 0.5);
   }
   .tags span,
   .tags a {
@@ -847,7 +847,7 @@ button:focus-visible {
     cursor: pointer;
   }
   .tb:hover:not(:disabled) {
-    border-color: var(--yellow);
+    border-color: var(--accent-1);
   }
   .tb:disabled {
     opacity: 0.4;
@@ -858,7 +858,7 @@ button:focus-visible {
   .blk:focus-visible,
   .props input:focus-visible,
   .props select:focus-visible {
-    outline: 3px solid var(--yellow);
+    outline: 3px solid var(--accent-1);
     outline-offset: 2px;
   }
   .ed {
@@ -888,7 +888,7 @@ button:focus-visible {
     --cv-bg: var(--surface);
     --cv-fg: var(--fg);
     --cv-h: var(--fg);
-    --cv-mark: var(--yellow);
+    --cv-mark: var(--accent-1);
     container-type: inline-size;
     position: relative;
     width: 100%;
@@ -904,16 +904,16 @@ button:focus-visible {
     max-width: 640px;
   }
   .cv[data-variant='title'] {
-    --cv-h: var(--yellow);
+    --cv-h: var(--accent-1);
   }
   .cv[data-variant='statement'] {
-    --cv-bg: var(--yellow);
+    --cv-bg: var(--accent-1);
     --cv-fg: #181825;
     --cv-h: #181825;
     --cv-mark: #181825;
   }
   .cv[data-variant='section'] {
-    --cv-bg: var(--pink);
+    --cv-bg: var(--accent-2);
     --cv-fg: #181825;
     --cv-h: #181825;
     --cv-mark: #181825;
@@ -932,7 +932,7 @@ button:focus-visible {
     outline-offset: 3px;
   }
   .blk.sel {
-    outline: 2px solid var(--yellow);
+    outline: 2px solid var(--accent-1);
     outline-offset: 3px;
     cursor: move;
   }
@@ -984,7 +984,7 @@ button:focus-visible {
     cursor: text;
     outline: none;
     caret-color: currentColor;
-    background: rgba(255, 223, 0, 0.14);
+    background: rgba(120, 226, 214, 0.14);
   }
   .blk .fig {
     width: 100%;
@@ -996,7 +996,7 @@ button:focus-visible {
     position: absolute;
     width: 12px;
     height: 12px;
-    background: var(--yellow);
+    background: var(--accent-1);
     border: 2px solid #181825;
     z-index: 2;
   }
@@ -1011,7 +1011,7 @@ button:focus-visible {
     top: -30px;
     margin-left: -6px;
     border-radius: 50%;
-    background: var(--pink);
+    background: var(--accent-2);
     cursor: grab;
   }
   .h-rot::after {
@@ -1021,7 +1021,7 @@ button:focus-visible {
     top: 10px;
     width: 2px;
     height: 14px;
-    background: var(--pink);
+    background: var(--accent-2);
   }
   .props input,
   .props select {
@@ -1079,8 +1079,8 @@ button:focus-visible {
   .legend i {
     width: 10px;
     height: 10px;
-    background: var(--yellow-soft);
-    border-left: 3px solid var(--yellow);
+    background: var(--accent-1-soft);
+    border-left: 3px solid var(--accent-1);
     display: inline-block;
   }
   .srcpane pre {
@@ -1099,8 +1099,8 @@ button:focus-visible {
     border-left: 3px solid transparent;
   }
   .ln.chg {
-    background: var(--yellow-soft);
-    border-left-color: var(--yellow);
+    background: var(--accent-1-soft);
+    border-left-color: var(--accent-1);
   }
 
   /* ================= multi-page additions ================= */
@@ -1161,7 +1161,7 @@ button:focus-visible {
   }
   .subnav a:hover {
     color: var(--fg);
-    border-color: var(--yellow);
+    border-color: var(--accent-1);
   }
   .two {
     display: grid;
@@ -1274,12 +1274,12 @@ button:focus-visible {
     white-space: nowrap;
   }
   .chip.y {
-    border-color: rgba(255, 223, 0, 0.5);
-    color: var(--yellow);
+    border-color: rgba(120, 226, 214, 0.5);
+    color: var(--accent-1);
   }
   .chip.p {
-    border-color: rgba(255, 145, 175, 0.55);
-    color: var(--pink);
+    border-color: rgba(168, 225, 110, 0.55);
+    color: var(--accent-2);
   }
 
   .stepslist {
@@ -1302,7 +1302,7 @@ button:focus-visible {
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: var(--yellow);
+    background: var(--accent-1);
     color: #181825;
     font-weight: 800;
     font-size: 20px;
@@ -1310,7 +1310,7 @@ button:focus-visible {
     place-items: center;
   }
   .stepslist > li:nth-child(even)::before {
-    background: var(--pink);
+    background: var(--accent-2);
   }
   .stepslist h3 {
     font-size: 21px;
@@ -1350,7 +1350,7 @@ button:focus-visible {
   .mode .tagline {
     font-family: var(--mono);
     font-size: 13px;
-    color: var(--yellow);
+    color: var(--accent-1);
     margin-bottom: 10px;
     display: block;
   }
@@ -1383,7 +1383,7 @@ button:focus-visible {
     height: 52px;
   }
   .mode .viz i.on {
-    background: var(--yellow);
+    background: var(--accent-1);
   }
   .mode .viz.stack {
     flex-direction: column;
@@ -1477,7 +1477,7 @@ button:focus-visible {
   .note {
     margin-top: 28px;
     border: 1px solid var(--line);
-    border-left: 4px solid var(--pink);
+    border-left: 4px solid var(--accent-2);
     background: var(--surface);
     border-radius: 10px;
     padding: 14px 18px;
@@ -1531,7 +1531,7 @@ button:focus-visible {
   .nav-link[aria-current='page'] {
     color: var(--fg);
     text-decoration: underline;
-    text-decoration-color: var(--yellow);
+    text-decoration-color: var(--accent-1);
     text-decoration-thickness: 3px;
     text-underline-offset: 8px;
   }
@@ -1588,7 +1588,7 @@ main.content {
   }
 }
 
-// Sidebar: pink section labels, muted links, the current page in yellow.
+// Sidebar: green section labels, muted links, the current page in teal.
 #quarto-sidebar {
   font-size: 15px;
   .sidebar-item-text,
@@ -1608,8 +1608,8 @@ main.content {
   }
   .sidebar-link.active,
   .sidebar-link[aria-current='page'] {
-    color: var(--yellow);
-    background: var(--yellow-soft);
+    color: var(--accent-1);
+    background: var(--accent-1-soft);
     font-weight: 600;
   }
   .sidebar-item-section > .sidebar-item-container .sidebar-item-toggle {
@@ -1623,7 +1623,7 @@ main.content {
     border: 0;
     cursor: default;
     .menu-text {
-      color: var(--pink);
+      color: var(--accent-2);
     }
     i {
       display: none;
@@ -1663,7 +1663,7 @@ samp {
     color: var(--fg);
   }
   .nav-link.active {
-    border-inline-start-color: var(--yellow);
+    border-inline-start-color: var(--accent-1);
   }
   #toc-title,
   .toc-title,
@@ -1737,13 +1737,13 @@ main.content table td {
   scroll-margin-top: 100px;
 }
 .tbl tr:target td {
-  background: var(--yellow-soft);
+  background: var(--accent-1-soft);
 }
 
 // Notes: Quarto callouts in the mockup's note style.
 .callout {
   border: 1px solid var(--line) !important;
-  border-left: 4px solid var(--pink) !important;
+  border-left: 4px solid var(--accent-2) !important;
   background: var(--surface);
   border-radius: 10px;
   color: var(--muted);
@@ -1807,12 +1807,12 @@ div.sourceCode pre {
   white-space: nowrap;
 }
 .chip.y {
-  border-color: rgba(255, 223, 0, 0.5);
-  color: var(--yellow);
+  border-color: rgba(120, 226, 214, 0.5);
+  color: var(--accent-1);
 }
 .chip.p {
-  border-color: rgba(255, 145, 175, 0.55);
-  color: var(--pink);
+  border-color: rgba(168, 225, 110, 0.55);
+  color: var(--accent-2);
 }
 kbd {
   font-family: var(--mono);
@@ -1853,22 +1853,22 @@ a.keylink:hover,
 a.cmdlink:focus-visible,
 a.flaglink:focus-visible,
 a.keylink:focus-visible {
-  color: var(--yellow);
-  text-decoration: underline dotted var(--yellow);
+  color: var(--accent-1);
+  text-decoration: underline dotted var(--accent-1);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 // The value a hovered flag takes (`--format` lights up `pdf`).
 .flagval.on {
-  color: var(--yellow);
-  text-decoration: underline dotted var(--yellow);
+  color: var(--accent-1);
+  text-decoration: underline dotted var(--accent-1);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 a.keylink:hover,
 a.keylink:focus-visible {
-  color: var(--pink);
-  text-decoration-color: var(--pink);
+  color: var(--accent-2);
+  text-decoration-color: var(--accent-2);
 }
 
 // Embedded example decks: a 16:9 frame that scales to the content column.
@@ -1923,7 +1923,7 @@ main.content div.callout.callout-style-default > .callout-header {
 main.content a:focus-visible,
 .navbar a:focus-visible,
 #quarto-sidebar a:focus-visible {
-  outline: 3px solid var(--yellow);
+  outline: 3px solid var(--accent-1);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -1948,10 +1948,10 @@ main.content a:focus-visible,
     --muted: #3b3d52;
     --line: #c9cad8;
     --code-bg: #f4f4f7;
-    --yellow: #6b5300;
-    --yellow-soft: #fff4b8;
-    --pink: #a0204a;
-    --pink-soft: #fde4ec;
+    --accent-1: #0b5c54;
+    --accent-1-soft: #d6f5f1;
+    --accent-2: #3d6a10;
+    --accent-2-soft: #e6f5d3;
   }
   body,
   #quarto-content,

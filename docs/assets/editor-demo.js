@@ -155,8 +155,8 @@
     var w = document.createElement('div');
     w.innerHTML =
       '<svg class="fig" viewBox="0 0 100 60" preserveAspectRatio="none" role="img">' +
-      '<rect x="6" y="34" width="16" height="22" fill="#ffdf00"/><rect x="28" y="24" width="16" height="32" fill="#ff91af"/>' +
-      '<rect x="50" y="28" width="16" height="28" fill="#ffdf00"/><rect x="72" y="8" width="16" height="48" fill="#ff91af"/>' +
+      '<rect x="6" y="34" width="16" height="22" fill="#78E2D6"/><rect x="28" y="24" width="16" height="32" fill="#A8E16E"/>' +
+      '<rect x="50" y="28" width="16" height="28" fill="#78E2D6"/><rect x="72" y="8" width="16" height="48" fill="#A8E16E"/>' +
       '<path d="M2 57h96" stroke="currentColor" stroke-width="1.2"/></svg>';
     var svg = w.firstChild;
     svg.setAttribute('aria-label', b.alt);
