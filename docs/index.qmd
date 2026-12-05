@@ -204,25 +204,34 @@ emiljs build deck.md --check</pre>
 
   <section class="alt">
     <div class="wrap">
-      <h2>Extend the build. Let an agent help.</h2>
-      <div class="grid" style="grid-template-columns: repeat(2, 1fr)">
+      <h2>Extend the build.</h2>
+      <div class="grid" style="grid-template-columns: 1fr">
         <article class="card">
           <h3>Extensions</h3>
           <p>A folder with a manifest can add fence handlers, markdown-it plugins, CSS, layouts and a browser-side half. List them in frontmatter, scaffold with <code>emiljs extensions new</code>, install with <code>emiljs add</code>. Shiki, KaTeX and Graphviz are built in. Third-party code never runs on the sanitizing path.</p>
-        </article>
-        <article class="card">
-          <h3>Schema-checked AI skills</h3>
-          <p>Seven operations edit a parsed deck and return a reviewable diff: accessibility repair, translation, outline to draft, restyle, tighten overflow, suggest layout and reorder. Agent skill packs teach tools how to author, and how to convert Quarto revealjs decks.</p>
         </article>
       </div>
       <div class="tags">
         <span>Shiki highlighting</span><span>KaTeX math</span><span>Graphviz diagrams</span><span>Callouts</span><span>Tabsets</span><span>Speaker notes</span><span>Presenter view</span><span>Self-hosted fonts</span>
       </div>
-      <p class="more"><a href="features.html#extensions">Extensions and AI skills &rarr;</a></p>
+      <p class="more"><a href="features.html#extensions">About extensions &rarr;</a></p>
     </div>
   </section>
 
-  <section id="packages">
+  <section>
+    <div class="wrap">
+      <h2>Let an agent help.</h2>
+      <div class="grid" style="grid-template-columns: 1fr">
+        <article class="card">
+          <h3>Schema-checked AI skills</h3>
+          <p>Seven operations edit a parsed deck and return a reviewable diff: accessibility repair, translation, outline to draft, restyle, tighten overflow, suggest layout and reorder. Agent skill packs teach tools how to author, and how to convert Quarto revealjs decks.</p>
+        </article>
+      </div>
+      <p class="more"><a href="features.html#ai">About AI skills &rarr;</a></p>
+    </div>
+  </section>
+
+  <section class="alt" id="packages">
     <div class="wrap">
       <h2>Small pieces with clear jobs.</h2>
       <div class="pkgs">
