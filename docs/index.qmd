@@ -13,7 +13,7 @@ toc: false
 <div class="mk">
   <div class="wrap hero">
     <div>
-      <h1>Slides that work for <em>everyone</em>, everywhere.</h1>
+      <h1>Slides that work for <em>everyone</em>, everywhere</h1>
       <p class="lead">emil.js is an accessible-by-default slides library. Write Markdown, get a deck that reads, prints and presents the same on a laptop, a projector or a PDF.</p>
       <div class="cta">
         <a class="btn primary" href="how-it-works.html">Get started</a>
@@ -33,7 +33,7 @@ toc: false
 
   <section class="alt" id="features">
     <div class="wrap">
-      <h2>Built on a few promises it actually keeps.</h2>
+      <h2>Built on a few promises it actually keeps</h2>
       <p class="sub">Every feature sits behind the same rules: static first, print included, accessible from the first line of markup.</p>
       <div class="grid">
         <article class="card">
@@ -73,7 +73,7 @@ toc: false
 
   <section id="how">
     <div class="wrap">
-      <h2>A deck is a Markdown file.</h2>
+      <h2>A deck is a Markdown file</h2>
       <p class="sub">Frontmatter for the document, <code>***</code> between slides, optional frontmatter per slide. Attributes like <code>{.step}</code> or <code>{left=10 top=20}</code> cover reveals and placement.</p>
       <div class="split">
         <div class="code">
@@ -124,7 +124,7 @@ emiljs build deck.md --check</pre>
 
   <section class="alt">
     <div class="wrap">
-      <h2>Many front-ends, identical output.</h2>
+      <h2>Many front-ends, identical output</h2>
       <p class="sub">The HTML contract is the product. The CLI, React and Quarto all produce the same markup, checked by a shared conformance suite.</p>
       <div class="grid" style="grid-template-columns: repeat(2, 1fr)">
         <article class="card">
@@ -149,7 +149,7 @@ emiljs build deck.md --check</pre>
 
   <section id="editor">
     <div class="wrap">
-      <h2>Edit visually. Get clean Markdown back.</h2>
+      <h2>Edit visually. Get clean Markdown back</h2>
       <p class="sub">A canvas editor lets you select, drag, resize, rotate and crop. Every edit writes back through the parser, so your diff stays small and reviewable, and opening then saving leaves the file untouched.</p>
       <div class="editor" id="ed-demo" role="group" aria-label="Interactive editor demo">
         <div class="bar">
@@ -204,7 +204,7 @@ emiljs build deck.md --check</pre>
 
   <section class="alt">
     <div class="wrap">
-      <h2>Extend the build.</h2>
+      <h2>Extend the build</h2>
       <div class="grid" style="grid-template-columns: 1fr">
         <article class="card">
           <h3>Extensions</h3>
@@ -220,7 +220,7 @@ emiljs build deck.md --check</pre>
 
   <section>
     <div class="wrap">
-      <h2>Let an agent help.</h2>
+      <h2>Let an agent help</h2>
       <div class="grid" style="grid-template-columns: 1fr">
         <article class="card">
           <h3>Schema-checked AI skills</h3>
@@ -233,7 +233,7 @@ emiljs build deck.md --check</pre>
 
   <section class="alt" id="packages">
     <div class="wrap">
-      <h2>Small pieces with clear jobs.</h2>
+      <h2>Small pieces with clear jobs</h2>
       <div class="pkgs">
         <div class="pkg"><code>@emiljs/contract</code><span>Markup contract, JSON Schemas, conformance fixtures</span></div>
         <div class="pkg"><code>@emiljs/core</code><span>Markdown parser, emitter and base CSS</span></div>
@@ -249,7 +249,7 @@ emiljs build deck.md --check</pre>
   </section>
 
   <div class="wrap final">
-    <h2>Make a deck that holds up anywhere.</h2>
+    <h2>Make a deck that holds up anywhere</h2>
     <p class="sub">Start with a Markdown file and one command.</p>
     <div class="cta">
       <a class="btn primary" href="docs.html">Read the docs</a>
