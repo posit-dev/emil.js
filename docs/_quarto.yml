@@ -26,7 +26,6 @@ website:
   title: 'emil.js'
   description: 'Accessible-by-default HTML slides. Markdown in, static HTML out.'
   repo-url: https://github.com/EmilHvitfeldt/emil.js
-  repo-actions: [edit, issue]
   navbar:
     logo: assets/logo.svg
     logo-alt: emil.js
@@ -47,11 +46,6 @@ website:
       - icon: github
         href: https://github.com/EmilHvitfeldt/emil.js
         aria-label: emil.js on GitHub
-  page-footer:
-    left: 'emil.js, MIT licensed'
-    right:
-      - text: GitHub
-        href: https://github.com/EmilHvitfeldt/emil.js
 
   # The docs sidebar is organised by goal and written out so the order is the
   # reading order. Marketing pages (outside these lists) get no sidebar.

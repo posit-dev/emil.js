@@ -1335,7 +1335,7 @@ button:focus-visible {
 }
 
 // ---------------------------------------------------------------- site chrome
-// Quarto's navbar and footer, restyled to the mockup's header and footer.
+// Quarto's navbar, restyled to the mockup's header.
 .navbar {
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 88%, transparent) !important;
@@ -1375,16 +1375,6 @@ button:focus-visible {
     text-decoration-color: var(--yellow);
     text-decoration-thickness: 3px;
     text-underline-offset: 8px;
-  }
-}
-
-.nav-footer {
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 14px;
-  padding: 32px 24px;
-  a {
-    color: var(--muted);
   }
 }
 
@@ -1813,7 +1803,6 @@ main.content a:focus-visible,
   .navbar,
   #quarto-sidebar,
   #quarto-margin-sidebar,
-  .nav-footer,
   .code-copy-button,
   .quarto-page-breadcrumbs,
   .nav-page,
