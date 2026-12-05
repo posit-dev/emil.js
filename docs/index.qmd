@@ -15,7 +15,7 @@ toc: false
   <div class="wrap hero">
     <div>
       <h1>Slides that work for <em>everyone</em>, everywhere</h1>
-      <p class="lead">emil.js is an accessible-by-default slides library. Write Markdown, get a deck that reads, prints and presents the same on a laptop, a projector or a PDF.</p>
+      <p class="lead">Slides from Markdown that present beautifully and print perfectly.</p>
       <div class="install" aria-label="Example command"><b>$</b> <code>emiljs dev deck.md --open</code></div>
     </div>
     <div class="stage" data-view="slides">
@@ -34,7 +34,7 @@ toc: false
 
   <section class="alt" id="features">
     <div class="wrap">
-      <h2>Built on a few promises it actually keeps</h2>
+      <h2>What you get</h2>
       <p class="sub">Every feature sits behind the same rules: static first, print included, accessible from the first line of markup.</p>
       <div class="grid">
         <article class="card">
@@ -195,9 +195,9 @@ emiljs build deck.md --check</pre>
       </div>
 
       <div class="grid">
-        <article class="card"><h3>Layouts and templates</h3><p>Pick from layout skeletons, or edit the deck's own layouts in template mode.</p></article>
-        <article class="card"><h3>Snap, guides and grid</h3><p>Rulers, smart guides and snapping, with zoom and pan on a large canvas.</p></article>
-        <article class="card"><h3>Overflow and asset checks</h3><p>Find slides whose content escapes the box, and images that are missing or unused.</p></article>
+        <article class="card"><h3><a href="editor/slides.html#add-a-layout">Layouts and templates</a></h3><p>Pick from layout skeletons, or edit the deck's own layouts in template mode.</p></article>
+        <article class="card"><h3><a href="editor/alignment.html">Snap, guides and grid</a></h3><p>Rulers, smart guides and snapping, with zoom and pan on a large canvas.</p></article>
+        <article class="card"><h3><a href="editor/files.html#checking-overflow">Overflow and asset checks</a></h3><p>Find slides whose content escapes the box, and images that are missing or unused.</p></article>
       </div>
       <p class="more"><a href="editor.html">About the editor &rarr;</a></p>
     </div>
@@ -205,15 +205,10 @@ emiljs build deck.md --check</pre>
 
   <section class="alt">
     <div class="wrap">
-      <h2>Extend the build</h2>
-      <div class="grid" style="grid-template-columns: 1fr">
-        <article class="card">
-          <h3>Extensions</h3>
-          <p>A folder with a manifest can add fence handlers, markdown-it plugins, CSS, layouts and a browser-side half. List them in frontmatter, scaffold with <code>emiljs extensions new</code>, install with <code>emiljs add</code>. Shiki, KaTeX and Graphviz are built in. Third-party code never runs on the sanitizing path.</p>
-        </article>
-      </div>
+      <h2>Extensions built in, and room for your own</h2>
+      <p class="sub">A folder with a manifest can add fence handlers, markdown-it plugins, CSS, layouts and a browser-side half. List them in frontmatter, scaffold with <code>emiljs extensions new</code>, install with <code>emiljs add</code>. Shiki, KaTeX and Graphviz are built in. Third-party code never runs on the sanitizing path.</p>
       <div class="tags">
-        <span>Shiki highlighting</span><span>KaTeX math</span><span>Graphviz diagrams</span><span>Callouts</span><span>Tabsets</span><span>Speaker notes</span><span>Presenter view</span><span>Self-hosted fonts</span>
+        <a href="guide/highlighting-code.html">Shiki highlighting</a><a href="guide/supported-markdown.html#math">KaTeX math</a><a href="guide/extensions.html#diagrams-with-graphviz">Graphviz diagrams</a>
       </div>
       <p class="more"><a href="features.html#extensions">About extensions &rarr;</a></p>
     </div>
@@ -221,31 +216,9 @@ emiljs build deck.md --check</pre>
 
   <section>
     <div class="wrap">
-      <h2>Let an agent help</h2>
-      <div class="grid" style="grid-template-columns: 1fr">
-        <article class="card">
-          <h3>Schema-checked AI skills</h3>
-          <p>Seven operations edit a parsed deck and return a reviewable diff: accessibility repair, translation, outline to draft, restyle, tighten overflow, suggest layout and reorder. Agent skill packs teach tools how to author, and how to convert Quarto revealjs decks.</p>
-        </article>
-      </div>
+      <h2>Built with AI in mind</h2>
+      <p class="sub">A deck is plain Markdown, and a theme names every class, variant and token it supports, so an agent can write slides without guessing. Skills edit a parsed deck, check the result against the schema and hand back a diff, so you review every change before it lands.</p>
       <p class="more"><a href="features.html#ai">About AI skills &rarr;</a></p>
-    </div>
-  </section>
-
-  <section class="alt" id="packages">
-    <div class="wrap">
-      <h2>Small pieces with clear jobs</h2>
-      <div class="pkgs">
-        <div class="pkg"><code>@emiljs/contract</code><span>Markup contract, JSON Schemas, conformance fixtures</span></div>
-        <div class="pkg"><code>@emiljs/core</code><span>Markdown parser, emitter and base CSS</span></div>
-        <div class="pkg"><code>@emiljs/runtime</code><span>Deck-mode enhancement: navigation, steps, presenter</span></div>
-        <div class="pkg"><code>@emiljs/themes</code><span>Token cascade, bundled themes, theme linter</span></div>
-        <div class="pkg"><code>@emiljs/cli</code><span>Build, dev server and export</span></div>
-        <div class="pkg"><code>@emiljs/react</code><span>React renderer onto the same contract</span></div>
-        <div class="pkg"><code>@emiljs/editor</code><span>Direct-manipulation editing that writes clean Markdown</span></div>
-        <div class="pkg"><code>@emiljs/ai</code><span>Schema-checked authoring skills with reviewable diffs</span></div>
-      </div>
-      <p class="more"><a href="packages.html">All packages &rarr;</a></p>
     </div>
   </section>
 

@@ -428,6 +428,7 @@ button:focus-visible {
     font-size: 19px;
     margin-top: 16px;
     max-width: 38em;
+    text-wrap: balance;
   }
 
   .grid {
@@ -769,19 +770,33 @@ button:focus-visible {
     gap: 10px;
     margin-top: 32px;
   }
-  .tags span:nth-child(odd) {
+  .tags span:nth-child(odd),
+  .tags a:nth-child(odd) {
     border-color: rgba(255, 223, 0, 0.45);
   }
-  .tags span:nth-child(even) {
+  .tags span:nth-child(even),
+  .tags a:nth-child(even) {
     border-color: rgba(255, 145, 175, 0.5);
   }
-  .tags span {
+  .tags span,
+  .tags a {
     border: 1px solid var(--line);
     background: var(--surface);
     padding: 7px 14px;
     border-radius: 99px;
     font-size: 14px;
     color: var(--muted);
+  }
+  .tags a {
+    text-decoration: none;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .tags a:hover,
+  .tags a:focus-visible {
+    color: var(--fg);
+    border-color: var(--accent);
   }
 
   .final {
