@@ -126,18 +126,23 @@ emiljs build deck.md --check</pre>
     <div class="wrap">
       <h2>Many front-ends, identical output.</h2>
       <p class="sub">The HTML contract is the product. The CLI, React and Quarto all produce the same markup, checked by a shared conformance suite.</p>
-      <div class="flow">
-        <div class="node"><b>deck.md</b><small>Markdown and YAML</small></div>
-        <div class="arrow">→</div>
-        <div class="node core"><b>@emiljs/core</b><small>Parse, emit, base CSS. One engine for every front-end.</small></div>
-        <div class="arrow">→</div>
-        <div class="node"><b>Contract HTML</b><small>Scroll, deck and print modes off one DOM</small></div>
-        <div class="arrow">→</div>
-        <div class="fronts">
-          <div class="node"><b>CLI</b></div>
-          <div class="node"><b>React</b></div>
-          <div class="node"><b>Quarto</b></div>
-        </div>
+      <div class="grid" style="grid-template-columns: repeat(2, 1fr)">
+        <article class="card">
+          <h3><a href="reference/cli.html">CLI</a></h3>
+          <p>Build static HTML, run the dev server, and export from the command line.</p>
+        </article>
+        <article class="card">
+          <h3><a href="guide/printing-pdf.html">PDF</a></h3>
+          <p>Print the same HTML to a PDF, one page per slide.</p>
+        </article>
+        <article class="card">
+          <h3><a href="frontends/quarto.html">Quarto</a></h3>
+          <p>Use <code>format: emiljs</code> in a Quarto project and get the same output.</p>
+        </article>
+        <article class="card">
+          <h3><a href="frontends/react.html">React</a></h3>
+          <p>Render a deck from React components onto the same HTML contract.</p>
+        </article>
       </div>
     </div>
   </section>
