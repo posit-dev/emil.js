@@ -4,7 +4,7 @@
 // docs/assets/hero-deck/index.html, which the home page embeds in an iframe.
 // Runs against the shipped CLI, like the example decks.
 import { execFileSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { copyFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,5 +26,8 @@ execFileSync(
   ],
   { stdio: 'inherit' },
 );
+
+// The home page's "Show source" button fetches this copy.
+copyFileSync(join(docsDir, 'hero-deck/deck.md'), join(outDir, 'deck.md'));
 
 console.log('  hero deck: assets/hero-deck/index.html');

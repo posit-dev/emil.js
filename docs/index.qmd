@@ -7,6 +7,7 @@ toc: false
 
 ```{=html}
 <script src="assets/editor-demo.js" defer></script>
+<script src="assets/hero-controls.js" defer></script>
 ```
 
 ```{=html}
@@ -15,19 +16,19 @@ toc: false
     <div>
       <h1>Slides that work for <em>everyone</em>, everywhere</h1>
       <p class="lead">emil.js is an accessible-by-default slides library. Write Markdown, get a deck that reads, prints and presents the same on a laptop, a projector or a PDF.</p>
-      <div class="cta">
-        <a class="btn primary" href="how-it-works.html">Get started</a>
-        <a class="btn" href="features.html">See what it does</a>
-      </div>
       <div class="install" aria-label="Example command"><b>$</b> <code>emiljs dev deck.md --open</code></div>
     </div>
-    <div class="stage">
-      <div class="slide back back2" aria-hidden="true"></div>
-      <div class="slide back" aria-hidden="true"></div>
+    <div class="stage" data-view="slides">
+      <pre class="slide back decksrc" id="hero-source" tabindex="0" aria-label="Markdown source of this deck" aria-hidden="true" inert><code></code></pre>
       <div class="slide deckframe">
-        <iframe src="assets/hero-deck/index.html" title="emil.js, an auto-advancing slide deck built with emil.js" loading="lazy"></iframe>
+        <iframe src="assets/hero-deck/index.html" title="emil.js, a slide deck built with emil.js" loading="lazy"></iframe>
       </div>
       <span class="badge" aria-hidden="true">built with emil.js</span>
+      <div class="deckctl">
+        <button type="button" data-deck="prev" aria-label="Previous slide">&larr; Previous</button>
+        <button type="button" data-deck="next" aria-label="Next slide">Next &rarr;</button>
+        <button type="button" data-deck="source" aria-expanded="false" aria-controls="hero-source">Show source</button>
+      </div>
     </div>
   </div>
 

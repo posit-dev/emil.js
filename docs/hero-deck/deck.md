@@ -2,12 +2,6 @@
 title: emil.js
 lang: en
 theme: dark
-autoplay: 4
-loop: true
-extensions:
-  - name: progress
-    options:
-      seconds: 4
 style:
   bg: "#181825"
   fg: "#ecedf5"
