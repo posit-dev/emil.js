@@ -68,4 +68,6 @@ A theme may also ship a sibling `<theme-name>.template.md` next to its CSS entry
 
 A deck can also have layouts of its own, in a `<deck>.template.md` next to the deck (`deck.md` gives `deck.template.md`), which the editor's [template mode](../editor/slides.qmd#edit-the-layouts) writes. Unlike a theme's file it is not merged on top: when it has at least one named layout it **replaces** the theme's and the baseline layouts entirely, so a layout removed or reordered there stays that way.
 
+{{< deck-live deck="themes-layout-skeletons" label="baseline layouts, filled in" title="Slides using the baseline layouts: title, section, content, two content, comparison and statement" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 See [Building a template package](../guide/building-a-template-package.qmd) for the full format, a worked example, and the packaging/resolution rules.

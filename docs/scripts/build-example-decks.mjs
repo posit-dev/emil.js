@@ -41,6 +41,11 @@ const decks = [
     name: `highlight-${n}`,
     path: join(docsDir, `highlighting-code-decks/${n}.md`),
   })),
+  // The live sample on the Themes reference page (docs/themes-decks/<name>.md).
+  {
+    name: 'themes-layout-skeletons',
+    path: join(docsDir, 'themes-decks/layout-skeletons.md'),
+  },
   // The live samples on the Step behaviors page: each is a folder with a deck and
   // the extension (docs/step-behaviors-decks/<name>/) that carries the behavior.
   ...['count-up', 'slide-in'].map((n) => ({
