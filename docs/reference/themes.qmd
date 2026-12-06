@@ -12,6 +12,18 @@ A theme supplies the *values* behind the [style tokens](tokens.qmd) and any addi
 | `dark`      | A dark colorway.                   |
 | `editorial` | A more expressive editorial style. |
 
+The `default` theme, shown with the reference deck:
+
+{{< deck-live deck="reference" label="default theme" title="The reference deck in the default theme" hint="Click the slide, then use the arrow keys to step through it" >}}
+
+The `dark` theme:
+
+{{< deck-live deck="dark" label="dark theme" title="A deck in the dark theme" hint="Click the slide, then use the arrow keys to step through it" >}}
+
+The `editorial` theme:
+
+{{< deck-live deck="editorial" label="editorial theme" title="A deck in the editorial theme" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Selecting a theme
 
 Set `theme` in the deck frontmatter:
