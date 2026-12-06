@@ -56,6 +56,11 @@ const decks = [
     name: 'variants-starter',
     path: join(docsDir, 'variants-decks/starter.md'),
   },
+  // The live samples on the Stable Canvas page (docs/stable-canvas-decks/<name>.md).
+  ...['scaling', 'four-three', 'tall'].map((n) => ({
+    name: `canvas-${n}`,
+    path: join(docsDir, `stable-canvas-decks/${n}.md`),
+  })),
   // The live samples on the Step behaviors page: each is a folder with a deck and
   // the extension (docs/step-behaviors-decks/<name>/) that carries the behavior.
   ...['count-up', 'slide-in'].map((n) => ({

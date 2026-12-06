@@ -9,6 +9,8 @@
 --   title  accessible title for the iframe (default: "A live emil.js deck")
 --   label  text after "Live deck" in the title bar (default: none)
 --   hint   right-aligned hint (default: "Click the slide, then use the arrow keys")
+--   ratio  frame aspect ratio, e.g. "4/3" (default: 16/9, from theme.scss)
+--   width  maximum frame width, e.g. "22rem" (default: the full column)
 
 local function esc(s)
   return (s:gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;'):gsub('"', '&quot;'))
@@ -27,19 +29,33 @@ return {
     end
     local title = opt('title', 'A live emil.js deck')
     local label = opt('label', '')
-    local hint = opt('hint', 'Click the slide, then use the arrow keys')
+    local hint = 'Click the slide, then use the arrow keys'
+    if kwargs['hint'] ~= nil then hint = pandoc.utils.stringify(kwargs['hint']) end
+    -- Frame shape: `ratio` ("4/3") sets the iframe's aspect ratio and `width`
+    -- ("20rem") caps the frame's width, so a page can show a deck at another
+    -- canvas shape or at a narrow size.
+    local ratio = opt('ratio', '')
+    local width = opt('width', '')
+    local fig_style = ''
+    if width ~= '' then
+      fig_style = ' style="max-width:' .. esc(width) .. ';margin-inline:auto"'
+    end
+    local ifr_style = ''
+    if ratio ~= '' then
+      ifr_style = ' style="aspect-ratio:' .. esc(ratio) .. '"'
+    end
     local root = quarto.project.offset or '.'
     local label_html = '<b>Live deck</b>'
     if label ~= '' then label_html = label_html .. ' ' .. esc(label) end
 
     return pandoc.RawBlock('html', table.concat({
-      '<figure class="deck-live">',
+      '<figure class="deck-live"' .. fig_style .. '>',
       '<figcaption class="deck-live-bar">',
       '<span class="deck-live-dots" aria-hidden="true"><i></i><i></i><i></i></span>',
       '<span class="deck-live-label">' .. label_html .. '</span>',
       '<span class="deck-live-hint">' .. esc(hint) .. '</span>',
       '</figcaption>',
-      '<iframe src="' .. root .. '/examples/decks/' .. esc(deck) .. '/index.html" title="' .. esc(title) .. '" loading="lazy"></iframe>',
+      '<iframe src="' .. root .. '/examples/decks/' .. esc(deck) .. '/index.html" title="' .. esc(title) .. '" loading="lazy"' .. ifr_style .. '></iframe>',
       '</figure>',
     }, '\n'))
   end
