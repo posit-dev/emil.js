@@ -2,7 +2,7 @@
 title: "Supported Markdown"
 ---
 
-emil.js is planning to work closely with [Quarto](https://quarto.org): everything Quarto's [reveal.js presentation format](https://quarto.org/docs/presentations/revealjs/index.html) and [Markdown basics](https://quarto.org/docs/authoring/markdown-basics.html) support is in scope here, whether or not it has landed yet. This page is the user-facing answer to "does emil.js support X" — the full engineering detail (what each construct needs, sanitizer policy, SPEC clauses) lives in `implementation/CONTENT-TYPES.md` and `packages/contract/SPEC.md` in the repository.
+emil.js is planning to work closely with [Quarto](https://quarto.org): everything Quarto's [reveal.js presentation format](https://quarto.org/docs/presentations/revealjs/index.html) and [Markdown basics](https://quarto.org/docs/authoring/markdown-basics.html) support is in scope here, whether or not it has landed yet. This page is the user-facing answer to "does emil.js support X" — the full engineering detail (what each construct needs, sanitizer policy) lives in `implementation/CONTENT-TYPES.md` and `packages/contract/SPEC.md` in the repository.
 
 A live deck exercising everything below is on the [Examples](../examples/index.qmd#content-types) page.
 

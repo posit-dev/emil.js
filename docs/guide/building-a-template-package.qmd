@@ -39,7 +39,7 @@ The CSS itself (tokens + rules) is covered in full in [Themes → Authoring a th
 
 Alongside the CSS entry, a template package may ship a **sibling** Markdown file with the same base name — `my-theme.css` → `my-theme.template.md`, resolved by replacing the `.css` extension once the CSS file's own path is known (`resolveTemplatePath` in `packages/cli/src/theme.ts`). It does not need its own `package.json#exports` entry: the resolver locates it on disk next to wherever the CSS file resolved to, so it just has to ship in the same published directory (e.g. both under `dist/`).
 
-A `template.md` is an **ordinary deck** — same parser, same slide-splitting (`***`), same per-slide frontmatter — nothing new to learn. The one addition is a `layout-name` frontmatter key naming each slide as a reusable layout (contract assertion A27):
+A `template.md` is an **ordinary deck** — same parser, same slide-splitting (`***`), same per-slide frontmatter — nothing new to learn. The one addition is a `layout-name` frontmatter key naming each slide as a reusable layout:
 
 ```md
 ---
@@ -62,7 +62,7 @@ variant: media
 
 A few things worth calling out:
 
-- **`placeholder="…"` marks unfilled scaffolding**, on either a text block (A25) or an empty-`src` image (A26). The value is the prompt text shown in editor chrome; it's never emitted as literal content, and is silently dropped if the block already has real content — so previewing a skeleton as a normal deck and a half-filled-in one both render exactly as you'd expect.
+- **`placeholder="…"` marks unfilled scaffolding**, on either a text block or an empty-`src` image. The value is the prompt text shown in editor chrome; it's never emitted as literal content, and is silently dropped if the block already has real content — so previewing a skeleton as a normal deck and a half-filled-in one both render exactly as you'd expect.
 - **`variant`** sets the slide's styling hook (the same `variant:` key any slide can use); a layout skeleton typically pairs one named layout with one variant your theme CSS targets via `[data-variant~="…"]`. That selector is also what declares the variant: the schema, the editor's Variant dropdown and the AI skills read a theme's variants from its CSS, so a skeleton's variant is offered everywhere once the theme styles it (see [Declaring variants](writing-a-theme.qmd#declaring-variants)).
 - **`.columns`/`.column`** fenced divs are the standard way to give a skeleton multiple regions — nothing template-specific about them either.
 - `layout-name` itself has no rendering effect; it's inert at the contract level and read only by tooling (the editor's layout picker).
@@ -91,7 +91,7 @@ The local-path form resolves `template.md` the same way (sibling file, `.css` �
 
 ## Default/placeholder assets (`.assets/`)
 
-A template package may also ship its own default/placeholder assets — images, for instance, a "Title with Picture" skeleton can show pre-filled instead of an empty box (contract assertion A28, [issue #270](https://github.com/EmilHvitfeldt/emil.js/issues/270)). Like `template.md`, these live in a **sibling directory** next to the CSS entry: `my-theme.css` → `my-theme.assets/`, resolved the same way (`resolveThemeAssetPath` in `packages/cli/src/theme.ts`) and needing no `package.json#exports` entry of its own — just ship the directory alongside the CSS file in the published output.
+A template package may also ship its own default/placeholder assets — images, for instance, a "Title with Picture" skeleton can show pre-filled instead of an empty box ([issue #270](https://github.com/EmilHvitfeldt/emil.js/issues/270)). Like `template.md`, these live in a **sibling directory** next to the CSS entry: `my-theme.css` → `my-theme.assets/`, resolved the same way (`resolveThemeAssetPath` in `packages/cli/src/theme.ts`) and needing no `package.json#exports` entry of its own — just ship the directory alongside the CSS file in the published output.
 
 Any deck — a `template.md` skeleton or an author's own `deck.md` — references a bundled asset with the `theme:<ref>` scheme, anywhere a path is already accepted:
 
@@ -101,7 +101,7 @@ Any deck — a `template.md` skeleton or an author's own `deck.md` — reference
 
 `<ref>` is relative to the *active* theme's own `.assets/` directory — the last source in a layered `theme:` list, the same "last wins" rule the CSS cascade and `template.md` resolution already follow (an earlier layer is only consulted when the active theme has no such file) — so the same `theme:pear.jpg` reference picks up a different file depending on which theme is active, without the author needing to know where. `@emiljs/cli` resolves and embeds it: `build` copies it into `theme-assets/` for a linked build, or inlines it as a `data:` URI for `--self-contained`; `emiljs dev` instead serves it from a `/theme-assets/<ref>` route resolved fresh on every request, so switching `theme:` in frontmatter picks up the new theme's asset without restarting the dev server. A `theme:` reference the active theme has no matching file for is left unresolved — a non-blocking warning at build time, a 404 in dev — so a typo or a theme that doesn't bundle that asset never breaks the build or the dev session, just that one image.
 
-Unlike an [image placeholder block](#layout-skeletons-templatemd) (A26's empty-`src` `![...](){placeholder="…"}`), a `theme:` reference is a **real image**: once resolved it's ordinary content, not unfilled scaffolding, so an author replaces it the same way they'd replace any other image. The bundled `default` theme ships one such asset (`default.assets/placeholder-photo.jpg`), wired into its own `default.template.md`'s "Title with Picture" skeleton; `dark`/`editorial` ship none yet — exactly as optional as everything else in a `template.md` (you never need to author the full set).
+Unlike an [image placeholder block](#layout-skeletons-templatemd) (the empty-`src` `![...](){placeholder="…"}`), a `theme:` reference is a **real image**: once resolved it's ordinary content, not unfilled scaffolding, so an author replaces it the same way they'd replace any other image. The bundled `default` theme ships one such asset (`default.assets/placeholder-photo.jpg`), wired into its own `default.template.md`'s "Title with Picture" skeleton; `dark`/`editorial` ship none yet — exactly as optional as everything else in a `template.md` (you never need to author the full set).
 
 ## Bundled fonts
 

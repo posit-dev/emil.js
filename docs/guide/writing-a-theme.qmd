@@ -73,27 +73,27 @@ For borders, tints and rules, mix from the text color (`color-mix(in srgb, curre
 
 Rules are free CSS, but only some of what a deck emits is a promise. These hooks are in the [contract](https://github.com/EmilHvitfeldt/emil.js/blob/main/packages/contract/SPEC.md), so a rule written against them keeps working. A test checks that each one appears in the conformance fixtures, so this list cannot go stale.
 
-| Selector | What it is | Contract |
-| --- | --- | --- |
-| `.emiljs` | The deck container. Declare tokens here. | A1, A2 |
-| `[data-mode]` | `scroll`, `deck` or `print`: one DOM, read three ways. | A2, A10 |
-| `.slide` | One slide, a `section.slide` that is a direct child of the container. Restyle it, never move it (see [the bounding box limit](#the-bounding-box-limit)). | A1, A4 |
-| `.emiljs-surface` | The slide's content box, laid out at a fixed size and scaled to fit. Author content is its direct children. | A4 |
-| `[data-variant~="x"]` | A slide's layout variant, a space-separated list. | A5 |
-| `[data-emiljs-current]` | The current slide. | A22 |
-| `.emiljs-footer`, `.emiljs-footer-text`, `.emiljs-footer-date`, `.emiljs-slide-number` | The footer chrome, real text. Core only anchors it to the bottom left; placement, color and type are the theme's. | A24 |
-| `.emiljs-logo` | The logo image, anchored to the bottom right by default. | A30 |
-| `.callout-note`, `.callout-tip`, `.callout-warning`, `.callout-caution`, `.callout-important`, `.callout-title` | Callouts. A collapsible one is a `details` with a `summary.callout-title`. | A39 |
-| `[data-step]` | An element revealed step by step. It stays visible in print. | A8 |
+| Selector | What it is |
+| --- | --- |
+| `.emiljs` | The deck container. Declare tokens here. |
+| `[data-mode]` | `scroll`, `deck` or `print`: one DOM, read three ways. |
+| `.slide` | One slide, a `section.slide` that is a direct child of the container. Restyle it, never move it (see [the bounding box limit](#the-bounding-box-limit)). |
+| `.emiljs-surface` | The slide's content box, laid out at a fixed size and scaled to fit. Author content is its direct children. |
+| `[data-variant~="x"]` | A slide's layout variant, a space-separated list. |
+| `[data-emiljs-current]` | The current slide. |
+| `.emiljs-footer`, `.emiljs-footer-text`, `.emiljs-footer-date`, `.emiljs-slide-number` | The footer chrome, real text. Core only anchors it to the bottom left; placement, color and type are the theme's. |
+| `.emiljs-logo` | The logo image, anchored to the bottom right by default. |
+| `.callout-note`, `.callout-tip`, `.callout-warning`, `.callout-caution`, `.callout-important`, `.callout-title` | Callouts. A collapsible one is a `details` with a `summary.callout-title`. |
+| `[data-step]` | An element revealed step by step. It stays visible in print. |
 
-A slide's own classes (`class: center`) are plain classes on the `section.slide` (A5), so `.slide.center` is a hook too, and a fenced div carries the classes its author gave it.
+A slide's own classes (`class: center`) are plain classes on the `section.slide`, so `.slide.center` is a hook too, and a fenced div carries the classes its author gave it.
 
 These exist but are not promises:
 
 - `[data-role]` (`title`, `subtitle`, `quote`, `attribution`) is emitted by core and used by the shared rules, but no contract letter defines it, so it can change. Prefer `h1` and `blockquote` when you can.
 - `.columns`, `.column`, `.rows` and `.row` are the bundled layout classes from the shared rules, not the contract. Restyle their spacing, and leave their `display` alone.
-- `.emiljs-live` is the visually hidden live region for screen readers (A7). Leave it as it is.
-- `[data-emiljs-anchor]` addresses blocks for the editor (A12). Do not style by it.
+- `.emiljs-live` is the visually hidden live region for screen readers. Leave it as it is.
+- `[data-emiljs-anchor]` addresses blocks for the editor. Do not style by it.
 
 Ordinary elements from Markdown (`h1` to `h6`, `p`, `ul`, `table`, `pre`, `blockquote`) are fair game, and so are their pseudo-elements.
 

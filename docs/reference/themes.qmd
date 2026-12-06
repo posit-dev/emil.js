@@ -62,7 +62,7 @@ The theme CSS is injected after the shared rules, so it cascades natively on top
 
 ## Layout skeletons
 
-A theme may also ship a sibling `<theme-name>.template.md` next to its CSS entry: an ordinary deck where each slide is a named, reusable layout (`layout-name` frontmatter, SPEC A27), built from the same `variant`, [placeholder blocks](../guide/building-a-template-package.qmd#layout-skeletons-template.md) (A25/A26), and `.columns`/`.column` vocabulary as any other slide.
+A theme may also ship a sibling `<theme-name>.template.md` next to its CSS entry: an ordinary deck where each slide is a named, reusable layout (`layout-name` frontmatter), built from the same `variant`, [placeholder blocks](../guide/building-a-template-package.qmd#layout-skeletons-template.md), and `.columns`/`.column` vocabulary as any other slide.
 
 `@emiljs/themes`'s theme-agnostic `shared.template.md` is always the baseline layer (Title, Content, Title with Picture, Section Header, Two Content, Comparison, Statement, Quote, Title Only, Blank), so every theme has a full layout picker even if it ships no `template.md` of its own. A theme's own skeletons are merged on top by `layout-name`: a same-named skeleton replaces the baseline one in place, and everything else falls through unchanged — so a theme only authors what it wants to customize.
 
