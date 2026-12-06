@@ -1579,6 +1579,21 @@ main.content {
   .quarto-title-block .description {
     color: var(--muted);
   }
+  // Bootstrap floats the ">" divider left, which drops the later items below
+  // the first one's baseline. Keep every crumb on one line and one size.
+  .quarto-title-breadcrumbs .breadcrumb {
+    align-items: baseline;
+    font-size: 0.9rem;
+    line-height: 1.2rem;
+  }
+  .quarto-title-breadcrumbs .breadcrumb-item {
+    font-size: inherit;
+    line-height: inherit;
+    + .breadcrumb-item::before {
+      float: none;
+      display: inline-block;
+    }
+  }
   :not(pre) > code {
     background: var(--code-bg);
     color: var(--fg);
