@@ -30,6 +30,8 @@ Place content on a 3x3 grid over the canvas:
 | `bottom`       | Bottom center     |
 | `bottom-right` | Bottom right      |
 
+{{< deck-live deck="classes-location" label="location classes" title="Slides placed with top-left, center and bottom-right" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Edge clipping and bleed
 
 | Class          | Effect                                        |
@@ -40,6 +42,8 @@ Place content on a 3x3 grid over the canvas:
 | `bleed-left`   | Bleed to the left edge.                       |
 | `bleed-right`  | Bleed to the right edge.                      |
 
+{{< deck-live deck="classes-bleed" label="bleed" title="A full-bleed image and elements flush to one edge with bleed-right and bleed-bottom" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Image fit
 
 | Class         | Effect                                          |
@@ -48,11 +52,15 @@ Place content on a 3x3 grid over the canvas:
 | `fit-contain` | Scale to fit while preserving aspect ratio.     |
 | `fit-cover`   | Scale to cover, cropping overflow.              |
 
+{{< deck-live deck="classes-fit" label="image fit" title="The same image with fit-contain, fit-cover and fit-slide" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Aside
 
 | Class   | Effect                                                                                  |
 | ------- | --------------------------------------------------------------------------------------- |
 | `aside` | On a fenced div: smaller, lighter text pinned to the bottom of the slide, as in Quarto. |
+
+{{< deck-live deck="classes-aside" label="an aside" title="A slide with an aside pinned to the bottom" hint="Click the slide, then use the arrow keys to step through it" >}}
 
 ## Callouts
 
@@ -66,11 +74,15 @@ Put one of these on a fenced div (`::: {.callout-note}`). Each gets a type color
 | `callout-caution`   | Orange callout with a caution icon. |
 | `callout-important` | Red callout with an alert icon. |
 
+{{< deck-live deck="classes-callouts" label="callouts" title="One slide for each callout type" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Tabsets
 
 | Class          | Effect                                                                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `panel-tabset` | On a fenced div: each heading of the first heading level starts a tab. Clickable tabs in deck mode, stacked headed sections otherwise. See [Supported Markdown](../guide/supported-markdown.qmd#tabsets). |
+
+{{< deck-live deck="classes-tabsets" label="a tabset" title="A slide with a panel-tabset of two tabs" hint="Click the slide, then use the arrow keys to step through it" >}}
 
 ## Step effects
 
@@ -81,11 +93,15 @@ Put one of these, with `.step`, on any block (`{.step .fade}`). They are written
 | `fade`              | Invisible before its step, then fades in (and back out when stepping back).                  |
 | `highlight-current` | Highlighted in the accent color while its step is the current one, normal before and after.  |
 
+{{< deck-live deck="classes-steps" label="step effects" title="Blocks using the fade and highlight-current step effects" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Overflow
 
 | Class            | Effect                                        |
 | ---------------- | --------------------------------------------- |
 | `allow-overflow` | Permit content to overflow the bounding box.  |
 | `pin-slide`      | Pin an element to the slide box.              |
+
+{{< deck-live deck="classes-overflow" label="overflow" title="Slides using pin-slide and allow-overflow" hint="Click the slide, then use the arrow keys to step through it" >}}
 
 The vocabulary is bundled and does not depend on the active theme. For theme-supplied styling axes, see [Variants](variants.qmd).

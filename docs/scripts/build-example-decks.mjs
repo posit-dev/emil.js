@@ -46,6 +46,16 @@ const decks = [
     name: 'themes-layout-skeletons',
     path: join(docsDir, 'themes-decks/layout-skeletons.md'),
   },
+  // The live samples on the Class vocabulary page (docs/classes-decks/<name>.md).
+  ...['location', 'bleed', 'fit', 'aside', 'callouts', 'tabsets', 'steps', 'overflow'].map((n) => ({
+    name: `classes-${n}`,
+    path: join(docsDir, `classes-decks/${n}.md`),
+  })),
+  // The live sample on the Variants reference page (docs/variants-decks/<name>.md).
+  {
+    name: 'variants-starter',
+    path: join(docsDir, 'variants-decks/starter.md'),
+  },
   // The live samples on the Step behaviors page: each is a folder with a deck and
   // the extension (docs/step-behaviors-decks/<name>/) that carries the behavior.
   ...['count-up', 'slide-in'].map((n) => ({

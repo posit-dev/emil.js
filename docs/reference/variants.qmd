@@ -24,6 +24,10 @@ variant: [focus, inverse]
 ## Two variants at once
 ```
 
+Here are the five starter variants in the default theme, followed by `focus`, which no bundled theme styles:
+
+{{< deck-live deck="variants-starter" label="starter variants" title="Slides using the title, section, content, statement and media variants, and an unstyled focus variant" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Meaning comes from the theme
 
 A theme defines each variant's treatment via an attribute selector:
