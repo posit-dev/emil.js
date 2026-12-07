@@ -28,7 +28,9 @@ const page = renderFrontmatterReference(documentSchema, slideSchema, text);
 
 describe('the generated frontmatter reference', () => {
   test('in-page links point at a row or section that exists', () => {
-    const targets = [...page.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    const targets = [...page.matchAll(/href="#([^"]+)"/g)].map(
+      (m) => m[1] ?? '',
+    );
     expect(targets.length).toBeGreaterThan(0);
     for (const target of targets) {
       const isRow = /^(document|slide)-/.test(target);
