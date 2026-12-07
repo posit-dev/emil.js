@@ -67,6 +67,12 @@ const decks = [
     name: `behavior-${n}`,
     path: join(docsDir, `step-behaviors-decks/${n}/deck.md`),
   })),
+  // The live samples on the Writing a theme guide (docs/writing-a-theme-decks/):
+  // each deck uses the theme file beside it, a copy of the guide's CSS.
+  ...['sunrise', 'midnight', 'title', 'chrome', 'ground'].map((n) => ({
+    name: `theme-${n}`,
+    path: join(docsDir, `writing-a-theme-decks/${n}.md`),
+  })),
 ];
 
 rmSync(outRoot, { recursive: true, force: true });

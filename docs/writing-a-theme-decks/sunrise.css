@@ -1,0 +1,41 @@
+/* Tokens: the overridable vocabulary. */
+.emiljs {
+  color-scheme: light;
+
+  --emiljs-bg: #fff7ed;
+  --emiljs-fg: #431407;
+  --emiljs-accent: #ea580c;
+  --emiljs-muted: #7c4a2d;
+  --emiljs-link: #c2410c;
+  --emiljs-header-color: #9a3412;
+  --emiljs-code-bg: #ffedd5;
+  --emiljs-margin-bg: #1c0a03;
+
+  --emiljs-header-font-family: Georgia, 'Times New Roman', serif;
+  --emiljs-header-weight: 700;
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
+
+/* A variant: recolors through tokens, so a per-slide `style:` still wins. */
+.emiljs .slide[data-variant~="dusk"] {
+  color-scheme: dark;
+
+  --emiljs-bg: #431407;
+  --emiljs-fg: #ffedd5;
+  --emiljs-header-color: #fdba74;
+  --emiljs-accent: #fb923c;
+  --emiljs-muted: #fdba74;
+  --emiljs-link: #fdba74;
+  --emiljs-code-bg: #7c2d12;
+}
+
+/* A rule: arbitrary CSS, reading a token so `style: { accent: ... }` reaches it. */
+.emiljs .slide h1 {
+  border-block-end: 0.08em solid var(--emiljs-accent);
+  padding-block-end: 0.2em;
+}

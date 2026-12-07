@@ -1,0 +1,23 @@
+/* title.css: a treatment for the bundled `title` layout. */
+.emiljs .slide[data-variant~="title"] {
+  color-scheme: dark;
+
+  --emiljs-bg: #1e3a5f;
+  --emiljs-fg: #f1f5f9;
+  --emiljs-header-color: #ffffff;
+  --emiljs-accent: #fbbf24;
+  --emiljs-muted: #cbd5e1;
+  --emiljs-link: #fde68a;
+  --emiljs-code-bg: #16304f;
+}
+
+@media (prefers-contrast: more) {
+  .emiljs .slide[data-variant~="title"] {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
+
+.emiljs .slide[data-variant~="title"] h1 {
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
