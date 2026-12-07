@@ -47,7 +47,16 @@ const decks = [
     path: join(docsDir, 'themes-decks/layout-skeletons.md'),
   },
   // The live samples on the Class vocabulary page (docs/classes-decks/<name>.md).
-  ...['location', 'bleed', 'fit', 'aside', 'callouts', 'tabsets', 'steps', 'overflow'].map((n) => ({
+  ...[
+    'location',
+    'bleed',
+    'fit',
+    'aside',
+    'callouts',
+    'tabsets',
+    'steps',
+    'overflow',
+  ].map((n) => ({
     name: `classes-${n}`,
     path: join(docsDir, `classes-decks/${n}.md`),
   })),

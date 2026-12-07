@@ -11,9 +11,11 @@
   --emiljs-code-bg: #1e293b;
   --emiljs-margin-bg: #020617;
 
-  --emiljs-font-family: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --emiljs-font-family:
+    ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
   --emiljs-header-font-family: Georgia, 'Times New Roman', serif;
-  --emiljs-mono-font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --emiljs-mono-font-family:
+    ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --emiljs-header-weight: 600;
 }
 

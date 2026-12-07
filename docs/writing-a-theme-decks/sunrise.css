@@ -22,7 +22,7 @@
 }
 
 /* A variant: recolors through tokens, so a per-slide `style:` still wins. */
-.emiljs .slide[data-variant~="dusk"] {
+.emiljs .slide[data-variant~='dusk'] {
   color-scheme: dark;
 
   --emiljs-bg: #431407;

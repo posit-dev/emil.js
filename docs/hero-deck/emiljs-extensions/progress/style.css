@@ -11,7 +11,7 @@
 .ext-progress-bar > span {
   display: block;
   height: 100%;
-  background: #78E2D6;
+  background: #78e2d6;
   transform-origin: left center;
   animation: ext-progress-fill var(--ext-progress-dur, 4s) linear forwards;
 }
