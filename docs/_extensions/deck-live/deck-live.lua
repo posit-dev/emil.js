@@ -58,5 +58,32 @@ return {
       '<iframe src="' .. root .. '/examples/decks/' .. esc(deck) .. '/index.html" title="' .. esc(title) .. '" loading="lazy"' .. ifr_style .. '></iframe>',
       '</figure>',
     }, '\n'))
+  end,
+
+  -- {{< editor-live title="..." ratio="16/10" >}}
+  --
+  -- Embeds the real editor (built by scripts/build-editor-embed.mjs into
+  -- examples/editor/) in the same window-style frame. Options: `title`, `hint`,
+  -- `ratio` (default 16/10).
+  ['editor-live'] = function(args, kwargs, meta)
+    local function opt(name, default)
+      local v = pandoc.utils.stringify(kwargs[name] or '')
+      if v == '' then return default end
+      return v
+    end
+    local title = opt('title', 'The emil.js editor, running live')
+    local hint = opt('hint', 'Click a block to select it, double-click to edit its text')
+    local ratio = opt('ratio', '16/10')
+    local root = quarto.project.offset or '.'
+    return pandoc.RawBlock('html', table.concat({
+      '<figure class="deck-live editor-live">',
+      '<figcaption class="deck-live-bar">',
+      '<span class="deck-live-dots" aria-hidden="true"><i></i><i></i><i></i></span>',
+      '<span class="deck-live-label"><b>Live editor</b></span>',
+      '<span class="deck-live-hint">' .. esc(hint) .. '</span>',
+      '</figcaption>',
+      '<iframe src="' .. root .. '/examples/editor/index.html" title="' .. esc(title) .. '" loading="lazy" style="aspect-ratio:' .. esc(ratio) .. '"></iframe>',
+      '</figure>',
+    }, '\n'))
   end
 }

@@ -6,7 +6,6 @@ toc: false
 ---
 
 ```{=html}
-<script src="assets/editor-demo.js" defer></script>
 <script src="assets/hero-controls.js" defer></script>
 ```
 
@@ -152,48 +151,11 @@ emiljs build deck.md --check</pre>
     <div class="wrap">
       <h2>Edit visually. Get clean Markdown back</h2>
       <p class="sub">A canvas editor lets you select, drag, resize, rotate and crop. Every edit writes back through the parser, so your diff stays small and reviewable, and opening then saving leaves the file untouched.</p>
-      <div class="editor" id="ed-demo" role="group" aria-label="Interactive editor demo">
-        <div class="bar">
-          <i></i><i></i><i></i><span class="pill">talk.md</span>
-          <div class="sp">
-            <button class="tb" type="button" data-act="undo" disabled>Undo</button>
-            <button class="tb" type="button" data-act="redo" disabled>Redo</button>
-            <button class="tb" type="button" data-act="add">+ Text</button>
-            <button class="tb" type="button" data-act="restore">Reset demo</button>
-          </div>
-        </div>
-        <div class="ed">
-          <div class="film" data-film aria-label="Slides"></div>
-          <div class="canvas" data-cv></div>
-          <div class="props">
-            <label>Slide variant
-              <select data-p="variant">
-                <option value="content">content</option>
-                <option value="title">title</option>
-                <option value="statement">statement</option>
-                <option value="section">section</option>
-              </select>
-            </label>
-            <div class="ptitle" data-ptitle>Nothing selected</div>
-            <div class="pgrid">
-              <label>Left %<input type="number" data-f="x" min="0" max="100" disabled></label>
-              <label>Top %<input type="number" data-f="y" min="0" max="100" disabled></label>
-              <label>Width %<input type="number" data-f="w" min="5" max="100" disabled></label>
-              <label>Height %<input type="number" data-f="h" min="4" max="100" disabled></label>
-              <label>Rotate &deg;<input type="number" data-f="rot" min="0" max="359" disabled></label>
-            </div>
-            <div class="prow">
-              <button class="tb" type="button" data-act="reset" disabled>Reset position</button>
-              <button class="tb" type="button" data-act="delete" disabled>Delete</button>
-            </div>
-          </div>
-        </div>
-        <div class="srcpane">
-          <div class="srchead"><span data-src-title>talk.md</span><span class="legend"><i></i>changed by your last edit</span></div>
-          <pre data-src aria-label="Markdown source of this slide"></pre>
-        </div>
-      </div>
+```
 
+{{< editor-live >}}
+
+```{=html}
       <div class="grid">
         <article class="card"><h3><a href="editor/slides.html#add-a-layout">Layouts and templates</a></h3><p>Pick from layout skeletons, or edit the deck's own layouts in template mode.</p></article>
         <article class="card"><h3><a href="editor/alignment.html">Snap, guides and grid</a></h3><p>Rulers, smart guides and snapping, with zoom and pan on a large canvas.</p></article>

@@ -8,11 +8,13 @@ project:
     - node scripts/build-cli-reference.mjs
     - node scripts/build-frontmatter-reference.mjs
     - node scripts/build-example-decks.mjs
+    - node scripts/build-editor-embed.mjs
     - node scripts/check-theme-recipes.mjs
     - node --no-warnings scripts/build-editor-shortcuts.mjs
   resources:
     - assets/
     - examples/decks/
+    - examples/editor/
   render:
     - '*.qmd'
     - guide/
