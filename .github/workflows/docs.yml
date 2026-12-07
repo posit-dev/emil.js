@@ -38,11 +38,20 @@ jobs:
       # workspace must be built first (in dependency order).
       - run: pnpm -r build
 
+      # Pinned: the theme overrides and the post-render link script depend on
+      # Quarto's markup. Keep docs/README.md in step, and bump both together.
       - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: 1.11.9
 
       - uses: quarto-dev/quarto-actions/render@v2
         with:
           path: docs
+
+      # Browser gate: overflow, console errors, broken links and anchors at
+      # 1280px and 390px, on the rendered site.
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node docs/scripts/check-site.mjs
 
       - name: Publish to GitHub Pages
         if: github.ref == 'refs/heads/main'

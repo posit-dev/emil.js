@@ -1,0 +1,33 @@
+.ext-progress-bar {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  z-index: 5;
+}
+.ext-progress-bar > span {
+  display: block;
+  height: 100%;
+  background: #78e2d6;
+  transform-origin: left center;
+  animation: ext-progress-fill var(--ext-progress-dur, 4s) linear forwards;
+}
+.ext-progress-bar[data-paused] > span {
+  animation-play-state: paused;
+}
+@keyframes ext-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ext-progress-bar {
+    display: none;
+  }
+}

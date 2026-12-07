@@ -68,6 +68,7 @@ function runtimeOptions(deck: Deck): Record<string, unknown> {
   const opts: Record<string, unknown> = {};
   const autoplay = deck.frontmatter.autoplay;
   if (typeof autoplay === 'number') opts.autoplay = autoplay * 1000;
+  if (deck.frontmatter.loop === true) opts.loop = true;
   return opts;
 }
 

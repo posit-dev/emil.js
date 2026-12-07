@@ -158,6 +158,8 @@ export interface DocumentConfig {
   /** Base CSS writing mode for the deck; emitted as `writing-mode` on the container (issue #81). */
   'writing-mode'?: WritingMode;
   autoplay?: Autoplay;
+  /** Deck mode wraps from the last slide to the first (and back) instead of stopping at the ends, so an autoplaying deck runs forever. A runtime option: it changes no markup. Default `false`. */
+  loop?: boolean;
   'self-contained'?: boolean;
   /** Canvas aspect ratio (width/height); emitted as `--emiljs-aspect` on the container. */
   aspect?: number;

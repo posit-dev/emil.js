@@ -14,40 +14,40 @@ emiljs build examples/reference-deck/deck.md --out dist
 
 The baseline deck that exercises the full contract.
 
-<iframe class="deck-embed" src="decks/reference/index.html" title="emil.js reference deck"></iframe>
+{{< deck-live deck="reference" label="reference" title="emil.js reference deck" >}}
 
 ## Dark theme
 
 The bundled `dark` theme (`deck-dark.md`).
 
-<iframe class="deck-embed" src="decks/dark/index.html" title="emil.js dark-theme deck"></iframe>
+{{< deck-live deck="dark" label="dark" title="emil.js dark-theme deck" >}}
 
 ## Editorial theme
 
 The bundled `editorial` theme (`deck-editorial.md`).
 
-<iframe class="deck-embed" src="decks/editorial/index.html" title="emil.js editorial-theme deck"></iframe>
+{{< deck-live deck="editorial" label="editorial" title="emil.js editorial-theme deck" >}}
 
 ## Custom theme
 
 A custom author theme defining a `focus` variant (`deck-custom.md`).
 
-<iframe class="deck-embed" src="decks/custom/index.html" title="emil.js custom-theme deck"></iframe>
+{{< deck-live deck="custom" label="custom" title="emil.js custom-theme deck" >}}
 
 ## Layered themes
 
 Multiple themes layered in order (`deck-layered.md`).
 
-<iframe class="deck-embed" src="decks/layered/index.html" title="emil.js layered-themes deck"></iframe>
+{{< deck-live deck="layered" label="layered" title="emil.js layered-themes deck" >}}
 
 ## Timed autoplay
 
 WCAG-2.2.2 pausable timed autoplay (`deck-autoplay.md`).
 
-<iframe class="deck-embed" src="decks/autoplay/index.html" title="emil.js autoplay deck"></iframe>
+{{< deck-live deck="autoplay" label="autoplay" title="emil.js autoplay deck" >}}
 
 ## Content types {#content-types}
 
 Quarto-parity content constructs (tables, task/definition lists, sup/sub, asides/callouts, media embeds — see [Supported Markdown](../guide/supported-markdown.qmd)), one per slide (`deck-content-types.md`).
 
-<iframe class="deck-embed" src="decks/content-types/index.html" title="emil.js content-type reference deck"></iframe>
+{{< deck-live deck="content-types" label="content-types" title="emil.js content-type reference deck" >}}

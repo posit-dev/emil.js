@@ -1,0 +1,1724 @@
+/*-- scss:defaults --*/
+// emil.js docs theme. Dark only: there is no light variant (see the plan in
+// implementation/). Colors are the mockup's tokens; the logo uses the same green as --accent-2.
+$body-bg: #181825;
+$body-color: #ecedf5;
+$text-muted: #a3a5bb;
+$link-color: #78e2d6;
+$link-hover-color: #9aebe1;
+$link-decoration: none;
+$link-hover-decoration: underline;
+$border-color: #2f3048;
+$code-color: #ecedf5;
+$code-bg: #131320;
+$pre-bg: #131320;
+$pre-color: #ecedf5;
+$font-family-sans-serif:
+  -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+  Arial, sans-serif;
+$font-family-monospace:
+  ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+$headings-font-weight: 650;
+$navbar-bg: #181825;
+$navbar-fg: #a3a5bb;
+$navbar-hl: #ecedf5;
+$footer-bg: #181825;
+$footer-fg: #a3a5bb;
+$primary: #78e2d6;
+$secondary: #a8e16e;
+$input-bg: #1f1f31;
+$input-color: #ecedf5;
+$card-bg: #1f1f31;
+$table-bg: transparent;
+$table-color: #ecedf5;
+$table-border-color: #2f3048;
+$font-size-root: 17px;
+
+/*-- scss:rules --*/
+:root {
+  color-scheme: dark;
+  --bg: #181825;
+  --surface: #1f1f31;
+  --fg: #ecedf5;
+  --muted: #a3a5bb;
+  --line: #2f3048;
+  --accent: #78e2d6;
+  --accent-soft: rgba(120, 226, 214, 0.12);
+  --accent-fg: #181825;
+  --accent-1: #78e2d6;
+  --accent-1-soft: rgba(120, 226, 214, 0.12);
+  --accent-2: #a8e16e;
+  --accent-2-soft: rgba(168, 225, 110, 0.13);
+  --code-bg: #131320;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.45);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+}
+
+/* Anchor links (including the code-sample links to the reference pages) jump
+   straight to their target; no smooth scrolling. */
+:root,
+html {
+  scroll-behavior: auto;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+// ---------------------------------------------------------------- marketing pages
+// Everything below is scoped to .mk, the wrapper the marketing pages put around
+// their raw HTML, so it cannot leak into Quarto's own markup.
+.mk {
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.15;
+    margin: 0;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    border: 0;
+  }
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  code,
+  pre {
+    font-family: var(--mono);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 15px;
+    text-decoration: none;
+    border: 1px solid var(--line);
+    color: var(--fg);
+    background: var(--surface);
+  }
+  .btn.primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  .btn.primary:hover {
+    filter: none;
+    background: #9aebe1;
+  }
+  .btn:hover {
+    filter: brightness(1.05);
+  }
+
+  /* hero */
+  .hero {
+    padding: 88px 24px 72px;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 56px;
+    align-items: center;
+  }
+  @media (max-width: 920px) {
+    .hero {
+      grid-template-columns: 1fr;
+      padding-top: 56px;
+    }
+  }
+  .hero h1 {
+    font-size: clamp(38px, 5.4vw, 62px);
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: var(--accent-1);
+  }
+  .hero p.lead {
+    font-size: 20px;
+    color: var(--muted);
+    margin: 22px 0 32px;
+    max-width: 34em;
+  }
+  .cta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .install {
+    margin-top: 0;
+    display: inline-flex;
+    gap: 12px;
+    align-items: center;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .install b {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* mock slide */
+  .stage {
+    position: relative;
+  }
+  .slide {
+    aspect-ratio: 16/9;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 7% 8%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide h3 {
+    font-size: clamp(20px, 3vw, 32px);
+  }
+  .slide ul {
+    margin: 14px 0 0;
+    padding-left: 1.1em;
+    color: var(--muted);
+    font-size: clamp(12px, 1.6vw, 17px);
+  }
+  .slide li::marker {
+    color: var(--accent-1);
+  }
+  .slide .foot {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: 5%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .slide.back {
+    position: absolute;
+    inset: 0;
+    transform: translate(18px, 18px);
+    z-index: -1;
+    opacity: 0.6;
+  }
+  .stage {
+    margin: 0 18px 18px 0;
+  }
+  .badge {
+    position: absolute;
+    right: -6px;
+    top: -14px;
+    background: var(--accent-2);
+    color: #181825;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 99px;
+  }
+
+  .deckframe {
+    padding: 0;
+  }
+  .deckframe iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #181825;
+  }
+
+  // "Show source": the source is a card in the stack, one behind the deck.
+  // Toggling it hops that card up and over the deck while the deck drops back
+  // into its place, like cutting a pack of cards. [data-view] holds the resting
+  // state, the .to-* classes run the hop.
+  .stage {
+    isolation: isolate;
+  }
+  .badge {
+    z-index: 3;
+  }
+  .decksrc {
+    display: block;
+    margin: 0;
+    padding: 5% 6%;
+    overflow: auto;
+    background: #131320;
+    color: var(--fg);
+    font-family: var(--mono);
+    font-size: clamp(10px, 1.3vw, 14px);
+    line-height: 1.55;
+    text-align: left;
+  }
+  // The text stays hidden while the card is tucked behind the deck, so no
+  // code peeks out of the strip, and fades in once the card has landed.
+  .decksrc code {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .stage[data-view='source'] .decksrc code {
+    opacity: 1;
+    transition: opacity 0.25s 0.4s;
+  }
+  .stage[data-view='source'] .decksrc {
+    transform: none;
+    opacity: 1;
+    z-index: 2;
+  }
+  .stage[data-view='source'] .deckframe {
+    transform: translate(18px, 18px);
+    opacity: 0.6;
+  }
+  .stage.to-source .decksrc {
+    animation: card-hop-out 0.7s cubic-bezier(0.3, 0.1, 0.3, 1);
+  }
+  .stage.to-source .deckframe {
+    animation: card-drop 0.7s ease-in-out;
+  }
+  .stage.to-slides .decksrc {
+    animation: card-hop-back 0.7s cubic-bezier(0.3, 0.1, 0.3, 1);
+  }
+  .stage.to-slides .deckframe {
+    animation: card-lift 0.7s ease-in-out;
+  }
+  @keyframes card-hop-out {
+    0% {
+      transform: translate(18px, 18px);
+      opacity: 0.6;
+      z-index: -1;
+    }
+    39% {
+      transform: translate(46px, -64px) rotate(5deg);
+      opacity: 1;
+      z-index: -1;
+    }
+    40% {
+      transform: translate(46px, -64px) rotate(5deg);
+      opacity: 1;
+      z-index: 2;
+    }
+    100% {
+      transform: none;
+      opacity: 1;
+      z-index: 2;
+    }
+  }
+  @keyframes card-hop-back {
+    0% {
+      transform: none;
+      opacity: 1;
+      z-index: 2;
+    }
+    60% {
+      transform: translate(46px, -64px) rotate(5deg);
+      opacity: 1;
+      z-index: 2;
+    }
+    61% {
+      transform: translate(46px, -64px) rotate(5deg);
+      opacity: 1;
+      z-index: -1;
+    }
+    100% {
+      transform: translate(18px, 18px);
+      opacity: 0.6;
+      z-index: -1;
+    }
+  }
+  @keyframes card-drop {
+    from {
+      transform: none;
+      opacity: 1;
+    }
+    to {
+      transform: translate(18px, 18px);
+      opacity: 0.6;
+    }
+  }
+  @keyframes card-lift {
+    from {
+      transform: translate(18px, 18px);
+      opacity: 0.6;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stage .decksrc,
+    .stage .deckframe {
+      animation: none !important;
+    }
+  }
+  .deckctl {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .deckctl button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+  .deckctl button:hover {
+    border-color: var(--accent-1);
+  }
+  .deckctl button:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+
+  /* sections */
+  section {
+    padding: 80px 0;
+  }
+  section.alt {
+    background: var(--surface);
+    border-block: 1px solid var(--line);
+  }
+  h2 {
+    font-size: clamp(28px, 3.6vw, 42px);
+    max-width: 20em;
+  }
+  // Section headings read like Markdown headings. Decorative: the empty
+  // alternative text keeps the "#" out of the accessibility tree.
+  section .wrap > h2::before {
+    content: '#' / '';
+    font-family: var(--mono);
+    font-weight: 400;
+    color: var(--accent-1);
+    opacity: 0.55;
+    margin-right: 0.4em;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 19px;
+    margin-top: 16px;
+    max-width: 38em;
+    text-wrap: balance;
+  }
+
+  .grid {
+    display: grid;
+    gap: 20px;
+    margin-top: 48px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  @media (max-width: 920px) {
+    .grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 600px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 26px;
+  }
+  section.alt .card {
+    background: var(--bg);
+  }
+  .grid .card:nth-child(even) .ico {
+    background: var(--accent-2-soft);
+    color: var(--accent-2);
+  }
+  .card .ico {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    margin-bottom: 16px;
+  }
+  .card .ico svg {
+    width: 22px;
+    height: 22px;
+  }
+  .card h3 {
+    font-size: 19px;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .card p {
+    color: var(--muted);
+    font-size: 15.5px;
+  }
+  /* A card with a heading link is clickable as a whole: the link's ::after covers the card. */
+  .card:has(h3 > a) {
+    position: relative;
+    transition: border-color 0.15s;
+  }
+  .card:has(h3 > a):hover,
+  .card:has(h3 > a):focus-within {
+    border-color: var(--accent);
+  }
+  .card h3 > a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .card h3 > a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .card h3 > a:focus-visible {
+    outline: none;
+  }
+  .card:has(h3 > a:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* code */
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 48px;
+  }
+  @media (max-width: 860px) {
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+  .code {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .code .tab {
+    padding: 10px 18px;
+    font-size: 13px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+  }
+  .code pre {
+    margin: 0;
+    padding: 20px;
+    font-size: 13.5px;
+    line-height: 1.65;
+    overflow-x: auto;
+  }
+  .c-k {
+    color: var(--accent-1);
+  }
+  .c-m {
+    color: var(--muted);
+  }
+  .c-s {
+    color: var(--accent-2);
+  }
+  .c-p {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  /* pipeline */
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 48px;
+    flex-wrap: wrap;
+  }
+  .node {
+    flex: 1 1 160px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .node.core {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .node b {
+    color: var(--fg);
+  }
+  .node small {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 6px;
+  }
+  .node b {
+    font-family: var(--mono);
+    font-size: 14px;
+  }
+  .arrow {
+    align-self: center;
+    color: var(--muted);
+    font-size: 22px;
+  }
+  @media (max-width: 720px) {
+    .arrow {
+      display: none;
+    }
+  }
+  .fronts {
+    display: grid;
+    gap: 10px;
+    flex: 1 1 200px;
+  }
+  .fronts .node {
+    padding: 12px 16px;
+  }
+
+  /* packages */
+  .pkgs {
+    margin-top: 40px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .pkg {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 16px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--line);
+    font-size: 15.5px;
+  }
+  .pkg:last-child {
+    border: 0;
+  }
+  .pkg code {
+    color: var(--accent-2);
+    font-size: 14px;
+  }
+  .pkg span {
+    color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .pkg {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+  }
+
+  /* a11y strip */
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 32px;
+  }
+  .tags span:nth-child(odd),
+  .tags a:nth-child(odd) {
+    border-color: rgba(120, 226, 214, 0.45);
+  }
+  .tags span:nth-child(even),
+  .tags a:nth-child(even) {
+    border-color: rgba(168, 225, 110, 0.5);
+  }
+  .tags span,
+  .tags a {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 7px 14px;
+    border-radius: 99px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .tags a {
+    text-decoration: none;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .tags a:hover,
+  .tags a:focus-visible {
+    color: var(--fg);
+    border-color: var(--accent);
+  }
+
+  .final {
+    text-align: center;
+    padding: 96px 0;
+  }
+  .final h2 {
+    margin: 0 auto;
+  }
+  .final .sub {
+    margin-inline: auto;
+  }
+  .final .cta {
+    justify-content: center;
+    margin-top: 32px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  .try {
+    color: var(--muted);
+    font-size: 15px;
+    margin-top: 28px;
+  }
+
+  /* ================= multi-page additions ================= */
+  :not(pre) > code {
+    background: var(--code-bg);
+    padding: 0.1em 0.38em;
+    border-radius: 5px;
+    font-size: 0.88em;
+  }
+  .more {
+    margin-top: 28px;
+    font-weight: 600;
+  }
+  .more a {
+    text-decoration: none;
+  }
+  .more a:hover {
+    text-decoration: underline;
+  }
+  kbd {
+    font-family: var(--mono);
+    font-size: 0.82em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 1px 6px;
+    white-space: nowrap;
+  }
+
+  .pagehero {
+    padding: 72px 0 40px;
+  }
+  .pagehero h1 {
+    font-size: clamp(34px, 4.6vw, 54px);
+    max-width: 17em;
+  }
+  .pagehero .lead {
+    font-size: 20px;
+    color: var(--muted);
+    margin-top: 20px;
+    max-width: 38em;
+  }
+  .subnav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 32px;
+  }
+  .subnav a {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    text-decoration: none;
+    padding: 7px 14px;
+    border-radius: 99px;
+    font-size: 14px;
+  }
+  .subnav a:hover {
+    color: var(--fg);
+    border-color: var(--accent-1);
+  }
+  .two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 40px;
+  }
+  @media (max-width: 860px) {
+    .two {
+      grid-template-columns: 1fr;
+    }
+  }
+  .grid.g2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .grid.g4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  @media (max-width: 920px) {
+    .grid.g4 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 600px) {
+    .grid.g2,
+    .grid.g4 {
+      grid-template-columns: 1fr;
+    }
+  }
+  .card.mini {
+    padding: 18px 20px;
+  }
+  .card.mini h3 {
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+  .card.mini p {
+    font-size: 14.5px;
+  }
+  .card ul {
+    margin: 10px 0 0;
+    padding-left: 1.1em;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .card ul li {
+    margin: 3px 0;
+  }
+  .card .cmd {
+    display: block;
+    margin-top: 12px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 12px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .tblwrap {
+    margin-top: 36px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow-x: auto;
+    background: var(--bg);
+  }
+  section.alt .tblwrap {
+    background: var(--bg);
+  }
+  .tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15.5px;
+    min-width: 560px;
+  }
+  .tbl th {
+    text-align: left;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .tbl td {
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .tbl td:first-child {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tbl td code {
+    font-size: 13px;
+  }
+
+  .chip {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .chip.y {
+    border-color: rgba(120, 226, 214, 0.5);
+    color: var(--accent-1);
+  }
+  .chip.p {
+    border-color: rgba(168, 225, 110, 0.55);
+    color: var(--accent-2);
+  }
+
+  .stepslist {
+    list-style: none;
+    margin: 44px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 20px;
+    counter-reset: s;
+  }
+  .stepslist > li {
+    counter-increment: s;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .stepslist > li::before {
+    content: counter(s);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--accent-1);
+    color: #181825;
+    font-weight: 800;
+    font-size: 20px;
+    display: grid;
+    place-items: center;
+  }
+  .stepslist > li:nth-child(even)::before {
+    background: var(--accent-2);
+  }
+  .stepslist h3 {
+    font-size: 21px;
+    margin: 6px 0 6px;
+  }
+  .stepslist p {
+    color: var(--muted);
+    max-width: 40em;
+  }
+  .stepslist .code {
+    margin-top: 14px;
+    max-width: 640px;
+  }
+  @media (max-width: 600px) {
+    .stepslist > li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 44px;
+  }
+  @media (max-width: 860px) {
+    .modes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .mode {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .mode .tagline {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent-1);
+    margin-bottom: 10px;
+    display: block;
+  }
+  .mode h3 {
+    font-size: 19px;
+    margin-bottom: 8px;
+  }
+  .mode p {
+    color: var(--muted);
+    font-size: 15.5px;
+  }
+  .mode .viz {
+    height: 96px;
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    display: flex;
+    gap: 6px;
+    padding: 10px;
+    align-items: center;
+    overflow: hidden;
+  }
+  .mode .viz i {
+    display: block;
+    background: var(--line);
+    border-radius: 3px;
+    aspect-ratio: 16/9;
+    flex: none;
+    height: 52px;
+  }
+  .mode .viz i.on {
+    background: var(--accent-1);
+  }
+  .mode .viz.stack {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+  .mode .viz.stack i {
+    height: 14px;
+    aspect-ratio: auto;
+    width: 100%;
+  }
+  .mode .viz.pages {
+    gap: 10px;
+    justify-content: center;
+  }
+  .mode .viz.pages i {
+    background: #fff;
+    opacity: 0.9;
+    height: 62px;
+  }
+
+  .canvasdemo {
+    display: flex;
+    align-items: flex-end;
+    gap: 28px;
+    flex-wrap: wrap;
+    margin-top: 40px;
+  }
+  .canvasdemo figure {
+    margin: 0;
+  }
+  .canvasdemo figcaption {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 8px;
+    font-family: var(--mono);
+  }
+  .mini-slide {
+    container-type: inline-size;
+    aspect-ratio: 16/9;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6cqw;
+    overflow: hidden;
+  }
+  .mini-slide h4 {
+    margin: 0 0 2cqw;
+    font-size: 7cqw;
+    line-height: 1.1;
+  }
+  .mini-slide p {
+    margin: 0;
+    font-size: 4cqw;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .swatches {
+    display: flex;
+    gap: 14px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+  }
+  .swatch {
+    width: 150px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .swatch div {
+    height: 76px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: flex-end;
+  }
+  .swatch span {
+    display: block;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .shot {
+    margin-top: 28px;
+  }
+  .note {
+    margin-top: 28px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent-2);
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--muted);
+    font-size: 15.5px;
+  }
+  .note b {
+    color: var(--fg);
+  }
+
+  .tbl td code {
+    white-space: nowrap;
+  }
+}
+
+// ---------------------------------------------------------------- site chrome
+// Quarto's navbar, restyled to the mockup's header.
+.navbar {
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 88%, transparent) !important;
+  backdrop-filter: blur(10px);
+  min-height: 64px;
+
+  .navbar-brand-container {
+    margin-inline: 0 28px !important;
+    gap: 10px;
+  }
+  .navbar-brand {
+    display: inline-flex;
+    align-items: center;
+  }
+  .navbar-logo {
+    max-height: 26px;
+    width: 26px;
+  }
+  .navbar-title {
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    color: var(--fg);
+  }
+  .nav-link {
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .nav-link:hover,
+  .nav-link:focus-visible {
+    color: var(--fg);
+  }
+  .nav-link.active,
+  .nav-link[aria-current='page'] {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-1);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 8px;
+  }
+}
+
+// ---------------------------------------------------------------- docs articles
+// Quarto's own article, sidebar and "On this page" markup, restyled to the
+// mockup's docs layout. Components shared with the marketing pages (tables,
+// notes, chips, key caps) are global here and not scoped to .mk.
+#quarto-content {
+  background: var(--bg);
+}
+
+main.content {
+  h1.title {
+    font-size: clamp(30px, 4vw, 42px);
+    margin-bottom: 16px;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  h2 {
+    font-size: 26px;
+    margin: 40px 0 12px;
+    border-bottom: 0;
+    letter-spacing: -0.02em;
+    scroll-margin-top: 84px;
+  }
+  h3 {
+    font-size: 20px;
+    margin: 28px 0 8px;
+    letter-spacing: -0.01em;
+    scroll-margin-top: 84px;
+  }
+  p,
+  li {
+    color: var(--muted);
+  }
+  p {
+    max-width: 44em;
+  }
+  strong {
+    color: var(--fg);
+  }
+  .quarto-title-meta,
+  .quarto-title-block .description {
+    color: var(--muted);
+  }
+  // Bootstrap floats the ">" divider left, which drops the later items below
+  // the first one's baseline. Keep every crumb on one line and one size.
+  .quarto-title-breadcrumbs .breadcrumb {
+    align-items: baseline;
+    font-size: 0.9rem;
+    line-height: 1.2rem;
+  }
+  .quarto-title-breadcrumbs .breadcrumb-item {
+    font-size: inherit;
+    line-height: inherit;
+    + .breadcrumb-item::before {
+      float: none;
+      display: inline-block;
+    }
+  }
+  :not(pre) > code {
+    background: var(--code-bg);
+    color: var(--fg);
+    padding: 0.1em 0.38em;
+    border-radius: 5px;
+    font-size: 0.88em;
+  }
+}
+
+// Sidebar: green section labels, muted links, the current page in teal.
+#quarto-sidebar {
+  font-size: 15px;
+  .sidebar-item-text,
+  .sidebar-link {
+    color: var(--muted);
+  }
+  .sidebar-item {
+    margin-block: 1px;
+  }
+  .sidebar-link {
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .sidebar-link:hover {
+    color: var(--fg);
+    background: var(--surface);
+  }
+  .sidebar-link.active,
+  .sidebar-link[aria-current='page'] {
+    color: var(--accent-1);
+    background: var(--accent-1-soft);
+    font-weight: 600;
+  }
+  .sidebar-item-section > .sidebar-item-container .sidebar-item-toggle {
+    margin: 18px 0 6px;
+    padding: 0 10px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    background: none;
+    border: 0;
+    cursor: default;
+    .menu-text {
+      color: var(--accent-2);
+    }
+    i {
+      display: none;
+    }
+  }
+  .sidebar-item-section:first-child
+    > .sidebar-item-container
+    .sidebar-item-toggle {
+    margin-top: 0;
+  }
+}
+
+// Ligatures turn `--flag` into a dash in some mono fonts; command lines must read literally.
+code,
+pre,
+kbd,
+samp {
+  font-variant-ligatures: none;
+}
+
+// "On this page". Quarto renders the list as a Bootstrap `collapse` and opens it
+// from script. Opened from file:// the browser blocks that script, so show it
+// in CSS instead; it is never meant to be collapsed on wide screens anyway.
+#TOC > ul.collapse,
+#TOC .toc-actions > ul.collapse {
+  display: block;
+}
+#TOC,
+.sidebar.margin-sidebar {
+  font-size: 14px;
+  .nav-link {
+    color: var(--muted);
+    padding: 3px 0 3px 16px;
+  }
+  .nav-link:hover,
+  .nav-link.active {
+    color: var(--fg);
+  }
+  .nav-link.active {
+    border-inline-start-color: var(--accent-1);
+  }
+  #toc-title,
+  .toc-title,
+  h2 {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
+
+// Previous and next page.
+.nav-page {
+  .pagination-link {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    text-decoration: none;
+  }
+}
+
+// Tables: the generated reference tables (.tblwrap > .tbl) and Markdown tables.
+.tblwrap {
+  margin: 24px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-x: auto;
+  background: var(--bg);
+}
+.tbl,
+main.content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15.5px;
+}
+.tbl {
+  min-width: 560px;
+}
+.tbl th,
+main.content table th {
+  text-align: left;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.tbl td,
+main.content table td {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  color: var(--muted);
+}
+.tbl tr:last-child td {
+  border-bottom: 0;
+}
+.tbl td:first-child {
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.tbl td code {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.tbl tr[id] {
+  scroll-margin-top: 100px;
+}
+.tbl tr:target td {
+  background: var(--accent-1-soft);
+}
+
+// Notes: Quarto callouts in the mockup's note style.
+.callout {
+  border: 1px solid var(--line) !important;
+  border-left: 4px solid var(--accent-2) !important;
+  background: var(--surface);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.callout .callout-body-container,
+.callout .callout-title-container {
+  color: var(--muted);
+}
+.callout strong {
+  color: var(--fg);
+}
+
+// Code blocks: the file name as a tab above the block.
+div.sourceCode {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+div.sourceCode pre {
+  background: transparent;
+}
+.code-with-filename {
+  margin: 16px 0;
+}
+.code-with-filename .code-with-filename-file {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  padding: 10px 18px;
+  font-size: 13px;
+  color: var(--muted);
+  font-family: var(--mono);
+  pre {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--muted);
+  }
+  strong {
+    font-weight: 400;
+  }
+}
+.code-with-filename div.sourceCode {
+  border-radius: 0 0 14px 14px;
+  margin-top: 0;
+}
+.code-copy-button {
+  color: var(--muted);
+}
+
+// Chips and key caps.
+.chip {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.chip.y {
+  border-color: rgba(120, 226, 214, 0.5);
+  color: var(--accent-1);
+}
+.chip.p {
+  border-color: rgba(168, 225, 110, 0.55);
+  color: var(--accent-2);
+}
+kbd {
+  font-family: var(--mono);
+  font-size: 0.82em;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+// A command inside the install pill or a card's command line is already in a box.
+.mk .install code,
+.mk .cmd code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+  white-space: inherit;
+}
+
+// Auto-linked commands, flags and keys (docs/scripts/link-code-references.mjs):
+// invisible until hovered or focused.
+a.cmdlink,
+a.flaglink,
+a.keylink {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 3px;
+}
+a.cmdlink:hover,
+a.flaglink:hover,
+a.keylink:hover,
+a.cmdlink:focus-visible,
+a.flaglink:focus-visible,
+a.keylink:focus-visible {
+  color: var(--accent-1);
+  text-decoration: underline dotted var(--accent-1);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+// The value a hovered flag takes (`--format` lights up `pdf`).
+.flagval.on {
+  color: var(--accent-1);
+  text-decoration: underline dotted var(--accent-1);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+a.keylink:hover,
+a.keylink:focus-visible {
+  color: var(--accent-2);
+  text-decoration-color: var(--accent-2);
+}
+
+// Embedded example decks: a 16:9 frame that scales to the content column.
+.deck-embed {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  margin-block: 1.25rem;
+}
+
+// An inline, interactive deck on a guide page: a window frame with a title bar
+// (label and hint) above the slide.
+.deck-live {
+  margin-block: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.deck-live-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--code-bg);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.deck-live-dots {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+.deck-live-dots i {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+.deck-live-label b {
+  color: var(--accent-2);
+  margin-right: 0.35rem;
+}
+.deck-live-label b::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: 0 0 0 3px var(--accent-2-soft);
+}
+.deck-live-hint {
+  margin-left: auto;
+  text-align: right;
+}
+.deck-live iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+@media (max-width: 600px) {
+  .deck-live-hint {
+    display: none;
+  }
+}
+
+// Narrow screens: a wide Markdown table scrolls inside the article instead of
+// widening the page, and a long inline command wraps.
+main.content table:not(.tbl) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+main.content :not(pre) > code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+// Breathing room in docs prose: space between list items (so a long, wrapping
+// item reads as its own block) and a slightly looser line height, and tighter
+// chips for inline code so "`key`: text" does not open a gap before the colon.
+main.content li {
+  line-height: 1.6;
+}
+main.content li + li {
+  margin-top: 0.45em;
+}
+main.content li > ul,
+main.content li > ol {
+  margin-top: 0.45em;
+}
+main.content :not(pre) > code {
+  padding-inline: 0.28em;
+}
+// A key name in a table's first column never breaks at its hyphen.
+main.content table td:first-child > code {
+  white-space: nowrap;
+}
+
+// Bootstrap's .card is a flex column; the marketing cards are plain blocks.
+.mk .card {
+  display: block;
+}
+
+// Callout titles: no tinted header bar, only the note look.
+main.content div.callout.callout-style-default > .callout-header {
+  background-color: transparent;
+}
+
+// ---------------------------------------------------------------- accessibility
+// The decorative --line (1.4:1 on the page) is too faint to mark where a control
+// is, so form controls and buttons use a stronger border (3.4:1 or more).
+:root {
+  --control-line: #6f7294;
+}
+.mk .btn:not(.primary),
+.mk .subnav a {
+  border-color: var(--control-line);
+}
+// Keyboard focus on the new link styles.
+.mk a:focus-visible,
+main.content a:focus-visible,
+.navbar a:focus-visible,
+#quarto-sidebar a:focus-visible {
+  outline: 3px solid var(--accent-1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk *,
+  .mk *::before,
+  .mk *::after {
+    transition: none;
+    animation: none;
+  }
+}
+
+// ---------------------------------------------------------------- print
+// The site is dark only, but a printed page is light: white paper, dark ink, no
+// navigation, and no splitting a code block, table row or callout across pages.
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #f4f4f7;
+    --fg: #14141f;
+    --muted: #3b3d52;
+    --line: #c9cad8;
+    --code-bg: #f4f4f7;
+    --accent-1: #0b5c54;
+    --accent-1-soft: #d6f5f1;
+    --accent-2: #3d6a10;
+    --accent-2-soft: #e6f5d3;
+  }
+  body,
+  #quarto-content,
+  main.content {
+    background: #fff;
+    color: #14141f;
+  }
+  .navbar,
+  #quarto-sidebar,
+  #quarto-margin-sidebar,
+  .code-copy-button,
+  .quarto-page-breadcrumbs,
+  .nav-page,
+  .mk .install,
+  iframe {
+    display: none;
+  }
+  main.content h1,
+  main.content h2,
+  main.content h3 {
+    color: #14141f;
+    break-after: avoid;
+  }
+  main.content p,
+  main.content li,
+  main.content td {
+    color: #14141f;
+  }
+  a {
+    color: #0b3d91;
+  }
+  div.sourceCode,
+  pre,
+  .callout {
+    background: #f4f4f7;
+    break-inside: avoid;
+  }
+  div.sourceCode,
+  pre.sourceCode,
+  code.sourceCode {
+    background: #f4f4f7;
+    color: #14141f;
+  }
+  pre code span {
+    color: #14141f !important; // syntax colors are tuned for a dark page
+  }
+  .tbl tr,
+  .tblwrap,
+  .card,
+  figure {
+    break-inside: avoid;
+  }
+  .mk section.alt,
+  .mk .card {
+    background: #fff;
+    box-shadow: none;
+  }
+  .mk h1,
+  .mk h2,
+  .mk h3,
+  .mk h4,
+  code {
+    color: #14141f;
+  }
+  .mk .stage {
+    display: none; // the hero deck is an iframe, which does not print
+  }
+  .mk .btn.primary {
+    background: #fff;
+    color: #14141f;
+    border-color: #14141f;
+  }
+}
+
+// Option and key names in table cells stay on one line.
+main.content .tbl td code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

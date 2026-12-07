@@ -73,27 +73,27 @@ For borders, tints and rules, mix from the text color (`color-mix(in srgb, curre
 
 Rules are free CSS, but only some of what a deck emits is a promise. These hooks are in the [contract](https://github.com/EmilHvitfeldt/emil.js/blob/main/packages/contract/SPEC.md), so a rule written against them keeps working. A test checks that each one appears in the conformance fixtures, so this list cannot go stale.
 
-| Selector | What it is | Contract |
-| --- | --- | --- |
-| `.emiljs` | The deck container. Declare tokens here. | A1, A2 |
-| `[data-mode]` | `scroll`, `deck` or `print`: one DOM, read three ways. | A2, A10 |
-| `.slide` | One slide, a `section.slide` that is a direct child of the container. Restyle it, never move it (see [the bounding box limit](#the-bounding-box-limit)). | A1, A4 |
-| `.emiljs-surface` | The slide's content box, laid out at a fixed size and scaled to fit. Author content is its direct children. | A4 |
-| `[data-variant~="x"]` | A slide's layout variant, a space-separated list. | A5 |
-| `[data-emiljs-current]` | The current slide. | A22 |
-| `.emiljs-footer`, `.emiljs-footer-text`, `.emiljs-footer-date`, `.emiljs-slide-number` | The footer chrome, real text. Core only anchors it to the bottom left; placement, color and type are the theme's. | A24 |
-| `.emiljs-logo` | The logo image, anchored to the bottom right by default. | A30 |
-| `.callout-note`, `.callout-tip`, `.callout-warning`, `.callout-caution`, `.callout-important`, `.callout-title` | Callouts. A collapsible one is a `details` with a `summary.callout-title`. | A39 |
-| `[data-step]` | An element revealed step by step. It stays visible in print. | A8 |
+| Selector | What it is |
+| --- | --- |
+| `.emiljs` | The deck container. Declare tokens here. |
+| `[data-mode]` | `scroll`, `deck` or `print`: one DOM, read three ways. |
+| `.slide` | One slide, a `section.slide` that is a direct child of the container. Restyle it, never move it (see [the bounding box limit](#the-bounding-box-limit)). |
+| `.emiljs-surface` | The slide's content box, laid out at a fixed size and scaled to fit. Author content is its direct children. |
+| `[data-variant~="x"]` | A slide's layout variant, a space-separated list. |
+| `[data-emiljs-current]` | The current slide. |
+| `.emiljs-footer`, `.emiljs-footer-text`, `.emiljs-footer-date`, `.emiljs-slide-number` | The footer chrome, real text. Core only anchors it to the bottom left; placement, color and type are the theme's. |
+| `.emiljs-logo` | The logo image, anchored to the bottom right by default. |
+| `.callout-note`, `.callout-tip`, `.callout-warning`, `.callout-caution`, `.callout-important`, `.callout-title` | Callouts. A collapsible one is a `details` with a `summary.callout-title`. |
+| `[data-step]` | An element revealed step by step. It stays visible in print. |
 
-A slide's own classes (`class: center`) are plain classes on the `section.slide` (A5), so `.slide.center` is a hook too, and a fenced div carries the classes its author gave it.
+A slide's own classes (`class: center`) are plain classes on the `section.slide`, so `.slide.center` is a hook too, and a fenced div carries the classes its author gave it.
 
 These exist but are not promises:
 
 - `[data-role]` (`title`, `subtitle`, `quote`, `attribution`) is emitted by core and used by the shared rules, but no contract letter defines it, so it can change. Prefer `h1` and `blockquote` when you can.
 - `.columns`, `.column`, `.rows` and `.row` are the bundled layout classes from the shared rules, not the contract. Restyle their spacing, and leave their `display` alone.
-- `.emiljs-live` is the visually hidden live region for screen readers (A7). Leave it as it is.
-- `[data-emiljs-anchor]` addresses blocks for the editor (A12). Do not style by it.
+- `.emiljs-live` is the visually hidden live region for screen readers. Leave it as it is.
+- `[data-emiljs-anchor]` addresses blocks for the editor. Do not style by it.
 
 Ordinary elements from Markdown (`h1` to `h6`, `p`, `ul`, `table`, `pre`, `blockquote`) are fair game, and so are their pseudo-elements.
 
@@ -241,6 +241,8 @@ style:
 The `h1` rule above reads `--emiljs-accent`, so this slide's underline is teal.
 ```
 
+{{< deck-live deck="theme-sunrise" label="the sunrise theme" title="Three slides in the sunrise theme: the default palette, the dusk variant and a teal accent override" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 Build it with `emiljs build deck.md`. Because the CLI loads the shared rules and `default` first, `sunrise.css` does not restate the font size, spacing, or the list and table styling. Then check it:
 
 ```sh
@@ -292,6 +294,8 @@ A palette and three type stacks, the way `dark` and `editorial` do between them.
 }
 ```
 
+{{< deck-live deck="theme-midnight" label="midnight" title="A slide in the midnight theme, with highlighted code on a dark ground" hint="" >}}
+
 ### A title slide treatment
 
 The bundled `title` layout already left-aligns the slide and draws a short accent bar above the heading, in `--emiljs-accent`. This recipe gives it its own ground and tighter display type. The palette is set as tokens on the variant, so a slide's own `style:` still wins, and the colors are literal so the lint can check their contrast. The heading's size is not restyled here: the shared rules size a title in the `title` layout from the scale, and fighting that is more trouble than a recipe should be.
@@ -322,9 +326,11 @@ The bundled `title` layout already left-aligns the slide and draws a short accen
 }
 ```
 
+{{< deck-live deck="theme-title" label="title treatment" title="A title slide with the treatment, then an ordinary slide" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ### The footer, the slide number and the logo
 
-A deck turns these on with `footer`, `date`, `slide-number` and `logo` under `defaults:` (or on one slide), and core puts them in the slide as real text and an image. Where they sit and how they look is the theme's. This recipe restyles the footer's text and slide number and sizes the logo, with a rule above the footer. Keep the footer's size as it is: the shared rules size it so it stays readable.
+A deck turns these on with `footer`, `date`, `slide-number` and `logo` under `defaults:` (or on one slide), and core puts them in the slide as real text and an image. Where they sit and how they look is the theme's. This recipe restyles the footer's text and slide number, sizes the logo and moves it to the top right, away from the corner it shares with the slide number, with a rule above the footer. Keep the footer's size as it is: the shared rules size it so it stays readable.
 
 ```css
 /* chrome.css: the footer, the slide number and the logo. */
@@ -347,7 +353,19 @@ A deck turns these on with `footer`, `date`, `slide-number` and `logo` under `de
   color: var(--emiljs-accent);
   font-weight: 600;
 }
+
+/* The logo defaults to the bottom-right corner, where the slide number sits.
+   Move it to the top right, in line with the content edge. Its transform
+   origin is the bottom right, so reset it to keep the scaling anchored. */
+.emiljs .emiljs-logo {
+  top: calc(var(--emiljs-basis) * 0.03);
+  right: var(--emiljs-padding);
+  bottom: auto;
+  transform-origin: top right;
+}
 ```
+
+{{< deck-live deck="theme-chrome" label="footer, number and logo" title="Two slides with a styled footer, slide number and logo" hint="Click the slide, then use the arrow keys to step through it" >}}
 
 ### A layered background
 
@@ -364,6 +382,8 @@ A deck turns these on with `footer`, `date`, `slide-number` and `logo` under `de
     radial-gradient(circle at 88% 82%, rgb(244 63 94 / 0.16), transparent 42%);
 }
 ```
+
+{{< deck-live deck="theme-ground" label="layered background" title="A slide on two soft pools of color over cream" hint="" >}}
 
 ## Previewing your theme
 

@@ -1,0 +1,31 @@
+/* chrome.css: the footer, the slide number and the logo. */
+.emiljs {
+  /* Both are unstable-tier tokens: see "Stability tiers". */
+  --emiljs-footer-color: var(--emiljs-fg);
+  --emiljs-logo-size: calc(var(--emiljs-basis) * 0.06);
+}
+
+.emiljs .emiljs-footer {
+  border-block-start: 2px solid
+    color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.emiljs .emiljs-footer-text {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.emiljs .emiljs-slide-number {
+  color: var(--emiljs-accent);
+  font-weight: 600;
+}
+
+/* The logo defaults to the bottom-right corner, where the slide number sits.
+   Move it to the top right, in line with the content edge. Its transform
+   origin is the bottom right, so reset it to keep the scaling anchored. */
+.emiljs .emiljs-logo {
+  top: calc(var(--emiljs-basis) * 0.03);
+  right: var(--emiljs-padding);
+  bottom: auto;
+  transform-origin: top right;
+}

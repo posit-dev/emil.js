@@ -48,6 +48,7 @@ export {
   MissingFormatError,
   StepsFormatError,
   toErrorPayload,
+  ERROR_CODES,
   type ErrorLocation,
   type ErrorPayload,
 } from './errors.js';

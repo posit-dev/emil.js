@@ -21,16 +21,24 @@ title: My talk
 
 ## A slide with code
 
-```r
-cars <- mtcars |> subset(cyl == 4)
+```js
+async function fetchUser(id) {
+  const res = await fetch(`/api/users/${id}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
 ```
 ````
+
+{{< deck-live deck="highlight-basic" label="highlighted code" title="A slide with a highlighted JavaScript code block" >}}
 
 That is all. `emiljs build` and `emiljs export` highlight every fenced block that names a language. A block with no language, or one Shiki doesn't know, stays a plain block. Because a deck that never asked for highlighting is not warned about languages it could not highlight, the `HIGHLIGHT_LANG_UNAVAILABLE` warning below only appears when the `shiki` entry has `enabled: true`, which also loads Shiki for a deck with no fenced code.
 
 ## Pick a theme
 
 By default a block follows the slide. It is rendered in `github-light` and in `github-dark`, and the slide's `color-scheme` picks one: a light slide shows the light colors, and a slide that sets `color-scheme: dark` shows the dark ones. The bundled `dark` theme sets it for every slide, and a [dark variant in your own theme](writing-a-theme.qmd#a-worked-example) sets it for that slide only, so code stays readable on both without any setup.
+
+{{< deck-live deck="highlight-dark" label="a dark slide" title="The same code block on a slide with the dark theme" >}}
 
 To choose the pair yourself, set `themes` to a light and a dark [Shiki theme](https://shiki.style/themes). Either side can be left out, and then keeps its default.
 
@@ -42,6 +50,8 @@ extensions:
         light: vitesse-light
         dark: vitesse-dark
 ```
+
+{{< deck-live deck="highlight-themes" label="vitesse themes" title="A code block highlighted with the vitesse-light theme" >}}
 
 To use one theme on every slide, whatever its scheme, set `style` instead. It is any Shiki theme name, and it turns the pairing off. If both are set, `themes` wins.
 
@@ -125,9 +135,11 @@ extensions:
   - name: shiki
     options:
       aliases:
-        rscript: r
+        nodejs: javascript
         jsonc: json
 ```
+
+{{< deck-live deck="highlight-aliases" label="an alias" title="A fence named nodejs, highlighted as JavaScript" >}}
 
 The target has to be a language that is loaded: one Shiki knows, or one from `langs`.
 

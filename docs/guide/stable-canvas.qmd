@@ -8,6 +8,14 @@ What you lay out is exactly what every viewer sees. Slides scale to fit any wind
 
 Each slide is a fixed-aspect bounding box (the canvas). Rather than re-flowing content at each viewport width the way responsive web pages do, emil.js magnifies the whole canvas with a pure-CSS `transform: scale` to fit the available space. Because the layout is computed once at the canvas's native size, there are no breakpoints and no surprises when the window changes size.
 
+The frame below is the same 16:9 deck shown in three window shapes. The slide shrinks to fit, and when the window's shape differs from the canvas's, the leftover space becomes bars around it. Inside the slide, the line breaks stay exactly where they were.
+
+{{< deck-live deck="canvas-scaling" label="a 16:9 window" title="A 16:9 deck in a 16:9 window" hint="Click the slide, then use the arrow keys" >}}
+
+{{< deck-live deck="canvas-scaling" label="a squarer window" title="The same 16:9 deck in a 4:3 window, with bars above and below" ratio="4/3" width="32rem" hint="" >}}
+
+{{< deck-live deck="canvas-scaling" label="a tall, narrow window" title="The same 16:9 deck in a tall, narrow window, with bars above and below" ratio="9/16" width="16rem" hint="" >}}
+
 ## Why it matters
 
 - **No reflow.** Line breaks, spacing, and element positions are stable across every screen and in print.
@@ -17,3 +25,11 @@ Each slide is a fixed-aspect bounding box (the canvas). Rather than re-flowing c
 ## Aspect ratio
 
 The deck's aspect ratio threads through both the on-screen canvas and the print `@page`, so the PDF matches the screen exactly, one slide per page. See [Printing & PDF](printing-pdf.qmd).
+
+Set `aspect` in the frontmatter to change the shape. A 4:3 canvas:
+
+{{< deck-live deck="canvas-four-three" label="aspect: 1.3333" title="A deck with a 4:3 canvas" ratio="4/3" width="32rem" >}}
+
+And a portrait canvas:
+
+{{< deck-live deck="canvas-tall" label="aspect: 0.5625" title="A deck with a 9:16 portrait canvas" ratio="9/16" width="16rem" hint="" >}}

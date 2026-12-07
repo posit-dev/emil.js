@@ -1,0 +1,124 @@
+---
+pagetitle: "Packages"
+description-meta: "The emil.js packages and what each one is for."
+page-layout: custom
+toc: false
+---
+
+```{=html}
+<div class="mk">
+  <div class="wrap pagehero">
+    <h1>Small pieces with clear jobs.</h1>
+    <p class="lead">emil.js is a pnpm monorepo. Most people only ever touch the CLI. The rest are there when you want to embed, extend or build on it.</p>
+    <nav class="subnav" aria-label="On this page">
+      <a href="#map">How they fit</a>
+      <a href="#core">Core pipeline</a>
+      <a href="#frontends">Front-ends and tools</a>
+      <a href="#hooks">Render hooks</a>
+      <a href="#start">Install from source</a>
+    </nav>
+  </div>
+
+  <section class="alt" id="map">
+    <div class="wrap">
+      <h2>The contract in the middle.</h2>
+      <p class="sub">Everything depends on the contract. Nothing depends on the CLI. Front-ends are peers, not layers.</p>
+      <div class="flow">
+        <div class="node"><b>@emiljs/contract</b><small>Spec, schemas, fixtures</small></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node core"><b>@emiljs/core</b><small>Parser, emitter, base CSS</small></div>
+        <div class="arrow">&rarr;</div>
+        <div class="fronts">
+          <div class="node"><b>@emiljs/cli</b></div>
+          <div class="node"><b>@emiljs/react</b></div>
+          <div class="node"><b>@emiljs/editor</b></div>
+        </div>
+      </div>
+      <div class="flow" style="margin-top:14px">
+        <div class="node"><b>@emiljs/themes</b><small>Consumed by core, the CLI and React</small></div>
+        <div class="node"><b>@emiljs/runtime</b><small>Enhances the DOM core emitted, never imports core code</small></div>
+        <div class="node"><b>@emiljs/ai</b><small>Sits above the parser</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="core">
+    <div class="wrap">
+      <h2>Markdown in, deck out.</h2>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>Package</th><th>Purpose</th><th>Reach for it when</th></tr></thead>
+          <tbody>
+            <tr><td>@emiljs/contract</td><td>Markup contract (<code>SPEC.md</code>), JSON Schemas, conformance fixtures</td><td>You are writing another renderer</td></tr>
+            <tr><td>@emiljs/core</td><td>Markdown parser, emitter and base CSS</td><td>You want deck HTML from a string, in any JS environment</td></tr>
+            <tr><td>@emiljs/runtime</td><td>Deck-mode JavaScript: navigation, steps, presenter</td><td>You are embedding a deck in your own page</td></tr>
+            <tr><td>@emiljs/themes</td><td>Token cascade, bundled themes, class vocabulary, theme lint</td><td>You are writing or checking a theme</td></tr>
+            <tr><td>@emiljs/cli</td><td>Build, dev server and export. The <code>emiljs</code> binary</td><td>You are making decks</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="frontends">
+    <div class="wrap">
+      <h2>Other ways in.</h2>
+      <div class="grid">
+        <article class="card"><span class="chip y">Front-end</span><h3 style="margin-top:12px">@emiljs/react</h3><p>A React renderer that produces the identical contract DOM, with live-edit reconciliation and server rendering.</p><span class="cmd">&lt;Deck source={markdown} /&gt;</span></article>
+        <article class="card"><span class="chip y">Authoring</span><h3 style="margin-top:12px">@emiljs/editor</h3><p>The direct-manipulation layer: selection, drag and resize, in-place text, writing back through the parser.</p></article>
+        <article class="card"><span class="chip y">App</span><h3 style="margin-top:12px">@emiljs/editor-app</h3><p>The canvas-based desktop editor, built with Tauri and Vite on top of <code>@emiljs/editor</code>.</p></article>
+        <article class="card"><span class="chip p">Authoring</span><h3 style="margin-top:12px">@emiljs/ai</h3><p>Seven schema-checked skills that edit a parsed deck and return a reviewable diff.</p></article>
+        <article class="card"><span class="chip">Quarto</span><h3 style="margin-top:12px">format: emiljs</h3><p>A built-in Quarto format that runs a single-file build of emil.js, so the output is identical. In development.</p></article>
+        <article class="card"><span class="chip">Agents</span><h3 style="margin-top:12px">Skill packs</h3><p><code>skills/emiljs</code> for authoring, and <code>skills/emiljs-from-quarto</code> for converting revealjs decks.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="hooks">
+    <div class="wrap">
+      <h2>Built-in extensions.</h2>
+      <p class="sub">Each is an ordinary extension you configure from the deck's frontmatter.</p>
+      <div class="grid">
+        <article class="card"><h3>@emiljs/ext-shiki</h3><p>Syntax highlighting, rendered in a light and a dark theme at once so a dark slide just works.</p></article>
+        <article class="card"><h3>@emiljs/ext-katex</h3><p>Math as MathML. Always on.</p></article>
+        <article class="card"><h3>@emiljs/ext-graphviz</h3><p>A <code>dot</code> fence drawn as an accessible inline SVG at build time. Opt in.</p></article>
+      </div>
+      <p class="note"><b>Writing your own:</b> <code>@emiljs/extension</code> has the types and <code>defineExtension</code>, and has no runtime dependencies. Scaffold one with <code>emiljs extensions new</code>.</p>
+    </div>
+  </section>
+
+  <section class="alt" id="start">
+    <div class="wrap">
+      <h2>Clone, build, run.</h2>
+      <p class="sub">Node 24 or newer and pnpm.</p>
+      <div class="two">
+        <div class="code">
+          <div class="tab">terminal</div>
+<pre>git clone https://github.com/EmilHvitfeldt/emil.js
+cd emil.js
+pnpm install
+pnpm -r build
+
+<span class="c-m"># then, from any folder</span>
+node packages/cli/dist/bin.js dev deck.md --open</pre>
+        </div>
+        <div class="grid g2" style="margin-top:0">
+          <article class="card mini"><h3><code>pnpm test</code></h3><p>Unit tests, before the build.</p></article>
+          <article class="card mini"><h3><code>pnpm lint</code></h3><p>ESLint and Prettier.</p></article>
+          <article class="card mini"><h3><code>pnpm typecheck</code></h3><p>TypeScript, project-wide.</p></article>
+          <article class="card mini"><h3>Docs site</h3><p>Built with Quarto, published to GitHub Pages.</p></article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap final">
+    <h2>Pick a starting point.</h2>
+    <p class="sub">Most people begin with the CLI and the getting-started guide.</p>
+    <div class="cta">
+      <a class="btn primary" href="docs.html">Getting started</a>
+      <a class="btn" href="https://github.com/EmilHvitfeldt/emil.js">View on GitHub</a>
+    </div>
+  </div>
+</div>
+```

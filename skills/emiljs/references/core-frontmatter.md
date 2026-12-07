@@ -13,6 +13,7 @@ Two levels of YAML: the **document** block (first `---` block in the file) and a
 | `writing-mode` | `horizontal-tb`, `vertical-rl`, `vertical-lr` | Omitted means horizontal |
 | `aspect` | number (width / height) | Default 16:9. Example: `1.3333` for 4:3 |
 | `autoplay` | `false`, `true`, or seconds | Auto-advance in deck mode |
+| `loop` | boolean | Deck mode wraps from the last slide to the first (and back) instead of stopping at the ends. With `autoplay` the deck runs forever. Default `false` |
 | `self-contained` | boolean | One portable `.html` |
 | `ogImage` | `auto`, `slide-N`, number, or boolean | Social card, needs a browser at build time |
 | `extensions` | list of names, paths, or `{ name \| src, options, enabled }` | Extensions this deck turns on, in order (later wins a conflict). `emiljs build`, `dev` and `export` load them; a listed one that cannot load fails the build: [core-extensions](core-extensions.md) |

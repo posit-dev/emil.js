@@ -1,0 +1,50 @@
+---
+title: "AI skills"
+---
+
+AI skills are discrete operations over a parsed deck, such as translating it or repairing its accessibility. A skill never writes to your file on its own. Each one changes the parsed deck, checks the result against the schema, and hands back a diff of the Markdown, so you review every change before it lands.
+
+Skills live in the `@emiljs/ai` package, above the parser. A deck never depends on them, so the static output stays the same whether or not you use any.
+
+## What every skill guarantees
+
+- The input is validated before the skill runs.
+- The result re-parses and round-trips through the parser.
+- Slides a skill adds or changes may only use the `class`, `variant` and `style:` names the theme defines.
+- The diff is worked out from the before and after decks, so a skill cannot misreport what it changed.
+
+Skills that write text need a model, which the host passes in. Where the model runs is never baked into a skill.
+
+## The skills
+
+### a11y-repair {#a11y-repair}
+
+Finds missing, filename-like and "image of ..." alt text, heading levels that skip, slides with no heading, and positioned blocks whose source order differs from their visual order. The audit needs no model. Alt text is written by a model from the slide's heading, text and the image itself, and it may answer that an image is decorative. Heading levels that jump are lowered, and positioned blocks are put back in reading order. Colour contrast is not covered, because it needs the resolved theme colours.
+
+### translate {#translate}
+
+Translates a deck and keeps it the same deck. The model never sees a document: it gets runs of prose, with code, math, link targets, `{...}` attributes and raw HTML swapped for numbered markers, and each reply is checked before it is spliced back. It sets `lang`, and `dir: rtl` for right-to-left languages. A glossary pins the terms that must not change. Any run that fails its check is left in the source language and reported.
+
+### draft-from-outline {#draft-from-outline}
+
+Turns an outline into a first-draft deck. The model fills in a small structure per slide (layout, title, bullets, columns, quote) and the skill composes the Markdown, so every slide has valid syntax and uses a layout the theme names. Images are never invented: a slide that wants one gets an unfilled placeholder whose alt text says what belongs there.
+
+### restyle {#restyle}
+
+Changes the document `theme` and `style:` tokens, and each chosen slide's `variant`, `class` and `style:`, and nothing else. It never writes raw CSS or touches your text. Given an instruction such as "make it dark with a teal accent", the model chooses from the theme's own vocabulary, and anything it makes up is dropped and listed.
+
+### tighten-overflow {#tighten-overflow}
+
+Finds slides whose content runs past the bottom of the canvas and applies the smallest fix: shrink that slide's `font-size` down to a readable floor, then split the slide at a block boundary. What cannot be fixed, such as one image taller than the slide, is reported and left alone. It measures in a real browser that you supply.
+
+### suggest-layout {#suggest-layout}
+
+Suggests a `variant` for each slide from what it holds, with a short reason, and a column split where a slide falls into two parallel groups. It only reports until you ask it to apply. A slide that is one quote, one image or a lone heading is decided without a model.
+
+### reorder-slides {#reorder-slides}
+
+Moves one slide to a new position. It is the smallest skill and the reference for writing your own.
+
+## Skill packs for coding agents {#skill-packs}
+
+If you work with a coding agent that edits Markdown directly, two skill packs live in the repository's `skills/` folder. `skills/emiljs` teaches an agent to author emil.js decks, covering syntax, layout, steps, themes and accessibility. `skills/emiljs-from-quarto` teaches it to convert an existing Quarto revealjs deck, approximating what has no direct equivalent.

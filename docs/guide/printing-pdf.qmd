@@ -18,13 +18,13 @@ emiljs export deck.md --format pdf
 
 ### One page per step
 
-By default a slide with [steps](writing-a-deck.qmd#steps) prints once, with everything shown. To print each reveal as its own page, as handouts or a PDF that mirrors the talk, add `--steps`:
+By default a slide with [steps](deck-options.qmd#steps) prints once, with everything shown. To print each reveal as its own page, as handouts or a PDF that mirrors the talk, add `--steps`:
 
 ```sh
 emiljs export deck.md --format pdf --steps
 ```
 
-A slide with S steps becomes S + 1 pages: the base state with nothing revealed, then each step. Steps that share a number are one page, an element over several steps is a page per step, and a slide without steps stays one page. `--range` picks the slides first. Effects written in CSS from the [step state](writing-a-deck.qmd#styling-by-step-state) print as they look on screen; script behaviors do not run, so they print in their base look. A plain browser print never does this (it needs the runtime), so use the CLI.
+A slide with S steps becomes S + 1 pages: the base state with nothing revealed, then each step. Steps that share a number are one page, an element over several steps is a page per step, and a slide without steps stays one page. `--range` picks the slides first. Effects written in CSS from the [step state](deck-options.qmd#styling-by-step-state) print as they look on screen; script behaviors do not run, so they print in their base look. A plain browser print never does this (it needs the runtime), so use the CLI.
 
 The exporters use a bring-your-own-browser model: the published CLI drives `puppeteer-core` and does not bundle Chromium. Point it at a browser with `--browser <path>` if one is not discovered automatically.
 
@@ -40,4 +40,4 @@ emiljs export deck.md --format pptx
 - **PNG** snapshots the fixed canvas per slide.
 - **PPTX** maps the canvas coordinates to PowerPoint EMUs (block-level text becomes text shapes, images become picture shapes). It ships at an editability floor; richer fidelity is tracked upstream.
 
-See the [CLI reference](../frontends/cli.qmd) for all export options.
+See the [CLI reference](../reference/cli.qmd) for all export options.

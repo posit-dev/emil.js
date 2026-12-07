@@ -1,12 +1,20 @@
 project:
   type: website
   output-dir: _site
+  post-render:
+    - node scripts/link-code-references.mjs
   pre-render:
+    - node scripts/build-hero-deck.mjs
+    - node scripts/build-cli-reference.mjs
+    - node scripts/build-frontmatter-reference.mjs
     - node scripts/build-example-decks.mjs
+    - node scripts/build-editor-embed.mjs
     - node scripts/check-theme-recipes.mjs
     - node --no-warnings scripts/build-editor-shortcuts.mjs
   resources:
+    - assets/
     - examples/decks/
+    - examples/editor/
   render:
     - '*.qmd'
     - guide/
@@ -20,54 +28,93 @@ website:
   title: 'emil.js'
   description: 'Accessible-by-default HTML slides. Markdown in, static HTML out.'
   repo-url: https://github.com/EmilHvitfeldt/emil.js
-  repo-actions: [edit, issue]
   navbar:
+    logo: assets/logo.svg
+    logo-alt: emil.js
+    title: 'emil.js'
+    background: '#181825'
     left:
-      - text: Guide
-        href: guide/getting-started.qmd
+      - text: Features
+        href: features.qmd
+      - text: How it works
+        href: how-it-works.qmd
       - text: Editor
-        href: editor/index.qmd
-      - text: Front-ends
-        href: frontends/cli.qmd
-      - text: Reference
-        href: reference/classes.qmd
-      - text: Examples
-        href: examples/index.qmd
+        href: editor.qmd
+      - text: Packages
+        href: packages.qmd
+      - text: Docs
+        href: docs.qmd
     right:
       - icon: github
         href: https://github.com/EmilHvitfeldt/emil.js
-  # The editor section has its own sidebar, listed explicitly so the order is
-  # the reading order. Quarto gives a page the first sidebar that lists it, so
-  # the editor sidebar must come before the catch-all one.
+        aria-label: emil.js on GitHub
+
+  # The docs sidebar is organised by goal and written out so the order is the
+  # reading order. Marketing pages (outside these lists) get no sidebar.
   sidebar:
-    - id: editor
-      title: Editor
+    - id: docs
       style: floating
       contents:
-        - editor/index.qmd
-        - editor/window.qmd
-        - editor/selecting-and-moving.qmd
-        - editor/resizing-and-rotating.qmd
-        - editor/text.qmd
-        - editor/slides.qmd
-        - editor/elements.qmd
-        - editor/backgrounds.qmd
-        - editor/alignment.qmd
-        - editor/notes-and-presenting.qmd
-        - editor/files.qmd
-        - editor/shortcuts.qmd
-    - id: site
-      style: floating
-      contents:
-        - examples/index.qmd
-        - auto: frontends/*
-        - auto: guide/*
-        - auto: reference/*
+        - section: Start
+          contents:
+            - text: Docs home
+              href: docs.qmd
+            - guide/getting-started.qmd
+            - guide/deck-options.qmd
+        - section: Write
+          contents:
+            - guide/supported-markdown.qmd
+            - guide/highlighting-code.qmd
+            - reference/step-behaviors.qmd
+            - guide/ai-skills.qmd
+        - section: Present and export
+          contents:
+            - guide/printing-pdf.qmd
+            - examples/index.qmd
+        - section: Style
+          contents:
+            - reference/themes.qmd
+            - reference/tokens.qmd
+            - reference/variants.qmd
+            - reference/classes.qmd
+            - guide/stable-canvas.qmd
+            - guide/writing-a-theme.qmd
+            - guide/building-a-template-package.qmd
+        - section: Edit visually
+          contents:
+            - editor/index.qmd
+            - editor/window.qmd
+            - editor/selecting-and-moving.qmd
+            - editor/resizing-and-rotating.qmd
+            - editor/text.qmd
+            - editor/slides.qmd
+            - editor/elements.qmd
+            - editor/backgrounds.qmd
+            - editor/alignment.qmd
+            - editor/notes-and-presenting.qmd
+            - editor/files.qmd
+            - editor/shortcuts.qmd
+        - section: Accessibility
+          contents:
+            - guide/accessibility.qmd
+        - section: Extend
+          contents:
+            - guide/extensions.qmd
+            - frontends/react.qmd
+            - frontends/quarto.qmd
+            - guide/development.qmd
+        - section: Reference
+          contents:
+            - reference/cli.qmd
+            - reference/frontmatter.qmd
 
 format:
   html:
-    theme:
-      light: [cosmo, styles.scss]
-      dark: [darkly, styles.scss]
+    # Our generated reference tables are raw HTML with row ids; keep them as written.
+    html-table-processing: none
+    toc-title: On this page
+    toc-depth: 2
+    theme: theme.scss
+    highlight-style: emiljs.theme
     toc: true
     code-copy: true

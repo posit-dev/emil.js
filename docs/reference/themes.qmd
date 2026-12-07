@@ -12,6 +12,18 @@ A theme supplies the *values* behind the [style tokens](tokens.qmd) and any addi
 | `dark`      | A dark colorway.                   |
 | `editorial` | A more expressive editorial style. |
 
+The `default` theme, shown with the reference deck:
+
+{{< deck-live deck="reference" label="default theme" title="The reference deck in the default theme" hint="Click the slide, then use the arrow keys to step through it" >}}
+
+The `dark` theme:
+
+{{< deck-live deck="dark" label="dark theme" title="A deck in the dark theme" hint="Click the slide, then use the arrow keys to step through it" >}}
+
+The `editorial` theme:
+
+{{< deck-live deck="editorial" label="editorial theme" title="A deck in the editorial theme" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Selecting a theme
 
 Set `theme` in the deck frontmatter:
@@ -25,14 +37,14 @@ theme: dark
 `theme` accepts:
 
 - a **bundled name** (`default`, `dark`, `editorial`),
-- a **local path** to a `.scss` or `.css` file,
+- a **local path** to a `.css` file,
 - an **npm package**, or
 - a **list** to layer several, applied in order.
 
 You can also override at build time:
 
 ```sh
-emiljs build deck.md --theme ./my-theme.scss
+emiljs build deck.md --theme ./my-theme.css
 ```
 
 ## Authoring a theme
@@ -50,10 +62,12 @@ The theme CSS is injected after the shared rules, so it cascades natively on top
 
 ## Layout skeletons
 
-A theme may also ship a sibling `<theme-name>.template.md` next to its CSS entry: an ordinary deck where each slide is a named, reusable layout (`layout-name` frontmatter, SPEC A27), built from the same `variant`, [placeholder blocks](../guide/building-a-template-package.qmd#layout-skeletons-template.md) (A25/A26), and `.columns`/`.column` vocabulary as any other slide.
+A theme may also ship a sibling `<theme-name>.template.md` next to its CSS entry: an ordinary deck where each slide is a named, reusable layout (`layout-name` frontmatter), built from the same `variant`, [placeholder blocks](../guide/building-a-template-package.qmd#layout-skeletons-template.md), and `.columns`/`.column` vocabulary as any other slide.
 
 `@emiljs/themes`'s theme-agnostic `shared.template.md` is always the baseline layer (Title, Content, Title with Picture, Section Header, Two Content, Comparison, Statement, Quote, Title Only, Blank), so every theme has a full layout picker even if it ships no `template.md` of its own. A theme's own skeletons are merged on top by `layout-name`: a same-named skeleton replaces the baseline one in place, and everything else falls through unchanged — so a theme only authors what it wants to customize.
 
 A deck can also have layouts of its own, in a `<deck>.template.md` next to the deck (`deck.md` gives `deck.template.md`), which the editor's [template mode](../editor/slides.qmd#edit-the-layouts) writes. Unlike a theme's file it is not merged on top: when it has at least one named layout it **replaces** the theme's and the baseline layouts entirely, so a layout removed or reordered there stays that way.
+
+{{< deck-live deck="themes-layout-skeletons" label="baseline layouts, filled in" title="Slides using the baseline layouts: title, section, content, two content, comparison and statement" hint="Click the slide, then use the arrow keys to step through it" >}}
 
 See [Building a template package](../guide/building-a-template-package.qmd) for the full format, a worked example, and the packaging/resolution rules.

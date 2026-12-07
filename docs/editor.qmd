@@ -1,0 +1,107 @@
+---
+pagetitle: "Editor"
+description-meta: "A canvas editor that writes clean Markdown back."
+page-layout: custom
+toc: false
+---
+
+```{=html}
+<div class="mk">
+  <div class="wrap pagehero">
+    <h1>Edit visually. Get clean Markdown back.</h1>
+    <p class="lead">A canvas editor for people who would rather drag than type attributes. Every change writes back through the parser, so the diff stays small and reviewable.</p>
+    <nav class="subnav" aria-label="On this page">
+      <a href="#try">Try it</a>
+      <a href="#abilities">What it can do</a>
+      <a href="#keys">Keys and gestures</a>
+      <a href="#runs">Where it runs</a>
+    </nav>
+  </div>
+
+  <section class="alt" id="try">
+    <div class="wrap">
+      <h2>The real editor, right here.</h2>
+      <p class="sub">This is the same app as the desktop editor, running in your browser on a sample deck. Nothing you do here is saved.</p>
+      <p class="try">Try it: click a block, drag it, resize from the corner, rotate from the dot, double-click to edit text, or use the arrow keys. Choose View source from the ... menu to watch the Markdown change.</p>
+```
+
+{{< editor-live >}}
+
+```{=html}
+    </div>
+  </section>
+
+  <section id="abilities">
+    <div class="wrap">
+      <h2>The whole deck, on a canvas.</h2>
+      <div class="grid">
+        <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3l14 8-6 2-2 6z"/></svg></div><h3><a href="editor/selecting-and-moving.html">Select and move</a></h3><p>Click, Shift-click, or draw a box around blocks. Drag to move, corners to resize, the dot to rotate, Shift to snap.</p></article>
+        <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14M12 6v13M9 19h6"/></svg></div><h3><a href="editor/text.html">Edit text in place</a></h3><p>Double-click to type. A formatting toolbar handles headings, lists, tables, links and inline styles.</p></article>
+        <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="8" height="6"/><rect x="13" y="5" width="8" height="6"/><rect x="3" y="14" width="18" height="5"/></svg></div><h3><a href="editor/slides.html">Slides and layouts</a></h3><p>A filmstrip to add, duplicate, reorder and hide slides. Pick a layout, or edit the deck's own layouts in template mode.</p></article>
+        <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg></div><h3><a href="editor/elements.html#images">Images and backgrounds</a></h3><p>Drop an image on a slide, crop and flip it, or set a color, gradient or image background with a picker.</p></article>
+        <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h18M12 3v18"/></svg></div><h3><a href="editor/alignment.html">Rulers, grid and guides</a></h3><p>Smart guides, snapping, draggable guides, zoom and pan on a large canvas.</p></article>
+        <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5h14v10H5zM9 19h6"/></svg></div><h3><a href="editor/notes-and-presenting.html">Notes and presenting</a></h3><p>A notes pane per slide, and a present mode with the same navigation your audience gets.</p></article>
+        <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></div><h3><a href="editor/slides.html#find-and-replace">Find and replace</a></h3><p>Search the whole deck, skipping blocks and slides you have locked.</p></article>
+        <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l9 17H3zM12 10v4M12 17h.01"/></svg></div><h3><a href="editor/files.html#checking-overflow">Checks</a></h3><p>Find slides whose content overflows, and images that are missing or unused.</p></article>
+        <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16v12H4zM8 7V4h8v3"/></svg></div><h3><a href="editor/files.html#save">Open, save, undo</a></h3><p>Opening and saving leaves a deck byte-identical until you change something. Undo history is per deck.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="keys">
+    <div class="wrap">
+      <h2>Everything has a shortcut.</h2>
+      <p class="sub">A few of them. The full tables are generated from the editor's own definitions, and a cheat sheet opens with <kbd>?</kbd>.</p>
+      <div class="two">
+        <div class="tblwrap" style="margin-top:0">
+          <table class="tbl" style="min-width:0">
+            <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><kbd>Cmd/Ctrl</kbd> <kbd>Z</kbd></td><td>Undo</td></tr>
+              <tr><td><kbd>Cmd/Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd></td><td>Redo</td></tr>
+              <tr><td><kbd>Cmd/Ctrl</kbd> <kbd>F</kbd></td><td>Find</td></tr>
+              <tr><td><kbd>Cmd/Ctrl</kbd> <kbd>K</kbd></td><td>Go to slide</td></tr>
+              <tr><td><kbd>Cmd/Ctrl</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd></td><td>Present</td></tr>
+              <tr><td><kbd>Alt</kbd> <kbd>&uarr;</kbd></td><td>Move slide up</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tblwrap" style="margin-top:0">
+          <table class="tbl" style="min-width:0">
+            <thead><tr><th>Gesture</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Drag a block</td><td>Move it</td></tr>
+              <tr><td><kbd>Alt</kbd> + drag</td><td>Skip grid and guides</td></tr>
+              <tr><td><kbd>Shift</kbd> + rotate</td><td>Snap to 15&deg;</td></tr>
+              <tr><td><kbd>Shift</kbd> + image corner</td><td>Change aspect ratio</td></tr>
+              <tr><td>Double-click a block</td><td>Edit its text</td></tr>
+              <tr><td>Drag on empty space</td><td>Select by box</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="more"><a href="docs.html">Editor guide in the docs &rarr;</a></p>
+    </div>
+  </section>
+
+  <section id="runs">
+    <div class="wrap">
+      <h2>A desktop app, or a browser tab.</h2>
+      <div class="grid g2">
+        <article class="card"><span class="chip y">Desktop</span><h3 style="margin-top:12px">Tauri app</h3><p>Native menus, folder access, autosave and recent decks. Open a folder and edit its <code>deck.md</code> and images in place.</p></article>
+        <article class="card"><span class="chip p">Browser</span><h3 style="margin-top:12px">Same editor, in a tab</h3><p>No menu bar, so toolbar buttons and keyboard shortcuts stand in for it. Good for trying a deck without installing anything.</p></article>
+      </div>
+      <p class="note"><b>Status:</b> the editor is under active development. The interface is localized in a first pass (English and Danish), and some dialogs are not styled yet.</p>
+    </div>
+  </section>
+
+  <div class="wrap final">
+    <h2>Prefer a keyboard?</h2>
+    <p class="sub">Everything the editor writes is plain Markdown. You can leave it any time.</p>
+    <div class="cta">
+      <a class="btn primary" href="how-it-works.html">How a deck is built</a>
+      <a class="btn" href="docs.html">Editor guide</a>
+    </div>
+  </div>
+</div>
+```

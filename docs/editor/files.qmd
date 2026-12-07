@@ -10,7 +10,7 @@ Opening, saving and exporting decks. This page is about the **desktop app**, whi
 
 ## What a deck is on disk
 
-A deck is a **folder**. Its `deck.md` is the deck, in the same Markdown the [CLI](../frontends/cli.qmd) builds. Next to it are the files it uses: pictures and video in `assets/`, style sheets, fonts, and the editor's own settings in `.emiljs/editor.json` (guides and view settings, never part of the deck).
+A deck is a **folder**. Its `deck.md` is the deck, in the same Markdown the [CLI](../reference/cli.qmd) builds. Next to it are the files it uses: pictures and video in `assets/`, style sheets, fonts, and the editor's own settings in `.emiljs/editor.json` (guides and view settings, never part of the deck).
 
 Because the deck is a plain Markdown file in a plain folder, you can edit it in any other tool, keep it in git, or hand it to an AI assistant, and open it in the editor again.
 
@@ -54,7 +54,7 @@ Autosave waits until you choose. Writes go through a temporary file and a rename
 - **File > Export Zip...** saves the whole project (decks, files, style sheets, fonts and editor settings) to a `.zip` you choose, to share or back up.
 - **File > Import Zip...** unpacks a project zip into a new folder and opens it. It never unpacks into a folder that already has files, and it refuses a zip with unsafe paths or with no deck in it.
 
-To get slides as HTML, PDF or images, build the deck with the [CLI](../frontends/cli.qmd) or [print it](../guide/printing-pdf.qmd).
+To get slides as HTML, PDF or images, build the deck with the [CLI](../reference/cli.qmd) or [print it](../guide/printing-pdf.qmd).
 
 ## Checking assets
 
@@ -73,4 +73,4 @@ Dropping a folder on the window, and renaming or duplicating a deck file, are no
 ## Related
 
 - [The window](window.qmd#desktop-app-and-browser-tab) for how the two forms differ
-- [Writing a deck](../guide/writing-a-deck.qmd) for the Markdown file itself
+- [Deck options](../guide/deck-options.qmd) for the Markdown file itself

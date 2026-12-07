@@ -1,0 +1,160 @@
+---
+pagetitle: "How it works"
+description-meta: "From a Markdown file to a deck, a PDF or a single HTML page."
+page-layout: custom
+toc: false
+---
+
+```{=html}
+<div class="mk">
+  <div class="wrap pagehero">
+    <h1>From a Markdown file to a deck, a PDF or a single page.</h1>
+    <p class="lead">Write once. emil.js turns the file into plain HTML first, then adds navigation on top if there is JavaScript to run it.</p>
+    <nav class="subnav" aria-label="On this page">
+      <a href="#workflow">The workflow</a>
+      <a href="#modes">Three modes</a>
+      <a href="#canvas">The stable canvas</a>
+      <a href="#contract">The contract</a>
+    </nav>
+  </div>
+
+  <section class="alt" id="workflow">
+    <div class="wrap">
+      <h2>Five commands cover most of it.</h2>
+      <ol class="stepslist">
+        <li>
+          <div>
+            <h3>Start a deck</h3>
+            <p>Scaffold a folder with a starter slide pair, or just create <code>deck.md</code> by hand.</p>
+            <div class="code"><div class="tab">terminal</div><pre>emiljs new deck talk</pre></div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Write with live reload</h3>
+            <p>The dev server swaps your slides in place when you save, and stays on the slide you were editing.</p>
+            <div class="code"><div class="tab">terminal</div><pre>emiljs dev talk/deck.md --open</pre></div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Check it</h3>
+            <p>Warn about slides whose content escapes the slide box, unknown classes and missing theme assets. Warnings never fail the build.</p>
+            <div class="code"><div class="tab">terminal</div><pre>emiljs build talk/deck.md --check</pre></div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Build it</h3>
+            <p>Static HTML, or one portable file you can email or host anywhere.</p>
+            <div class="code"><div class="tab">terminal</div><pre>emiljs build talk/deck.md --out dist
+emiljs build talk/deck.md --self-contained</pre></div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3>Hand it over</h3>
+            <p>Export a PDF for people who want paper, or a PPTX for people who live in PowerPoint.</p>
+            <div class="code"><div class="tab">terminal</div><pre>emiljs export talk/deck.md --format pdf
+emiljs export talk/deck.md --format pptx</pre></div>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="modes">
+    <div class="wrap">
+      <h2>One DOM, three ways to read it.</h2>
+      <p class="sub">The mode is a single attribute on the container. The markup never forks, so nothing quietly disappears in print.</p>
+      <div class="modes">
+        <article class="mode">
+          <div class="viz stack" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+          <span class="tagline">data-mode="scroll"</span>
+          <h3>Scroll</h3>
+          <p>The static baseline. Every slide is laid out in a scroll-snap sequence. No JavaScript needed.</p>
+        </article>
+        <article class="mode">
+          <div class="viz" aria-hidden="true"><i></i><i class="on" style="height:70px"></i><i></i></div>
+          <span class="tagline">data-mode="deck"</span>
+          <h3>Deck</h3>
+          <p>One slide at a time. The runtime adds keyboard navigation, steps, transitions, autoplay and a presenter view.</p>
+        </article>
+        <article class="mode">
+          <div class="viz pages" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="tagline">data-mode="print"</span>
+          <h3>Print</h3>
+          <p>Every slide present, one per page, at the deck's own aspect ratio. This is what becomes a PDF.</p>
+        </article>
+      </div>
+      <p class="note"><b>Progressive enhancement:</b> removing the runtime restores the static page byte for byte, so the JavaScript is never load-bearing.</p>
+    </div>
+  </section>
+
+  <section class="alt" id="canvas">
+    <div class="wrap">
+      <h2>What you lay out is what everyone sees.</h2>
+      <p class="sub">A slide is laid out once at a fixed size, then scaled to fit. Text never rewraps. Below, the same slide at three sizes.</p>
+      <div class="canvasdemo" aria-label="The same slide drawn at three sizes">
+        <figure style="width:150px"><div class="mini-slide"><h4>Quarterly results</h4><p>Revenue is up twelve percent and churn is down to two point one.</p></div><figcaption>laptop</figcaption></figure>
+        <figure style="width:260px"><div class="mini-slide"><h4>Quarterly results</h4><p>Revenue is up twelve percent and churn is down to two point one.</p></div><figcaption>projector</figcaption></figure>
+        <figure style="width:380px; max-width:100%"><div class="mini-slide"><h4>Quarterly results</h4><p>Revenue is up twelve percent and churn is down to two point one.</p></div><figcaption>wall display</figcaption></figure>
+      </div>
+      <div class="grid g2" style="margin-top:36px">
+        <article class="card"><h3>No breakpoints</h3><p>There is nothing to tune per screen. The layout is one coordinate system, 1280 units wide by default.</p></article>
+        <article class="card"><h3>Overflow clips</h3><p>A slide is a hard box. Content that does not fit is cut, and <code>--check</code> tells you before anyone sees it.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="contract">
+    <div class="wrap">
+      <h2>The HTML is the product.</h2>
+      <p class="sub">The CLI, the React renderer and Quarto all produce this same markup, and a shared conformance suite checks it. Minimal DOM, no wrapper soup.</p>
+      <div class="two">
+        <div class="code">
+          <div class="tab">built page (simplified)</div>
+<pre>&lt;div class="emiljs" data-mode="deck" lang="en" dir="ltr"&gt;
+  &lt;div class="emiljs-live" aria-live="polite"&gt;&lt;/div&gt;
+  &lt;section class="slide" id="s1"
+    aria-roledescription="slide"
+    aria-label="Slide 1 of 3"
+    data-emiljs-current&gt;
+    &lt;div class="emiljs-surface"&gt;
+      &lt;h1&gt;Hello&lt;/h1&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  &lt;section class="slide" id="s2" data-variant="statement"&gt;
+    ...
+  &lt;/section&gt;
+&lt;/div&gt;</pre>
+        </div>
+        <div class="grid g2" style="margin-top:0">
+          <article class="card mini"><h3>One container</h3><p>Slides are direct children of <code>.emiljs</code>.</p></article>
+          <article class="card mini"><h3>Stable ids</h3><p><code>s1</code>, <code>s2</code>, for deep links and edits.</p></article>
+          <article class="card mini"><h3>Block anchors</h3><p>Each block knows its source line, which is what lets the editor write back cleanly.</p></article>
+          <article class="card mini"><h3>Written down</h3><p>Forty-odd numbered assertions in <code>SPEC.md</code>.</p></article>
+        </div>
+      </div>
+      <div class="flow" style="margin-top:44px">
+        <div class="node"><b>deck.md</b><small>Markdown and YAML</small></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node core"><b>@emiljs/core</b><small>Parse and emit</small></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node"><b>Contract HTML</b><small>Same for every front-end</small></div>
+        <div class="arrow">&rarr;</div>
+        <div class="node"><b>@emiljs/runtime</b><small>Optional deck-mode JavaScript</small></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap final">
+    <h2>Ready to try it?</h2>
+    <p class="sub">The docs start with a five-minute first deck.</p>
+    <div class="cta">
+      <a class="btn primary" href="docs.html">Open the docs</a>
+      <a class="btn" href="packages.html">See the packages</a>
+    </div>
+  </div>
+</div>
+```

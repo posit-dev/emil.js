@@ -1,0 +1,9 @@
+/* ground.css: a layered background. The first layer is on top. */
+.emiljs {
+  color-scheme: light;
+
+  --emiljs-bg: #fff7ed;
+  --emiljs-bg-image:
+    radial-gradient(circle at 12% 18%, rgb(251 146 60 / 0.22), transparent 38%),
+    radial-gradient(circle at 88% 82%, rgb(244 63 94 / 0.16), transparent 42%);
+}

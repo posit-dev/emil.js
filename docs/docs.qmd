@@ -1,0 +1,119 @@
+---
+pagetitle: "Docs"
+description-meta: "Guides, reference and editor documentation."
+page-layout: custom
+toc: false
+---
+
+```{=html}
+<div class="mk">
+  <div class="wrap pagehero">
+    <h1>Find the thing you are trying to do.</h1>
+    <p class="lead">Guides are organized by goal, not by package. Start with the first deck, or use the search box in the header.</p>
+  </div>
+  <section style="padding-top:24px">
+    <div class="wrap">
+      <div class="grid" id="start">
+        <a class="card startcard" href="guide/getting-started.html" style="text-decoration:none;color:inherit">
+          <span class="chip y">Start here</span>
+          <h3 style="margin-top:12px">Make your first deck</h3>
+          <p>Install, write a Markdown file, preview it with live reload and build it.</p>
+        </a>
+        <a class="card startcard" href="reference/themes.html" style="text-decoration:none;color:inherit">
+          <span class="chip p">Style</span>
+          <h3 style="margin-top:12px">Change how it looks</h3>
+          <p>Pick a bundled theme, set a few tokens, give one slide its own variant.</p>
+        </a>
+        <a class="card startcard" href="guide/printing-pdf.html" style="text-decoration:none;color:inherit">
+          <span class="chip">Share</span>
+          <h3 style="margin-top:12px">Share it</h3>
+          <p>Print it, or export to PDF, PNG or PPTX.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+  <section class="alt" id="goals">
+    <div class="wrap">
+      <h2>What do you want to do?</h2>
+      <div class="grid" style="margin-top:40px">
+        <article class="card dgroup">
+          <h3>Write a deck</h3>
+          <ul>
+            <li><a href="guide/getting-started.html">Your first deck</a></li>
+            <li><a href="guide/deck-options.html">Deck options</a></li>
+            <li><a href="reference/frontmatter.html">Frontmatter keys</a></li>
+            <li><a href="guide/supported-markdown.html">Supported Markdown</a></li>
+            <li><a href="guide/highlighting-code.html">Highlighting code</a></li>
+            <li><a href="reference/step-behaviors.html">Step behaviors</a></li>
+          </ul>
+        </article>
+        <article class="card dgroup">
+          <h3>Present and export</h3>
+          <ul>
+            <li><a href="guide/printing-pdf.html">Printing and PDF</a></li>
+            <li><a href="reference/cli.html">CLI commands</a></li>
+            <li><a href="examples/index.html">Examples</a></li>
+          </ul>
+        </article>
+        <article class="card dgroup">
+          <h3>Style and theme</h3>
+          <ul>
+            <li><a href="reference/themes.html">Themes</a></li>
+            <li><a href="reference/tokens.html">Style tokens</a></li>
+            <li><a href="reference/variants.html">Variants</a></li>
+            <li><a href="reference/classes.html">Class vocabulary</a></li>
+            <li><a href="guide/writing-a-theme.html">Writing a theme</a></li>
+            <li><a href="guide/building-a-template-package.html">Building a template package</a></li>
+            <li><a href="guide/stable-canvas.html">The stable canvas</a></li>
+          </ul>
+        </article>
+        <article class="card dgroup">
+          <h3>Edit visually</h3>
+          <ul>
+            <li><a href="editor/index.html">The editor</a></li>
+            <li><a href="editor/window.html">The window</a></li>
+            <li><a href="editor/selecting-and-moving.html">Selecting and moving</a></li>
+            <li><a href="editor/text.html">Editing text</a></li>
+            <li><a href="editor/elements.html">Adding elements</a></li>
+            <li><a href="editor/slides.html">Slides and layouts</a></li>
+            <li><a href="editor/shortcuts.html">Shortcuts and gestures</a></li>
+          </ul>
+        </article>
+        <article class="card dgroup">
+          <h3>Make it accessible</h3>
+          <ul>
+            <li><a href="guide/accessibility.html">Accessibility and i18n</a></li>
+          </ul>
+        </article>
+        <article class="card dgroup">
+          <h3>Extend and embed</h3>
+          <ul>
+            <li><a href="guide/extensions.html">Extensions</a></li>
+            <li><a href="frontends/react.html">React renderer</a></li>
+            <li><a href="frontends/quarto.html">Quarto format</a></li>
+            <li><a href="guide/development.html">Development</a></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section id="reference">
+    <div class="wrap">
+      <h2>Look something up.</h2>
+      <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>Page</th><th>What it lists</th><th>Source</th></tr></thead>
+          <tbody>
+            <tr><td><a href="reference/cli.html">CLI commands</a></td><td>Every command, flag and JSON error code</td><td>Generated from the CLI's own definitions</td></tr>
+            <tr><td><a href="reference/frontmatter.html">Frontmatter keys</a></td><td>Every document and slide key</td><td>Generated from the contract's JSON Schemas</td></tr>
+            <tr><td><a href="reference/tokens.html">Style tokens</a></td><td>Every <code>style:</code> key and its stability tier</td><td>Written by hand, from <code>tokens.ts</code></td></tr>
+            <tr><td><a href="reference/classes.html">Class vocabulary</a> and <a href="reference/variants.html">variants</a></td><td>The bundled classes and slide variants</td><td>Written by hand</td></tr>
+            <tr><td><a href="reference/step-behaviors.html">Step behaviors</a></td><td>The <code>deck.steps</code> API</td><td>Written by hand</td></tr>
+            <tr><td><a href="editor/shortcuts.html">Editor shortcuts</a></td><td>Keyboard shortcuts and mouse gestures</td><td>Generated from the editor's registry</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+```

@@ -2,7 +2,7 @@
 title: "Supported Markdown"
 ---
 
-emil.js is planning to work closely with [Quarto](https://quarto.org): everything Quarto's [reveal.js presentation format](https://quarto.org/docs/presentations/revealjs/index.html) and [Markdown basics](https://quarto.org/docs/authoring/markdown-basics.html) support is in scope here, whether or not it has landed yet. This page is the user-facing answer to "does emil.js support X" — the full engineering detail (what each construct needs, sanitizer policy, SPEC clauses) lives in `implementation/CONTENT-TYPES.md` and `packages/contract/SPEC.md` in the repository.
+emil.js is planning to work closely with [Quarto](https://quarto.org): everything Quarto's [reveal.js presentation format](https://quarto.org/docs/presentations/revealjs/index.html) and [Markdown basics](https://quarto.org/docs/authoring/markdown-basics.html) support is in scope here, whether or not it has landed yet. This page is the user-facing answer to "does emil.js support X" — the full engineering detail (what each construct needs, sanitizer policy) lives in `implementation/CONTENT-TYPES.md` and `packages/contract/SPEC.md` in the repository.
 
 A live deck exercising everything below is on the [Examples](../examples/index.qmd#content-types) page.
 
@@ -48,6 +48,8 @@ Lighter weight, no icon.
 :::
 ```
 
+{{< deck-live deck="markdown-callouts" label="callouts" title="Three slides, each with one callout: a tip, a collapsed warning and a simple note" hint="Click the slide, then use the arrow keys to see each callout" >}}
+
 `appearance` is `default` (colored header and icon), `simple` (no header background) or `minimal` (a colored rule only, no icon, and no title unless you give one). `callout-appearance` and `callout-icon` in the document frontmatter set the defaults for every callout, and a callout's own attribute wins. A collapsible callout is a native `<details>`, so it needs no script, but a collapsed one stays closed in print.
 
 ## Tabsets
@@ -64,9 +66,43 @@ The second tab.
 :::
 ```
 
+{{< deck-live deck="markdown-tabsets" label="tabsets" title="A slide with a two-tab panel set" hint="Click a tab, or focus one and use the arrow keys" >}}
+
 In deck mode the headings become a row of clickable tabs, and <kbd>←</kbd>, <kbd>→</kbd>, <kbd>Home</kbd> and <kbd>End</kbd> move between them without stepping the deck. Without script, in scroll mode and in print, every panel shows as a headed section, so nothing is hidden from a reader or a PDF. Quarto's `group=` tab syncing is not supported.
 
-Multi-column layouts (Quarto's `.columns`/`.column`) are tracked separately as [issue #79](https://github.com/EmilHvitfeldt/emil.js/issues/79).
+## Columns and rows {#columns}
+
+Side-by-side content is built from fenced divs and the bundled classes `.columns`, `.column`, `.rows` and `.row`. No JavaScript is involved.
+
+```markdown
+:::: {.columns}
+::: {.column}
+Left column, ordinary prose.
+:::
+
+::: {.column width=30}
+Right column, narrower via `width`.
+:::
+::::
+```
+
+{{< deck-live deck="markdown-columns" label="columns" title="A slide with a wide left column and a narrow right column" hint="Resize the window to see the columns follow" >}}
+
+Each `.column` shares the space equally, and `width=N` fixes one to N percent. The outer fence needs more colons than the inner ones. `.rows` is the vertical counterpart: a `.row` with `width=30` takes 30 percent of the slide height. Nest one inside the other's child for a grid, adding a colon for each level. Prefer columns to absolute positioning, so the source order stays the reading order.
+
+## Captions {#captions}
+
+An image alone in a paragraph, followed by a paragraph marked `{.caption}`, becomes a `<figure>` with a `<figcaption>`.
+
+```markdown
+![A line chart of monthly signups rising](assets/signups.png)
+
+Signups per month, 2025 {.caption}
+```
+
+{{< deck-live deck="markdown-captions" label="captions" title="A slide with an image and a visible caption beneath it" hint="The caption is visible text, separate from the alt text" >}}
+
+The alt text and the caption are separate: alt text is for assistive technology, the caption is visible text.
 
 ## Code
 
@@ -74,7 +110,17 @@ Fenced code blocks render as HTML-escaped `<pre><code>` in core, which deliberat
 
 ## Math
 
-Not yet supported. `$...$` and `$$...$$` currently render as literal text. Wiring this up needs both delimiter detection ([issue #191](https://github.com/EmilHvitfeldt/emil.js/issues/191)) and a decision on how a math renderer's typical inline-style-heavy output interacts with sanitizing untrusted content ([issue #190](https://github.com/EmilHvitfeldt/emil.js/issues/190)).
+Dollar delimiters follow Pandoc's rules: inline `$x^2$`, and display `$$ ... $$` on their own lines. `$5 and $10` stays currency, and `\$` is a literal dollar sign. Formulas are rendered to MathML by KaTeX at build time. A formula KaTeX cannot parse stays as text and the build reports `MATH_INVALID`.
+
+A labelled block, `$$ ... $$ {#eq-x number=1}`, carries an id and prints `(1)` after the formula. The `number` is any string you write, and is not counted for you.
+
+```markdown
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+```
+
+{{< deck-live deck="markdown-math" label="math" title="A slide with inline math and a display formula" hint="Rendered to MathML at build time" >}}
 
 ## Media embeds
 
@@ -86,9 +132,9 @@ Graphviz diagrams are supported through the opt-in `graphviz` extension: list it
 
 Not supported, and not currently planned — they're uncommon enough in slide decks that they were deliberately dropped from scope rather than left as a silent gap.
 
-## Speaker notes, backgrounds, and other presentation mechanics
+## Speaker notes, backgrounds, and other presentation mechanics {#speaker-notes}
 
-Backgrounds (color, gradient, image) are supported via a slide's `background:` frontmatter key. Video/iframe backgrounds and a title-slide-specific background are tracked as separate issues ([#187](https://github.com/EmilHvitfeldt/emil.js/issues/187) and [#188](https://github.com/EmilHvitfeldt/emil.js/issues/188) respectively) rather than documented here as done.
+Backgrounds (color, gradient, image) are supported via a slide's `background:` frontmatter key, and a muted looping video or an embedded page can sit behind a slide with `background-video:` or `background-iframe:`. See [Backgrounds](../reference/frontmatter.qmd#backgrounds). A title-slide-specific background is tracked as a separate issue ([#188](https://github.com/EmilHvitfeldt/emil.js/issues/188)) rather than documented here as done.
 
 Speaker notes are a `::: notes` fenced div in the slide they belong to, the same syntax as Quarto and reveal.js. The content is Markdown, and the notes are hidden from the audience in every mode, print included.
 

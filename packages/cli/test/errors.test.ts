@@ -1,12 +1,46 @@
 import { FrontmatterYamlError } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import {
+  ERROR_CODES,
   EmiljsError,
+  ExtensionInstallError,
+  ExtensionLoadError,
   InvalidOgImageError,
+  InvalidRangeError,
+  MissingFormatError,
+  StepsFormatError,
   ThemeNotFoundError,
   toErrorPayload,
 } from '../src/errors.js';
 import { parseRange } from '../src/export/range.js';
+
+describe('ERROR_CODES', () => {
+  test('has an entry for every error class and every code toErrorPayload can map to', () => {
+    const classes = [
+      ThemeNotFoundError,
+      InvalidRangeError,
+      InvalidOgImageError,
+      MissingFormatError,
+      StepsFormatError,
+      ExtensionLoadError,
+      ExtensionInstallError,
+    ];
+    for (const Cls of classes) {
+      expect(ERROR_CODES).toHaveProperty(new Cls('x').code);
+    }
+    for (const code of [
+      'FRONTMATTER_YAML_INVALID',
+      'DOCUMENT_FRONTMATTER_INVALID',
+      'SLIDE_FRONTMATTER_INVALID',
+      'INTERNAL_ERROR',
+    ]) {
+      expect(ERROR_CODES).toHaveProperty(code);
+    }
+    expect(toErrorPayload('build', new Error('boom')).error.code).toBe(
+      'INTERNAL_ERROR',
+    );
+  });
+});
 
 describe('typed errors', () => {
   test('carry a stable machine code', () => {

@@ -1,0 +1,26 @@
+/* midnight.css: a dark palette with its own type. */
+.emiljs {
+  color-scheme: dark;
+
+  --emiljs-bg: #0f172a;
+  --emiljs-fg: #e2e8f0;
+  --emiljs-accent: #38bdf8;
+  --emiljs-muted: #94a3b8;
+  --emiljs-link: #7dd3fc;
+  --emiljs-header-color: #f8fafc;
+  --emiljs-code-bg: #1e293b;
+  --emiljs-margin-bg: #020617;
+
+  --emiljs-font-family:
+    ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --emiljs-header-font-family: Georgia, 'Times New Roman', serif;
+  --emiljs-mono-font-family:
+    ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --emiljs-header-weight: 600;
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
