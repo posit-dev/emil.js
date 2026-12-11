@@ -359,6 +359,7 @@ export const BUNDLED_THEMES = [
   'nord',
   'catppuccin-latte',
   'catppuccin-mocha',
+  'dracula',
 ] as const;
 
 /**

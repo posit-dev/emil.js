@@ -21,6 +21,7 @@ import solarizedLightCss from 'emiljs-text:@emiljs/themes/themes/solarized-light
 import nordCss from 'emiljs-text:@emiljs/themes/themes/nord.css';
 import catppuccinLatteCss from 'emiljs-text:@emiljs/themes/themes/catppuccin-latte.css';
 import catppuccinMochaCss from 'emiljs-text:@emiljs/themes/themes/catppuccin-mocha.css';
+import draculaCss from 'emiljs-text:@emiljs/themes/themes/dracula.css';
 import placeholderPhoto from 'emiljs-binary:@emiljs/themes/themes/default.assets/placeholder-photo.jpg';
 import { setAssets, type Assets } from '../assets.js';
 
@@ -35,6 +36,7 @@ const THEME_TEXT: Record<string, string> = {
   'themes/nord.css': nordCss,
   'themes/catppuccin-latte.css': catppuccinLatteCss,
   'themes/catppuccin-mocha.css': catppuccinMochaCss,
+  'themes/dracula.css': draculaCss,
 };
 
 /** Bundled theme asset files, by `@emiljs/themes` subpath. */
