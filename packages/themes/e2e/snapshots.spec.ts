@@ -39,7 +39,13 @@ const pinnedFonts = (theme: string) => {
 .emiljs-footer { font-family: ${body}; }`;
 };
 
-const themes = ['default', 'dark', 'editorial'] as const;
+const themes = [
+  'default',
+  'dark',
+  'editorial',
+  'solarized-dark',
+  'solarized-light',
+] as const;
 
 // The CLI always loads rules.css + default.css first; dark and editorial
 // layer over it.

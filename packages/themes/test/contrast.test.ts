@@ -12,7 +12,13 @@ const readSrc = (path: string) =>
 const defaultCss = readSrc('../src/themes/default.css');
 const vocabularyCss = readSrc('../src/vocabulary.css');
 
-const themeNames = ['default', 'dark', 'editorial'] as const;
+const themeNames = [
+  'default',
+  'dark',
+  'editorial',
+  'solarized-dark',
+  'solarized-light',
+] as const;
 type ThemeName = (typeof themeNames)[number];
 
 /** Token values as a deck sees them: the last unconditional assignment wins. */

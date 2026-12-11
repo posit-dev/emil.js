@@ -2,7 +2,7 @@
 
 The theme system for emil.js: the token cascade vocabulary, bundled themes, the bundled class vocabulary, the CSS↔YAML 1:1 bridge, and theme-aware JSON Schema generation. It layers on the `@emiljs/core` authoring contract (DESIGN §5.6).
 
-> **Status:** Stage 2 + 2b complete. The class vocabulary, the CSS↔YAML bridge, the token registry, theme-aware schema generation, and three bundled themes (`default`, `dark`, `editorial`) have landed. `variant` is a list-valued, theme-defined per-slide hook (Stage 2b); `layout` was folded into it. The library bundles **no** variant vocabulary — a theme defines each variant's meaning via `[data-variant~="…"]`. Bundled themes and author-supplied themes alike are authored as **plain CSS** — there is no SCSS/Sass build step anywhere in the theme pipeline.
+> **Status:** Stage 2 + 2b complete. The class vocabulary, the CSS↔YAML bridge, the token registry, theme-aware schema generation, and five bundled themes (`default`, `dark`, `editorial`, `solarized-dark`, `solarized-light`) have landed. `variant` is a list-valued, theme-defined per-slide hook (Stage 2b); `layout` was folded into it. The library bundles **no** variant vocabulary — a theme defines each variant's meaning via `[data-variant~="…"]`. Bundled themes and author-supplied themes alike are authored as **plain CSS** — there is no SCSS/Sass build step anywhere in the theme pipeline.
 
 Writing a theme? Start with the [Writing a theme](https://github.com/EmilHvitfeldt/emil.js/blob/main/docs/guide/writing-a-theme.qmd) guide: tokens vs. rules, the `var()` convention, the bounding-box limit, stability tiers, and a worked example.
 
@@ -130,7 +130,7 @@ The vocabulary covers headings (`hN-color`, and per level `hN-font-family`, `hN-
 
 ## Visual snapshots
 
-`pnpm --filter @emiljs/themes test:e2e` includes screenshot tests of the bundled themes (`e2e/snapshots.spec.ts`): a review deck under `default`, `dark` and `editorial`, per slide on screen and in print. Baselines are rendered on Linux only, with fonts pinned to Liberation, so the tests skip on other platforms. After an intentional theme change, run the "Update snapshots" workflow from the Actions tab (it commits new baselines to the branch), then review the image diff in the PR.
+`pnpm --filter @emiljs/themes test:e2e` includes screenshot tests of the bundled themes (`e2e/snapshots.spec.ts`): a review deck under every bundled theme, per slide on screen and in print. Baselines are rendered on Linux only, with fonts pinned to Liberation, so the tests skip on other platforms. After an intentional theme change, run the "Update snapshots" workflow from the Actions tab (it commits new baselines to the branch), then review the image diff in the PR.
 
 ## Class vocabulary (bundled, theme-independent) — Phase 3
 

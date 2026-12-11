@@ -1,0 +1,39 @@
+/*
+ * Solarized Dark (Ethan Schoonover's palette), selected via document
+ * `theme: solarized-dark`. Palette-only override: `@emiljs/cli` always loads
+ * `base/rules.css` + `themes/default.css` first, so every other token falls
+ * through from the default theme.
+ *
+ * Stock Solarized is low-contrast by design, so the roles are assigned to the
+ * stock colors that clear WCAG AA rather than to the canonical body tone:
+ * `base0` on the `base02` code background is 4.11:1 and `blue` on `base03` is
+ * 4.08:1, so body text uses `base2`, muted uses `base1`, and accent/link use
+ * `cyan` (4.75:1). Every value below is an unmodified Solarized color except
+ * the margin, which is a darker shade of `base03`.
+ */
+.emiljs {
+  color-scheme: dark;
+
+  --emiljs-bg: #002b36; /* base03 */
+  --emiljs-fg: #eee8d5; /* base2 */
+  --emiljs-accent: #2aa198; /* cyan */
+  --emiljs-muted: #93a1a1; /* base1 */
+  --emiljs-link: #2aa198; /* cyan */
+  --emiljs-header-color: #fdf6e3; /* base3 */
+  --emiljs-code-bg: #073642; /* base02 */
+  --emiljs-margin-bg: #001f27;
+
+  /* The shared callout defaults fall just under 3:1 on base03, so each kind
+   * takes a Solarized accent (all at least 3.25:1). */
+  --emiljs-callout-note-color: #268bd2; /* blue */
+  --emiljs-callout-tip-color: #859900; /* green */
+  --emiljs-callout-warning-color: #b58900; /* yellow */
+  --emiljs-callout-caution-color: #cb4b16; /* orange */
+  --emiljs-callout-important-color: #dc322f; /* red */
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
