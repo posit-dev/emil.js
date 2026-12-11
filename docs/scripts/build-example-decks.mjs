@@ -22,6 +22,8 @@ const decks = [
   { name: 'solarized-dark', file: 'deck-solarized-dark.md' },
   { name: 'solarized-light', file: 'deck-solarized-light.md' },
   { name: 'nord', file: 'deck-nord.md' },
+  { name: 'catppuccin-latte', file: 'deck-catppuccin-latte.md' },
+  { name: 'catppuccin-mocha', file: 'deck-catppuccin-mocha.md' },
   { name: 'custom', file: 'deck-custom.md' },
   { name: 'layered', file: 'deck-layered.md' },
   { name: 'autoplay', file: 'deck-autoplay.md' },

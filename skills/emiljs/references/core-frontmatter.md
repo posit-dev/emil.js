@@ -7,7 +7,7 @@ Two levels of YAML: the **document** block (first `---` block in the file) and a
 | Key | Value | Notes |
 |-----|-------|-------|
 | `title` | string | Deck title |
-| `theme` | name, path, package, or a list | Bundled: `default`, `dark`, `editorial`, `solarized-dark`, `solarized-light`, `nord`. A list layers themes, last wins. Document-only |
+| `theme` | name, path, package, or a list | Bundled: `default`, `dark`, `editorial`, `solarized-dark`, `solarized-light`, `nord`, `catppuccin-latte`, `catppuccin-mocha`. A list layers themes, last wins. Document-only |
 | `lang` | BCP-47 tag | Default `en` |
 | `dir` | `ltr` or `rtl` | Default `ltr` |
 | `writing-mode` | `horizontal-tb`, `vertical-rl`, `vertical-lr` | Omitted means horizontal |

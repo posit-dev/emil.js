@@ -1,0 +1,34 @@
+/*
+ * Catppuccin Latte (the Catppuccin palette's light flavor, MIT), selected via
+ * document `theme: catppuccin-latte`. Palette-only override: `@emiljs/cli`
+ * always loads `base/rules.css` + `themes/default.css` first, so every other
+ * token falls through from the default theme.
+ *
+ * Latte's stock accents are pastel by design: `blue` is 4.34:1 on `base`, and
+ * `green`, `yellow` and `peach` fall under 3:1. So accent and link are a
+ * darkened blue (#1a5be0, 5.1:1) and the green, yellow and peach callout
+ * colors are darkened shades of the stock ones (all at least 3:1). Everything
+ * else is an unmodified Catppuccin color.
+ */
+.emiljs {
+  --emiljs-bg: #eff1f5; /* base */
+  --emiljs-fg: #4c4f69; /* text */
+  --emiljs-accent: #1a5be0; /* darkened blue */
+  --emiljs-muted: #5c5f77; /* subtext1 */
+  --emiljs-link: #1a5be0; /* darkened blue */
+  --emiljs-header-color: #4c4f69; /* text */
+  --emiljs-code-bg: #e6e9ef; /* mantle */
+  --emiljs-margin-bg: #4c4f69; /* text */
+
+  --emiljs-callout-note-color: #1e66f5; /* blue */
+  --emiljs-callout-tip-color: #2f8a1d; /* darkened green */
+  --emiljs-callout-warning-color: #b3720f; /* darkened yellow */
+  --emiljs-callout-caution-color: #d8560a; /* darkened peach */
+  --emiljs-callout-important-color: #d20f39; /* red */
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}

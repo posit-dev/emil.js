@@ -19,6 +19,8 @@ import editorialCss from 'emiljs-text:@emiljs/themes/themes/editorial.css';
 import solarizedDarkCss from 'emiljs-text:@emiljs/themes/themes/solarized-dark.css';
 import solarizedLightCss from 'emiljs-text:@emiljs/themes/themes/solarized-light.css';
 import nordCss from 'emiljs-text:@emiljs/themes/themes/nord.css';
+import catppuccinLatteCss from 'emiljs-text:@emiljs/themes/themes/catppuccin-latte.css';
+import catppuccinMochaCss from 'emiljs-text:@emiljs/themes/themes/catppuccin-mocha.css';
 import placeholderPhoto from 'emiljs-binary:@emiljs/themes/themes/default.assets/placeholder-photo.jpg';
 import { setAssets, type Assets } from '../assets.js';
 
@@ -31,6 +33,8 @@ const THEME_TEXT: Record<string, string> = {
   'themes/solarized-dark.css': solarizedDarkCss,
   'themes/solarized-light.css': solarizedLightCss,
   'themes/nord.css': nordCss,
+  'themes/catppuccin-latte.css': catppuccinLatteCss,
+  'themes/catppuccin-mocha.css': catppuccinMochaCss,
 };
 
 /** Bundled theme asset files, by `@emiljs/themes` subpath. */
