@@ -5,7 +5,12 @@
  */
 import { InvalidRangeError } from '../errors.js';
 
-export function parseRange(spec: string | undefined, total: number): number[] {
+export function parseRange(
+  rawSpec: string | number | undefined,
+  total: number,
+): number[] {
+  // cac coerces a bare `--range 19` to the number 19.
+  const spec = rawSpec == null ? undefined : String(rawSpec);
   if (spec == null || spec.trim() === '') {
     return Array.from({ length: total }, (_v, i) => i + 1);
   }
