@@ -580,6 +580,65 @@ export function isFencedWrapper(source: string, block: BlockAnchor): boolean {
   return lines.length >= 2 && CONTAINER_FENCE_OPEN.test(lines[0]!);
 }
 
+/** The authored table sizing lists (SPEC A48) on a table wrapper's opening fence line. */
+export interface TableSizing {
+  cols?: number[];
+  rows?: number[];
+}
+
+const SIZING_ATTRS = {
+  cols: 'tbl-colwidths',
+  rows: 'tbl-rowheights',
+} as const;
+
+function sizingPattern(name: string): RegExp {
+  return new RegExp(`\\s*${name}=("[^"]*"|'[^']*'|[^\\s}]+)`);
+}
+
+/**
+ * Read `tbl-colwidths`/`tbl-rowheights` (SPEC A48) off a fenced-div opening
+ * line. A value that is not a bracketed list of numbers (`auto`, `false`,
+ * something malformed) is left out, so it is never rewritten.
+ */
+export function readTableSizing(openLine: string): TableSizing {
+  const out: TableSizing = {};
+  for (const key of ['cols', 'rows'] as const) {
+    const m = openLine.match(sizingPattern(SIZING_ATTRS[key]));
+    if (!m) continue;
+    const list = m[1]!.replace(/^["']|["']$/g, '').match(/^\[([^\]]*)\]$/);
+    if (!list) continue;
+    const nums = list[1]!.split(',').map((n) => Number(n.trim()));
+    if (nums.length && nums.every((n) => Number.isFinite(n))) out[key] = nums;
+  }
+  return out;
+}
+
+/**
+ * Write the given sizing lists back onto a fenced-div opening line, replacing
+ * the attribute in place and leaving every other token alone. A list that is
+ * `undefined` is left exactly as authored. Used when a table edit adds or
+ * removes a row or column, so the lists keep matching the table (a count
+ * mismatch is a build error).
+ */
+export function setTableSizing(openLine: string, sizing: TableSizing): string {
+  let line = openLine;
+  for (const key of ['cols', 'rows'] as const) {
+    const list = sizing[key];
+    if (!list) continue;
+    const name = SIZING_ATTRS[key];
+    const value = `"[${list.map(round).join(',')}]"`;
+    if (sizingPattern(name).test(line)) {
+      line = line.replace(
+        sizingPattern(name),
+        (m) => `${m.match(/^\s*/)![0]}${name}=${value}`,
+      );
+    } else {
+      line = setAttrToken(line, name, value);
+    }
+  }
+  return line;
+}
+
 /**
  * Reconstruct a fenced-div-wrapped block's text (issue #129/#57) from
  * `innerText` -- the (possibly rich-edited) Markdown for its single content

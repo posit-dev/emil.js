@@ -86,6 +86,9 @@ export {
   setOpacityAttr,
   setPositionAttrs,
   wrapBlockText,
+  readTableSizing,
+  setTableSizing,
+  type TableSizing,
 } from './blocks.js';
 export type { FlipValue } from './blocks.js';
 export {
