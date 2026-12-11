@@ -244,6 +244,50 @@
   height: 100%;
 }
 
+/* Authored column widths and row heights (SPEC A48, issue #580). A table with a
+ * `<colgroup>` fills its container with fixed column proportions. */
+.emiljs .slide table:has(> colgroup) {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.emiljs .slide col {
+  width: var(--emiljs-col-w, auto);
+}
+
+/* A row height is a share of the table's height, and browsers do not resolve a
+ * percentage `height` on a table row, so it is a length: the table's positioned
+ * wrapper (which has an explicit width and height, the rule above stretches the
+ * table to it) becomes a size container and a row is `--emiljs-row-h` `cqh`.
+ * That needs the wrapper to have both `width` and `height` (a size container
+ * with an auto height would collapse), so row heights apply to a positioned
+ * table only; elsewhere rows size to content. The separated border model keeps
+ * the rows summing to exactly the table's height (collapsed borders eat into
+ * it); the theme's cell rules are bottom borders only, so nothing shifts. */
+.emiljs
+  .slide
+  [data-emiljs-positioned='true'][style*='--emiljs-pos-w'][style*='--emiljs-pos-h']:has(
+    > table tr[style*='--emiljs-row-h']
+  ) {
+  container-type: size;
+}
+
+.emiljs
+  .slide
+  [data-emiljs-positioned='true'][style*='--emiljs-pos-w'][style*='--emiljs-pos-h']
+  > table:has(tr[style*='--emiljs-row-h']) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.emiljs
+  .slide
+  [data-emiljs-positioned='true'][style*='--emiljs-pos-w'][style*='--emiljs-pos-h']
+  > table
+  tr[style*='--emiljs-row-h'] {
+  height: calc(var(--emiljs-row-h) * 1cqh);
+}
+
 /* Same reasoning as the `<table>` rule above, for a positioned image (issue
  * #206, #205): a committed drag/resize wraps the image in a fenced div, so
  * base.css's intrinsic-by-default `img { max-width: 100%; height: auto }`

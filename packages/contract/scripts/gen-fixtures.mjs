@@ -889,6 +889,33 @@ $$</p>
 </section>`,
     schema: { document: { valid: true }, slides: [{ valid: true }] },
   },
+  '57-table-sizing': {
+    input: `# Sized\n\n::: {left=10 top=30 width=80 height=50 tbl-colwidths="[70,30]" tbl-rowheights="[40,60]"}\n| A | B |\n|---|---|\n| 1 | 2 |\n:::\n`,
+    body: `<section class="slide" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 1">
+<h1 data-emiljs-anchor="b0">Sized</h1>
+<div data-emiljs-anchor="b1" data-emiljs-positioned="true" style="--emiljs-pos-x: 10%; --emiljs-pos-y: 30%; --emiljs-pos-w: 80%; --emiljs-pos-h: 50%">
+<table>
+<colgroup>
+<col style="--emiljs-col-w: 70%" />
+<col style="--emiljs-col-w: 30%" />
+</colgroup>
+<thead>
+<tr style="--emiljs-row-h: 40">
+<th>A</th>
+<th>B</th>
+</tr>
+</thead>
+<tbody>
+<tr style="--emiljs-row-h: 60">
+<td>1</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>`,
+    schema: { document: { valid: true }, slides: [{ valid: true }] },
+  },
 };
 
 /**
