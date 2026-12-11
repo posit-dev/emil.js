@@ -350,7 +350,13 @@ export const CLASSES: readonly string[] = [
  * and that schema generation offers as `theme` autocomplete (Phase 6). A bare
  * word always wins as a bundled name (never a same-named npm package).
  */
-export const BUNDLED_THEMES = ['default', 'dark', 'editorial'] as const;
+export const BUNDLED_THEMES = [
+  'default',
+  'dark',
+  'editorial',
+  'solarized-dark',
+  'solarized-light',
+] as const;
 
 /**
  * The bundled, theme-independent layout-variant starter set (Grammar of

@@ -19,7 +19,7 @@ export const DOCUMENT = {
   ],
   theme: [
     'string or list',
-    'The theme for the whole deck: a bundled name (`default`, `dark`, `editorial`), a path to a `.css` file, or an npm package. A list layers several themes in order, and the last one wins. A slide cannot change the theme. See [Themes](themes.qmd)',
+    'The theme for the whole deck: a bundled name (`default`, `dark`, `editorial`, `solarized-dark`, `solarized-light`), a path to a `.css` file, or an npm package. A list layers several themes in order, and the last one wins. A slide cannot change the theme. See [Themes](themes.qmd)',
   ],
   lang: [
     'BCP-47 tag',
