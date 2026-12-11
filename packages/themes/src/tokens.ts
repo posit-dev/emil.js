@@ -259,6 +259,16 @@ export const TOKEN_DEFS: readonly TokenDef[] = [
     tier: 'unstable',
     section: 'quotes-lists',
   },
+  // Callout rule/icon/title colors (issue #266). Root slots: the vocabulary
+  // supplies a default for each, tuned for the bundled light themes, so a theme
+  // on a mid-tone background can re-point them to keep 3:1 (WCAG 1.4.11).
+  ...(['note', 'tip', 'warning', 'caution', 'important'] as const).map(
+    (kind): TokenDef => ({
+      name: `callout-${kind}-color`,
+      group: 'color',
+      tier: 'unstable',
+    }),
+  ),
 ];
 
 /** The `style:` token names (hyphenated stems, == their `--emiljs-<name>` CSS stem), in registry order. */
