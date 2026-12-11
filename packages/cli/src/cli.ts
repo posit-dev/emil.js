@@ -38,6 +38,7 @@ import {
   MissingFormatError,
   toErrorPayload,
 } from './errors.js';
+import { restoreStrings, type StringOptionSpec } from './options.js';
 import { consoleSink, type WarningSink } from './warnings.js';
 
 /** Options shared by every command: the opt-in structured error output. */
@@ -121,6 +122,13 @@ export function createCli() {
 
   cli.option('--json', 'Emit machine-readable JSON (errors, and results)');
 
+  // cac coerces numeric-looking option values ("--range 19" -> 19); put back
+  // the text the user typed for every option that is really a string.
+  const strs = <T extends object>(
+    options: T,
+    ...specs: (string | StringOptionSpec)[]
+  ): T => restoreStrings(options, cli.rawArgs, specs);
+
   cli
     .command('build <input>', 'Build a deck to static HTML (md -> html)')
     .option('--out <dir>', 'Output directory', { default: 'dist' })
@@ -177,6 +185,14 @@ export function createCli() {
           },
       ) =>
         run('build', cliOptions, async () => {
+          strs(
+            cliOptions,
+            'out',
+            'mode',
+            { flag: 'theme', multiple: true },
+            'og-image',
+            'browser',
+          );
           const { extensions: extensionsFlag, ...options } = cliOptions;
           const source = readFileSync(input, 'utf8');
           const deck = parse(source);
@@ -299,6 +315,15 @@ export function createCli() {
     )
     .action(async (input: string, options: ExportOptions & JsonOption) =>
       run('export', options, async () => {
+        strs(
+          options,
+          'format',
+          'range',
+          'out',
+          'browser',
+          { flag: 'theme', multiple: true },
+          'og-image',
+        );
         if (options.ogImage == null && !options.format) {
           throw new MissingFormatError(
             'export requires --format pdf|png|pptx or --og-image',
@@ -328,6 +353,7 @@ export function createCli() {
     )
     .action((kind: string, target: string, options: NewCliOptions) =>
       run('new', options, () => {
+        strs(options, 'title', 'dir');
         let written: string[];
         if (kind === 'deck') {
           written = newDeck(target, { title: options.title });
@@ -433,6 +459,7 @@ export function createCli() {
         options: JsonOption & { extensions?: boolean; dir?: string },
       ) =>
         run(`extensions ${action}`, options, async () => {
+          strs(options, 'dir');
           if (action === 'new') {
             const written = newExtension(target, { dir: options.dir });
             return {
@@ -478,6 +505,7 @@ export function createCli() {
         options: JsonOption & { dir: string; force?: boolean; as?: string },
       ) =>
         run('add', options, async () => {
+          strs(options, 'dir', 'as');
           const result = await addExtension(spec, {
             dir: options.dir,
             force: options.force,
@@ -521,6 +549,7 @@ export function createCli() {
     .action(
       async (action: string, args: string[], options: GrammarCliOptions) =>
         run('grammar', options, async () => {
+          strs(options, 'dir', 'grammars-version');
           const grammar = await import('./grammar.js');
           if (action === 'list') {
             return {
