@@ -275,6 +275,7 @@ describe('bundled themes', () => {
     'nord',
     'catppuccin-latte',
     'catppuccin-mocha',
+    'dracula',
   ])('%s has no lint errors or warnings', (name) => {
     const css = read(`../src/themes/${name}.css`);
     const bad = lintTheme(css, {
@@ -284,18 +285,6 @@ describe('bundled themes', () => {
     }).filter((f) => f.severity !== 'info');
     expect(bad).toEqual([]);
   });
-  test.each(['default', 'dark', 'editorial', 'dracula'])(
-    '%s has no lint errors or warnings',
-    (name) => {
-      const css = read(`../src/themes/${name}.css`);
-      const bad = lintTheme(css, {
-        base: name === 'default' ? undefined : base,
-        // Hardcoded colors and hints are info; the bundled themes own their
-        // palettes, so only errors and warnings gate here.
-      }).filter((f) => f.severity !== 'info');
-      expect(bad).toEqual([]);
-    },
-  );
 
   test('the shared rules assign and read only registered tokens', () => {
     const bad = lintTheme(read('../src/base/rules.css'), {

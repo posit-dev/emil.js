@@ -48,8 +48,8 @@ const themes = [
   'nord',
   'catppuccin-latte',
   'catppuccin-mocha',
+  'dracula',
 ] as const;
-const themes = ['default', 'dark', 'editorial', 'dracula'] as const;
 
 // The CLI always loads rules.css + default.css first; dark and editorial
 // layer over it.

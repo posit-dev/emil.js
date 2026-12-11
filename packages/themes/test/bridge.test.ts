@@ -47,8 +47,8 @@ const themeNames = [
   'nord',
   'catppuccin-latte',
   'catppuccin-mocha',
+  'dracula',
 ] as const;
-const themeNames = ['default', 'dark', 'editorial', 'dracula'] as const;
 const ownCss = (name: string) => `${rulesCss}\n${ownFileCss(name)}`;
 const resolvedCss = (name: string) =>
   name === 'default'

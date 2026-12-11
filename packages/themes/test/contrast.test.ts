@@ -21,8 +21,8 @@ const themeNames = [
   'nord',
   'catppuccin-latte',
   'catppuccin-mocha',
+  'dracula',
 ] as const;
-const themeNames = ['default', 'dark', 'editorial', 'dracula'] as const;
 type ThemeName = (typeof themeNames)[number];
 
 /** Token values as a deck sees them: the last unconditional assignment wins. */

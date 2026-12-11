@@ -41,19 +41,12 @@ describe('generated theme CSS matches its sources', () => {
     'nord',
     'catppuccin-latte',
     'catppuccin-mocha',
+    'dracula',
   ])('BUNDLED_THEME_CSS embeds the %s theme file', (name) => {
     expect(BUNDLED_THEME_CSS[name]).toBe(
       read(`../../themes/src/themes/${name}.css`),
     );
   });
-  test.each(['default', 'dark', 'editorial', 'dracula'])(
-    'BUNDLED_THEME_CSS embeds the %s theme file',
-    (name) => {
-      expect(BUNDLED_THEME_CSS[name]).toBe(
-        read(`../../themes/src/themes/${name}.css`),
-      );
-    },
-  );
 
   test('base CSS paints the bg-image token and the per-slide background', () => {
     expect(CORE_BASE_CSS).toContain('background-image: var(--emiljs-bg-image)');
