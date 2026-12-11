@@ -13,6 +13,7 @@ A theme supplies the *values* behind the [style tokens](tokens.qmd) and any addi
 | `editorial` | A more expressive editorial style. |
 | `solarized-dark` | Solarized on a dark ground, with the roles chosen to meet WCAG AA. |
 | `solarized-light` | Solarized on a light ground, with a darkened blue accent to meet WCAG AA. |
+| `nord` | Nord's arctic dark palette, using only stock Nord colors. |
 
 The `default` theme, shown with the reference deck:
 
@@ -34,6 +35,10 @@ The `solarized-light` theme:
 
 {{< deck-live deck="solarized-light" label="solarized-light theme" title="A deck in the solarized-light theme" hint="Click the slide, then use the arrow keys to step through it" >}}
 
+The `nord` theme:
+
+{{< deck-live deck="nord" label="nord theme" title="A deck in the nord theme" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Selecting a theme
 
 Set `theme` in the deck frontmatter:
@@ -46,7 +51,7 @@ theme: dark
 
 `theme` accepts:
 
-- a **bundled name** (`default`, `dark`, `editorial`, `solarized-dark`, `solarized-light`),
+- a **bundled name** (`default`, `dark`, `editorial`, `solarized-dark`, `solarized-light`, `nord`),
 - a **local path** to a `.css` file,
 - an **npm package**, or
 - a **list** to layer several, applied in order.

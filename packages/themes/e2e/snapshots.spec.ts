@@ -45,6 +45,7 @@ const themes = [
   'editorial',
   'solarized-dark',
   'solarized-light',
+  'nord',
 ] as const;
 
 // The CLI always loads rules.css + default.css first; dark and editorial

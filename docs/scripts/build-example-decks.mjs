@@ -21,6 +21,7 @@ const decks = [
   { name: 'editorial', file: 'deck-editorial.md' },
   { name: 'solarized-dark', file: 'deck-solarized-dark.md' },
   { name: 'solarized-light', file: 'deck-solarized-light.md' },
+  { name: 'nord', file: 'deck-nord.md' },
   { name: 'custom', file: 'deck-custom.md' },
   { name: 'layered', file: 'deck-layered.md' },
   { name: 'autoplay', file: 'deck-autoplay.md' },

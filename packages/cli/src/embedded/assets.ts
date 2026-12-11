@@ -18,6 +18,7 @@ import darkCss from 'emiljs-text:@emiljs/themes/themes/dark.css';
 import editorialCss from 'emiljs-text:@emiljs/themes/themes/editorial.css';
 import solarizedDarkCss from 'emiljs-text:@emiljs/themes/themes/solarized-dark.css';
 import solarizedLightCss from 'emiljs-text:@emiljs/themes/themes/solarized-light.css';
+import nordCss from 'emiljs-text:@emiljs/themes/themes/nord.css';
 import placeholderPhoto from 'emiljs-binary:@emiljs/themes/themes/default.assets/placeholder-photo.jpg';
 import { setAssets, type Assets } from '../assets.js';
 
@@ -29,6 +30,7 @@ const THEME_TEXT: Record<string, string> = {
   'themes/editorial.css': editorialCss,
   'themes/solarized-dark.css': solarizedDarkCss,
   'themes/solarized-light.css': solarizedLightCss,
+  'themes/nord.css': nordCss,
 };
 
 /** Bundled theme asset files, by `@emiljs/themes` subpath. */

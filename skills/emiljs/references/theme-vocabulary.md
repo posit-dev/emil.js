@@ -14,6 +14,7 @@ Select with `theme: <name>` in the document frontmatter.
 - `editorial`
 - `solarized-dark`
 - `solarized-light`
+- `nord`
 
 ## Layout variants
 

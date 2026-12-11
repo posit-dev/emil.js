@@ -1,0 +1,37 @@
+/*
+ * Nord (Arctic Ice Studio's palette, MIT), selected via document `theme: nord`.
+ * Palette-only override: `@emiljs/cli` always loads `base/rules.css` +
+ * `themes/default.css` first, so every other token falls through from the
+ * default theme.
+ *
+ * Every value below is an unmodified Nord color except the margin, which is a
+ * darker shade of `nord0`. All pairs clear WCAG AA with the stock colors:
+ * `nord6` body on `nord0` is 10.8:1, `nord8` accent is 6.2:1, and the aurora
+ * callout colors are at least 3:1.
+ */
+.emiljs {
+  color-scheme: dark;
+
+  --emiljs-bg: #2e3440; /* nord0 */
+  --emiljs-fg: #eceff4; /* nord6 */
+  --emiljs-accent: #88c0d0; /* nord8 */
+  --emiljs-muted: #d8dee9; /* nord4 */
+  --emiljs-link: #88c0d0; /* nord8 */
+  --emiljs-header-color: #eceff4; /* nord6 */
+  --emiljs-code-bg: #3b4252; /* nord1 */
+  --emiljs-margin-bg: #20242d;
+
+  /* The shared callout defaults fall under 3:1 on nord0, so each kind takes a
+   * Nord color (all at least 3:1). */
+  --emiljs-callout-note-color: #81a1c1; /* nord9 */
+  --emiljs-callout-tip-color: #a3be8c; /* green */
+  --emiljs-callout-warning-color: #ebcb8b; /* yellow */
+  --emiljs-callout-caution-color: #d08770; /* orange */
+  --emiljs-callout-important-color: #bf616a; /* red */
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
