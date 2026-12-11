@@ -92,9 +92,12 @@ describe('theme contrast', () => {
 
     // Rule and icon are non-text graphics (WCAG 1.4.11): 3:1 against the slide.
     test('every callout color reaches 3:1 on bg', () => {
+      // The vocabulary's default for each kind, unless the theme sets the token.
       const colors = [
-        ...vocabularyCss.matchAll(/--emiljs-callout-color:\s*(#[0-9a-f]{6})/gi),
-      ].map((m) => m[1]!);
+        ...vocabularyCss.matchAll(
+          /var\(--emiljs-callout-([a-z]+)-color,\s*(#[0-9a-f]{6})\)/gi,
+        ),
+      ].map((m) => t.get(`callout-${m[1]}-color`) ?? m[2]!);
       expect(colors).toHaveLength(5);
       for (const color of colors) {
         expect(contrast(color, get('bg'))).toBeGreaterThanOrEqual(3);

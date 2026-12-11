@@ -98,6 +98,11 @@ Set under `style:` at document or slide level. The name is a hyphenated stem, an
 | `blockquote-border` | unstable | `accent` |
 | `blockquote-bg` | unstable |  |
 | `list-marker-color` | unstable | `accent` |
+| `callout-note-color` | unstable |  |
+| `callout-tip-color` | unstable |  |
+| `callout-warning-color` | unstable |  |
+| `callout-caution-color` | unstable |  |
+| `callout-important-color` | unstable |  |
 
 ### Typography
 

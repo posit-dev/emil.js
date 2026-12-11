@@ -517,7 +517,7 @@ This heading's color is a per-slide `h2-color`, and its weight an `h2-weight`.
 
 Per-element tokens restyle one element: **this bold text** is a `strong-color`, the bullets are a `list-marker-color`, and the code block is a `pre-bg`.
 
-- Also: `link-hover`, `blockquote-border`, `list-gap`, `h1-font-size`
+- Also: `link-hover`, `blockquote-border`, `list-gap`, `h1-font-size`, `callout-note-color`
 
 ```
 pre-bg: "#fef3c7"

@@ -59,6 +59,7 @@ These restyle one kind of element, and all are `unstable` (they may be renamed).
 | Code blocks | `pre-bg`, `pre-color` | `code-bg`, `code-color` |
 | Blockquotes | `blockquote-color`, `blockquote-border`, `blockquote-bg` | the surrounding text color, `accent`, transparent |
 | Lists | `list-marker-color`, `list-gap` | `accent`, `0.25em` |
+| Callouts | `callout-note-color`, `callout-tip-color`, `callout-warning-color`, `callout-caution-color`, `callout-important-color` | a per-kind color tuned for light backgrounds |
 | Emphasis | `strong-color`, `em-color` | the surrounding text color |
 
 `code`, `strong`, `em` and blockquote text fall back to the color around them, not to `fg`, so `strong` inside a colored heading or link keeps that color until you set `strong-color`.
