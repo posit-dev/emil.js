@@ -26,6 +26,14 @@ The `editorial` theme:
 
 {{< deck-live deck="editorial" label="editorial theme" title="A deck in the editorial theme" hint="Click the slide, then use the arrow keys to step through it" >}}
 
+The `solarized-dark` theme:
+
+{{< deck-live deck="solarized-dark" label="solarized-dark theme" title="A deck in the solarized-dark theme" hint="Click the slide, then use the arrow keys to step through it" >}}
+
+The `solarized-light` theme:
+
+{{< deck-live deck="solarized-light" label="solarized-light theme" title="A deck in the solarized-light theme" hint="Click the slide, then use the arrow keys to step through it" >}}
+
 ## Selecting a theme
 
 Set `theme` in the deck frontmatter:
