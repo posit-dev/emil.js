@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 // Self-contained harness like vocabulary.spec.ts. The markup is what
-// @emiljs/core renders for a table in a fenced div carrying `tbl-colwidths` /
-// `tbl-rowheights` (SPEC A48, issue #580), with a positioned wrapper for the
+// @emiljs/core renders for a table in a fenced div carrying `col-widths` /
+// `row-heights` (SPEC A48, issue #580), with a positioned wrapper for the
 // row-heights case, since a row height is a share of a definite table height.
 const here = dirname(fileURLToPath(import.meta.url));
 const baseCss = readFileSync(

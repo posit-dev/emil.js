@@ -587,28 +587,33 @@ export interface TableSizing {
 }
 
 const SIZING_ATTRS = {
-  cols: 'tbl-colwidths',
-  rows: 'tbl-rowheights',
+  cols: 'col-widths',
+  rows: 'row-heights',
 } as const;
 
 function sizingPattern(name: string): RegExp {
-  return new RegExp(`\\s*${name}=("[^"]*"|'[^']*'|[^\\s}]+)`);
+  return new RegExp(`(?<![\\w-])\\s*${name}=("[^"]*"|'[^']*'|[^\\s}]+)`);
 }
 
 /**
- * Read `tbl-colwidths`/`tbl-rowheights` (SPEC A48) off a fenced-div opening
- * line. A value that is not a bracketed list of numbers (`auto`, `false`,
- * something malformed) is left out, so it is never rewritten.
+ * Read `col-widths`/`row-heights` (SPEC A48) off a fenced-div opening line.
+ * The list is space- or comma-separated, with optional square brackets. A
+ * value that is not a list of numbers (`auto`, `false`, something malformed)
+ * is left out, so it is never rewritten.
  */
 export function readTableSizing(openLine: string): TableSizing {
   const out: TableSizing = {};
   for (const key of ['cols', 'rows'] as const) {
     const m = openLine.match(sizingPattern(SIZING_ATTRS[key]));
     if (!m) continue;
-    const list = m[1]!.replace(/^["']|["']$/g, '').match(/^\[([^\]]*)\]$/);
-    if (!list) continue;
-    const nums = list[1]!.split(',').map((n) => Number(n.trim()));
-    if (nums.length && nums.every((n) => Number.isFinite(n))) out[key] = nums;
+    const body = m[1]!
+      .replace(/^["']|["']$/g, '')
+      .trim()
+      .replace(/^\[([^\]]*)\]$/, '$1')
+      .trim();
+    if (!body) continue;
+    const nums = body.split(/[\s,]+/).map(Number);
+    if (nums.every((n) => Number.isFinite(n))) out[key] = nums;
   }
   return out;
 }
@@ -626,7 +631,7 @@ export function setTableSizing(openLine: string, sizing: TableSizing): string {
     const list = sizing[key];
     if (!list) continue;
     const name = SIZING_ATTRS[key];
-    const value = `"[${list.map(round).join(',')}]"`;
+    const value = `"${list.map(round).join(' ')}"`;
     if (sizingPattern(name).test(line)) {
       line = line.replace(
         sizingPattern(name),

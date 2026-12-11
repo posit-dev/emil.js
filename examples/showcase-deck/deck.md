@@ -146,7 +146,7 @@ footer: "variant: section"
 
 ## Table column widths and row heights
 
-::: {left=5 top=28 width=90 height=45 tbl-colwidths="[50,30,20]" tbl-rowheights="[25,35,40]"}
+::: {left=5 top=28 width=90 height=45 col-widths="50 30 20" row-heights="25 35 40"}
 | Challenge | Solution | Tool |
 |---|---|---|
 | Slow builds | Cache the parse | `emiljs build` |

@@ -234,18 +234,18 @@ describe('resetPositionAttrs', () => {
     expect(resetPositionAttrs(source, block!)).toBe('text one\n');
   });
 
-  test('keeps a table wrapper that still carries tbl-colwidths/tbl-rowheights (SPEC A48)', () => {
+  test('keeps a table wrapper that still carries col-widths/row-heights (SPEC A48)', () => {
     const table = '| A | B |\n|---|---|\n| 1 | 2 |';
-    const source = `::: {left=10 top=5 width=40 height=20 tbl-colwidths="[70,30]" tbl-rowheights="[40,60]"}\n${table}\n:::\n`;
+    const source = `::: {left=10 top=5 width=40 height=20 col-widths="70 30" row-heights="40 60"}\n${table}\n:::\n`;
     const [block] = blockAnchors(source);
     expect(resetPositionAttrs(source, block!)).toBe(
-      `::: {tbl-colwidths="[70,30]" tbl-rowheights="[40,60]"}\n${table}\n:::\n`,
+      `::: {col-widths="70 30" row-heights="40 60"}\n${table}\n:::\n`,
     );
   });
 
   test('a drag on a sized table wrapper rewrites position and keeps the sizing (SPEC A48)', () => {
     const table = '| A | B |\n|---|---|\n| 1 | 2 |';
-    const wrapped = `::: {tbl-colwidths="[70,30]"}\n${table}\n:::`;
+    const wrapped = `::: {col-widths="70 30"}\n${table}\n:::`;
     const moved = setPositionAttrs(wrapped, {
       x: 12,
       y: 8,
@@ -253,7 +253,7 @@ describe('resetPositionAttrs', () => {
       h: 30,
       r: 0,
     });
-    expect(moved.split('\n')[0]).toContain('tbl-colwidths="[70,30]"');
+    expect(moved.split('\n')[0]).toContain('col-widths="70 30"');
     expect(moved.split('\n')[0]).toContain('left=12');
     expect(moved.split('\n')[0]).toContain('height=30');
   });
@@ -665,35 +665,35 @@ describe('readTableSizing / setTableSizing (SPEC A48)', () => {
   test('reads both lists off a fence line', () => {
     expect(
       readTableSizing(
-        '::: {left=1 tbl-colwidths="[49,35,16]" tbl-rowheights="[15, 42, 43]"}',
+        '::: {left=1 col-widths="49 35 16" row-heights="[15, 42, 43]"}',
       ),
     ).toEqual({ cols: [49, 35, 16], rows: [15, 42, 43] });
   });
 
   test('ignores auto, false and malformed values', () => {
-    expect(readTableSizing('::: {tbl-colwidths="auto"}')).toEqual({});
-    expect(readTableSizing('::: {tbl-colwidths="[a,b]"}')).toEqual({});
+    expect(readTableSizing('::: {col-widths="auto"}')).toEqual({});
+    expect(readTableSizing('::: {col-widths="a b"}')).toEqual({});
     expect(readTableSizing('::: {.panes}')).toEqual({});
   });
 
   test('rewrites a list in place and keeps every other token', () => {
     expect(
-      setTableSizing('::: {left=1 tbl-colwidths="[50,50]" top=2}', {
+      setTableSizing('::: {left=1 col-widths="50 50" top=2}', {
         cols: [40, 20, 40],
       }),
-    ).toBe('::: {left=1 tbl-colwidths="[40,20,40]" top=2}');
+    ).toBe('::: {left=1 col-widths="40 20 40" top=2}');
   });
 
-  test('replaces a list written with spaces inside the quotes', () => {
-    expect(
-      setTableSizing('::: {tbl-colwidths="[50, 50]"}', { cols: [100] }),
-    ).toBe('::: {tbl-colwidths="[100]"}');
+  test('replaces a list written with brackets and commas, as the space form', () => {
+    expect(setTableSizing('::: {col-widths="[50, 50]"}', { cols: [100] })).toBe(
+      '::: {col-widths="100"}',
+    );
   });
 
   test('leaves an undefined list exactly as authored', () => {
-    const line = '::: {tbl-colwidths="[50,50]" tbl-rowheights="[1,2]"}';
+    const line = '::: {col-widths="50 50" row-heights="1 2"}';
     expect(setTableSizing(line, { rows: [1, 1, 1] })).toBe(
-      '::: {tbl-colwidths="[50,50]" tbl-rowheights="[1,1,1]"}',
+      '::: {col-widths="50 50" row-heights="1 1 1"}',
     );
     expect(setTableSizing(line, {})).toBe(line);
   });

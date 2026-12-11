@@ -1479,25 +1479,25 @@ function transformCallouts(tokens: Token[], defaults: CalloutDefaults): void {
 
 /**
  * Table column widths and row heights (SPEC A48, issue #580): a fenced div
- * whose only block child is a pipe table may carry Quarto's `tbl-colwidths`
- * and the emil.js-only `tbl-rowheights`, each a bracketed list of percentages
- * (`"[49,35,16]"`). Both are consumed from the div (never emitted literally,
- * the substitution A13/A39 perform). Widths become a `<colgroup>` of `<col>`s
- * carrying `--emiljs-col-w`, heights a unitless `--emiljs-row-h` (percent of the
- * table's height) on each `<tr>`; the
- * lists are normalized to total 100. `tbl-colwidths="auto"` or `"false"` means
- * no widths, as in Quarto.
+ * whose only block child is a pipe table may carry `col-widths` and
+ * `row-heights`, each a list of percentages written space-separated
+ * (`"49 35 16"`; commas and square brackets are read too, so Quarto's
+ * `[49,35,16]` form works). Both are consumed from the div (never emitted
+ * literally, the substitution A13/A39 perform). Widths become a `<colgroup>`
+ * of `<col>`s carrying `--emiljs-col-w`, heights a unitless `--emiljs-row-h`
+ * (percent of the table's height) on each `<tr>`; the lists are normalized to
+ * total 100. `col-widths="auto"` or `"false"` means no widths.
  */
 function parseSizeList(name: string, value: string, count: number): number[] {
-  const m = /^\[\s*([^\]]*?)\s*\]$/.exec(value.trim());
-  const parts = m ? m[1]!.split(/\s*,\s*/) : [];
+  const body = value
+    .trim()
+    .replace(/^\[([^\]]*)\]$/, '$1')
+    .trim();
+  const parts = body === '' ? [] : body.split(/[\s,]+/);
   const nums = parts.map(Number);
-  if (
-    !m ||
-    nums.some((n, i) => parts[i] === '' || !Number.isFinite(n) || n <= 0)
-  ) {
+  if (!nums.length || nums.some((n) => !Number.isFinite(n) || n <= 0)) {
     throw new Error(
-      `${name} must be a bracketed list of positive numbers like "[49,35,16]", got "${value}"`,
+      `${name} must be a list of positive numbers like "49 35 16", got "${value}"`,
     );
   }
   if (nums.length !== count) {
@@ -1524,8 +1524,8 @@ function transformTableSizing(tokens: Token[]): void {
       }
       return value;
     };
-    const colAttr = take('tbl-colwidths');
-    const rowAttr = take('tbl-rowheights');
+    const colAttr = take('col-widths');
+    const rowAttr = take('row-heights');
     if (colAttr == null && rowAttr == null) continue;
     const noCols = colAttr != null && /^\s*(auto|false)\s*$/.test(colAttr);
     if ((colAttr == null || noCols) && rowAttr == null) continue;
@@ -1551,7 +1551,7 @@ function transformTableSizing(tokens: Token[]): void {
         .some((t) => t.type === 'table_close' && t.level === table.level);
     if (!soleTable) {
       throw new Error(
-        'tbl-colwidths and tbl-rowheights need a fenced div whose only content is a table',
+        'col-widths and row-heights need a fenced div whose only content is a table',
       );
     }
     const inTable = tokens.slice(i + 1, close);
@@ -1565,7 +1565,7 @@ function transformTableSizing(tokens: Token[]): void {
     }
 
     if (colAttr != null && !noCols) {
-      const widths = parseSizeList('tbl-colwidths', colAttr, cellCount);
+      const widths = parseSizeList('col-widths', colAttr, cellCount);
       const group = new Token('colgroup_open', 'colgroup', 1);
       group.block = true;
       group.level = table.level + 1;
@@ -1582,7 +1582,7 @@ function transformTableSizing(tokens: Token[]): void {
       tokens.splice(i + 2, 0, group, ...cols, groupClose);
     }
     if (rowAttr != null) {
-      const heights = parseSizeList('tbl-rowheights', rowAttr, rows.length);
+      const heights = parseSizeList('row-heights', rowAttr, rows.length);
       rows.forEach((tr, k) =>
         tr.attrSet('style', `--emiljs-row-h: ${heights[k]}`),
       );

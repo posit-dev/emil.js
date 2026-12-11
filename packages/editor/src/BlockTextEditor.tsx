@@ -351,7 +351,7 @@ export function BlockTextEditor({
       const rowHeights = initialRows.map(
         (row) => (row as HTMLElement).offsetHeight,
       );
-      // Authored `tbl-colwidths`/`tbl-rowheights` (SPEC A48) on the table's
+      // Authored `col-widths`/`row-heights` (SPEC A48) on the table's
       // wrapper fence. They are kept one value per column/row while the grid
       // adds and removes them (a count mismatch is a build error), and written
       // back on commit. A list that does not match the table to begin with is

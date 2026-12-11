@@ -192,7 +192,7 @@ Combine them with `metric_set()`.^1^
 | Quarto | emil.js |
 |---|---|
 | Caption line `: Caption {#tbl-x}` under a pipe table | A paragraph `Caption {.caption}` after the table |
-| `tbl-colwidths="[49,35,16]"` on the caption line (or `{tbl-colwidths=...}` after the table) | Wrap the table in `::: {tbl-colwidths="[49,35,16]"}` … `:::`, same value. `auto` and `false` mean no widths, so write nothing. The count must match the table's columns |
+| `tbl-colwidths="[49,35,16]"` on the caption line (or `{tbl-colwidths=...}` after the table) | Wrap the table in `::: {col-widths="49 35 16"}` … `:::` (the values as a space-separated list). `auto` and `false` mean no widths, so write nothing. The count must match the table's columns |
 | Pandoc grid, simple or multiline table | Rewrite as a pipe table if it is simple, else a `TABLE_GRID` todo |
 | `@fig-x`, `@tbl-x`, `@sec-x`, `[@key]` citations | Leave the text. One `XREF_UNRESOLVED` todo per slide that has any, since numbering and bibliographies need Quarto |
 | `{{< video file.mp4 >}}` | Raw `<video controls src="file.mp4"></video>` |
