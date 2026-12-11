@@ -38,7 +38,13 @@ const rulesCss = readSrc('../src/base/rules.css');
 const defaultCss = readSrc('../src/themes/default.css');
 const ownFileCss = (name: string) => readSrc(`../src/themes/${name}.css`);
 
-const themeNames = ['default', 'dark', 'editorial'] as const;
+const themeNames = [
+  'default',
+  'dark',
+  'editorial',
+  'solarized-dark',
+  'solarized-light',
+] as const;
 const ownCss = (name: string) => `${rulesCss}\n${ownFileCss(name)}`;
 const resolvedCss = (name: string) =>
   name === 'default'

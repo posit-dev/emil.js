@@ -11,6 +11,8 @@ A theme supplies the *values* behind the [style tokens](tokens.qmd) and any addi
 | `default`   | The neutral baseline theme.        |
 | `dark`      | A dark colorway.                   |
 | `editorial` | A more expressive editorial style. |
+| `solarized-dark` | Solarized on a dark ground, with the roles chosen to meet WCAG AA. |
+| `solarized-light` | Solarized on a light ground, with a darkened blue accent to meet WCAG AA. |
 
 The `default` theme, shown with the reference deck:
 
@@ -36,7 +38,7 @@ theme: dark
 
 `theme` accepts:
 
-- a **bundled name** (`default`, `dark`, `editorial`),
+- a **bundled name** (`default`, `dark`, `editorial`, `solarized-dark`, `solarized-light`),
 - a **local path** to a `.css` file,
 - an **npm package**, or
 - a **list** to layer several, applied in order.
