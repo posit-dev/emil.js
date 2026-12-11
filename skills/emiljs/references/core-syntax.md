@@ -116,6 +116,7 @@ Say this first. **Pause** here.
 | Construct | Syntax |
 |-----------|--------|
 | Table | `\| a \| b \|` with `\| :--- \| ---: \|` alignment row |
+| Table column widths, row heights | A fenced div holding only the table, with `tbl-colwidths="[50,30,20]"` and/or `tbl-rowheights="[25,35,40]"` on the fence (percent lists, one value per column or per row with the header first; normalized to total 100). Row heights need the div to be positioned with `left top width height` |
 | Strikethrough | `~~text~~` (emits `<del>`) |
 | Task list | `- [x] done` and `- [ ] todo` (read-only checkboxes) |
 | Definition list | `Term` then `: Definition` on the next line |
