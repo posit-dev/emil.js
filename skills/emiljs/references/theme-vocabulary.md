@@ -14,6 +14,10 @@ Select with `theme: <name>` in the document frontmatter.
 - `editorial`
 - `solarized-dark`
 - `solarized-light`
+- `nord`
+- `dracula`
+- `catppuccin-latte`
+- `catppuccin-mocha`
 
 ## Layout variants
 

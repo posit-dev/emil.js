@@ -272,6 +272,10 @@ describe('bundled themes', () => {
     'editorial',
     'solarized-dark',
     'solarized-light',
+    'nord',
+    'dracula',
+    'catppuccin-latte',
+    'catppuccin-mocha',
   ])('%s has no lint errors or warnings', (name) => {
     const css = read(`../src/themes/${name}.css`);
     const bad = lintTheme(css, {

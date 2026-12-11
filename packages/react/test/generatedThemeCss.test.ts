@@ -38,6 +38,10 @@ describe('generated theme CSS matches its sources', () => {
     'editorial',
     'solarized-dark',
     'solarized-light',
+    'nord',
+    'dracula',
+    'catppuccin-latte',
+    'catppuccin-mocha',
   ])('BUNDLED_THEME_CSS embeds the %s theme file', (name) => {
     expect(BUNDLED_THEME_CSS[name]).toBe(
       read(`../../themes/src/themes/${name}.css`),

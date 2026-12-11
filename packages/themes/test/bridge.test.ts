@@ -44,6 +44,10 @@ const themeNames = [
   'editorial',
   'solarized-dark',
   'solarized-light',
+  'nord',
+  'dracula',
+  'catppuccin-latte',
+  'catppuccin-mocha',
 ] as const;
 const ownCss = (name: string) => `${rulesCss}\n${ownFileCss(name)}`;
 const resolvedCss = (name: string) =>

@@ -1,0 +1,34 @@
+/*
+ * Catppuccin Mocha (the Catppuccin palette's dark flavor, MIT), selected via
+ * document `theme: catppuccin-mocha`. Palette-only override: `@emiljs/cli`
+ * always loads `base/rules.css` + `themes/default.css` first, so every other
+ * token falls through from the default theme.
+ *
+ * Every value below is an unmodified Catppuccin color. All pairs clear WCAG AA
+ * with the stock colors: `text` on `base` is 11.3:1, `subtext0` muted text is
+ * 5.7:1 on `surface0`, and the callout colors are at least 7:1.
+ */
+.emiljs {
+  color-scheme: dark;
+
+  --emiljs-bg: #1e1e2e; /* base */
+  --emiljs-fg: #cdd6f4; /* text */
+  --emiljs-accent: #89b4fa; /* blue */
+  --emiljs-muted: #a6adc8; /* subtext0 */
+  --emiljs-link: #89b4fa; /* blue */
+  --emiljs-header-color: #cdd6f4; /* text */
+  --emiljs-code-bg: #313244; /* surface0 */
+  --emiljs-margin-bg: #11111b; /* crust */
+
+  --emiljs-callout-note-color: #89b4fa; /* blue */
+  --emiljs-callout-tip-color: #a6e3a1; /* green */
+  --emiljs-callout-warning-color: #f9e2af; /* yellow */
+  --emiljs-callout-caution-color: #fab387; /* peach */
+  --emiljs-callout-important-color: #f38ba8; /* red */
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
