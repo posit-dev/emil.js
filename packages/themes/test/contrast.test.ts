@@ -21,6 +21,7 @@ const themeNames = [
   'nord',
   'catppuccin-latte',
   'catppuccin-mocha',
+  'dracula',
 ] as const;
 type ThemeName = (typeof themeNames)[number];
 

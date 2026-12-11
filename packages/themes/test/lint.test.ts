@@ -275,6 +275,7 @@ describe('bundled themes', () => {
     'nord',
     'catppuccin-latte',
     'catppuccin-mocha',
+    'dracula',
   ])('%s has no lint errors or warnings', (name) => {
     const css = read(`../src/themes/${name}.css`);
     const bad = lintTheme(css, {

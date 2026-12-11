@@ -17,6 +17,7 @@ Select with `theme: <name>` in the document frontmatter.
 - `nord`
 - `catppuccin-latte`
 - `catppuccin-mocha`
+- `dracula`
 
 ## Layout variants
 

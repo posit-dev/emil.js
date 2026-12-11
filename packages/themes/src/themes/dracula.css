@@ -1,0 +1,37 @@
+/*
+ * Dracula (Zeno Rocha's palette, MIT), selected via document `theme: dracula`.
+ * Palette-only override: `@emiljs/cli` always loads `base/rules.css` +
+ * `themes/default.css` first, so every other token falls through from the
+ * default theme.
+ *
+ * The stock `comment` color (#6272a4) is only 3.5:1 on the background, so muted
+ * text is a lighter shade of it (#bfc7e0, 8.5:1). Every other value is an
+ * unmodified Dracula color except the margin, which is Dracula's "darker"
+ * background shade.
+ */
+.emiljs {
+  color-scheme: dark;
+
+  --emiljs-bg: #282a36; /* background */
+  --emiljs-fg: #f8f8f2; /* foreground */
+  --emiljs-accent: #bd93f9; /* purple */
+  --emiljs-muted: #bfc7e0; /* lightened comment */
+  --emiljs-link: #8be9fd; /* cyan */
+  --emiljs-header-color: #f8f8f2; /* foreground */
+  --emiljs-code-bg: #44475a; /* current line */
+  --emiljs-margin-bg: #21222c;
+
+  /* The shared callout defaults fall under 3:1 on the background, so each kind
+   * takes a Dracula color (all at least 4.5:1). */
+  --emiljs-callout-note-color: #8be9fd; /* cyan */
+  --emiljs-callout-tip-color: #50fa7b; /* green */
+  --emiljs-callout-warning-color: #f1fa8c; /* yellow */
+  --emiljs-callout-caution-color: #ffb86c; /* orange */
+  --emiljs-callout-important-color: #ff5555; /* red */
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}

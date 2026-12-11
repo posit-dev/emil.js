@@ -41,6 +41,7 @@ describe('generated theme CSS matches its sources', () => {
     'nord',
     'catppuccin-latte',
     'catppuccin-mocha',
+    'dracula',
   ])('BUNDLED_THEME_CSS embeds the %s theme file', (name) => {
     expect(BUNDLED_THEME_CSS[name]).toBe(
       read(`../../themes/src/themes/${name}.css`),

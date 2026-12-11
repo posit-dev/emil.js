@@ -24,6 +24,7 @@ const decks = [
   { name: 'nord', file: 'deck-nord.md' },
   { name: 'catppuccin-latte', file: 'deck-catppuccin-latte.md' },
   { name: 'catppuccin-mocha', file: 'deck-catppuccin-mocha.md' },
+  { name: 'dracula', file: 'deck-dracula.md' },
   { name: 'custom', file: 'deck-custom.md' },
   { name: 'layered', file: 'deck-layered.md' },
   { name: 'autoplay', file: 'deck-autoplay.md' },
