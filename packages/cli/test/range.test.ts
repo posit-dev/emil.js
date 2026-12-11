@@ -19,6 +19,10 @@ describe('parseRange', () => {
     expect(parseRange('3-1', 5)).toEqual([1, 2, 3]);
   });
 
+  test('accepts a bare number (cac coerces "--range 19" to 19)', () => {
+    expect(parseRange(19, 20)).toEqual([19]);
+  });
+
   test('throws on a malformed token', () => {
     expect(() => parseRange('1-a', 5)).toThrow(/Invalid --range/);
   });

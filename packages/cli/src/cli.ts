@@ -332,6 +332,8 @@ export function createCli() {
         if (options.format) {
           options.format = options.format.toLowerCase() as ExportFormat;
         }
+        // cac turns numeric-looking values into numbers ("--range 19" -> 19).
+        if (options.range != null) options.range = String(options.range);
         const written = await exportDeck(input, options);
         const lines = [
           `Exported ${written.length} file(s):`,
