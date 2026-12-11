@@ -144,6 +144,17 @@ footer: "variant: section"
 
 ***
 
+## Table column widths and row heights
+
+::: {left=5 top=28 width=90 height=45 col-widths="50 30 20" row-heights="25 35 40"}
+| Challenge | Solution | Tool |
+|---|---|---|
+| Slow builds | Cache the parse | `emiljs build` |
+| Drifting layouts | Fixed canvas | `emiljs dev` |
+:::
+
+***
+
 ## Text formatting
 
 This is ~~wrong~~ correct. Water is H~2~O and E = mc^2^.

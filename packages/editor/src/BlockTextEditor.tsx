@@ -50,7 +50,9 @@ import { useEmilDeck } from '@emiljs/react';
 import {
   blockText,
   isFencedWrapper,
+  readTableSizing,
   replaceBlockText,
+  setTableSizing,
   wrapBlockText,
 } from './blocks.js';
 import {
@@ -349,6 +351,18 @@ export function BlockTextEditor({
       const rowHeights = initialRows.map(
         (row) => (row as HTMLElement).offsetHeight,
       );
+      // Authored `col-widths`/`row-heights` (SPEC A48) on the table's
+      // wrapper fence. They are kept one value per column/row while the grid
+      // adds and removes them (a count mismatch is a build error), and written
+      // back on commit. A list that does not match the table to begin with is
+      // left as authored.
+      const authored = wrapped
+        ? readTableSizing(blockText(slide.source, target.block).split('\n')[0]!)
+        : {};
+      const authoredCols =
+        authored.cols?.length === colWidths.length ? authored.cols : undefined;
+      const authoredRows =
+        authored.rows?.length === rowHeights.length ? authored.rows : undefined;
       let inputs: HTMLInputElement[][] = [];
       let suppressBlur = false;
 
@@ -478,6 +492,7 @@ export function BlockTextEditor({
           mutateGrid(at, ci, () => {
             values.splice(at, 0, new Array(values[0]?.length ?? 1).fill(''));
             rowHeights.splice(at, 0, rowHeights[ri] ?? 24);
+            authoredRows?.splice(at, 0, authoredRows[ri] ?? 1);
           });
         },
         deleteRow() {
@@ -486,6 +501,7 @@ export function BlockTextEditor({
           mutateGrid(ri - 1, ci, () => {
             values.splice(ri, 1);
             rowHeights.splice(ri, 1);
+            authoredRows?.splice(ri, 1);
           });
         },
         addColumn(where = 'right') {
@@ -499,6 +515,7 @@ export function BlockTextEditor({
             ]);
             aligns.splice(at, 0, 'left');
             colWidths.splice(at, 0, colWidths[ci] ?? 80);
+            authoredCols?.splice(at, 0, authoredCols[ci] ?? 1);
           });
         },
         deleteColumn() {
@@ -508,6 +525,7 @@ export function BlockTextEditor({
             values = values.map((row) => row.filter((_, i) => i !== ci));
             aligns.splice(ci, 1);
             colWidths.splice(ci, 1);
+            authoredCols?.splice(ci, 1);
           });
         },
         setAllColumnsAlign(align) {
@@ -537,9 +555,19 @@ export function BlockTextEditor({
         tableCommitted = true;
         syncValuesFromInputs();
         const nextInner = tableMarkdown(values, aligns);
-        const nextBlockText = wrapped
+        let nextBlockText = wrapped
           ? wrapBlockText(slide.source, target.block, nextInner)
           : nextInner;
+        if (wrapped) {
+          const [openLine, ...rest] = nextBlockText.split('\n');
+          nextBlockText = [
+            setTableSizing(openLine!, {
+              cols: authoredCols,
+              rows: authoredRows,
+            }),
+            ...rest,
+          ].join('\n');
+        }
         const next = replaceBlockText(
           slide.source,
           target.block,

@@ -522,6 +522,9 @@ const SANITIZE_OPTIONS: IOptions = {
     'tr',
     'th',
     'td',
+    // Table column/row sizing (SPEC A48): `<colgroup><col style="--emiljs-col-w">`.
+    'colgroup',
+    'col',
     'span',
     'br',
     // `div` (issue #117's fenced-div wrapper) needs `class`/`id` from the
@@ -655,6 +658,8 @@ const SANITIZE_OPTIONS: IOptions = {
       '--emiljs-pos-crop-sy': [/^\d+(\.\d+)?$/],
       '--emiljs-pos-crop-ox': [/^\d+(\.\d+)?%$/],
       '--emiljs-pos-crop-oy': [/^\d+(\.\d+)?%$/],
+      '--emiljs-col-w': [/^\d+(\.\d+)?%$/],
+      '--emiljs-row-h': [/^\d+(\.\d+)?$/],
     },
     th: { 'text-align': [/^(left|right|center)$/] },
     td: { 'text-align': [/^(left|right|center)$/] },
@@ -1473,6 +1478,119 @@ function transformCallouts(tokens: Token[], defaults: CalloutDefaults): void {
 }
 
 /**
+ * Table column widths and row heights (SPEC A48, issue #580): a fenced div
+ * whose only block child is a pipe table may carry `col-widths` and
+ * `row-heights`, each a list of percentages written space-separated
+ * (`"49 35 16"`; commas and square brackets are read too, so Quarto's
+ * `[49,35,16]` form works). Both are consumed from the div (never emitted
+ * literally, the substitution A13/A39 perform). Widths become a `<colgroup>`
+ * of `<col>`s carrying `--emiljs-col-w`, heights a unitless `--emiljs-row-h`
+ * (percent of the table's height) on each `<tr>`; the lists are normalized to
+ * total 100. `col-widths="auto"` or `"false"` means no widths.
+ */
+function parseSizeList(name: string, value: string, count: number): number[] {
+  const body = value
+    .trim()
+    .replace(/^\[([^\]]*)\]$/, '$1')
+    .trim();
+  const parts = body === '' ? [] : body.split(/[\s,]+/);
+  const nums = parts.map(Number);
+  if (!nums.length || nums.some((n) => !Number.isFinite(n) || n <= 0)) {
+    throw new Error(
+      `${name} must be a list of positive numbers like "49 35 16", got "${value}"`,
+    );
+  }
+  if (nums.length !== count) {
+    throw new Error(
+      `${name} has ${nums.length} values but the table has ${count}`,
+    );
+  }
+  const total = nums.reduce((a, b) => a + b, 0);
+  return nums.map((n) => Math.round((n / total) * 1e6) / 1e4);
+}
+
+function transformTableSizing(tokens: Token[]): void {
+  for (let i = 0; i < tokens.length; i++) {
+    const open = tokens[i]!;
+    if (open.type !== 'container_div_open') continue;
+    const take = (name: string): string | null => {
+      const value = open.attrGet(name);
+      if (value != null) {
+        const attrs = open.attrs!;
+        attrs.splice(
+          attrs.findIndex(([n]) => n === name),
+          1,
+        );
+      }
+      return value;
+    };
+    const colAttr = take('col-widths');
+    const rowAttr = take('row-heights');
+    if (colAttr == null && rowAttr == null) continue;
+    const noCols = colAttr != null && /^\s*(auto|false)\s*$/.test(colAttr);
+    if ((colAttr == null || noCols) && rowAttr == null) continue;
+
+    let close = -1;
+    for (let j = i + 1; j < tokens.length; j++) {
+      if (
+        tokens[j]!.type === 'container_div_close' &&
+        tokens[j]!.level === open.level
+      ) {
+        close = j;
+        break;
+      }
+    }
+    const table = tokens[i + 1];
+    const tableClose = tokens[close - 1];
+    const soleTable =
+      close !== -1 &&
+      table?.type === 'table_open' &&
+      tableClose?.type === 'table_close' &&
+      !tokens
+        .slice(i + 2, close - 1)
+        .some((t) => t.type === 'table_close' && t.level === table.level);
+    if (!soleTable) {
+      throw new Error(
+        'col-widths and row-heights need a fenced div whose only content is a table',
+      );
+    }
+    const inTable = tokens.slice(i + 1, close);
+    const rows = inTable.filter((t) => t.type === 'tr_open');
+    // Columns are the cells of the first row (the header row).
+    let cellCount = 0;
+    for (let j = inTable.indexOf(rows[0]!) + 1; j < inTable.length; j++) {
+      const t = inTable[j]!;
+      if (t.type === 'tr_close') break;
+      if (t.type === 'th_open' || t.type === 'td_open') cellCount++;
+    }
+
+    if (colAttr != null && !noCols) {
+      const widths = parseSizeList('col-widths', colAttr, cellCount);
+      const group = new Token('colgroup_open', 'colgroup', 1);
+      group.block = true;
+      group.level = table.level + 1;
+      const cols = widths.map((w) => {
+        const col = new Token('col', 'col', 0);
+        col.block = true;
+        col.level = table.level + 2;
+        col.attrSet('style', `--emiljs-col-w: ${w}%`);
+        return col;
+      });
+      const groupClose = new Token('colgroup_close', 'colgroup', -1);
+      groupClose.block = true;
+      groupClose.level = table.level + 1;
+      tokens.splice(i + 2, 0, group, ...cols, groupClose);
+    }
+    if (rowAttr != null) {
+      const heights = parseSizeList('row-heights', rowAttr, rows.length);
+      rows.forEach((tr, k) =>
+        tr.attrSet('style', `--emiljs-row-h: ${heights[k]}`),
+      );
+    }
+  }
+}
+
+/**
  * Quarto's tabsets (SPEC A40): a fenced div with the class `panel-tabset`
  * splits at the headings of its first direct-child heading level, and each
  * heading plus the content up to the next one is wrapped in a generated
@@ -1705,6 +1823,7 @@ export function renderMarkdown(
   const tokens = parser.parse(source, {});
   wrapImageCaptions(tokens);
   transformCallouts(tokens, callouts);
+  transformTableSizing(tokens);
   transformTabsets(tokens);
   processAttributeTokens(tokens);
   // After `processAttributeTokens`, which consumes an authored `hidden` (SPEC

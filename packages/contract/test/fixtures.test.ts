@@ -65,6 +65,7 @@ describe('fixtures are consumable by an external runner', () => {
       '54-step-numbering',
       '55-step-constructs',
       '56-extension-fence',
+      '57-table-sizing',
     ]);
   });
 

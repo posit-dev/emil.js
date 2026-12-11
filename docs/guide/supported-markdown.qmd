@@ -29,6 +29,26 @@ Incremental (one-item-at-a-time) lists are not yet supported; see [issue #185](h
 
 Pipe tables with column alignment (`:---`, `:---:`, `---:`) are fully supported.
 
+### Column widths and row heights
+
+A table sizes to its content by default. To set the proportions, wrap the table in a fenced div and give the fence `col-widths`, `row-heights`, or both. Each is a space-separated list of percentages, one per column (or one per row, header row first):
+
+```markdown
+::: {left=5 top=28 width=90 height=45 col-widths="50 30 20" row-heights="25 35 40"}
+| Challenge | Solution | Tool |
+|---|---|---|
+| Slow builds | Cache the parse | `emiljs build` |
+| Drifting layouts | Fixed canvas | `emiljs dev` |
+:::
+```
+
+- Commas and square brackets are read too, so `col-widths="[50,30,20]"` works. `col-widths="auto"` or `"false"` means "size to content".
+- In a Quarto document, write `tbl-colwidths` as you always do: `format: emiljs` turns the widths Quarto resolves into `col-widths` for you. `row-heights` has no Quarto equivalent, so write it on the caption line (`: Caption {row-heights="40 60"}`) or on a div around the table.
+- The lists are shares, normalized to total 100: `1 1 2` means the same as `25 25 50`.
+- The number of values must match the table's columns (or rows, header included), and the div must hold only the table. Otherwise the build fails with a message saying which.
+- Column widths work on any table. A row height is a share of the table's height, so it needs a definite one: put the table in a positioned wrapper that has both `width` and `height`, as above. In flow, rows size to their content. A row never gets shorter than its content, so a share smaller than the text needs is raised to fit.
+- The editor keeps both lists in step when you add or remove a row or column in the table grid.
+
 ## Layout: asides, callouts, overflow
 
 Quarto's `.aside` and `.callout-note` (and the other callout variants) are just a class on a fenced div (`::: {.aside}` … `:::`), no special syntax beyond emil.js's general class mechanism. The five callout types (`.callout-note`, `-tip`, `-warning`, `-caution`, `-important`) follow Quarto's [callouts](https://quarto.org/docs/authoring/callouts.html). Each gets a type color, an icon and a title: the first-child heading, else a `title="..."` attribute, else the type's name (English only for now).
