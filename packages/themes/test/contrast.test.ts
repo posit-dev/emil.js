@@ -19,6 +19,8 @@ const themeNames = [
   'solarized-dark',
   'solarized-light',
   'nord',
+  'catppuccin-latte',
+  'catppuccin-mocha',
 ] as const;
 type ThemeName = (typeof themeNames)[number];
 

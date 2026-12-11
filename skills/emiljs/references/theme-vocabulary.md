@@ -15,6 +15,8 @@ Select with `theme: <name>` in the document frontmatter.
 - `solarized-dark`
 - `solarized-light`
 - `nord`
+- `catppuccin-latte`
+- `catppuccin-mocha`
 
 ## Layout variants
 

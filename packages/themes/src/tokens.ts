@@ -357,6 +357,8 @@ export const BUNDLED_THEMES = [
   'solarized-dark',
   'solarized-light',
   'nord',
+  'catppuccin-latte',
+  'catppuccin-mocha',
 ] as const;
 
 /**
