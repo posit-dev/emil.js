@@ -111,6 +111,7 @@ Update: the design changed from an extension (Lua plus a Pandoc template) to a b
 Package: `@emiljs/convert`.
 Deliverable: best-effort reveal/Slidev/Marp → `emil.js` source, unmapped features emitted as flagged TODOs.
 Gate: a representative deck from each source converts to human-editable, conformant `emil.js` source.
+Note: the package exists and has a Keynote (`.key`) converter, which is not one of the three sources above (see `~/Desktop/plans/2026-12-11-keynote-converter.md`); the reveal.js, Slidev and Marp converters are not started.
 Note: Quarto revealjs `.qmd` conversion started as an agent skill (`skills/emiljs-from-quarto`, #500), not as a converter. A deterministic Quarto adapter in `@emiljs/convert` is still open and would implement that skill's mapping; #53 (reveal.js HTML) is a different input.
 
 ### Stage 7 — Direct manipulation (next up, pulled forward)

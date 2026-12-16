@@ -1,0 +1,28 @@
+{
+  "name": "@emiljs/convert",
+  "version": "0.0.0",
+  "description": "Converters that read another deck format and emit emil.js source. Starts with Keynote (.key).",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
