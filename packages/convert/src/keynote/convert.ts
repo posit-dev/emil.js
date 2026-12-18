@@ -144,6 +144,7 @@ export function convertKey(
       typography.push(`letter-spacing:${round2(props.tracking)}em`);
     if (props.caps === 'upper') typography.push('text-transform:uppercase');
     if (props.caps === 'small') typography.push('font-variant-caps:small-caps');
+    if (props.caps === 'title') typography.push('text-transform:capitalize');
     if (props.unknownCaps)
       note(`capitalisation style ${props.unknownCaps} is not converted`);
     const lines = [

@@ -175,7 +175,8 @@ describe('character properties', () => {
     expect(charProps(parsed({ 14: f32(5) }))).toEqual({ shift: 5 });
     expect(charProps(parsed({ 13: varint(1) }))).toEqual({ caps: 'upper' });
     expect(charProps(parsed({ 13: varint(2) }))).toEqual({ caps: 'small' });
-    expect(charProps(parsed({ 13: varint(3) }))).toEqual({ unknownCaps: 3 });
+    expect(charProps(parsed({ 13: varint(3) }))).toEqual({ caps: 'title' });
+    expect(charProps(parsed({ 13: varint(9) }))).toEqual({ unknownCaps: 9 });
     expect(charProps(parsed({ 10: varint(0), 11: varint(0) }))).toEqual({});
   });
 

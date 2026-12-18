@@ -242,7 +242,7 @@ export function weightOf(font: string, bold: number | boolean): number {
  * What a character-properties message (field 11 of a paragraph style or a character style) sets.
  * Only the attributes it holds are present, so a character style reads as an override.
  * Fields: 1 bold, 2 italic, 3 size, 5 font, 7 colour, 10 baseline (1 super, 2 sub), 11 underline,
- * 12 strikethrough, 13 capitalisation (1 all caps, 2 small caps), 14 baseline shift in points
+ * 12 strikethrough, 13 capitalisation (1 all caps, 2 small caps, 3 title case), 14 baseline shift in points
  * (raised is positive), 27 tracking, 46 fill. Underline 1 is the only underline seen (single).
  */
 export interface CharProps {
@@ -251,7 +251,7 @@ export interface CharProps {
   baseline?: 'super' | 'sub';
   /** Points above the baseline. */
   shift?: number;
-  caps?: 'upper' | 'small';
+  caps?: 'upper' | 'small' | 'title';
   /** A capitalisation code that was not recognised. */
   unknownCaps?: number;
   size?: number;
@@ -286,6 +286,7 @@ export function charProps(chars: Msg): CharProps {
   const caps = num(chars, 13);
   if (caps === 1) out.caps = 'upper';
   else if (caps === 2) out.caps = 'small';
+  else if (caps === 3) out.caps = 'title';
   else if (caps) out.unknownCaps = caps;
   const fill = chars[46]?.[0] ? fillCss(sub(chars, 46)) : undefined;
   if (fill?.gradient) out.gradient = fill.gradient;

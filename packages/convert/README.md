@@ -34,7 +34,7 @@ The output is static: Keynote's text styles become one class per style in `keyno
 
 ### Not converted yet
 
-Shapes, tables, paragraph spacing and line height, font families, title-case capitalisation, speaker notes, transitions and builds. The plan is that each of these gets a line in a `report.md` and is left out, never flattened to an image. The report is not written yet, and `ConvertResult.notes` is the list it will be built from.
+Shapes, tables, paragraph spacing and line height, font families, speaker notes, transitions and builds. The plan is that each of these gets a line in a `report.md` and is left out, never flattened to an image. The report is not written yet, and `ConvertResult.notes` is the list it will be built from.
 
 ## Fixtures and the fidelity harness
 
