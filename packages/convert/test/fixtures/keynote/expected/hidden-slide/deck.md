@@ -23,9 +23,11 @@ background: "linear-gradient(#ffffff, #ffffff)"
 hidden: true
 ---
 
-::: {left=5.37 top=30.34 width=89.26 height=62.5 .kn-box-top-left}
-Second {.kn-body}
+:::: {left=5.37 top=30.34 width=89.26 height=62.5 .kn-box-top-left}
+::: {.kn-body .kn-list}
+- Second
 :::
+::::
 
 ::: {left=5.37 top=4.51 width=89.26 height=10.42 .kn-box-top-left}
 # Hidden two {.kn-title-small}
@@ -37,9 +39,11 @@ Second {.kn-body}
 background: "linear-gradient(#ffffff, #ffffff)"
 ---
 
-::: {left=5.37 top=30.34 width=89.26 height=62.5 .kn-box-top-left}
-Third {.kn-body}
+:::: {left=5.37 top=30.34 width=89.26 height=62.5 .kn-box-top-left}
+::: {.kn-body .kn-list}
+- Third
 :::
+::::
 
 ::: {left=5.37 top=4.51 width=89.26 height=10.42 .kn-box-top-left}
 # Visible three {.kn-title-small}

@@ -31,6 +31,8 @@ export interface Frame {
   y: number;
   w: number;
   h: number;
+  /** The box sizes itself to its text, so its text must not wrap. */
+  fitted?: boolean;
 }
 
 export interface SlideSize {
@@ -118,6 +120,29 @@ export function drawableOf(type: number, m: Msg): Message | undefined {
 
 export const frameOf = (type: number, m: Msg): Frame | undefined =>
   geometry(sub(drawableOf(type, m), 1));
+
+/**
+ * The frame of a free text box (type 2011). A box that sizes itself to its text (one made by
+ * script, or an auto-sized one) stores a width, a height or both as 0 in its geometry. The size
+ * that fits the text is the size of its path (1.3.5.2), so use that for whichever is 0. A box with
+ * no width at all is left out.
+ */
+export function textBoxFrame(m: Msg): Frame | undefined {
+  const g = sub(drawableOf(TYPE.shape, m), 1);
+  const pos = sub(g, 1);
+  const size = sub(g, 2);
+  const natural = at(m, 1, 3, 5, 2);
+  const w = num(size, 1) || num(natural, 1);
+  if (!g || !w) return undefined;
+  return {
+    x: num(pos, 1),
+    y: num(pos, 2),
+    w,
+    h: num(size, 2) || num(natural, 2),
+    // A width taken from the text is exactly as wide as the text was in Keynote's font.
+    ...(num(size, 1) ? {} : { fitted: true }),
+  };
+}
 
 /** Alt text of an image: drawable field 8 (accessibility description). */
 export const altTextOf = (m: Msg): string => str(sub(m, 1), 8) ?? '';
@@ -213,6 +238,64 @@ export function weightOf(font: string, bold: number | boolean): number {
   return bold ? 700 : 400;
 }
 
+/**
+ * What a character-properties message (field 11 of a paragraph style or a character style) sets.
+ * Only the attributes it holds are present, so a character style reads as an override.
+ * Fields: 1 bold, 2 italic, 3 size, 5 font, 7 colour, 10 baseline (1 super, 2 sub), 11 underline,
+ * 12 strikethrough, 13 capitalisation (1 all caps, 2 small caps), 14 baseline shift in points
+ * (raised is positive), 27 tracking, 46 fill. Underline 1 is the only underline seen (single).
+ */
+export interface CharProps {
+  underline?: boolean;
+  strike?: boolean;
+  baseline?: 'super' | 'sub';
+  /** Points above the baseline. */
+  shift?: number;
+  caps?: 'upper' | 'small';
+  /** A capitalisation code that was not recognised. */
+  unknownCaps?: number;
+  size?: number;
+  /** CSS weight: set when the style names a font or a bold flag. */
+  weight?: number;
+  italic?: boolean;
+  /** letter-spacing, in em. */
+  tracking?: number;
+  color?: string;
+  gradient?: string;
+}
+
+export function charProps(chars: Msg): CharProps {
+  const out: CharProps = {};
+  if (!chars) return out;
+  const size = num(chars, 3);
+  if (size) out.size = size;
+  const bold = chars[1]?.[0] ? num(chars, 1) !== 0 : undefined;
+  const font = str(chars, 5);
+  if (bold !== undefined || font !== undefined)
+    out.weight = weightOf(font ?? '', bold ?? false);
+  if (chars[2]?.[0]) out.italic = num(chars, 2) !== 0;
+  const tracking = num(chars, 27);
+  if (tracking) out.tracking = tracking;
+  if (num(chars, 11)) out.underline = true;
+  if (num(chars, 12)) out.strike = true;
+  const baseline = num(chars, 10);
+  if (baseline === 1) out.baseline = 'super';
+  else if (baseline === 2) out.baseline = 'sub';
+  const shift = num(chars, 14);
+  if (shift) out.shift = shift;
+  const caps = num(chars, 13);
+  if (caps === 1) out.caps = 'upper';
+  else if (caps === 2) out.caps = 'small';
+  else if (caps) out.unknownCaps = caps;
+  const fill = chars[46]?.[0] ? fillCss(sub(chars, 46)) : undefined;
+  if (fill?.gradient) out.gradient = fill.gradient;
+  else {
+    const color = fill?.color ?? colorCss(sub(chars, 7));
+    if (color) out.color = color;
+  }
+  return out;
+}
+
 /** Style id of the first paragraph of a text storage message: storage.5 entries { 1: char index, 2: { 1: style id } }. */
 export function firstParagraphStyle(storage: Msg): number | undefined {
   const first = subs(sub(storage, 5), 1)[0];
@@ -268,5 +351,5 @@ export const frameAttrs = (
   `left=${pct((x / slide.width) * 100)}`,
   `top=${pct((y / slide.height) * 100)}`,
   `width=${pct((w / slide.width) * 100)}`,
-  `height=${pct((h / slide.height) * 100)}`,
+  ...(h > 0 ? [`height=${pct((h / slide.height) * 100)}`] : []),
 ];

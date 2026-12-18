@@ -22,14 +22,19 @@ The output is static: Keynote's text styles become one class per style in `keyno
 ### What converts
 
 - Slide order, size (a non-16:9 deck sets `aspect`) and skipped slides (`hidden: true`).
-- Title and body placeholders, free text boxes, and their paragraph styles: size, weight, italic, alignment, colour or gradient fill, tracking and vertical anchor.
+- Title and body placeholders, free text boxes (at their own frame), and their paragraph styles: size, weight, italic, alignment, colour or gradient fill, tracking, vertical anchor and insets.
+- Paragraphs, with a class per paragraph style, and soft line breaks.
+- Character runs: bold and italic as Markdown emphasis, and a size, colour, gradient, tracking or other weight as a bracketed span with a `.kn-run-N` class.
+- Underline, strikethrough, superscript, subscript, a baseline shift, all caps and small caps, as a span class (or the paragraph's class when the whole paragraph has it), and links as Markdown links.
+- Bullet and numbered lists, nested by list level, with the number format (`1.`, `1)`, `(1)`, `I.`, `i.`, `A.`, `a.`), a custom bullet character and a bullet colour. An image bullet is a plain bullet. A paragraph with a list level but no list is indented. Anything approximated is a line in `ConvertResult.notes`.
+- Override styles: a paragraph, character or list style that only changes some properties is filled in from the style it overrides.
 - Images, with alt text, frame, mask and clipping to the slide.
 - Slide and layout backgrounds, solid or gradient.
 - Layouts, as a skeleton slide each with `layout-name` and placeholders.
 
 ### Not converted yet
 
-Shapes, tables, per-run text styles, bullets and lists, speaker notes, transitions and builds. The plan is that each of these gets a line in a `report.md` and is left out, never flattened to an image. The report is not written yet, and `ConvertResult.notes` is the list it will be built from.
+Shapes, tables, paragraph spacing and line height, font families, title-case capitalisation, speaker notes, transitions and builds. The plan is that each of these gets a line in a `report.md` and is left out, never flattened to an image. The report is not written yet, and `ConvertResult.notes` is the list it will be built from.
 
 ## Fixtures and the fidelity harness
 

@@ -43,13 +43,6 @@
   color:#d5d5d5;
 }
 
-.emiljs .slide .kn-box-top-left {
-  display:flex;
-  flex-direction:column;
-  justify-content:flex-start;
-  text-align:left;
-}
-
 .emiljs .slide .kn-title {
   font-size:77.33px;
   font-weight:600;
@@ -93,6 +86,13 @@
   line-height:1.2;
   margin:0;
   color:#ffffff;
+}
+
+.emiljs .slide .kn-box-top-left {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  text-align:left;
 }
 
 .emiljs .slide .kn-section {
