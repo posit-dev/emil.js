@@ -39,6 +39,13 @@
   text-align:left;
 }
 
+.emiljs .slide .kn-box-top-center {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  text-align:center;
+}
+
 .emiljs .slide .kn-box-bottom-center {
   display:flex;
   flex-direction:column;
@@ -78,13 +85,6 @@
   line-height:1.2;
   margin:0;
   color:#000000;
-}
-
-.emiljs .slide .kn-box-top-center {
-  display:flex;
-  flex-direction:column;
-  justify-content:flex-start;
-  text-align:center;
 }
 
 .emiljs .slide .kn-quote {
