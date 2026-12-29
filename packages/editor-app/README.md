@@ -10,7 +10,7 @@ pnpm --filter @emiljs/editor-app dev
 
 Open the printed URL. A browser tab starts with the built-in starter deck (the showcase deck, `examples/showcase-deck/deck.md`) and has no folder access, so it cannot open or save decks: use the desktop app for that.
 
-**How to use the editor is documented in the user guide**, the **Editor** section of the docs site ([emilhvitfeldt.github.io/emil.js/editor](https://emilhvitfeldt.github.io/emil.js/editor/index.html), sources in `docs/editor/`). It covers the window, selecting, moving, resizing and rotating (with the modifier keys), editing text, slides and layouts, adding elements, backgrounds, rulers, grid and guides, speaker notes and presenting, and files and saving. This README is for contributors, so it does not repeat the guide. Keep the two in step: a new editor action, gesture, shortcut or toolbar control updates the guide page, the shortcut and gesture tables below, and any screenshot of the UI it changes (see [User guide and screenshots](#user-guide-and-screenshots)).
+**How to use the editor is documented in the user guide**, the **Editor** section of the docs site ([posit-dev.github.io/emil.js/editor](https://posit-dev.github.io/emil.js/editor/index.html), sources in `docs/editor/`). It covers the window, selecting, moving, resizing and rotating (with the modifier keys), editing text, slides and layouts, adding elements, backgrounds, rulers, grid and guides, speaker notes and presenting, and files and saving. This README is for contributors, so it does not repeat the guide. Keep the two in step: a new editor action, gesture, shortcut or toolbar control updates the guide page, the shortcut and gesture tables below, and any screenshot of the UI it changes (see [User guide and screenshots](#user-guide-and-screenshots)).
 
 Where the interaction code lives:
 
@@ -34,7 +34,7 @@ pnpm --filter @emiljs/editor-app tauri dev
 
 **The editor reads the built packages**, not their sources: `@emiljs/themes` (its CSS, `vocabulary.css`) and `@emiljs/react` (which embeds the theme CSS as `generated/themeCss.ts`, and the CLI embeds it too) resolve to `dist`. After changing theme CSS, run `pnpm build` (or `pnpm --filter @emiljs/themes build` then `pnpm --filter @emiljs/react build`) before `tauri dev` will show it. A stale `dist` can show an old rule next to a new one, for example a placeholder prompt drawn twice.
 
-This opens the same web app in a native Tauri window (`src-tauri/`), whose menu bar carries the actions a browser tab shows as toolbar buttons (see [Native menu structure](#native-menu-structure-issue-362)). The desktop app is the one that reads and writes deck folders (`storage/tauriAdapter.ts`) and is what the guide's [Files and saving](https://emilhvitfeldt.github.io/emil.js/editor/files.html) page describes: open, new, save, save as, autosave, the changed-on-disk dialog, zip export and import, check assets, check overflow, recents and the launch screen.
+This opens the same web app in a native Tauri window (`src-tauri/`), whose menu bar carries the actions a browser tab shows as toolbar buttons (see [Native menu structure](#native-menu-structure-issue-362)). The desktop app is the one that reads and writes deck folders (`storage/tauriAdapter.ts`) and is what the guide's [Files and saving](https://posit-dev.github.io/emil.js/editor/files.html) page describes: open, new, save, save as, autosave, the changed-on-disk dialog, zip export and import, check assets, check overflow, recents and the launch screen.
 
 What is specific to developing it:
 

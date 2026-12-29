@@ -133,6 +133,6 @@ variant: section
 
 ## Resources
 
-- Repository: https://github.com/EmilHvitfeldt/emil.js
+- Repository: https://github.com/posit-dev/emil.js
 - Normative HTML contract: `packages/contract/SPEC.md`
 - A deck that shows every construct: `examples/showcase-deck/deck.md`

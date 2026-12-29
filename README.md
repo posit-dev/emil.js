@@ -2,7 +2,7 @@
 
 An accessible-by-default HTML slides library. Markdown in, static HTML out.
 
-📖 **[Documentation](https://emilhvitfeldt.github.io/emil.js/)**
+📖 **[Documentation](https://posit-dev.github.io/emil.js/)**
 
 - **Static-first.** Every slide's content and the print output are plain HTML+CSS: no build step or server needed to read or print a deck. Interactive navigation (keyboard stepping, deck mode) is a JavaScript enhancement layered on top.
 - **Print & PDF first-class.** Every deck prints to clean, one-slide-per-page PDF at the deck's aspect ratio, designed in from the start rather than bolted on as a broken afterthought.

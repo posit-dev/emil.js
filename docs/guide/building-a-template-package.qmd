@@ -91,7 +91,7 @@ The local-path form resolves `template.md` the same way (sibling file, `.css` �
 
 ## Default/placeholder assets (`.assets/`)
 
-A template package may also ship its own default/placeholder assets — images, for instance, a "Title with Picture" skeleton can show pre-filled instead of an empty box ([issue #270](https://github.com/EmilHvitfeldt/emil.js/issues/270)). Like `template.md`, these live in a **sibling directory** next to the CSS entry: `my-theme.css` → `my-theme.assets/`, resolved the same way (`resolveThemeAssetPath` in `packages/cli/src/theme.ts`) and needing no `package.json#exports` entry of its own — just ship the directory alongside the CSS file in the published output.
+A template package may also ship its own default/placeholder assets — images, for instance, a "Title with Picture" skeleton can show pre-filled instead of an empty box ([issue #270](https://github.com/posit-dev/emil.js/issues/270)). Like `template.md`, these live in a **sibling directory** next to the CSS entry: `my-theme.css` → `my-theme.assets/`, resolved the same way (`resolveThemeAssetPath` in `packages/cli/src/theme.ts`) and needing no `package.json#exports` entry of its own — just ship the directory alongside the CSS file in the published output.
 
 Any deck — a `template.md` skeleton or an author's own `deck.md` — references a bundled asset with the `theme:<ref>` scheme, anywhere a path is already accepted:
 
@@ -105,7 +105,7 @@ Unlike an [image placeholder block](#layout-skeletons-templatemd) (the empty-`sr
 
 ## Bundled fonts
 
-A theme ships a font by declaring a plain `@font-face` in its own CSS and pointing `src` at the `theme:` scheme, with the font file in the same sibling `.assets/` directory ([issue #269](https://github.com/EmilHvitfeldt/emil.js/issues/269)). The CSS file is the manifest, so there is no separate metadata format to write:
+A theme ships a font by declaring a plain `@font-face` in its own CSS and pointing `src` at the `theme:` scheme, with the font file in the same sibling `.assets/` directory ([issue #269](https://github.com/posit-dev/emil.js/issues/269)). The CSS file is the manifest, so there is no separate metadata format to write:
 
 ```css
 /* sunrise.css */
@@ -132,7 +132,7 @@ When themes are layered (`theme: [sunrise, overrides]`), a `theme:` reference is
 
 ## Scaffolding a package
 
-`emiljs new theme-package sunrise` writes the whole layout below, ready to edit ([issue #281](https://github.com/EmilHvitfeldt/emil.js/issues/281)):
+`emiljs new theme-package sunrise` writes the whole layout below, ready to edit ([issue #281](https://github.com/posit-dev/emil.js/issues/281)):
 
 ```
 sunrise/

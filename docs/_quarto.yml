@@ -27,7 +27,7 @@ project:
 website:
   title: 'emil.js'
   description: 'Accessible-by-default HTML slides. Markdown in, static HTML out.'
-  repo-url: https://github.com/EmilHvitfeldt/emil.js
+  repo-url: https://github.com/posit-dev/emil.js
   navbar:
     logo: assets/logo.svg
     logo-alt: emil.js
@@ -46,7 +46,7 @@ website:
         href: docs.qmd
     right:
       - icon: github
-        href: https://github.com/EmilHvitfeldt/emil.js
+        href: https://github.com/posit-dev/emil.js
         aria-label: emil.js on GitHub
 
   # The docs sidebar is organised by goal and written out so the order is the

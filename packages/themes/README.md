@@ -4,7 +4,7 @@ The theme system for emil.js: the token cascade vocabulary, bundled themes, the 
 
 > **Status:** Stage 2 + 2b complete. The class vocabulary, the CSS↔YAML bridge, the token registry, theme-aware schema generation, and nine bundled themes (`default`, `dark`, `editorial`, `solarized-dark`, `solarized-light`, `nord`, `catppuccin-latte`, `catppuccin-mocha`, `dracula`) have landed. `variant` is a list-valued, theme-defined per-slide hook (Stage 2b); `layout` was folded into it. The library bundles **no** variant vocabulary — a theme defines each variant's meaning via `[data-variant~="…"]`. Bundled themes and author-supplied themes alike are authored as **plain CSS** — there is no SCSS/Sass build step anywhere in the theme pipeline.
 
-Writing a theme? Start with the [Writing a theme](https://github.com/EmilHvitfeldt/emil.js/blob/main/docs/guide/writing-a-theme.qmd) guide: tokens vs. rules, the `var()` convention, the bounding-box limit, stability tiers, and a worked example.
+Writing a theme? Start with the [Writing a theme](https://github.com/posit-dev/emil.js/blob/main/docs/guide/writing-a-theme.qmd) guide: tokens vs. rules, the `var()` convention, the bounding-box limit, stability tiers, and a worked example.
 
 ## How it fits
 
@@ -160,4 +160,4 @@ The variants a theme offers are the ones its CSS styles (issue #552), so a theme
 
 It is a text scan, so it cannot carry a description of a variant, and it can find a selector that was not meant as one. Scanning the bundled CSS finds exactly the four starter variants the shared rules style (`content` needs no rule), and a test pins that. `emiljs lint-theme` prints the variants a file adds.
 
-`layout` was folded into `variant`: a spatial-arrangement variant is just another `data-variant` name. Two follow-ons are parked (not blocking) in [#28](https://github.com/EmilHvitfeldt/emil.js/issues/28): whether to ship a bundled baseline variant vocabulary, and spatial-arrangement variants.
+`layout` was folded into `variant`: a spatial-arrangement variant is just another `data-variant` name. Two follow-ons are parked (not blocking) in [#28](https://github.com/posit-dev/emil.js/issues/28): whether to ship a bundled baseline variant vocabulary, and spatial-arrangement variants.

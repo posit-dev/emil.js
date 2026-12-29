@@ -94,7 +94,7 @@ toc: false
       <div class="two">
         <div class="code">
           <div class="tab">terminal</div>
-<pre>git clone https://github.com/EmilHvitfeldt/emil.js
+<pre>git clone https://github.com/posit-dev/emil.js
 cd emil.js
 pnpm install
 pnpm -r build
@@ -117,7 +117,7 @@ node packages/cli/dist/bin.js dev deck.md --open</pre>
     <p class="sub">Most people begin with the CLI and the getting-started guide.</p>
     <div class="cta">
       <a class="btn primary" href="docs.html">Getting started</a>
-      <a class="btn" href="https://github.com/EmilHvitfeldt/emil.js">View on GitHub</a>
+      <a class="btn" href="https://github.com/posit-dev/emil.js">View on GitHub</a>
     </div>
   </div>
 </div>

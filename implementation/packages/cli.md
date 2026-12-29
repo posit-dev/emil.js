@@ -57,7 +57,7 @@ Because the deck is static-first and the DOM is minimal, self-contained is a **b
 
 ### M3.c — PPTX + social cards (Stage 3) ✅ (PPTX at the floor)
 - [x] EMU coordinate-mapping PPTX (1280px canvas → exact 9525 EMU/px; block-level text→text shapes, images→picture shapes, background mapped); `ogImage` (`auto`/`slide-N`, frontmatter or `--og-image`) → 1200×630 social card linked in the head.
-- **Acceptance (met):** the PPTX opens in PowerPoint with editable shapes (text is text, images are images), not one image per slide; the og-image is a valid social card. PPTX fidelity beyond block level (inline runs, CSS effects, tables/SVG/code, non-16:9) is deferred and tracked in [#40](https://github.com/EmilHvitfeldt/emil.js/issues/40).
+- **Acceptance (met):** the PPTX opens in PowerPoint with editable shapes (text is text, images are images), not one image per slide; the og-image is a valid social card. PPTX fidelity beyond block level (inline runs, CSS effects, tables/SVG/code, non-16:9) is deferred and tracked in [#40](https://github.com/posit-dev/emil.js/issues/40).
 
 ## 5. Testing
 
@@ -69,4 +69,4 @@ Because the deck is static-first and the DOM is minimal, self-contained is a **b
 ## 6. Open questions
 
 - HMR granularity: how much of Slidev's per-slide virtual-module approach to adopt vs. a simpler whole-deck reload; start simple, optimize if authoring latency warrants.
-- Whether PPTX lives here or in its own package given its size/complexity; **kept in-CLI for Stage 3** behind an internal module boundary (`src/export/pptx.ts` + `measure.ts`) so extraction is a directory move, revisit against the core-surface question (DESIGN 5.9). Deferred PPTX fidelity is tracked in [#40](https://github.com/EmilHvitfeldt/emil.js/issues/40).
+- Whether PPTX lives here or in its own package given its size/complexity; **kept in-CLI for Stage 3** behind an internal module boundary (`src/export/pptx.ts` + `measure.ts`) so extraction is a directory move, revisit against the core-surface question (DESIGN 5.9). Deferred PPTX fidelity is tracked in [#40](https://github.com/posit-dev/emil.js/issues/40).
