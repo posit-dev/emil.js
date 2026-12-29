@@ -1,0 +1,250 @@
+/* quarto syntax highlight colors */
+:root {
+  --quarto-hl-ot-color: #ecedf5;
+  --quarto-hl-al-color: #ff7a90;
+  --quarto-hl-an-color: #a3a5bb;
+  --quarto-hl-at-color: #78E2D6;
+  --quarto-hl-bn-color: #A8E16E;
+  --quarto-hl-bu-color: #78E2D6;
+  --quarto-hl-ch-color: #A8E16E;
+  --quarto-hl-cn-color: #A8E16E;
+  --quarto-hl-cf-color: #78E2D6;
+  --quarto-hl-dt-color: #78E2D6;
+  --quarto-hl-dv-color: #A8E16E;
+  --quarto-hl-do-color: #a3a5bb;
+  --quarto-hl-er-color: #ff7a90;
+  --quarto-hl-ex-color: #78E2D6;
+  --quarto-hl-fl-color: #A8E16E;
+  --quarto-hl-fu-color: #78E2D6;
+  --quarto-hl-im-color: #78E2D6;
+  --quarto-hl-in-color: #a3a5bb;
+  --quarto-hl-kw-color: #78E2D6;
+  --quarto-hl-op-color: #ecedf5;
+  --quarto-hl-pp-color: #a3a5bb;
+  --quarto-hl-re-color: #a3a5bb;
+  --quarto-hl-sc-color: #A8E16E;
+  --quarto-hl-ss-color: #A8E16E;
+  --quarto-hl-st-color: #A8E16E;
+  --quarto-hl-va-color: #ecedf5;
+  --quarto-hl-vs-color: #A8E16E;
+  --quarto-hl-wa-color: #A8E16E;
+  --quarto-hl-co-color: #a3a5bb;
+  --quarto-hl-cv-color: #a3a5bb;
+}
+
+/* other quarto variables */
+:root {
+  --quarto-font-monospace: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* syntax highlight based on Pandoc's rules */
+pre > code.sourceCode > span {
+  color: #ecedf5;
+  font-style: inherit;
+}
+
+code.sourceCode > span {
+  color: #ecedf5;
+  font-style: inherit;
+}
+
+div.sourceCode,
+div.sourceCode pre.sourceCode {
+  color: #ecedf5;
+  font-style: inherit;
+}
+
+/* Normal */
+code span {
+  color: #ecedf5;
+  font-style: inherit;
+}
+
+/* Alert */
+code span.al {
+  color: #ff7a90;
+  font-weight: bold;
+  font-style: inherit;
+}
+
+/* Annotation */
+code span.an {
+  color: #a3a5bb;
+  font-style: italic;
+}
+
+/* Attribute */
+code span.at {
+  color: #78E2D6;
+  font-style: inherit;
+}
+
+/* BaseN */
+code span.bn {
+  color: #A8E16E;
+  font-style: inherit;
+}
+
+/* BuiltIn */
+code span.bu {
+  color: #78E2D6;
+  font-style: inherit;
+}
+
+/* ControlFlow */
+code span.cf {
+  color: #78E2D6;
+  font-style: inherit;
+}
+
+/* Char */
+code span.ch {
+  color: #A8E16E;
+  font-style: inherit;
+}
+
+/* Constant */
+code span.cn {
+  color: #A8E16E;
+  font-style: inherit;
+}
+
+/* Comment */
+code span.co {
+  color: #a3a5bb;
+  font-style: italic;
+}
+
+/* CommentVar */
+code span.cv {
+  color: #a3a5bb;
+  font-style: italic;
+}
+
+/* Documentation */
+code span.do {
+  color: #a3a5bb;
+  font-style: italic;
+}
+
+/* DataType */
+code span.dt {
+  color: #78E2D6;
+  font-style: inherit;
+}
+
+/* DecVal */
+code span.dv {
+  color: #A8E16E;
+  font-style: inherit;
+}
+
+/* Error */
+code span.er {
+  color: #ff7a90;
+  font-weight: bold;
+  font-style: inherit;
+}
+
+/* Extension */
+code span.ex {
+  color: #78E2D6;
+  font-style: inherit;
+}
+
+/* Float */
+code span.fl {
+  color: #A8E16E;
+  font-style: inherit;
+}
+
+/* Function */
+code span.fu {
+  color: #78E2D6;
+  font-style: inherit;
+}
+
+/* Import */
+code span.im {
+  color: #78E2D6;
+  font-style: inherit;
+}
+
+/* Information */
+code span.in {
+  color: #a3a5bb;
+  font-style: italic;
+}
+
+/* Keyword */
+code span.kw {
+  color: #78E2D6;
+  font-style: inherit;
+}
+
+/* Operator */
+code span.op {
+  color: #ecedf5;
+  font-style: inherit;
+}
+
+/* Other */
+code span.ot {
+  color: #ecedf5;
+  font-style: inherit;
+}
+
+/* Preprocessor */
+code span.pp {
+  color: #a3a5bb;
+  font-style: inherit;
+}
+
+/* RegionMarker */
+code span.re {
+  color: #a3a5bb;
+  font-style: italic;
+}
+
+/* SpecialChar */
+code span.sc {
+  color: #A8E16E;
+  font-style: inherit;
+}
+
+/* SpecialString */
+code span.ss {
+  color: #A8E16E;
+  font-style: inherit;
+}
+
+/* String */
+code span.st {
+  color: #A8E16E;
+  font-style: inherit;
+}
+
+/* Variable */
+code span.va {
+  color: #ecedf5;
+  font-style: inherit;
+}
+
+/* VerbatimString */
+code span.vs {
+  color: #A8E16E;
+  font-style: inherit;
+}
+
+/* Warning */
+code span.wa {
+  color: #A8E16E;
+  font-weight: bold;
+  font-style: inherit;
+}
+
+.prevent-inlining {
+  content: "</";
+}
+
+/*# sourceMappingURL=ca279b8cec3e2e7a35879c8e97e7c770.css.map */

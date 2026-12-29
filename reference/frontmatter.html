@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Every document and slide key in the frontmatter.">
+
+<title>Frontmatter keys – emil.js</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-bdd79b49c852d4d493952187003286d8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-f8e9634ffb2b0a0a822e4935ff9aa9da.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../assets/logo.svg" alt="emil.js" class="navbar-logo light-content">
+    <img src="../assets/logo.svg" alt="emil.js" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">emil.js</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../features.html"> 
+<span class="menu-text">Features</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../how-it-works.html"> 
+<span class="menu-text">How it works</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../editor.html"> 
+<span class="menu-text">Editor</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../packages.html"> 
+<span class="menu-text">Packages</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../docs.html" aria-current="page"> 
+<span class="menu-text">Docs</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/posit-dev/emil.js"> <i class="bi bi-github" role="img" aria-label="emil.js on GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../reference/cli.html">Reference</a></li><li class="breadcrumb-item"><a href="../reference/frontmatter.html">Frontmatter keys</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Start</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Docs home</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/getting-started.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Getting started</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/deck-options.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Deck options</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Write</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/supported-markdown.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Supported Markdown</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/highlighting-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Highlighting code</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/step-behaviors.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Step behaviors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/ai-skills.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI skills</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Present and export</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/printing-pdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Printing &amp; PDF</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../examples/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Examples</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Style</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/themes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Themes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/tokens.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Style tokens</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/variants.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Variants</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/classes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Class vocabulary</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/stable-canvas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Stable Canvas</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/writing-a-theme.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Writing a theme</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/building-a-template-package.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Building a template package</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">Edit visually</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The editor</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/window.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The window</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/selecting-and-moving.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Selecting and moving</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/resizing-and-rotating.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Resizing and rotating</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/text.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Editing text</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/slides.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Slides and layouts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/elements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Adding elements</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/backgrounds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Backgrounds and style</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Zoom, grid and guides</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/notes-and-presenting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Notes and presenting</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/files.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Files and saving</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/shortcuts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Shortcuts and gestures</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">Accessibility</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/accessibility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Accessibility &amp; i18n</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-7-label">Extend</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/extensions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extensions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../frontends/react.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">React renderer</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../frontends/quarto.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Quarto format</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/development.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Development</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-controls="quarto-sidebar-section-8" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-8-label">Reference</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">CLI commands</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/frontmatter.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Frontmatter keys</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#document" id="toc-document" class="nav-link active" data-scroll-target="#document">Document keys</a></li>
+  <li><a href="#slide" id="toc-slide" class="nav-link" data-scroll-target="#slide">Slide keys</a></li>
+  <li><a href="#defaults" id="toc-defaults" class="nav-link" data-scroll-target="#defaults">Setting a key for every slide</a></li>
+  <li><a href="#fonts" id="toc-fonts" class="nav-link" data-scroll-target="#fonts">Fonts</a></li>
+  <li><a href="#backgrounds" id="toc-backgrounds" class="nav-link" data-scroll-target="#backgrounds">Backgrounds</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../reference/cli.html">Reference</a></li><li class="breadcrumb-item"><a href="../reference/frontmatter.html">Frontmatter keys</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Frontmatter keys</h1>
+</div>
+
+<div>
+  <div class="description">
+    Every document and slide key in the frontmatter.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<!-- Generated by docs/scripts/build-frontmatter-reference.mjs. Do not edit. -->
+<p>A deck has two kinds of frontmatter. The block at the very top sets options for the whole <strong>document</strong>. A block at the top of a slide, right after <code>***</code>, sets options for that <strong>slide</strong> only. For a guided tour of the common keys, see <a href="../guide/deck-options.html">Deck options</a>.</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>deck.md</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-filename="deck.md"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> My deck          # document</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">theme:</span><span class="co"> editorial</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu"># First slide</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>***</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>variant: statement      # this slide only</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">## Second slide</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="callout callout-style-simple callout-note">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-body-container">
+<p><strong>Mistyped a key?</strong> The build names it and suggests the closest one: <code>Invalid document frontmatter: / has unknown key "titel" (did you mean "title"?)</code>. A YAML syntax error reports its line and column.</p>
+</div>
+</div>
+</div>
+<section id="document" class="level2">
+<h2 class="anchored" data-anchor-id="document">Document keys</h2>
+<p>These go in the top block only. A few, such as <code>lang</code> and <code>style</code>, can also appear on a slide, where they apply to that slide.</p>
+<div class="tblwrap"><table class="tbl">
+<thead><tr><th>Key</th><th>Type</th><th>What it does</th></tr></thead>
+<tbody>
+<tr id="document-title"><td><code>title</code></td><td>string</td><td>The deck's title. It becomes the page <code>&lt;title&gt;</code> and the document metadata</td></tr>
+<tr id="document-theme"><td><code>theme</code></td><td>string or list</td><td>The theme for the whole deck: a bundled name (<code>default</code>, <code>dark</code>, <code>editorial</code>, <code>solarized-dark</code>, <code>solarized-light</code>, <code>nord</code>, <code>catppuccin-latte</code>, <code>catppuccin-mocha</code>, <code>dracula</code>), a path to a <code>.css</code> file, or an npm package. A list layers several themes in order, and the last one wins. A slide cannot change the theme. See <a href="../reference/themes.html">Themes</a></td></tr>
+<tr id="document-lang"><td><code>lang</code></td><td>BCP-47 tag</td><td>Language of the deck, such as <code>en</code> or <code>da</code>. Defaults to <code>en</code>. It is set as <code>lang</code> on the deck so screen readers pick the right pronunciation, and a slide can override it with its own <a href="#slide-lang"><code>lang</code></a>. See <a href="../guide/accessibility.html#international-by-default">International by default</a></td></tr>
+<tr id="document-dir"><td><code>dir</code></td><td><code>ltr</code> or <code>rtl</code></td><td>Base text direction. Defaults to <code>ltr</code>. Use <code>rtl</code> for a right-to-left language such as Arabic or Hebrew. A slide can override it with its own <a href="#slide-dir"><code>dir</code></a></td></tr>
+<tr id="document-writing-mode"><td><code>writing-mode</code></td><td><code>horizontal-tb</code>, <code>vertical-rl</code> or <code>vertical-lr</code></td><td>CSS writing mode for the whole deck. Left unset, the deck uses the browser default, <code>horizontal-tb</code>. A slide can override it with its own <a href="#slide-writing-mode"><code>writing-mode</code></a></td></tr>
+<tr id="document-autoplay"><td><code>autoplay</code></td><td>boolean or number</td><td>Advance the deck by itself. A number is the seconds each slide stays up, <code>true</code> uses the runtime default and <code>false</code> (the default) turns it off. The deck gets a Pause button, and autoplay backs off when the viewer prefers reduced motion. See the <a href="../examples/index.html#timed-autoplay">timed autoplay example</a></td></tr>
+<tr id="document-loop"><td><code>loop</code></td><td>boolean</td><td>Wrap from the last slide to the first, and from the first back to the last, instead of stopping at the ends. Defaults to <code>false</code>. With <code>autoplay</code> the deck runs forever. It changes behavior only, not the markup</td></tr>
+<tr id="document-self-contained"><td><code>self-contained</code></td><td>boolean</td><td><code>true</code> builds one portable HTML file with the CSS, script and assets inlined, the same as the <a href="../reference/cli.html#build-self-contained"><code>--self-contained</code></a> flag. Defaults to <code>false</code></td></tr>
+<tr id="document-aspect"><td><code>aspect</code></td><td>number</td><td>Canvas aspect ratio, width over height: <code>1.7778</code> for 16:9 (the default), <code>1.3333</code> for 4:3. The same ratio sets the on-screen canvas and the printed page size, so a PDF matches the screen. See <a href="../guide/stable-canvas.html#aspect-ratio">The Stable Canvas</a></td></tr>
+<tr id="document-ogImage"><td><code>ogImage</code></td><td>boolean, number or string</td><td>Make a social card (Open Graph image) from one slide and link it in the page head. <code>true</code> or <code>auto</code> uses slide 1, and <code>slide-N</code> or a bare number picks slide N. Rendering the card needs a browser installed at build time. The <a href="../reference/cli.html#build-og-image"><code>--og-image</code></a> flag does the same from the command line</td></tr>
+<tr id="document-extensions"><td><code>extensions</code></td><td>list</td><td>The extensions this deck turns on, in order, where a later one wins a conflict. Each entry is a name (a built-in or a folder under <code>emiljs-extensions/</code>), a <code>./</code> path relative to the deck, or an object with <code>name</code> or <code>src</code> plus <code>options</code>. An entry that cannot be found fails the build. See <a href="../guide/extensions.html#turn-one-on">Extensions</a></td></tr>
+<tr id="document-callout-appearance"><td><code>callout-appearance</code></td><td><code>default</code>, <code>simple</code> or <code>minimal</code></td><td>The look of every callout: <code>default</code> has a colored header and icon, <code>simple</code> drops the header background, and <code>minimal</code> is a colored rule only. A callout's own <code>appearance</code> attribute wins. See <a href="../reference/classes.html#callouts">Callouts</a></td></tr>
+<tr id="document-callout-icon"><td><code>callout-icon</code></td><td>boolean</td><td><code>false</code> hides the icon on every callout. A callout's own <code>icon</code> attribute wins. See <a href="../reference/classes.html#callouts">Callouts</a></td></tr>
+<tr id="document-notes"><td><code>notes</code></td><td>boolean</td><td><code>false</code> removes every <code>::: notes</code> block from the output, for a deck you share without the speaker's notes. Absent or <code>true</code> keeps them, hidden from the audience unless <a href="#document-show-notes"><code>show-notes</code></a> is on. See <a href="../guide/supported-markdown.html#speaker-notes-backgrounds-and-other-presentation-mechanics">Speaker notes</a></td></tr>
+<tr id="document-show-notes"><td><code>show-notes</code></td><td>boolean</td><td><code>true</code> shows each slide's speaker notes below its content, in every mode including print. Absent or <code>false</code> keeps them hidden. See <a href="../guide/supported-markdown.html#speaker-notes-backgrounds-and-other-presentation-mechanics">Speaker notes</a></td></tr>
+<tr id="document-style"><td><code>style</code></td><td>map</td><td>Token overrides for the whole deck, such as <code>accent: "#78E2D6"</code>. Each key is a <a href="../reference/tokens.html#token-vocabulary">style token</a>, set as a <code>--emiljs-*</code> custom property. A slide can override it for itself with its own <a href="#slide-style"><code>style</code></a></td></tr>
+<tr id="document-fonts"><td><code>fonts</code></td><td>list</td><td>Fonts to load. An entry is either a self-hosted family (<code>family</code> and <code>src</code>, one or more <code>.woff2</code> files, with optional <code>weight</code>, <code>style</code> and <code>display</code>) or a Google family (<code>family</code> and <code>provider: google</code>, with optional <code>weights</code>, <code>style</code> and <code>display</code>). Declaring a family registers it. To use it, name it in a font token such as <code>font-family</code> under <a href="#document-style"><code>style</code></a>. See <a href="#fonts">Fonts</a> below</td></tr>
+<tr id="document-defaults"><td><code>defaults</code></td><td>map</td><td>Slide keys applied to every slide, such as <code>footer</code>, <code>logo</code> or <code>variant</code>. A slide that sets the same key wins, and <code>hidden</code> is never inherited. See <a href="#defaults">Setting a key for every slide</a></td></tr>
+<tr id="document-vocabulary"><td><code>vocabulary</code></td><td>boolean</td><td>The bundled class vocabulary (location grid, edge clipping, image fit) is on by default. <code>false</code> leaves it out, for a theme that wants to own every class. It applies to the CLI only. See <a href="../reference/classes.html">Class vocabulary</a></td></tr>
+</tbody></table></div>
+</section>
+<section id="slide" class="level2">
+<h2 class="anchored" data-anchor-id="slide">Slide keys</h2>
+<p>These go in a slide’s own block. Setting one under <code>defaults</code> applies it to every slide, except <code>hidden</code>, which is never inherited.</p>
+<div class="tblwrap"><table class="tbl">
+<thead><tr><th>Key</th><th>Type</th><th>What it does</th></tr></thead>
+<tbody>
+<tr id="slide-class"><td><code>class</code></td><td>string or list</td><td>CSS classes for the slide, such as <code>center</code>, written as a space-separated string or a list. Most come from the bundled <a href="../reference/classes.html">class vocabulary</a>. To pick a look that a theme defines, use <a href="#slide-variant"><code>variant</code></a></td></tr>
+<tr id="slide-variant"><td><code>variant</code></td><td>string or list</td><td>A named treatment for the slide, written as a string or a list. The theme decides what each name looks like, so one the theme does not style does nothing. The bundled starter set is <code>title</code>, <code>section</code>, <code>content</code>, <code>statement</code> and <code>media</code>, and a theme can add its own. It becomes a <code>data-variant</code> attribute on the slide. See <a href="../reference/variants.html">Variants</a></td></tr>
+<tr id="slide-background"><td><code>background</code></td><td>CSS value</td><td>A color, gradient or image behind the slide, such as <code>url(city.jpg)</code> or <code>linear-gradient(...)</code>, written as you would in CSS. It is clipped to the slide box. Frame an image with <a href="#slide-background-position"><code>background-position</code></a> and <a href="#slide-background-size"><code>background-size</code></a>. For motion, see <a href="#slide-background-video"><code>background-video</code></a></td></tr>
+<tr id="slide-background-position"><td><code>background-position</code></td><td><code>"X% Y%"</code></td><td>Where the top-left corner of the <a href="#slide-background"><code>background</code></a> image sits, as a percentage of the slide, such as <code>"-10% 5%"</code>. Unlike CSS, it is measured against the slide, not against the space left over, so the image can hang off an edge. The editor writes it when you drag a background</td></tr>
+<tr id="slide-background-size"><td><code>background-size</code></td><td>CSS value</td><td>Size of the <a href="#slide-background"><code>background</code></a> image, typically <code>"W% H%"</code> of the slide, such as <code>"120% 120%"</code>. Any CSS <code>background-size</code> value works. The editor writes it when you resize a background. See <a href="../editor/backgrounds.html">Backgrounds</a></td></tr>
+<tr id="slide-background-video"><td><code>background-video</code></td><td>path or URL</td><td>A muted, looping, autoplaying video behind the content. Give a path relative to the deck or an <code>http</code> or <code>https</code> URL. It is decorative and never has controls, and it scales to cover the slide. It is hidden in print, where the slide falls back to its <a href="#slide-background"><code>background</code></a>. Use one of this or <a href="#slide-background-iframe"><code>background-iframe</code></a>, not both</td></tr>
+<tr id="slide-background-iframe"><td><code>background-iframe</code></td><td><code>https</code> URL</td><td>A live web page embedded behind the content, for example a map or a demo. Only <code>https</code> URLs are allowed, and the frame is sandboxed and cannot be clicked. It is hidden in print, where the slide falls back to its <a href="#slide-background"><code>background</code></a>. Use one of this or <a href="#slide-background-video"><code>background-video</code></a>, not both</td></tr>
+<tr id="slide-lang"><td><code>lang</code></td><td>BCP-47 tag</td><td>Language of this slide, overriding the deck-level <a href="#document-lang"><code>lang</code></a>. A screen reader switches pronunciation for it, which suits a slide quoting another language</td></tr>
+<tr id="slide-dir"><td><code>dir</code></td><td><code>ltr</code> or <code>rtl</code></td><td>Text direction of this slide, overriding the deck-level <a href="#document-dir"><code>dir</code></a></td></tr>
+<tr id="slide-writing-mode"><td><code>writing-mode</code></td><td><code>horizontal-tb</code>, <code>vertical-rl</code> or <code>vertical-lr</code></td><td>Writing mode of this slide, overriding the deck-level <a href="#document-writing-mode"><code>writing-mode</code></a>. Use a vertical mode for text such as traditional Japanese or Chinese</td></tr>
+<tr id="slide-style"><td><code>style</code></td><td>map</td><td>Token overrides for this slide only, such as <code>header-color: "#2563eb"</code>. Each key is a <a href="../reference/tokens.html#token-vocabulary">style token</a>. These beat both the theme and any <a href="#slide-variant"><code>variant</code></a>, and they beat a deck-wide <a href="#document-style"><code>style</code></a></td></tr>
+<tr id="slide-footer"><td><code>footer</code></td><td>string or <code>false</code></td><td>Footer text. It is usually set once under <a href="#defaults"><code>defaults</code></a>. <code>false</code> hides the whole footer block, including the <a href="#slide-date"><code>date</code></a> and the <a href="#slide-slide-number"><code>slide-number</code></a>. Where the footer sits and how it looks is up to the theme. See <a href="../guide/writing-a-theme.html#the-footer-the-slide-number-and-the-logo">The footer, the slide number and the logo</a></td></tr>
+<tr id="slide-date"><td><code>date</code></td><td>string or <code>false</code></td><td>A date shown in the footer block. <code>auto</code> is today's date, worked out once at build time and formatted for the slide's language. It does not tick. Any other text is shown as written. <code>false</code> hides just the date and leaves the <a href="#slide-footer"><code>footer</code></a> and <a href="#slide-slide-number"><code>slide-number</code></a> alone</td></tr>
+<tr id="slide-slide-number"><td><code>slide-number</code></td><td>boolean</td><td>Show a visible "N / M" counter in the footer block. Screen readers hear "Slide N of M" either way, so this only changes what sighted viewers see</td></tr>
+<tr id="slide-layout-name"><td><code>layout-name</code></td><td>string</td><td>Names this slide as a reusable layout. It is read only in a template deck (a theme's <code>template.md</code> or your own <code>&lt;deck&gt;.template.md</code>), where the editor lists it in its layout picker. It never changes what a slide looks like. See <a href="../guide/building-a-template-package.html#layout-skeletons-template.md">Layout skeletons</a></td></tr>
+<tr id="slide-locked"><td><code>locked</code></td><td>boolean</td><td>Protects the slide from accidental edits in the editor: its blocks cannot be moved, edited or deleted, and elements cannot be added. It has no effect on the built deck. See <a href="../editor/slides.html">Lock slide</a></td></tr>
+<tr id="slide-hidden"><td><code>hidden</code></td><td>boolean</td><td>Keeps the slide in the source but leaves it out of the deck, print and scroll output. Unlike other slide keys it is never inherited from <a href="#defaults"><code>defaults</code></a>, so setting it there does nothing. See <a href="../editor/notes-and-presenting.html">Notes and presenting</a></td></tr>
+<tr id="slide-logo"><td><code>logo</code></td><td>path or <code>false</code></td><td>A logo image, given as a path relative to the deck, a URL, or a <code>theme:</code> reference. It is usually set once under <a href="#defaults"><code>defaults</code></a>. <code>false</code> hides it on a slide. Give it a text alternative with <a href="#slide-logo-alt"><code>logo-alt</code></a></td></tr>
+<tr id="slide-logo-alt"><td><code>logo-alt</code></td><td>string</td><td>The text alternative for the <a href="#slide-logo"><code>logo</code></a>, such as <code>Acme Corp</code>. Left unset, the logo is treated as decoration and screen readers skip it, since a logo is branding and not content</td></tr>
+</tbody></table></div>
+</section>
+<section id="defaults" class="level2">
+<h2 class="anchored" data-anchor-id="defaults">Setting a key for every slide</h2>
+<p>Put slide keys under <code>defaults</code> in the document block. A slide that sets the same key wins.</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>deck.md</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-filename="deck.md"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">defaults</span><span class="kw">:</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">footer</span><span class="kw">:</span><span class="at"> Acme, Q3 review</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">slide-number</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">logo</span><span class="kw">:</span><span class="at"> assets/logo.svg</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A slide can still change one of these for itself, for example <code>footer: false</code> to hide the footer on a title slide.</p>
+</section>
+<section id="fonts" class="level2">
+<h2 class="anchored" data-anchor-id="fonts">Fonts</h2>
+<p><code>fonts</code> registers font families. Declaring a family does not apply it: name it in a font token, either for the whole deck (as below) or for one slide in its own <code>style</code>. The <a href="../reference/tokens.html#token-vocabulary">token vocabulary</a> lists the font tokens.</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>deck.md</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" data-filename="deck.md"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">fonts</span><span class="kw">:</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">  # Self-hosted: .woff2 files next to the deck</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">family</span><span class="kw">:</span><span class="at"> Brand Sans</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">src</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">fonts/brand-regular.woff2</span><span class="kw">,</span><span class="at"> fonts/brand-bold.woff2</span><span class="kw">]</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">weight</span><span class="kw">:</span><span class="at"> </span><span class="dv">400</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co">  # A Google family, linked in the page head</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">family</span><span class="kw">:</span><span class="at"> Inter</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">provider</span><span class="kw">:</span><span class="at"> google</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">weights</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">400</span><span class="kw">,</span><span class="at"> </span><span class="dv">700</span><span class="kw">]</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="fu">style</span><span class="kw">:</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">font-family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Inter, sans-serif"</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">header-font-family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Brand Sans, sans-serif"</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A self-hosted entry needs <code>family</code> and <code>src</code>. Only <code>.woff2</code> is supported, and any other file type is skipped with a build warning. <code>weight</code> is one value such as <code>700</code> or a variable-font range such as <code>"400 900"</code>, and defaults to 400. <code>style</code> is <code>normal</code> or <code>italic</code>. <code>display</code> is the CSS <code>font-display</code> value and defaults to <code>swap</code>.</p>
+</section>
+<section id="backgrounds" class="level2">
+<h2 class="anchored" data-anchor-id="backgrounds">Backgrounds</h2>
+<p>A slide can have a color, gradient or image <code>background</code>, or a video or a web page behind its content. They are independent: a video or iframe is painted over the <code>background</code>, which stays underneath it and shows in print.</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>deck.md</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" data-filename="deck.md"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">background</span><span class="kw">:</span><span class="at"> </span><span class="st">"#0b1220"</span><span class="co">           # the fallback, and what print shows</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">background-video</span><span class="kw">:</span><span class="at"> media/loop.mp4</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>deck.md</strong></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" data-filename="deck.md"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">background</span><span class="kw">:</span><span class="at"> url(city.jpg)</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">background-position</span><span class="kw">:</span><span class="at"> </span><span class="st">"-10% 0%"</span><span class="co">  # X% Y% of the slide</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">background-size</span><span class="kw">:</span><span class="at"> </span><span class="st">"120% 120%"</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/emil\.js\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

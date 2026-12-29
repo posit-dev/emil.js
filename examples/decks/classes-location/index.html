@@ -1,0 +1,1940 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Location grid</title>
+<style>html, body { margin: 0; }</style>
+<style>
+/*
+ * @emiljs/core baseline CSS — the static-first substrate (DESIGN 5.2).
+ * Pure CSS, no JavaScript dependency. Implements the fixed-aspect canvas, the
+ * hard bounding box, the three render modes off one DOM, and the accessibility
+ * wedge defaults. Themes (Stage 2) supply values for the custom properties
+ * declared here; the core owns only the property *names*.
+ */
+
+.emiljs {
+  /* Token vocabulary (names only; themes fill the values). */
+  --emiljs-aspect: 1.7778; /* 16 / 9 */
+  --emiljs-bg: #ffffff;
+  /* A CSS <image> list, first layer on top (SPEC A38). */
+  --emiljs-bg-image: none;
+  --emiljs-fg: #111111;
+  --emiljs-margin-bg: #000000;
+
+  /*
+   * The canvas is laid out at a FIXED pixel size and scaled to fit; it never
+   * relayouts (DESIGN 5.2, "Stable Canvas"). --emiljs-basis is the slide's
+   * authoring width; height follows the aspect ratio. Everything sized in the
+   * slide is proportional to this basis, so the layout is identical at every
+   * viewport size (see --emiljs-scale below). Print overrides --emiljs-basis
+   * with a physical width.
+   */
+  --emiljs-basis: 1280px;
+
+  margin: 0;
+  background: var(--emiljs-margin-bg);
+  color: var(--emiljs-fg);
+  font-family: system-ui, sans-serif;
+}
+
+/*
+ * The slide is the outer canvas box: the hard bounding box for all content and
+ * backgrounds, sized to its SCALED footprint so it occupies exactly that much
+ * space in normal flow (what makes scroll-mode stacking and centering work).
+ * Overflow clips; it never reflows.
+ *
+ * Scale-not-reflow (DESIGN 5.2, non-negotiable): --emiljs-scale is the
+ * fit-to-viewport factor (set per screen mode below via CSS typed arithmetic,
+ * length / length -> number, no runtime JS math). `.emiljs-surface` (below) is
+ * the inner box that actually carries the slide's authored content, laid out
+ * ONCE at the fixed --emiljs-basis and geometrically magnified with
+ * `transform: scale` -- a true post-layout magnification of already-rasterized
+ * layout, so it never re-hints glyphs at a different effective size the way
+ * `zoom` (the original mechanism here) did. Scaling `font-size` directly with
+ * the viewport is NOT equivalent either: glyph hinting rounds advance widths
+ * per size, so line breaks shift (text reflows) as the box scales. Because
+ * `transform` does not contribute its scaled size to normal flow the way
+ * `zoom` did, `.slide` itself is sized directly to the scaled footprint
+ * (`--emiljs-basis * --emiljs-scale`) and `.emiljs-surface` is the one
+ * generated (non-authored) element inside it that is actually transformed --
+ * the minimal-DOM cost of eliminating the rare zoom-hinting wrap-flip
+ * (issue #231; SPEC A9 permits this one generated surface, parallel to the A7
+ * live region).
+ */
+.emiljs .slide {
+  box-sizing: border-box;
+  /* Positioning context for `.emiljs-surface` itself; no longer the
+   * positioning context for pinned author content -- that's the surface
+   * (see its own comment below). */
+  position: relative;
+  width: calc(var(--emiljs-basis) * var(--emiljs-scale, 1));
+  height: calc(
+    var(--emiljs-basis) / var(--emiljs-aspect) * var(--emiljs-scale, 1)
+  );
+  overflow: clip;
+  background: var(--emiljs-bg) center / cover no-repeat;
+  /* Theme layers over the flat color (SPEC A38). Set after the shorthand so it
+   * is not reset; the per-slide `--slide-bg` rule below replaces this list. */
+  background-image: var(--emiljs-bg-image);
+  color: var(--emiljs-fg);
+}
+
+/*
+ * The fit-to-viewport scale factor: the largest scale keeping the whole canvas
+ * visible. Applied only on screen; print sizes the slide in physical units
+ * instead (no --emiljs-scale is defined there, so every `var(--emiljs-scale, 1)`
+ * above and below falls back to 1, an unscaled physical-unit box).
+ */
+@media screen {
+  .emiljs .slide {
+    --emiljs-scale: min(
+      100vw / var(--emiljs-basis),
+      100dvh / (var(--emiljs-basis) / var(--emiljs-aspect))
+    );
+  }
+}
+
+/*
+ * The content surface: laid out at the FIXED pixel basis and geometrically
+ * magnified as a unit via `transform: scale`, so `1cqw` resolves to 1% of this
+ * box (a stable 1% of --emiljs-basis at every viewport size, because this
+ * layout box never changes size) -- author units stable (DESIGN 5.2). Also the
+ * positioning context for pinned/absolutely-positioned author content (the
+ * location helpers in @emiljs/themes, and editor-authored `--emiljs-pos-*`
+ * positions): both basis-absolute-px and percentage offsets need to resolve
+ * against this fixed-basis box and then get scaled along with everything else
+ * in it, not against `.slide`'s own already-scaled box.
+ */
+.emiljs-surface {
+  box-sizing: border-box;
+  container-type: size;
+  container-name: slide;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--emiljs-basis);
+  height: calc(var(--emiljs-basis) / var(--emiljs-aspect));
+  transform: scale(var(--emiljs-scale, 1));
+  transform-origin: top left;
+  font-size: calc(var(--emiljs-basis) * 0.032);
+  padding: calc(var(--emiljs-basis) * 0.04) calc(var(--emiljs-basis) * 0.05);
+}
+
+.emiljs-surface > :first-child {
+  margin-block-start: 0;
+}
+
+/* Per-slide background paints on the slide itself (SPEC A3), clipped to the
+ * box. `background-image` only (issue #76), not the `background` shorthand:
+ * the shorthand resets every other background longhand to its initial value
+ * (notably `background-color` -> `transparent`, and `background-position`/
+ * `-size`/`-repeat` back to their defaults), silently discarding whatever a
+ * theme painted underneath (a solid `--emiljs-bg` fallback, or a theme's own
+ * position/size/repeat/additional layers) even though this rule only ever
+ * meant to swap the image. Deliberately sets no other longhand itself, so
+ * whatever the cascade already established for those (the base rule below,
+ * or a theme rule more specific than it) keeps applying undisturbed. A flat
+ * per-slide color goes through `style: { bg }` instead (SPEC A11), which
+ * only ever touches `--emiljs-bg` and so never has this problem. */
+.emiljs .slide[style*='--slide-bg'] {
+  background-image: var(--slide-bg);
+}
+
+/* Optional framing of the per-slide background image (SPEC A3). Size is plain
+ * CSS; position is the image's top-left as a unitless percent of the slide box
+ * (free placement), converted to lengths via the scaled basis since CSS
+ * percentage positions are relative to (box - image). Either one forces
+ * `no-repeat`, so a smaller-than-slide image leaves the theme color showing. */
+.emiljs .slide[style*='--slide-bg-size'] {
+  background-size: var(--slide-bg-size);
+  background-repeat: no-repeat;
+}
+
+.emiljs .slide[style*='--slide-bg-x'] {
+  background-position: calc(
+      var(--emiljs-basis) * var(--emiljs-scale, 1) * var(--slide-bg-x) / 100
+    )
+    calc(
+      var(--emiljs-basis) / var(--emiljs-aspect) * var(--emiljs-scale, 1) *
+        var(--slide-bg-y) / 100
+    );
+  background-repeat: no-repeat;
+}
+
+/* Background video/iframe layer (SPEC A37): the generated first child of the
+ * slide, filling the slide box beneath the surface (it precedes the surface in
+ * the DOM, so the absolutely positioned surface paints over it). Decorative and
+ * non-interactive: it must never swallow clicks meant for slide content or deck
+ * navigation. The slide's own `overflow: clip` bounds it. */
+.emiljs-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.emiljs-bg > video,
+.emiljs-bg > iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.emiljs-bg > video {
+  object-fit: cover;
+}
+
+/* Playing media has no meaning on paper (an iframe prints blank, a video as an
+ * arbitrary frame): print falls back to the slide's own background. */
+@media print {
+  .emiljs-bg {
+    display: none;
+  }
+}
+
+/* Backgrounds must not bleed past the box when printing. */
+.emiljs .slide {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Footer/date/slide-number chrome (SPEC A24): mechanism only (taken out of
+ * normal flow so it doesn't stack beneath the surface; sized/scaled off the
+ * same fixed basis as the surface, issue #78). Placement (which edge, gap,
+ * color, typography) is the theme's, through --emiljs-footer-* tokens. */
+.emiljs-footer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--emiljs-basis);
+  transform: scale(var(--emiljs-scale, 1));
+  transform-origin: bottom left;
+  font-size: calc(var(--emiljs-basis) * 0.032);
+}
+
+/* Logo chrome (SPEC A30): mechanism only, same fixed-basis/scale treatment as
+ * `.emiljs-footer` above (issue #189). Anchored to the bottom-right corner by
+ * default; size and opacity are the theme's, through --emiljs-logo-* tokens. */
+.emiljs-logo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  transform: scale(var(--emiljs-scale, 1));
+  transform-origin: bottom right;
+}
+
+/* The nav announcement live region is present but visually hidden (SPEC A7). */
+.emiljs-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Intrinsic image sizing by default; fit behavior is opt-in via theme classes. */
+.emiljs .slide img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* `<figure>` (image captions, SPEC A29, issue #85): a browser's UA stylesheet
+ * indents it by default (`margin: 1em 40px`); reset to the same flush box
+ * every other block starts from, consistent with the block-to-block rhythm
+ * living entirely in the `--emiljs-gap` rule above, not a per-element margin. */
+.emiljs .slide figure {
+  margin: 0;
+}
+
+/* ---- scroll mode: the static baseline (CSS scroll-snap) ---- */
+.emiljs[data-mode='scroll'] {
+  display: block;
+  block-size: 100dvh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+}
+
+.emiljs[data-mode='scroll'] .slide {
+  /* The slide occupies its scaled footprint (base rule's width/height); center
+   * it horizontally. */
+  margin-inline: auto;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+/* ---- deck mode: one slide at a time (CSS half; stepping is @emiljs/runtime) ---- */
+.emiljs[data-mode='deck'] {
+  display: grid;
+  place-items: center;
+  block-size: 100dvh;
+  overflow: hidden;
+}
+
+/* Hide every slide except the current one (SPEC A22): the emitter always
+ * marks the first slide `data-emiljs-current`, and @emiljs/runtime moves the
+ * marker as the user navigates, so this one negative selector is the whole
+ * mechanism whether or not a runtime ever loads (issue #75). Deliberately
+ * `!important` and asserted only on the *hidden* side: a shown slide gets no
+ * display value from here at all, so a theme's own `display` (e.g. a
+ * `statement`-variant `display: grid`, Grammar of Slides phase 2) is never
+ * competing with core over what shows. Letterboxed automatically: the shown
+ * slide's scaled footprint is centered by the grid above and the surrounding
+ * space is inert margin (DESIGN 5.2). */
+.emiljs[data-mode='deck'] .slide:not([data-emiljs-current]) {
+  display: none !important;
+}
+
+/* Hidden content (SPEC A13/A33, issue #173). A hidden slide is removed from
+ * every mode (it stays in the source); `!important` so a theme's own
+ * `display` can't bring it back. A hidden block instead keeps its box
+ * (`visibility`, not `display`) so nothing around it shifts, and being
+ * `visibility: hidden` it is also skipped by assistive tech. */
+.emiljs .slide[data-emiljs-hidden='true'] {
+  display: none !important;
+}
+
+.emiljs .slide [data-emiljs-hidden='true'] {
+  visibility: hidden;
+}
+
+/* Speaker notes (SPEC A42). `::: notes` is an `aside.emiljs-notes`, hidden with
+ * the `hidden` attribute unless the deck sets `show-notes`; `!important` so a
+ * theme's own `display` can't bring it back. Hidden in every mode, print
+ * included, and out of the accessibility tree (`display: none`). When shown it
+ * is set apart below the slide content, smaller and lighter. */
+.emiljs .slide .emiljs-notes[hidden] {
+  display: none !important;
+}
+
+.emiljs .slide .emiljs-notes:not([hidden]) {
+  margin-block-start: 1.5em;
+  padding-block-start: 0.5em;
+  border-block-start: 1px solid
+    color-mix(in srgb, currentColor 30%, transparent);
+  font-size: 0.6em;
+  opacity: 0.8;
+}
+
+/* Tabsets (SPEC A40). Static, a `.panel-tabset` is stacked headed panels. Once
+ * the runtime has built the tablist (`data-emiljs-tabs`) the headings are
+ * redundant with the tabs, so they are hidden; on paper every panel and its
+ * heading is shown again and the tablist is dropped. */
+.emiljs .panel-tabset[data-emiljs-tabs] > .emiljs-tabpanel > :first-child {
+  display: none;
+}
+
+/* ---- print mode: one slide per page ---- */
+@media print {
+  .emiljs .panel-tabset[data-emiljs-tabs] > .emiljs-tablist {
+    display: none;
+  }
+
+  .emiljs .panel-tabset[data-emiljs-tabs] > .emiljs-tabpanel {
+    display: block !important;
+  }
+
+  .emiljs .panel-tabset[data-emiljs-tabs] > .emiljs-tabpanel > :first-child {
+    display: revert;
+  }
+
+  .emiljs,
+  .emiljs[data-mode='deck'],
+  .emiljs[data-mode='scroll'] {
+    display: block;
+    block-size: auto;
+    overflow: visible;
+    background: none;
+  }
+
+  .emiljs .slide {
+    display: block;
+    /* Size the slide to the page box in physical units instead of scaling: the
+     * paper never resizes, so there is no reflow to prevent, and physical units
+     * are exact. Overriding --emiljs-basis carries the proportional font/padding
+     * across (via .emiljs-surface); the explicit height matches the @page box
+     * precisely (avoiding a hairline calc() rounding difference from
+     * 13.333in / 1.7778). --emiljs-scale is undefined in print (screen-only,
+     * above), so the surface's `scale(var(--emiljs-scale, 1))` is a no-op
+     * here -- the surface is the page box itself, 1:1, no magnification. */
+    --emiljs-basis: 13.333in;
+    height: 7.5in;
+    break-inside: avoid;
+    break-after: page;
+  }
+
+  .emiljs .slide .emiljs-surface {
+    height: 7.5in;
+  }
+
+  .emiljs .slide:last-of-type {
+    break-after: auto;
+  }
+
+  @page {
+    /* Size the printed page to the deck aspect ratio (16:9 widescreen =
+     * 13.333in x 7.5in) instead of the browser default (Letter), so print/PDF
+     * matches the on-screen slide (DESIGN 5.2). When the aspect ratio becomes
+     * configurable (Stage 2) this size is overridden to track --emiljs-aspect. */
+    size: 13.333in 7.5in;
+    margin: 0;
+  }
+}
+
+/* ---- accessibility wedge defaults (DESIGN 1) ---- */
+@media (prefers-reduced-motion: reduce) {
+  .emiljs,
+  .emiljs * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .emiljs {
+    --emiljs-bg: #14161a;
+    --emiljs-fg: #f2f2f2;
+    --emiljs-margin-bg: #000000;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-bg: #ffffff;
+    --emiljs-fg: #000000;
+  }
+}
+
+</style>
+<style>
+/*
+ * Shared theme rules (DESIGN 5.6). Every bundled theme is *tokens + rules*
+ * (README "Tokens vs. rules"); this file is the shared *rules* half, loaded
+ * once by the CLI ahead of whatever `theme:` resolves to (bundled name, local
+ * path, or npm package). It only ever *consumes* tokens via `var(--emiljs-*)`,
+ * never assigns one, so the values always come from a theme layered under or
+ * over it in the cascade (`themes/default.css` supplies every token's initial
+ * value; the CLI always loads it first, per `@emiljs/cli`'s `theme.ts`).
+ *
+ * Every `var()` below reads a *registered* token (`src/tokens.ts`), enforced by
+ * the divergence lint's consume-side check (`test/bridge.test.ts`).
+ */
+
+/* These are content-container properties (font-size/padding are basis-absolute
+ * px, so they must live on the box that's actually `transform: scale`'d, or
+ * they'd stop scaling with the viewport, base.css) — targets `.emiljs-surface`,
+ * not `.slide` itself. */
+.emiljs .slide .emiljs-surface {
+  font-family: var(--emiljs-font-family);
+  font-size: var(--emiljs-font-size);
+  line-height: var(--emiljs-line-height);
+  padding: var(--emiljs-padding);
+}
+
+/* Block-to-block rhythm (DESIGN 5.6 `gap` token). The browser's own block
+ * margins (`h1` 0.67em, `p` 1em, ...) are zeroed first, so the `gap` token is
+ * the only thing spacing blocks; otherwise collapsed margins take the larger of
+ * the two and the token often loses. `:where()` keeps the reset at zero extra
+ * specificity, and it has to stay ABOVE the gap rules below: both are
+ * (0,3,0), so source order is what lets the gap win. */
+.emiljs
+  .slide
+  .emiljs-surface
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p,
+    ul,
+    ol,
+    dl,
+    blockquote,
+    pre,
+    figure,
+    table,
+    hr
+  ) {
+  margin-block: 0;
+}
+
+.emiljs .slide .emiljs-surface > * + *,
+.emiljs .slide .emiljs-surface :where(blockquote, .column, .row) > * + * {
+  margin-block-start: var(--emiljs-gap);
+}
+
+/* A small heading belongs to what follows it (proximity): half the gap. A
+ * slide title (`h1`/`h2`) keeps the full gap from the rule above. */
+.emiljs .slide .emiljs-surface :is(h3, h4, h5, h6) + * {
+  margin-block-start: calc(var(--emiljs-gap) * 0.5);
+}
+
+/* Loose list items hold block children (`li > p + p`); they sit closer than
+ * top-level blocks. `.emiljs-surface` is in the selector to outrank the reset. */
+.emiljs .slide .emiljs-surface li > * + * {
+  margin-block-start: 0.3em;
+}
+
+/* Headings: text-wrap shared, everything else per level. Each property reads
+ * an element-scoped slot that falls through to the general token (issue #19):
+ * `--emiljs-hN-color -> header-color -> fg`, `hN-font-family ->
+ * header-font-family`, `hN-weight -> header-weight`, `hN-line-height ->
+ * header-line-height`, and `hN-font-size`, whose default is the level's step on
+ * the modular `scale-ratio` ramp (`em` is relative to the slide's
+ * `--emiljs-font-size`, so the whole scale tracks one token). A theme assigns
+ * only the general tokens; the per-element slots stay unset so a
+ * `style: { h2-color }` override peels one heading off the group. Hand-written
+ * (not generated from a loop) now that theme authoring is plain CSS. */
+.emiljs .slide :is(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}
+
+.emiljs .slide :is(p, li) {
+  text-wrap: pretty;
+}
+
+.emiljs .slide h1 {
+  font-family: var(--emiljs-h1-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h1-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h1-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), 3))
+  );
+  line-height: var(
+    --emiljs-h1-line-height,
+    var(--emiljs-header-line-height, 1.1)
+  );
+  color: var(--emiljs-h1-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h2 {
+  font-family: var(--emiljs-h2-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h2-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h2-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), 2))
+  );
+  line-height: var(
+    --emiljs-h2-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
+  color: var(--emiljs-h2-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h3 {
+  font-family: var(--emiljs-h3-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h3-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h3-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), 1))
+  );
+  line-height: var(
+    --emiljs-h3-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
+  color: var(--emiljs-h3-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h4 {
+  font-family: var(--emiljs-h4-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h4-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h4-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), 0))
+  );
+  line-height: var(
+    --emiljs-h4-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
+  color: var(--emiljs-h4-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h5 {
+  font-family: var(--emiljs-h5-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h5-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h5-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), -1))
+  );
+  line-height: var(
+    --emiljs-h5-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
+  color: var(--emiljs-h5-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+.emiljs .slide h6 {
+  font-family: var(--emiljs-h6-font-family, var(--emiljs-header-font-family));
+  font-weight: var(--emiljs-h6-weight, var(--emiljs-header-weight));
+  font-size: var(
+    --emiljs-h6-font-size,
+    calc(1em * pow(var(--emiljs-scale-ratio), -2))
+  );
+  line-height: var(
+    --emiljs-h6-line-height,
+    var(--emiljs-header-line-height, 1.15)
+  );
+  color: var(--emiljs-h6-color, var(--emiljs-header-color, var(--emiljs-fg)));
+}
+
+/* Content-role vocabulary (Grammar of Slides, phase 1): `data-role` mirrors
+ * `data-variant` (author content lands in the role; the theme styles it via
+ * this same name, DESIGN 5.6). Every sized role here is a fixed step on the
+ * one `scale-ratio` ramp `h1`...`h6` above already use, not an independent
+ * font-size token. `title`/`quote` carry no fixed step of their own: outside
+ * the hero-text contexts below they render at whatever step their underlying
+ * element already sits at (a `title`-role heading is still an `h1`-`h6`; a
+ * `quote` is body text at step 0), distinguished by color/font-family alone. */
+.emiljs .slide [data-role='title'] {
+  font-family: var(
+    --emiljs-title-font-family,
+    var(--emiljs-header-font-family)
+  );
+  color: var(
+    --emiljs-title-color,
+    var(--emiljs-h1-color, var(--emiljs-header-color, var(--emiljs-fg)))
+  );
+}
+
+.emiljs .slide [data-role='subtitle'] {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  color: var(--emiljs-subtitle-color, var(--emiljs-muted));
+  text-wrap: balance;
+}
+
+.emiljs .slide [data-role='quote'] {
+  font-family: var(--emiljs-quote-font-family, var(--emiljs-font-family));
+  color: var(--emiljs-quote-color, var(--emiljs-fg));
+  text-wrap: balance;
+}
+
+.emiljs .slide [data-role='attribution'] {
+  /* Anchored to the body size, not the parent's `em`: on a statement slide the
+   * attribution sits inside the 100px hero quote and would inherit 80px. */
+  font-size: calc(var(--emiljs-font-size) * pow(var(--emiljs-scale-ratio), -1));
+  color: var(--emiljs-attribution-color, var(--emiljs-muted));
+}
+
+/* Footer/date/slide-number chrome (issue #78, SPEC A24): color/size wiring
+ * only, mirroring the content-role rules above — placement is core's
+ * (base.css's `.emiljs-footer` structural rule); a bundled theme's own
+ * palette values live in its `themes/<name>.css` file, deferred to a
+ * follow-up pass.
+ *
+ * The footer is a child of `.slide` (16px), not of the 41px surface, so a size
+ * in `em` would resolve against 16px and land at 12.8px, below the 24px floor.
+ * It is sized off the basis instead (24.3px at 1280), which also keeps a
+ * `style: { font-size }` override from shrinking chrome. The inline padding
+ * lines the text up with the content edge, the bottom padding keeps it inside
+ * the surface's bottom band, and the slide number sits at the end. */
+.emiljs-footer {
+  display: flex;
+  gap: 1em;
+  box-sizing: border-box;
+  font-size: calc(var(--emiljs-basis) * 0.019);
+  padding: 0 var(--emiljs-padding) calc(var(--emiljs-basis) * 0.022);
+  color: var(--emiljs-footer-color, var(--emiljs-muted));
+}
+
+.emiljs-footer .emiljs-slide-number {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Logo chrome (issue #189, SPEC A30): size wiring only, mirroring the footer
+ * rule above — corner placement is core's (base.css's `.emiljs-logo`
+ * structural rule); a bundled theme's own default/placeholder logo asset
+ * lives in its `<theme-name>.assets/` directory (SPEC A28), deferred to a
+ * follow-up pass. */
+.emiljs-logo {
+  width: var(--emiljs-logo-size, calc(var(--emiljs-basis) * 0.08));
+  height: auto;
+}
+
+/* Hero-text bump: a `title` or `quote` role steps up to +4 on the shared
+ * ramp only inside the "big statement" slide shapes (`title`/`section`
+ * variant for `title`, `statement` variant for either) — one rule, reused
+ * across every hero-text context, rather than a per-variant number. */
+.emiljs .slide[data-variant~='title'] [data-role='title'],
+.emiljs .slide[data-variant~='section'] [data-role='title'],
+.emiljs .slide[data-variant~='statement'] [data-role='title'],
+.emiljs .slide[data-variant~='statement'] [data-role='quote'] {
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), 4));
+}
+
+/* Bundled layout-variant starter set (Grammar of Slides phase 2, resolves
+ * issue #28): a variant is just `[data-variant~="…"]` structural CSS reusing
+ * the existing token/role vocabulary, no new mechanism. Theme-independent
+ * (every theme gets the same shapes; a theme restyles their palette/type
+ * through the token cascade only), same split `vocabulary.css`'s bundled
+ * `CLASSES` already draws. `content` (today's implicit heading+body shape) is
+ * named here but needs no rule of its own. A two-pane split is not a variant:
+ * it is the `:::{.columns}` fence (`vocabulary.css`, issue #79). */
+.emiljs .slide[data-variant~='title'] > .emiljs-surface,
+.emiljs .slide[data-variant~='section'] > .emiljs-surface,
+.emiljs .slide[data-variant~='statement'] > .emiljs-surface {
+  display: grid;
+  place-items: center;
+  /* `place-items` only centers within each row; without this the implicit rows
+   * stretch to fill the surface and push the subtitle far from the title. */
+  align-content: center;
+  text-align: center;
+}
+
+/* Cover and section slides are left-aligned (a `statement` stays centered: it
+ * is one hero line). Items stretch rather than shrink-wrap (`justify-items`
+ * back to its default) and `text-align: start` places the text, so it follows
+ * the writing direction and a slide-level `class: center` still centers it. */
+.emiljs .slide[data-variant~='title'] > .emiljs-surface,
+.emiljs .slide[data-variant~='section'] > .emiljs-surface {
+  justify-items: stretch;
+  text-align: start;
+}
+
+/* Image/media-forward, minimal chrome: typically pairs with the `full-bleed`
+ * *class* (`vocabulary.css`) on the actual media element — a deliberately
+ * different name than this *variant* (a whole slide being media-forward) to
+ * avoid the two meaning different things under the same string. */
+.emiljs .slide[data-variant~='media'] > .emiljs-surface {
+  padding: 0;
+}
+
+/* Links keep the browser underline (WCAG 1.4.1, and a projector flattens the
+ * color difference); it is only thinned and offset so it clears descenders. */
+.emiljs .slide a {
+  color: var(--emiljs-link, var(--emiljs-fg));
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.2em;
+}
+
+/* Hover color: `link-hover -> link -> fg`, so unset it matches the link. */
+.emiljs .slide a:hover {
+  color: var(--emiljs-link-hover, var(--emiljs-link, var(--emiljs-fg)));
+}
+
+/* Emphasis color. Root slots defaulting to `inherit`, not `fg`: they sit
+ * inside headings and links, which a chain ending in `fg` would recolor. */
+.emiljs .slide strong {
+  color: var(--emiljs-strong-color, inherit);
+}
+
+.emiljs .slide em {
+  color: var(--emiljs-em-color, inherit);
+}
+
+/* Keyboard focus (WCAG 2.4.7, 2.4.13): a 3px accent `outline` (not a
+ * `box-shadow`, which forced-colors removes). Scoped to the interactive
+ * elements, not `.slide` itself, since the runtime may focus the slide
+ * programmatically. The tabs' own, more specific rule in `vocabulary.css`
+ * still wins for `[role='tab']`. */
+.emiljs .slide :is(a, summary, button, [role='tab']):focus-visible {
+  outline: 3px solid var(--emiljs-accent);
+  outline-offset: 2px;
+}
+
+.emiljs .slide :is(code, pre, kbd, samp) {
+  font-family: var(--emiljs-mono-font-family);
+}
+
+.emiljs .slide :is(code, pre) {
+  background: var(--emiljs-code-bg);
+  border-radius: var(--emiljs-radius);
+}
+
+/* Code color and the block's own slots (issue #19): `code-color` is a root slot
+ * defaulting to `inherit` (code sits inside headings and links);
+ * `pre-bg -> code-bg` and `pre-color -> code-color` style the block alone. */
+.emiljs .slide code {
+  color: var(--emiljs-code-color, inherit);
+}
+
+.emiljs .slide pre {
+  background: var(--emiljs-pre-bg, var(--emiljs-code-bg));
+  color: var(--emiljs-pre-color, var(--emiljs-code-color, inherit));
+}
+
+/* Inline code and `kbd` sit a step below the text around them. */
+.emiljs .slide :is(code, kbd, samp) {
+  font-size: 0.85em;
+}
+
+.emiljs .slide :not(pre) > code {
+  padding: 0.08em 0.3em;
+}
+
+/* A code block (a `pre`) is a box, not inline text: inset the code from the
+ * box edge, and scroll rather than overflow a long line (issue #401). Set at
+ * 0.7em (about 68 columns across the content width) so a screenful of code
+ * fits, instead of at the 41px body size. */
+.emiljs .slide pre {
+  padding: 0.7em 1em;
+  font-size: 0.7em;
+  line-height: 1.35;
+  overflow: auto;
+}
+
+/* The block already is the box: the `code` inside it takes the block's size and
+ * adds no second background or padding of its own. */
+.emiljs .slide pre code {
+  font-size: inherit;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+.emiljs .slide kbd {
+  padding: 0.1em 0.4em;
+  background: var(--emiljs-code-bg);
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-bottom-width: 2px;
+  border-radius: var(--emiljs-radius);
+}
+
+/* A fixed dark-on-yellow pair, not `fg`, so it reads on every bundled theme
+ * (a light `fg` on this yellow would fail on dark). */
+.emiljs .slide mark {
+  color: #111111;
+  background: #fff1a8;
+}
+
+/* Lists: accent markers, a hanging indent (room for two-digit numbers on an
+ * ordered list), and a small item gap. Nested lists step down 0.9em a level;
+ * `.emiljs-surface` in that selector outranks the margin reset above. */
+.emiljs .slide ul {
+  padding-inline-start: 1.1em;
+}
+
+.emiljs .slide ol {
+  padding-inline-start: 1.5em;
+}
+
+.emiljs .slide li + li {
+  margin-block-start: var(--emiljs-list-gap, 0.25em);
+}
+
+.emiljs .slide .emiljs-surface li > :is(ul, ol) {
+  margin-block-start: 0.3em;
+  font-size: 0.9em;
+}
+
+.emiljs .slide li::marker {
+  color: var(--emiljs-list-marker-color, var(--emiljs-accent));
+}
+
+.emiljs .slide ol > li::marker {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Blockquote: an accent rule on the inline-start edge. A `statement` slide is
+ * already a hero quote, so it gets no rule. */
+.emiljs .slide blockquote {
+  margin-inline: 0;
+  padding-inline-start: 0.7em;
+  border-inline-start: 0.12em solid
+    var(--emiljs-blockquote-border, var(--emiljs-accent));
+  color: var(--emiljs-blockquote-color, inherit);
+  background: var(--emiljs-blockquote-bg, transparent);
+}
+
+.emiljs .slide[data-variant~='statement'] blockquote {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+/* Tables: booktabs, no fills and no vertical rules (print-safe: a light fill
+ * disappears in economy print mode). A heavy rule under the header, hairlines
+ * between rows derived from the text color so every theme adapts. Still sized
+ * to content; a column's Markdown alignment is an inline style and wins over
+ * the `start` default. */
+.emiljs .slide table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.emiljs .slide :is(th, td) {
+  padding: 0.35em 0.75em;
+  text-align: start;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.emiljs .slide :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.emiljs .slide :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.emiljs .slide th {
+  font-weight: 600;
+  border-bottom: 2px solid currentColor;
+}
+
+/* Image captions (SPEC A29, issue #85): a caption is secondary to the image
+ * it describes, so it gets the muted-text/smaller-step treatment already
+ * established for `subtitle`/`attribution` above, not a token of its own. */
+.emiljs .slide figcaption {
+  margin-block-start: calc(var(--emiljs-gap) / 2);
+  font-size: calc(1em * pow(var(--emiljs-scale-ratio), -1));
+  color: var(--emiljs-caption-color, var(--emiljs-muted));
+  text-align: center;
+}
+
+/* Task lists (SPEC A17, issue #262): the checkbox replaces the bullet instead
+ * of sitting beside the UA's default disc. Nested task lists keep one level of
+ * indent so the hierarchy stays readable. The checkbox is sized in `em`, so it
+ * tracks the slide's font-size. */
+.emiljs .slide ul.contains-task-list {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.emiljs .slide .contains-task-list .contains-task-list {
+  padding-inline-start: 1.5em;
+}
+
+.emiljs .slide li.task-list-item {
+  list-style: none;
+}
+
+.emiljs .slide .task-list-item-checkbox {
+  width: 1em;
+  height: 1em;
+  margin: 0 0.5em 0 0;
+  vertical-align: middle;
+  accent-color: var(--emiljs-accent);
+}
+
+/* Theme-contributed helper classes (enumerated per theme; not the bundled
+ * theme-independent vocabulary). Kept minimal in v0. */
+.emiljs .slide .muted {
+  color: var(--emiljs-muted);
+}
+
+.emiljs .slide .accent {
+  color: var(--emiljs-accent);
+}
+
+/*
+ * The default bundled theme (light): declares the token values every other
+ * theme layers on top of. `@emiljs/cli`'s theme resolver always loads
+ * `base/rules.css` + this file before whatever `theme:` actually resolves to
+ * (bundled name, local path, or npm package), so a non-default theme file only
+ * needs to declare the tokens it overrides, not restate the whole vocabulary.
+ */
+.emiljs {
+  /* Light scrollbars and form controls even on a dark OS; dark.css sets `dark`. */
+  color-scheme: light;
+
+  --emiljs-bg: #ffffff;
+  --emiljs-fg: #111111;
+  --emiljs-accent: #536e56;
+  --emiljs-muted: #515b52;
+  --emiljs-link: #536e56;
+  --emiljs-header-color: #111111;
+  --emiljs-code-bg: #f5f5f5;
+  --emiljs-margin-bg: #000000;
+
+  /* `ui-monospace` resolves only in Safari, so the mono stack names the
+   * per-OS faces explicitly; `Cascadia Mono` is the no-ligature Windows face. */
+  --emiljs-font-family:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans',
+    Arial, sans-serif;
+  --emiljs-header-font-family:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans',
+    Arial, sans-serif;
+  --emiljs-mono-font-family:
+    ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas,
+    'DejaVu Sans Mono', 'Liberation Mono', monospace;
+  --emiljs-font-size: calc(var(--emiljs-basis) * 0.032);
+  --emiljs-line-height: 1.4;
+  --emiljs-scale-ratio: 1.25;
+  /* 600 reads lighter than bold at 80 to 100px; 400/600/700 resolve on every
+   * system font, while a face with no 600 (Roboto, DejaVu) falls back to bold. */
+  --emiljs-header-weight: 600;
+
+  /*
+   * A `%` here would resolve against `.slide`'s *scaled* width (padding
+   * percentages always resolve against the containing block's width, per
+   * CSS -- and `.emiljs-surface`'s containing block is `.slide`, sized to
+   * `basis * scale`, not the surface's own fixed-basis box). That would make
+   * the surface's actual content width, in basis units, vary with
+   * `--emiljs-scale` -- breaking base.css's "layout is identical at every
+   * viewport size" contract and changing word wrap at different scales
+   * (issue #294 follow-up: a word wrapped differently between the editor
+   * canvas's shrunk view and present mode's full-scale view). Basis-relative
+   * `calc()`, like every other token here, keeps it scale-invariant.
+   */
+  --emiljs-padding: calc(var(--emiljs-basis) * 0.05);
+  --emiljs-gap: 0.75em;
+  --emiljs-radius: 0.25em;
+}
+
+/* Users who ask for more contrast get secondary text at full strength. It is
+ * assigned here, not in rules.css, because rules only ever consume tokens;
+ * dark.css and editorial.css repeat it since they re-point `muted` later. */
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
+
+/*
+ * @emiljs/themes — bundled class vocabulary. Plain CSS, theme-independent,
+ * injected after @emiljs/core's base.css.
+ *
+ * Every placement here is correct only because the slide is a fixed bounding
+ * box (DESIGN 5.2, 5.6): positions are size-independent fractions of the slide
+ * basis (the same basis-relative expression base.css uses, or 50% + translate),
+ * so a helper lands at one exact place on screen, in print, and in export. The
+ * `.emiljs-surface` (base.css) is the positioning context for pinned content
+ * (`position: absolute` there, so basis-absolute-px and percentage offsets
+ * resolve against the fixed-basis box and scale along with everything else in
+ * it); `.slide` clips overflow (`overflow: clip`), which is what makes
+ * edge-clipping a design tool.
+ *
+ * Two scopes share the same anchor names (DESIGN 5.6):
+ *   - on the slide (`class: top-right`) they align the slide's flow content;
+ *   - on an element (`<img class="top-right">`) they absolutely pin it.
+ */
+
+/* ==== Location grid: slide-scope (align the slide's flow content) ==== */
+/* No `display` change, so deck-mode show/hide (base.css) is untouched.
+ * `align-content` positions the content block in the block axis; `text-align`
+ * positions inline/inline-level content (text, images) in the inline axis.
+ * Targets `.emiljs-surface` (base.css), the box that actually holds the
+ * slide's flow content, not `.slide` itself (whose only flow child is now
+ * that one surface). */
+.emiljs .slide.top-left > .emiljs-surface {
+  align-content: start;
+  text-align: left;
+}
+.emiljs .slide.top > .emiljs-surface {
+  align-content: start;
+  text-align: center;
+}
+.emiljs .slide.top-right > .emiljs-surface {
+  align-content: start;
+  text-align: right;
+}
+.emiljs .slide.left > .emiljs-surface {
+  align-content: center;
+  text-align: left;
+}
+.emiljs .slide.center > .emiljs-surface {
+  align-content: center;
+  text-align: center;
+}
+.emiljs .slide.right > .emiljs-surface {
+  align-content: center;
+  text-align: right;
+}
+.emiljs .slide.bottom-left > .emiljs-surface {
+  align-content: end;
+  text-align: left;
+}
+.emiljs .slide.bottom > .emiljs-surface {
+  align-content: end;
+  text-align: center;
+}
+.emiljs .slide.bottom-right > .emiljs-surface {
+  align-content: end;
+  text-align: right;
+}
+/* base.css zeroes the first child's top margin; mirror it on the last child's
+ * bottom margin when the block is centered or bottom-aligned, so the content
+ * box is symmetric and truly centered (issue #251). */
+.emiljs
+  .slide:is(.left, .center, .right, .bottom-left, .bottom, .bottom-right)
+  > .emiljs-surface
+  > :last-child {
+  margin-block-end: 0;
+}
+
+/* ==== Location grid: element-scope (absolutely pin to the slide box) ==== */
+/* Insets default to the content region: the `padding` token itself, so a pinned
+ * element lines up exactly with the content edge on every side (they were 4%
+ * block / 5% inline, which sat 13px inside the edge vertically) and follows a
+ * `style: { padding }` override. `pin-slide` / `bleed-*` move the relevant edge
+ * flush to the box. Centering uses 50% + translate so it is exact regardless of
+ * the element's own size. */
+.emiljs
+  .slide
+  :is(
+    .top-left,
+    .top,
+    .top-right,
+    .left,
+    .center,
+    .right,
+    .bottom-left,
+    .bottom,
+    .bottom-right
+  ) {
+  position: absolute;
+  --emiljs-inset-top: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+  --emiljs-inset-right: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+  --emiljs-inset-bottom: var(
+    --emiljs-padding,
+    calc(var(--emiljs-basis) * 0.05)
+  );
+  --emiljs-inset-left: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+}
+.emiljs .slide .top-left {
+  top: var(--emiljs-inset-top);
+  left: var(--emiljs-inset-left);
+}
+.emiljs .slide .top {
+  top: var(--emiljs-inset-top);
+  left: 50%;
+  translate: -50% 0;
+}
+.emiljs .slide .top-right {
+  top: var(--emiljs-inset-top);
+  right: var(--emiljs-inset-right);
+}
+.emiljs .slide .left {
+  top: 50%;
+  left: var(--emiljs-inset-left);
+  translate: 0 -50%;
+}
+.emiljs .slide .center {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.emiljs .slide .right {
+  top: 50%;
+  right: var(--emiljs-inset-right);
+  translate: 0 -50%;
+}
+.emiljs .slide .bottom-left {
+  bottom: var(--emiljs-inset-bottom);
+  left: var(--emiljs-inset-left);
+}
+.emiljs .slide .bottom {
+  bottom: var(--emiljs-inset-bottom);
+  left: 50%;
+  translate: -50% 0;
+}
+.emiljs .slide .bottom-right {
+  bottom: var(--emiljs-inset-bottom);
+  right: var(--emiljs-inset-right);
+}
+
+/* ==== Edge behavior ==== */
+/* Pin flush to the slide box on all sides (past the content-region padding).
+ * Comes after the anchor block so it wins at equal specificity. */
+.emiljs .slide .pin-slide {
+  --emiljs-inset-top: 0px;
+  --emiljs-inset-right: 0px;
+  --emiljs-inset-bottom: 0px;
+  --emiljs-inset-left: 0px;
+}
+/* Per-side bleed: move one edge flush to the box (composes with an anchor, e.g.
+ * `bottom-right bleed-right` hangs off and is cropped by the right edge). */
+.emiljs .slide .bleed-top {
+  --emiljs-inset-top: 0px;
+}
+.emiljs .slide .bleed-right {
+  --emiljs-inset-right: 0px;
+}
+.emiljs .slide .bleed-bottom {
+  --emiljs-inset-bottom: 0px;
+}
+.emiljs .slide .bleed-left {
+  --emiljs-inset-left: 0px;
+}
+/* Full-bleed: fill the entire slide box (cropped to it by `overflow: clip`). */
+.emiljs .slide .full-bleed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Escape hatch: opt the slide out of clipping so content may spill past the box
+ * (DESIGN 5.6). Slide-scope, because a child cannot escape the parent's clip;
+ * this intentionally relaxes the bounding box for the whole slide. */
+.emiljs .slide.allow-overflow {
+  overflow: visible;
+}
+
+/* ==== Element position/size (Stage 7 Prereq B, editor write-back) ==== */
+/* Author-set via a slide's `positions:` map (contract SPEC A13), keyed by
+ * block anchor (SPEC A12). `@emiljs/core` emits the anchored block's
+ * `--emiljs-pos-*` custom properties only for the axes the author set; the
+ * `var(…, auto)` fallback here lets an omitted axis keep its normal in-flow
+ * value. Percentages resolve against `.emiljs-surface` (`position: absolute`,
+ * base.css — the fixed-basis box, not `.slide`'s own already-scaled one), so
+ * placement is size-independent like the rest of the bounding-box canvas
+ * (DESIGN 5.2) — the same expression this file's location grid above already
+ * relies on. */
+.emiljs .slide [data-emiljs-positioned='true'] {
+  position: absolute;
+  left: var(--emiljs-pos-x, auto);
+  top: var(--emiljs-pos-y, auto);
+  width: var(--emiljs-pos-w, auto);
+  height: var(--emiljs-pos-h, auto);
+  /* `rotate` (issue #207) turns around the box's own center by default, which
+   * is the right default for a block authored as a standalone positioned
+   * element (not around the canvas origin, which `transform` would do without
+   * an explicit `transform-origin`). `flip` (issue #210) mirrors the same way,
+   * each axis its own `scale*()` function defaulting to `1` (unflipped) via
+   * the same `var(…, 1)` fallback, composed ahead of the rotation so a
+   * flipped-and-rotated block mirrors first and then turns. */
+  transform: scaleX(var(--emiljs-pos-flip-x, 1))
+    scaleY(var(--emiljs-pos-flip-y, 1)) rotate(var(--emiljs-pos-r, 0deg));
+  /* `opacity` (issue #208) defaults to fully opaque (`1`), the same
+   * "omitted axis keeps the normal value" rule every other `--emiljs-pos-*`
+   * axis already follows. */
+  opacity: var(--emiljs-pos-o, 1);
+  /* No-op on every non-table element; a <table> otherwise sizes its columns
+   * from cell content (shrink-to-fit) and ignores the width/height above. */
+  table-layout: fixed;
+  /* base.css's `img { max-width: 100% }` reset (intrinsic sizing by default)
+   * otherwise keeps capping a positioned/resized `<img>` at its own
+   * containing block's width even once an explicit `--emiljs-pos-w` asks for
+   * more, silently forbidding growth past natural size (issue #206); once
+   * positioned, the explicit width/height above are the authored size, not a
+   * cap to relax. */
+  max-width: none;
+}
+
+/* Committing a drag/resize wraps the block in a fenced div (issue #117,
+ * `setPositionAttrs`), so the original element is no longer `.slide`'s own
+ * direct child -- base.css's `.slide > :first-child { margin-block-start: 0 }`
+ * stops matching it, and its default browser margin (an <h1>'s UA margin,
+ * a <p>'s, …) reappears *inside* this now-fixed-size box, visibly shifting
+ * it down/right from where it was dropped. The position is authored as an
+ * exact box (SPEC A13); a leftover margin has no business displacing content
+ * within it, on either the positioned element itself (the live-drag case,
+ * before a wrapper exists yet) or its wrapper's content child (the committed
+ * case). */
+.emiljs .slide [data-emiljs-positioned='true'],
+.emiljs .slide [data-emiljs-positioned='true'] > * {
+  margin: 0;
+}
+
+/* A committed drag/resize always wraps the block in a fenced div (issue #117,
+ * `setPositionAttrs`), so a positioned <table> is this div's sole child, not
+ * the positioned element itself: without this, the wrapper box above would
+ * move/resize but the table inside it would keep its own content-driven size
+ * instead of filling it. */
+.emiljs .slide [data-emiljs-positioned='true'] > table {
+  width: 100%;
+  height: 100%;
+}
+
+/* Authored column widths and row heights (SPEC A48, issue #580). A table with a
+ * `<colgroup>` fills its container with fixed column proportions. */
+.emiljs .slide table:has(> colgroup) {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.emiljs .slide col {
+  width: var(--emiljs-col-w, auto);
+}
+
+/* A row height is a share of the table's height, and browsers do not resolve a
+ * percentage `height` on a table row, so it is a length: the table's positioned
+ * wrapper (which has an explicit width and height, the rule above stretches the
+ * table to it) becomes a size container and a row is `--emiljs-row-h` `cqh`.
+ * That needs the wrapper to have both `width` and `height` (a size container
+ * with an auto height would collapse), so row heights apply to a positioned
+ * table only; elsewhere rows size to content. The separated border model keeps
+ * the rows summing to exactly the table's height (collapsed borders eat into
+ * it); the theme's cell rules are bottom borders only, so nothing shifts. */
+.emiljs
+  .slide
+  [data-emiljs-positioned='true'][style*='--emiljs-pos-w'][style*='--emiljs-pos-h']:has(
+    > table tr[style*='--emiljs-row-h']
+  ) {
+  container-type: size;
+}
+
+.emiljs
+  .slide
+  [data-emiljs-positioned='true'][style*='--emiljs-pos-w'][style*='--emiljs-pos-h']
+  > table:has(tr[style*='--emiljs-row-h']) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.emiljs
+  .slide
+  [data-emiljs-positioned='true'][style*='--emiljs-pos-w'][style*='--emiljs-pos-h']
+  > table
+  tr[style*='--emiljs-row-h'] {
+  height: calc(var(--emiljs-row-h) * 1cqh);
+}
+
+/* Same reasoning as the `<table>` rule above, for a positioned image (issue
+ * #206, #205): a committed drag/resize wraps the image in a fenced div, so
+ * base.css's intrinsic-by-default `img { max-width: 100%; height: auto }`
+ * would otherwise leave the image at its own natural size inside the now
+ * explicitly-sized wrapper box, unable to grow past it. Unlike a table,
+ * though, a Markdown image's own top-level element is a `<p>` wrapping a
+ * single `<img>` (SPEC A26's "paragraph whose sole content is an image",
+ * `@emiljs/editor`'s `isImageElement`) rather than the `<img>` itself -- so
+ * the wrapper div's *direct* child is this `<p>`, with the image one level
+ * further in, and both need to stretch to the box (the `<p>` first, so the
+ * image's own `height: 100%` has a non-auto height to resolve against) or
+ * the image is left at its own natural size inside a box whose edges then
+ * no longer match it -- including the editor's own resize handles, which
+ * track the wrapper box, not the image's rendered rect. The second selector
+ * below (no `<p>`) is the live-drag case: `DragResizeOverlay.applyLiveStyle`
+ * sets the position vars directly on the image block's own top-level `<p>`,
+ * before any wrapper div exists, so there the positioned element already
+ * *is* the direct parent of the image. Deliberately no `object-fit` override
+ * here (plain stretch, `fill`'s default): a free/unlocked resize giving an
+ * image a box with a different aspect ratio than its own just distorts it,
+ * matching every general-canvas tool's convention surveyed for issue #205
+ * (PowerPoint/Keynote/Figma/quarto-revealjs-editable all stretch a freely-
+ * resized image rather than letterboxing it) -- an earlier version of this
+ * rule added `object-fit: contain` to avoid a specific SVG asset's own
+ * `preserveAspectRatio="… slice"` zoom-cropping into a mismatched box, but
+ * that traded one surprise (crop) for a bigger one (unexpected blank space
+ * on most images), and still wouldn't survive a *locked* resize's own
+ * ratio coming from the box rather than the image (see `resizeBox`'s
+ * `lockAspectRatio` doc comment) disagreeing with the asset's native pixels.
+ * A `preserveAspectRatio="… slice"` asset meant to be freely resized as
+ * plain content (not just used full-bleed via `.fit-cover`) should drop
+ * that attribute in the asset itself instead. */
+.emiljs .slide [data-emiljs-positioned='true'] > p:has(> img:only-child) {
+  height: 100%;
+}
+.emiljs .slide [data-emiljs-positioned='true'] > p:has(> img:only-child) > img,
+.emiljs .slide [data-emiljs-positioned='true'] > img {
+  width: 100%;
+  height: 100%;
+  /* `crop` (issue #209) scales the image around the kept region's own center
+   * (`--emiljs-pos-crop-ox`/`-oy`, `render.ts`'s `cropTransform`), so the rest
+   * of the image zooms away from it symmetrically to fill the box -- a
+   * render-time CSS transform against the original file, never a re-encoded
+   * cropped copy (SPEC A13). Defaults (`1`/`50%`) are inert: an uncropped
+   * image's transform resolves to `scale(1, 1)`, a no-op regardless of
+   * `transform-origin`. */
+  transform-origin: var(--emiljs-pos-crop-ox, 50%)
+    var(--emiljs-pos-crop-oy, 50%);
+  transform: scale(var(--emiljs-pos-crop-sx, 1), var(--emiljs-pos-crop-sy, 1));
+}
+
+/* ==== Placeholder blocks (contract SPEC A25, issue #274) ==== */
+/* An unfilled layout-skeleton/block-template block (`{placeholder="…"}`) has
+ * no real content of its own; its prompt text is shown here as `::before`
+ * generated content (never a real text node; `::after`, because a `title` or
+ * `section` slide's title already draws its accent bar with `::before`, which
+ * would otherwise replace the prompt) so it's never picked up by the
+ * editor's HTML->Markdown write-back (`elementToMarkdown`, `@emiljs/editor`)
+ * and never ships as real exported content -- committing an untouched
+ * placeholder block writes back empty content, not the prompt string. */
+.emiljs .slide [data-emiljs-placeholder='true']::after {
+  content: attr(data-emiljs-placeholder-text);
+  color: var(--emiljs-muted);
+  font-style: italic;
+  pointer-events: none;
+}
+
+/* ==== Placeholder image blocks (contract SPEC A26, issue #271) ==== */
+/* An unfilled image placeholder (`![alt](){placeholder="…"}`, empty `src`)
+ * is a replaced element: `::before`/`::after` generated content is not
+ * rendered on `img` by any shipping browser, so the rule above is a no-op
+ * here -- this is a second, `img`-specific rule rather than an extension of
+ * it. The element itself gets a visible empty-slot box (dashed border, a
+ * minimum size so an unsized placeholder isn't a zero-height sliver); the
+ * prompt text is not duplicated as CSS content here because the browser's
+ * own broken-image fallback already renders the `alt` text (A26: an
+ * author-facing, real `alt` the author wrote, independent of placeholder
+ * status) inside the image's box. */
+.emiljs .slide img[data-emiljs-placeholder='true'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 8em;
+  min-height: 6em;
+  border: 2px dashed var(--emiljs-muted);
+  color: var(--emiljs-muted);
+  font-style: italic;
+}
+
+/* ==== Columns / rows (issue #79) ==== */
+/* Bundled split primitives, authored via the fenced-div wrapper (A14) nested
+ * two levels deep, e.g. `::: {.columns}` containing `:::: {.column}` children
+ * -- no core or contract change, since a fenced div's `{.class}` and `width`
+ * attribute (A13) are already fully specified. `.columns` is a row flexbox,
+ * `.rows` its column-axis counterpart (naming/shape follows the user's own
+ * `quarto-revealjs-rows`, itself modeled on Quarto's built-in `.columns`);
+ * either can nest inside the other's `.column`/`.row` child for an arbitrary
+ * grid, since an unstyled nested container is just another flex item and
+ * falls back to `flex: 1 1 0` like any other unsized child.
+ *
+ * `.rows` sizes itself with `100cqh` rather than `100%`: `.emiljs-surface`
+ * (base.css) establishes a size container at the slide's fixed pixel basis
+ * *before* the deck-mode scale transform is applied, so `cqh` is a stable
+ * available-height unit regardless of how many unsized flex ancestors (e.g.
+ * a `.column` with no explicit height) sit between `.rows` and that
+ * container -- unlike reveal.js, whose transform-scaled slide breaks a
+ * plain `height: 100%` cascade and needs a JS height patch that emil.js does
+ * not. */
+.emiljs .slide .columns {
+  display: flex;
+  gap: var(--emiljs-gap);
+}
+.emiljs .slide .columns > .column {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.emiljs .slide .rows {
+  display: flex;
+  flex-direction: column;
+  height: 100cqh;
+  gap: var(--emiljs-gap);
+}
+.emiljs .slide .rows > .row {
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* Ratio: A13's per-block `width` attribute, already expressible on a fenced
+ * div (A14), is reused as the flex-basis on whichever axis the container
+ * actually splits -- `--emiljs-pos-w` on `.column` (its own row axis),
+ * `--emiljs-pos-w` again on `.row` (there is no separate "height" attribute;
+ * the one numeric attribute drives whichever axis its container needs).
+ * `position: static` undoes the generic `[data-emiljs-positioned]` rule
+ * above so the block stays in normal flex flow instead of being pulled out
+ * of it. */
+.emiljs .slide .columns > .column[data-emiljs-positioned='true'] {
+  position: static;
+  flex: 0 0 var(--emiljs-pos-w, auto);
+  width: auto;
+  height: auto;
+}
+.emiljs .slide .rows > .row[data-emiljs-positioned='true'] {
+  position: static;
+  flex: 0 0 var(--emiljs-pos-w, auto);
+  width: auto;
+  height: auto;
+}
+
+/* ==== Image sizing ==== */
+/* Default stays intrinsic (base.css: max-width:100%; height:auto). Opt-in fits
+ * make an image fill a region; `fit-cover`/`fit-contain` fill the whole slide
+ * box, `fit-slide` fills the flow width and caps height to the slide. */
+.emiljs .slide img.fit-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.emiljs .slide img.fit-contain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.emiljs .slide img.fit-slide {
+  width: 100%;
+  height: auto;
+  max-height: 100cqh;
+  object-fit: contain;
+}
+
+/* ==== Asides (issue #265) ==== */
+/* Quarto revealjs's `::: {.aside}`: peripheral content, visible to the audience,
+ * set smaller and lighter and pinned to the bottom of the slide. Pinned like
+ * the location grid (content-region insets, spanning the content width), so it
+ * lines up with the flow content above it. */
+.emiljs .slide .aside {
+  position: absolute;
+  bottom: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+  left: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+  right: var(--emiljs-padding, calc(var(--emiljs-basis) * 0.05));
+  font-size: 0.6em;
+  opacity: 0.7;
+}
+.emiljs .slide .aside > :first-child {
+  margin-top: 0;
+}
+.emiljs .slide .aside > :last-child {
+  margin-bottom: 0;
+}
+
+/* ==== Callouts (issue #266, contract SPEC A39) ==== */
+/* Quarto's five callout types, authored as a fenced div (A14):
+ * `::: {.callout-note}`. Core (`transformCallouts`) adds a first-child
+ * `.callout-title` (a `<summary>` inside a `<details>` when `collapse` is set)
+ * and the `data-callout-appearance` / `data-callout-icon` attributes; this
+ * file only paints them. Colors are per-type custom properties local to this
+ * block (not `style:` tokens), mixed into the slide's own `bg`/`fg` so the tint
+ * adapts to light and dark themes. The icon and the collapse chevron are
+ * CSS-masked inline SVGs, so they follow the type color and add no markup. */
+/* The type colors clear 3:1 (WCAG 1.4.11, rule and icon) on both a white and a
+ * dark slide (3.5:1 on `#14161a`), so one value per type serves every bundled
+ * theme. `note` is a fixed blue, not the theme accent, so it stays distinct
+ * from `tip` under a green accent; every callout also keeps its icon and title
+ * word, so color is never the only cue (WCAG 1.4.1). */
+.emiljs .slide .callout-note {
+  --emiljs-callout-color: var(--emiljs-callout-note-color, #2563eb);
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 100 20 10 10 0 000-20zm-1 5h2v2h-2V7zm0 4h2v6h-2v-6z'/%3E%3C/svg%3E");
+}
+.emiljs .slide .callout-tip {
+  --emiljs-callout-color: var(--emiljs-callout-tip-color, #15803d);
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 00-4 12.7V17a1 1 0 001 1h6a1 1 0 001-1v-2.3A7 7 0 0012 2zM9 20h6v1a1 1 0 01-1 1h-4a1 1 0 01-1-1v-1z'/%3E%3C/svg%3E");
+}
+.emiljs .slide .callout-warning {
+  --emiljs-callout-color: var(--emiljs-callout-warning-color, #b45309);
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2L1 21h22L12 2zm-1 7h2v6h-2V9zm0 8h2v2h-2v-2z'/%3E%3C/svg%3E");
+}
+.emiljs .slide .callout-caution {
+  --emiljs-callout-color: var(--emiljs-callout-caution-color, #c2410c);
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8 2h8l6 6v8l-6 6H8l-6-6V8l6-6zm3 5h2v6h-2V7zm0 8h2v2h-2v-2z'/%3E%3C/svg%3E");
+}
+.emiljs .slide .callout-important {
+  --emiljs-callout-color: var(--emiljs-callout-important-color, #dc2626);
+  --emiljs-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 100 20 10 10 0 000-20zm-1 5h2v7h-2V7zm0 9h2v2h-2v-2z'/%3E%3C/svg%3E");
+}
+
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  ) {
+  --emiljs-callout-pad: 1em;
+  display: flow-root;
+  margin-block: 1em;
+  padding-inline: var(--emiljs-callout-pad);
+  border: 1px solid
+    color-mix(in srgb, var(--emiljs-callout-color) 45%, transparent);
+  border-left: 0.3em solid var(--emiljs-callout-color);
+  border-radius: var(--emiljs-radius, 0.25em);
+  overflow: hidden;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > :first-child:not(.callout-title),
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > .callout-title
+  + * {
+  margin-top: 0.6em;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > :last-child {
+  margin-bottom: 0.6em;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > .callout-title {
+  position: relative;
+  margin: 0 calc(-1 * var(--emiljs-callout-pad));
+  padding: 0.4em var(--emiljs-callout-pad);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--emiljs-callout-color) 15%, transparent);
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > .callout-title::before {
+  content: '';
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.5em;
+  vertical-align: -0.15em;
+  background: var(--emiljs-callout-color);
+  mask: var(--emiljs-callout-icon) center / contain no-repeat;
+}
+/* Appearance variants: `simple` drops the header tint and the outline, keeping
+ * the colored left rule; `minimal` is the rule alone, with no icon. */
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='simple'],
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='minimal'] {
+  border-width: 0 0 0 0.3em;
+  border-radius: 0;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='simple']
+  > .callout-title,
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='minimal']
+  > .callout-title {
+  background: none;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-appearance='minimal']
+  > .callout-title::before,
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[data-callout-icon='false']
+  > .callout-title::before {
+  display: none;
+}
+/* Collapsible (`<details>`/`<summary>`): a chevron at the far end of the title. */
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > summary.callout-title {
+  padding-right: calc(var(--emiljs-callout-pad) + 1.5em);
+  cursor: pointer;
+  list-style: none;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > summary.callout-title::-webkit-details-marker {
+  display: none;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )
+  > summary.callout-title::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: var(--emiljs-callout-pad);
+  width: 1.1em;
+  height: 1.1em;
+  margin-top: -0.55em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.emiljs
+  .slide
+  :is(
+    .callout-note,
+    .callout-tip,
+    .callout-warning,
+    .callout-caution,
+    .callout-important
+  )[open]
+  > summary.callout-title::after {
+  transform: rotate(180deg);
+}
+
+/* ==== Tabsets (issue #391, contract SPEC A40) ==== */
+/* `::: {.panel-tabset}` is stacked, headed sections until the runtime builds a
+ * tablist from the headings (runtime `tabs.ts`, which also owns hiding the
+ * inactive panels and the print reading); this file only paints the tab bar. */
+.emiljs .slide .panel-tabset {
+  margin-block: 1em;
+}
+.emiljs .slide .panel-tabset > .emiljs-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+  margin-bottom: 0.75em;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+.emiljs .slide .panel-tabset > .emiljs-tablist > .emiljs-tab {
+  margin: 0 0 -1px;
+  padding: 0.4em 0.9em;
+  font: inherit;
+  color: var(--emiljs-accent, currentColor);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--emiljs-radius, 0.25em) var(--emiljs-radius, 0.25em) 0 0;
+  cursor: pointer;
+}
+.emiljs
+  .slide
+  .panel-tabset
+  > .emiljs-tablist
+  > .emiljs-tab[aria-selected='true'] {
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  border-bottom-color: var(--emiljs-bg, Canvas);
+}
+.emiljs .slide .panel-tabset > .emiljs-tablist > .emiljs-tab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.emiljs .slide .panel-tabset > .emiljs-tabpanel > :last-child {
+  margin-bottom: 0;
+}
+
+/* A numbered equation (SPEC A41): the formula centered, its number at the end edge. */
+.emiljs .slide .emiljs-equation {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.emiljs .slide .emiljs-equation > math {
+  grid-column: 2;
+}
+.emiljs .slide .emiljs-equation > .emiljs-equation-number {
+  grid-column: 3;
+  justify-self: end;
+}
+
+/* ==== Step effects (SPEC A44) ====
+ * The final look is the default and a step state describes the change, so the
+ * static page, scroll mode and print show the finished slide with no extra
+ * work. The runtime hides a step before its turn with a rule in a cascade
+ * layer, so these ordinary rules need no `!important`. Prefer `transition` on
+ * the state: the browser retargets it if the audience steps back mid-fade. */
+.emiljs .slide .fade {
+  transition: opacity 0.3s ease;
+}
+.emiljs .slide .fade[data-emiljs-step-state='before'] {
+  opacity: 0;
+}
+.emiljs .slide .highlight-current {
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.emiljs .slide .highlight-current[data-emiljs-step-state='current'] {
+  background-color: color-mix(in srgb, var(--emiljs-accent) 22%, transparent);
+  box-shadow: 0 0 0 0.15em
+    color-mix(in srgb, var(--emiljs-accent) 22%, transparent);
+  border-radius: 0.2em;
+}
+
+/*
+ * The default bundled theme (light): declares the token values every other
+ * theme layers on top of. `@emiljs/cli`'s theme resolver always loads
+ * `base/rules.css` + this file before whatever `theme:` actually resolves to
+ * (bundled name, local path, or npm package), so a non-default theme file only
+ * needs to declare the tokens it overrides, not restate the whole vocabulary.
+ */
+.emiljs {
+  /* Light scrollbars and form controls even on a dark OS; dark.css sets `dark`. */
+  color-scheme: light;
+
+  --emiljs-bg: #ffffff;
+  --emiljs-fg: #111111;
+  --emiljs-accent: #536e56;
+  --emiljs-muted: #515b52;
+  --emiljs-link: #536e56;
+  --emiljs-header-color: #111111;
+  --emiljs-code-bg: #f5f5f5;
+  --emiljs-margin-bg: #000000;
+
+  /* `ui-monospace` resolves only in Safari, so the mono stack names the
+   * per-OS faces explicitly; `Cascadia Mono` is the no-ligature Windows face. */
+  --emiljs-font-family:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans',
+    Arial, sans-serif;
+  --emiljs-header-font-family:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans',
+    Arial, sans-serif;
+  --emiljs-mono-font-family:
+    ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas,
+    'DejaVu Sans Mono', 'Liberation Mono', monospace;
+  --emiljs-font-size: calc(var(--emiljs-basis) * 0.032);
+  --emiljs-line-height: 1.4;
+  --emiljs-scale-ratio: 1.25;
+  /* 600 reads lighter than bold at 80 to 100px; 400/600/700 resolve on every
+   * system font, while a face with no 600 (Roboto, DejaVu) falls back to bold. */
+  --emiljs-header-weight: 600;
+
+  /*
+   * A `%` here would resolve against `.slide`'s *scaled* width (padding
+   * percentages always resolve against the containing block's width, per
+   * CSS -- and `.emiljs-surface`'s containing block is `.slide`, sized to
+   * `basis * scale`, not the surface's own fixed-basis box). That would make
+   * the surface's actual content width, in basis units, vary with
+   * `--emiljs-scale` -- breaking base.css's "layout is identical at every
+   * viewport size" contract and changing word wrap at different scales
+   * (issue #294 follow-up: a word wrapped differently between the editor
+   * canvas's shrunk view and present mode's full-scale view). Basis-relative
+   * `calc()`, like every other token here, keeps it scale-invariant.
+   */
+  --emiljs-padding: calc(var(--emiljs-basis) * 0.05);
+  --emiljs-gap: 0.75em;
+  --emiljs-radius: 0.25em;
+}
+
+/* Users who ask for more contrast get secondary text at full strength. It is
+ * assigned here, not in rules.css, because rules only ever consume tokens;
+ * dark.css and editorial.css repeat it since they re-point `muted` later. */
+@media (prefers-contrast: more) {
+  .emiljs {
+    --emiljs-muted: var(--emiljs-fg);
+  }
+}
+
+</style>
+
+</head>
+<body>
+<div class="emiljs" data-mode="scroll" lang="en" dir="ltr" tabindex="0">
+<div class="emiljs-live" aria-live="polite" aria-atomic="true"></div>
+<section class="slide top-left" id="s1" data-emiljs-current aria-roledescription="slide" aria-label="Slide 1 of 3">
+<div class="emiljs-surface">
+<h2 data-emiljs-anchor="b0">class: top-left</h2>
+</div>
+</section>
+<section class="slide center" id="s2" aria-roledescription="slide" aria-label="Slide 2 of 3">
+<div class="emiljs-surface">
+<h2 data-emiljs-anchor="b0">class: center</h2>
+</div>
+</section>
+<section class="slide bottom-right" id="s3" aria-roledescription="slide" aria-label="Slide 3 of 3">
+<div class="emiljs-surface">
+<h2 data-emiljs-anchor="b0">class: bottom-right</h2>
+</div>
+</section>
+</div>
+<script>window.__EMILJS_OPTIONS__ = {}</script><script>"use strict";(()=>{var A="data-emiljs-current",oe="data-emiljs-transition",je="emiljs-autoplay-toggle";var De=n=>n?.tagName==="VIDEO";function Pe(n){if(n==null||n.trim()==="")return;let e=Number(n);return Number.isFinite(e)&&e>=0?e:void 0}function Oe(n){let e=Pe(n.payload.start)??0,t=Pe(n.payload.end);return{start:e,end:t!=null&&t>e?t:void 0}}function ae(n,e){try{n.currentTime=e}catch{}}var Ie={match:"[data-step-for]",prepare(n){let e=n.target;return()=>{De(e)&&e.pause()}},apply(){},settle(n,e,t){let r=new Set([...n.shown.map(o=>o.el),...n.hidden.map(o=>o.el)]),i=new Map;for(let o of e){if(!De(o.target))continue;let p=i.get(o.target)??[];p.push(o),i.set(o.target,p)}for(let[o,p]of i){let v=p.filter(l=>l.state!=="before").reduce((l,h)=>!l||h.start>=l.start?h:l,void 0);if(!(n.cause!=="step"||p.some(l=>r.has(l.el)))){let l=v?Oe(v):void 0;if(l?.end!=null&&!o.paused){let h=Math.max(0,l.end-o.currentTime);t.after(h*1e3,()=>o.pause())}continue}if(o.pause(),!v){ae(o,0);continue}let{start:a,end:u}=Oe(v);if(v.state==="after"){ae(o,u??o.duration??a);continue}ae(o,a),n.cause==="step"&&n.direction==="forward"&&!t.instant&&n.shown.some(l=>l.el===v.el)&&(o.play()?.catch(()=>{}),u!=null&&t.after((u-a)*1e3,()=>o.pause()))}}};function $(n){return Array.from(n.querySelectorAll(":scope > section.slide"))}function _e(n){return n.querySelector(":scope > .emiljs-live")}function B(){return typeof matchMedia=="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches}var C={ArrowRight:"nextStep",ArrowLeft:"prevStep",ArrowDown:"next",ArrowUp:"prev",PageDown:"next",PageUp:"prev"," ":"nextStep",Spacebar:"nextStep",Home:"first",End:"last",s:"presenter",S:"presenter"};function pt(n){return n instanceof HTMLElement?n.isContentEditable?!0:n.tagName==="INPUT"||n.tagName==="TEXTAREA"||n.tagName==="SELECT":!1}function K(n,e=C){return n.ctrlKey||n.metaKey||n.altKey||pt(n.target)?null:e[n.key]??null}function $e(n){let e=n.querySelectorAll("[data-src], [data-srcset]");for(let t of e){let r=t.getAttribute("data-src"),i=t.getAttribute("data-srcset");r!==null&&(t.setAttribute("src",r),t.removeAttribute("data-src")),i!==null&&(t.setAttribute("srcset",i),t.removeAttribute("data-srcset"))}}function Be(n,e,t){let r=[];for(let i=n-t;i<=n+t;i++)i>=0&&i<e&&r.push(i);return r}function F(n,e,t){return e===0?0:t?(n%e+e)%e:Math.max(0,Math.min(e-1,n))}var le={index:0,step:0};function q(n,e,t){let r=F(t,e.total,e.loop);return r===n.index?n:{index:r,step:0}}function ce(n,e,t,r){let i=F(t,e.total,e.loop),o=Math.max(0,Math.min(r,e.stepsAt(i)));return i===n.index&&o===n.step?n:{index:i,step:o}}function Ke(n,e,t){let r=n.index;for(let i=0;i<e.total;i++){let o=F(r+t,e.total,e.loop);if(o===r||o===n.index)return n.index;if(r=o,!e.skip?.(r))return r}return n.index}function V(n,e){return q(n,e,Ke(n,e,1))}function de(n,e){return q(n,e,Ke(n,e,-1))}function z(n,e){return n.step<e.stepsAt(n.index)?{index:n.index,step:n.step+1}:V(n,e)}function Fe(n,e){if(n.step>0)return{index:n.index,step:n.step-1};let t=de(n,e);return t===n?n:{index:t.index,step:e.stepsAt(t.index)}}var pe="data-emiljs-step-state",k="data-emiljs-step-target-state",ue="data-emiljs-step";function qe(n,e,t){let r=n.getAttribute(e);if(r==null||!/^\d+$/.test(r))return;let i=Number(r);return i>=t?i:void 0}var Ve=new WeakSet;function ut(n,e,t){let r=e.getAttribute("data-step-for");if(!r)return null;let i=null;try{i=n.querySelector(r)}catch{}return!i&&t&&!Ve.has(e)&&(Ve.add(e),console.warn(`[emiljs] data-step-for="${r}" matches nothing on its slide.`)),i}function U(n,e=!1,t){let r=Array.from(n.querySelectorAll("[data-step]")),i=1,o=r.map((c,a)=>{let u=t?.get(c)??qe(c,"data-step-count",1)??1,s=qe(c,"data-step-at",0)??i;return i=s+u,{el:c,start:s,width:u,doc:a}}),p=new Set;for(let{start:c,width:a}of o)for(let u=0;u<a;u++)p.add(c+u);let m=new Map;return[...p].sort((c,a)=>c-a).forEach((c,a)=>m.set(c,a+1)),{members:o.map(c=>({el:c.el,start:m.get(c.start),width:c.width,doc:c.doc})).sort((c,a)=>c.start-a.start||c.doc-a.doc).map(({el:c,start:a,width:u})=>({el:c,start:a,width:u,target:ut(n,c,e)})),steps:p.size}}function me(n,e){return e<n.start?"before":e<n.start+n.width?"current":"after"}function he(n,e){return Math.max(0,Math.min(e-n.start+1,n.width))}var N=new WeakMap;function ze(n,e){N.has(n)||N.set(n,{original:n.getAttribute("style"),stamped:null});for(let[t,r]of Object.entries(e))n.style.setProperty(t,r);N.get(n).stamped=n.getAttribute("style")}function Ue(n,e){let t=N.get(n);if(N.delete(n),t&&n.getAttribute("style")===t.stamped){t.original===null?n.removeAttribute("style"):n.setAttribute("style",t.original);return}for(let r of e)n.style.removeProperty(r);n.getAttribute("style")===""&&n.removeAttribute("style")}function mt(n,e,t=!1){fe(n,U(n,t),e)}function fe(n,{members:e,steps:t},r){for(let i of n.querySelectorAll(`[${k}]`))i.removeAttribute(k);n.setAttribute(ue,String(r)),ze(n,{"--emiljs-step":String(r),"--emiljs-steps":String(t)});for(let i of e){let o=me(i,r);i.el.setAttribute(pe,o),ze(i.el,{"--emiljs-step-local":String(he(i,r))}),i.target?.setAttribute(k,o)}}function ve(n){n.hasAttribute(ue)&&(n.removeAttribute(ue),Ue(n,["--emiljs-step","--emiljs-steps"]));for(let e of n.querySelectorAll(`[${pe}]`))e.removeAttribute(pe),Ue(e,["--emiljs-step-local"]);for(let e of n.querySelectorAll(`[${k}]`))e.removeAttribute(k)}function We(n,e){let t=n.cloneNode(!0);return ve(t),mt(t,e),t}function Je(n){n.querySelector("[data-fragment]")&&console.warn("[emiljs] data-fragment was renamed to data-step (and data-fragment-index to data-step-at); these elements will not step.")}var ht={title:"Presenter view",current:"Current slide",next:"Next",notes:"Notes",noNotes:"No notes for this slide.",endOfDeck:"End of deck",slideOf:"Slide {n} of {total}",elapsed:"Elapsed time",resetTimer:"Reset timer",previous:"Previous",nextButton:"Next",overview:"Overview",closeOverview:"Back to presenter view"},ft="emiljs-presenter",vt="popup,width=1180,height=760",be=220,bt=`
+html, body { margin: 0; height: 100%; }
+.pv { display: grid; grid-template-rows: auto 1fr auto; gap: 0.75rem; box-sizing: border-box; height: 100%; padding: 0.75rem; background: #17181c; color: #ececf0; font: 16px/1.4 system-ui, sans-serif; }
+.pv * { box-sizing: border-box; }
+.pv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.pv-bar > .pv-spacer { flex: 1; }
+.pv-timer { font-variant-numeric: tabular-nums; font-size: 1.5rem; }
+.pv-main { display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: auto 1fr; gap: 0.75rem; min-height: 0; }
+.pv-current { grid-row: 1 / span 2; min-width: 0; }
+.pv-next { min-width: 0; }
+.pv-notes { min-height: 0; overflow: auto; padding: 0.75rem 1rem; border: 1px solid #3a3c46; border-radius: 6px; font-size: 1.25rem; }
+.pv-notes > :first-child { margin-top: 0; }
+.pv-notes > hr { border: 0; border-top: 1px solid #3a3c46; }
+.pv-empty { color: #a4a7b3; font-style: italic; }
+.pv h2 { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #a4a7b3; }
+.pv-frame { position: relative; overflow: hidden; width: 100%; border: 1px solid #3a3c46; background: #000; }
+.pv-frame > .emiljs { display: block; block-size: auto; overflow: hidden; }
+.pv-frame > .emiljs > .slide { margin: 0; }
+.pv-end { display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed #3a3c46; color: #a4a7b3; }
+.pv button { padding: 0.45rem 0.9rem; border: 1px solid #5a5d6b; border-radius: 6px; background: #262830; color: inherit; font: inherit; cursor: pointer; }
+.pv button:hover { background: #30323c; }
+.pv :focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+.pv-actions { display: flex; gap: 0.5rem; }
+.pv-overview { position: fixed; inset: 0; overflow: auto; padding: 1rem; background: #17181c; }
+.pv-overview[hidden] { display: none; }
+.pv-grid { display: grid; grid-template-columns: repeat(auto-fill, ${be}px); gap: 0.75rem; margin-top: 1rem; padding: 0; list-style: none; }
+.pv-thumb { display: block; width: ${be}px; padding: 0 !important; overflow: hidden; text-align: start; }
+.pv-thumb[aria-current='true'] { border-color: #8ab4ff; box-shadow: 0 0 0 2px #8ab4ff; }
+.pv-thumb > span { display: block; padding: 0.2rem 0.4rem; font-size: 0.8rem; }
+@media (max-width: 760px) { .pv-main { grid-template-columns: 1fr; grid-template-rows: none; } .pv-current { grid-row: auto; } }
+`;function Ge(n,e,t){return n.replace("{n}",String(e)).replace("{total}",String(t))}function H(n){return String(n).padStart(2,"0")}function gt(n){let e=Math.max(0,Math.floor(n/1e3)),t=Math.floor(e/3600),r=Math.floor(e%3600/60),i=e%60;return t?`${t}:${H(r)}:${H(i)}`:`${H(r)}:${H(i)}`}function Xe(n,e,t){let i=n.ownerDocument.defaultView?.getComputedStyle(n).getPropertyValue(e)??"",o=Number.parseFloat(i);return Number.isFinite(o)&&o>0?o:t}function Qe(n,e={}){let t=n.root.ownerDocument.defaultView,r=e.open?e.open():t?.open("",ft,e.features??vt)??null;if(!r)return null;let i={...ht,...e.labels},o=r.document,p=n.root,m=Xe(p,"--emiljs-basis",1280),v=Xe(p,"--emiljs-aspect",16/9),c=()=>$(p);o.documentElement.lang=p.getAttribute("lang")??"en",o.documentElement.dir=p.getAttribute("dir")??"ltr",o.title=i.title,o.head.replaceChildren();let a=p.ownerDocument.querySelectorAll('style, link[rel~="stylesheet"]');for(let d of a)o.head.appendChild(o.importNode(d,!0));let u=o.createElement("style");u.textContent=bt,o.head.appendChild(u);let s=(d,b,f)=>{let g=o.createElement(d);return b&&(g.className=b),f!==void 0&&(g.textContent=f),g},l=(d,b)=>{let f=s("button",void 0,d);return f.type="button",f.addEventListener("click",b),f},h=s("span","pv-count");h.setAttribute("aria-live","polite");let y=s("span","pv-timer","00:00");y.setAttribute("role","timer"),y.setAttribute("aria-label",i.elapsed);let x=s("span","pv-clock"),T=Date.now(),rt=l(i.resetTimer,()=>{T=Date.now(),re()}),xe=s("div","pv-bar");xe.append(h,y,rt,s("span","pv-spacer"),x);let G=s("div","pv-frame");G.setAttribute("aria-hidden","true");let it=s("h2",void 0,i.current),X=s("section","pv-current");X.setAttribute("aria-label",i.current),X.append(it,G);let j=s("div"),st=s("h2",void 0,i.next),Q=s("section","pv-next");Q.setAttribute("aria-label",i.next),Q.append(st,j);let w=s("section","pv-notes");w.setAttribute("aria-label",i.notes),w.tabIndex=0;let Y=s("div","pv-main");Y.append(X,Q,w);let Ee=s("div","pv-actions"),we=l(i.overview,()=>O(!0));Ee.append(l(i.previous,()=>n.actions.prevStep()),l(i.nextButton,()=>n.actions.nextStep()),we);let M=s("div","pv-overview");M.hidden=!0,M.setAttribute("role","dialog"),M.setAttribute("aria-label",i.overview);let ot=l(i.closeOverview,()=>O(!1)),D=s("ul","pv-grid");M.append(ot,D);let Te=s("div","pv");Te.append(xe,Y,Ee,M);let Z=o.createElement("body");Z.append(Te),o.documentElement.replaceChild(Z,o.body);let Me=(d,b,f)=>{let g=p.cloneNode(!1);g.removeAttribute("id"),g.removeAttribute("tabindex"),g.setAttribute("data-mode","scroll");let S=We(c()[d],b);S.removeAttribute(A);for(let E of S.querySelectorAll(".emiljs-bg, iframe, video"))E.remove();return S.style.setProperty("--emiljs-scale",String(f)),g.append(S),g},at=d=>{let b=d.clientWidth;return b>0?b/m:.3},Ae=(d,b,f)=>{d.style.aspectRatio=String(v),d.replaceChildren(Me(b,f,at(d))),d.dataset.preview=`${b}:${f}`},lt=d=>{w.replaceChildren();let b=c()[d]?.querySelectorAll(".emiljs-notes")??[];b.forEach((f,g)=>{g>0&&w.append(s("hr"));for(let S of f.childNodes)w.append(o.importNode(S,!0))}),b.length||w.append(s("p","pv-empty",i.noNotes))},ee="",te="",Le=-1,P=()=>{if(I)return;let d=n.state(),b=n.config();h.textContent=Ge(i.slideOf,d.index+1,b.total);let f=`${d.index}:${d.step}`;f!==ee&&(ee=f,Ae(G,d.index,d.step)),d.index!==Le&&(Le=d.index,lt(d.index),w.scrollTop=0);let g=z(d,b),S=g===d?"end":`${g.index}:${g.step}`;if(S!==te)if(te=S,j.replaceChildren(),g===d)j.append(s("div","pv-end",i.endOfDeck));else{let E=s("div","pv-frame");E.setAttribute("aria-hidden","true"),j.append(E),Ae(E,g.index,g.step)}for(let E of D.children){let L=E.firstElementChild;Number(L.dataset.index)===d.index?L.setAttribute("aria-current","true"):L.removeAttribute("aria-current")}},ne=()=>{ee="",te="",P()},He=!1,ct=()=>{He=!0;let d=be/m;c().forEach((b,f)=>{if(b.hasAttribute("data-emiljs-hidden"))return;let g=s("li"),S=s("button","pv-thumb");S.type="button",S.dataset.index=String(f);let E=b.querySelector("h1, h2, h3")?.textContent?.trim(),L=Ge(i.slideOf,f+1,c().length);S.setAttribute("aria-label",E?`${L}: ${E}`:L);let _=s("div","pv-frame");_.style.aspectRatio=String(v),_.setAttribute("aria-hidden","true"),_.append(Me(f,0,d)),S.append(_,s("span",void 0,String(f+1))),S.addEventListener("click",()=>{n.actions.go(f),O(!1)}),g.append(S),D.append(g)})},O=d=>{d&&!He&&ct(),M.hidden=!d,d?(P(),D.querySelector('[aria-current="true"]')?.focus()):we.focus()},dt=d=>{if(d.key==="Escape"&&!M.hidden){d.preventDefault(),O(!1);return}if(d.target?.tagName==="BUTTON"&&(d.key===" "||d.key==="Enter"))return;let f=K(d,C);!f||f==="presenter"||(d.preventDefault(),f==="first"?n.actions.go(0):f==="last"?n.actions.go(n.config().total-1):n.actions[f]())};Z.addEventListener("keydown",dt);let re=()=>{y.textContent=gt(Date.now()-T);let d=new Date;x.textContent=`${H(d.getHours())}:${H(d.getMinutes())}`};re();let Ce=t?.setInterval(re,1e3),ke=r,ie;typeof ke.ResizeObserver=="function"?(ie=new ke.ResizeObserver(ne),ie.observe(Y)):r.addEventListener("resize",ne);let I=!1,se=d=>{I||(I=!0,Ce!==void 0&&t?.clearInterval(Ce),ie?.disconnect(),r.removeEventListener("resize",ne),r.removeEventListener("pagehide",Ne),t?.removeEventListener("pagehide",Re),d&&!r.closed&&r.close(),e.onClose?.())},Ne=()=>se(!1),Re=()=>se(!0);return r.addEventListener("pagehide",Ne),t?.addEventListener("pagehide",Re),P(),r.focus(),{get isOpen(){return!I&&!r.closed},window:r,update:P,focus:()=>r.focus(),close:()=>se(!0)}}var ge="data-emiljs-steps-busy",yt=new Set(["at","count","for","reveal"]);function St(n){let e={};for(let{name:t,value:r}of Array.from(n.attributes)){if(!t.startsWith("data-step-"))continue;let i=t.slice(10);!i||yt.has(i)||(e[i.replace(/-([a-z0-9])/g,(o,p)=>p.toUpperCase())]=r)}return e}function xt(n,e){try{return n.matches(e)}catch{return!1}}var W=class{constructor(e){this.opts=e;this.behaviors.push(...e.behaviors??[]),this.api={define:t=>{this.behaviors.push(t),this.requestRefresh()},rescan:t=>this.requestRefresh(t),claim:(t,r)=>{if(!t.hasAttribute("data-step")){console.warn("[emiljs] steps.claim needs a [data-step] element.");return}if(r==null)this.claims.delete(t);else if(Number.isInteger(r)&&r>=1)this.claims.set(t,r);else{console.warn("[emiljs] steps.claim needs a positive integer count.");return}this.requestRefresh()},idle:()=>this.pending.size===0?Promise.resolve():new Promise(t=>this.waiters.push(t))}}opts;api;behaviors=[];claims=new WeakMap;runtimes=new WeakMap;bySlide=new WeakMap;lastSteps=new WeakMap;live=new Set;pending=new Set;waiters=[];destroyed=!1;committing=!1;refreshQueued=!1;count(e){return U(e,!1,this.claims).steps}reduced(){return(this.opts.reducedMotion??B)()}requestRefresh(e){if(!this.destroyed){if(!this.committing){this.opts.refresh(e);return}this.refreshQueued||(this.refreshQueued=!0,queueMicrotask(()=>{this.refreshQueued=!1,this.destroyed||this.opts.refresh(e)}))}}track(){let e={};return this.pending.size===0&&this.opts.root.setAttribute(ge,""),this.pending.add(e),()=>{if(!this.pending.delete(e)||this.pending.size>0)return;this.opts.root.removeAttribute(ge);let t=this.waiters;this.waiters=[];for(let r of t)r()}}runtimeFor(e,t,r){let i=this.runtimes.get(e);i||this.runtimes.set(e,i=new WeakMap);let o=i.get(t);if(o)return{rt:o,fresh:!1};o={behavior:e,el:t,anims:new Map},i.set(t,o);let p=this.bySlide.get(r);return p||this.bySlide.set(r,p=new Set),p.add(o),{rt:o,fresh:!0}}drop(e){e.abort?.abort();for(let t of e.anims.values())for(let r of t.values())r.cancel();e.anims.clear();try{e.cleanup?.()}catch(t){console.error("[emiljs] a step behavior cleanup threw",t)}this.runtimes.get(e.behavior)?.delete(e.el)}commit(e,t,r){this.committing=!0;try{return this.run(e,t,r)}finally{this.committing=!1}}run(e,t,r){let i=U(e,!0,this.claims);this.prune(e,i),this.live.add(e);let o=this.lastSteps.get(e)??0,p=i.members.map(s=>({el:s.el,start:s.start,width:s.width,target:s.target,payload:St(s.el)})),m={slide:e,from:o,to:t,direction:r.direction,cause:r.cause,shown:p.filter(s=>s.start<=t&&s.start>o),hidden:p.filter(s=>s.start>t&&s.start<=o)},v=[];for(let s of this.behaviors)for(let l of p){if(!xt(l.el,s.match))continue;let{rt:h,fresh:y}=this.runtimeFor(s,l.el,e),x={state:me(l,t),local:he(l,t)},T=y||!h.last||h.last.state!==x.state||h.last.local!==x.local;v.push({behavior:s,member:l,rt:h,view:x,changed:T})}let c=v.filter(s=>s.changed);for(let s of c)s.rt.abort?.abort(),s.rt.abort=new AbortController;for(let s of c)if(!s.rt.cleanup&&s.behavior.prepare&&!s.rt.last){let l=this.guard(s,()=>s.behavior.prepare(s.member,this.contextFor(s,m)));typeof l=="function"&&(s.rt.cleanup=l)}for(let s of c)s.rt.snapshot=s.behavior.before?this.guard(s,()=>s.behavior.before(s.member,m,this.contextFor(s,m))):void 0;fe(e,i,t),this.lastSteps.set(e,t);let a=m.direction==="backward"?[...c].reverse():c;for(let s of a)s.rt.last=s.view,this.guard(s,()=>s.behavior.apply(s.member,s.view.state,this.contextFor(s,m)));let u=new Set;for(let s of c){if(!s.behavior.settle||u.has(s.behavior))continue;u.add(s.behavior);let l=v.filter(h=>h.behavior===s.behavior).map(h=>({...h.member,...h.view}));this.settle(s.behavior,e,m,l)}return m}leave(e){ve(e),this.lastSteps.delete(e),this.live.delete(e);let t=this.bySlide.get(e);if(t){for(let r of t)this.drop(r);t.clear()}}destroy(){this.destroyed=!0;for(let e of[...this.live])this.leave(e);this.opts.root.removeAttribute(ge),this.pending.clear();for(let e of this.waiters)e();this.waiters=[]}prune(e,t){let r=this.bySlide.get(e);if(!r)return;let i=new Set(t.members.map(o=>o.el));for(let o of[...r])i.has(o.el)||o.el===e||(this.drop(o),r.delete(o))}guard(e,t){try{return t()}catch(r){console.error(`[emiljs] the step behavior for "${e.behavior.match}" threw`,r);return}}settle(e,t,r,i){let{rt:o}=this.runtimeFor(e,t,t);o.abort?.abort(),o.abort=new AbortController;let p={behavior:e,member:{el:t,start:0,width:0,target:null,payload:{}},rt:o,view:{state:"current",local:0},changed:!0};try{e.settle(r,i,this.contextFor(p,r,!0))}catch(m){console.error(`[emiljs] the step behavior for "${e.match}" threw`,m)}}contextFor(e,t,r=!1){let{rt:i}=e,o=this.reduced(),p=t.cause!=="step"||o,m=i.abort.signal,v=t.slide,c=v.querySelector(".emiljs-surface"),a=()=>!c||!c.offsetWidth?1:c.getBoundingClientRect().width/c.offsetWidth||1,u=r?t.direction!=="backward":e.view.state!=="before",s=(l,h)=>{if(m.aborted)return;let y=this.track(),x=l(()=>{m.removeEventListener("abort",T),y(),!m.aborted&&!this.destroyed&&h()}),T=()=>{x(),y()};m.addEventListener("abort",T,{once:!0})};return{instant:p,direction:t.direction,cause:t.cause,state:e.view.state,local:r?0:e.view.local,signal:m,snapshot:i.snapshot,reducedMotion:o,slide:v,surface:c,get scale(){return a()},toSlide:l=>{let h=c?.getBoundingClientRect(),y=a();return{x:(l.left-(h?.left??0))/y,y:(l.top-(h?.top??0))/y,width:l.width/y,height:l.height/y}},after:(l,h)=>s(y=>{let x=setTimeout(y,l);return()=>clearTimeout(x)},h),frame:l=>s(h=>{if(typeof requestAnimationFrame!="function"){let x=setTimeout(h,16);return()=>clearTimeout(x)}let y=requestAnimationFrame(h);return()=>cancelAnimationFrame(y)},()=>l(performance.now())),animate:(l,h,y={})=>this.animate(i,l,h,y,u,p)}}animate(e,t,r,i,o,p){if(typeof t.animate!="function")return null;let{key:m="",...v}=i,c=e.anims.get(t);c||e.anims.set(t,c=new Map);let a=c.get(m),u=!1;a||(a=t.animate(r,{fill:"both",easing:"ease",...v,duration:typeof v.duration=="number"?v.duration:200}),a.pause(),a.currentTime=0,c.set(m,a),u=!0);let s=Number(a.effect?.getComputedTiming().endTime??0);if(p||u&&!o)return a.pause(),a.playbackRate=1,a.currentTime=o?s:0,a;if(o?a.playbackRate<0?a.reverse():a.playState!=="running"&&Number(a.currentTime)<s&&a.play():a.playbackRate>0&&a.reverse(),a.playState==="running"){let l=this.track();a.finished.then(l,l)}return a}};function Ye(n,e){for(let t of e??[])try{let r=t.run(n,structuredClone(t.options??{}));typeof r=="function"&&n.on("destroy",()=>{try{r()}catch(i){console.error(`emiljs: extension "${t.name}" cleanup failed`,i)}})}catch(r){console.error(`emiljs: extension "${t.name}" failed`,r)}}var R="emiljs-runtime-style",Et=`
+@layer emiljs.steps {
+  .emiljs [data-emiljs-step-state="before"]:not([data-step-reveal="none"]) { visibility: hidden; }
+}
+`,wt=`${Et}
+@media (prefers-reduced-motion: no-preference) {
+  .emiljs[data-mode="deck"][data-emiljs-transition="fade"] .slide[data-emiljs-current] {
+    animation: emiljs-fade 250ms ease both;
+  }
+  .emiljs[data-mode="deck"][data-emiljs-transition="slide"] .slide[data-emiljs-current] {
+    animation: emiljs-slide 250ms ease both;
+  }
+}
+@keyframes emiljs-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes emiljs-slide { from { opacity: 0; transform: translateX(3%); } to { opacity: 1; transform: none; } }
+`;function Ze(n){let e=n.getElementById(R);if(e)return e;let t=n.createElement("style");return t.id=R,t.textContent=wt,n.head.appendChild(t),t}var Tt=".panel-tabset",Mt="emiljs-tabpanel",ye="data-emiljs-tabs",At=0;function et(n){let e=[];for(let t of n.querySelectorAll(Tt)){if(t.hasAttribute(ye))continue;let r=Lt(t);r&&e.push(r)}return()=>{for(let t of e.reverse())t()}}function Lt(n){let e=n.ownerDocument,t=[...n.children].filter(a=>a.classList.contains(Mt));if(t.length===0)return null;let r=`emiljs-tabset-${++At}`,i=e.createElement("div");i.className="emiljs-tablist",i.setAttribute("role","tablist");let o=[],p=(a,u,s)=>{let l=a.getAttribute(u);a.setAttribute(u,s),o.push(()=>{l===null?a.removeAttribute(u):a.setAttribute(u,l)})},m=t.map((a,u)=>{let s=e.createElement("button");return s.type="button",s.id=`${r}-tab-${u+1}`,s.className="emiljs-tab",s.setAttribute("role","tab"),s.textContent=a.firstElementChild?.textContent?.trim()??"",a.id||p(a,"id",`${r}-panel-${u+1}`),s.setAttribute("aria-controls",a.id),p(a,"role","tabpanel"),p(a,"aria-labelledby",s.id),i.appendChild(s),s}),v=(a,u=!1)=>{t.forEach((s,l)=>{s.hidden=l!==a;let h=m[l];h.setAttribute("aria-selected",String(l===a)),h.tabIndex=l===a?0:-1}),u&&m[a].focus()},c=t.map(a=>a.hidden);return n.insertBefore(i,t[0]),n.setAttribute(ye,""),v(0),m.forEach((a,u)=>a.addEventListener("click",()=>v(u))),i.addEventListener("keydown",a=>{if(a.ctrlKey||a.metaKey||a.altKey)return;let u=m.indexOf(e.activeElement);if(u<0)return;let s=e.defaultView?.getComputedStyle(i).direction==="rtl",l;switch(a.key){case"ArrowRight":l=u+(s?-1:1);break;case"ArrowLeft":l=u+(s?1:-1);break;case"Home":l=0;break;case"End":l=m.length-1;break;case" ":case"Enter":a.stopPropagation();return;default:return}a.preventDefault(),a.stopPropagation(),v((l+m.length)%m.length,!0)}),()=>{i.remove(),n.removeAttribute(ye),t.forEach((a,u)=>{a.hidden=c[u]});for(let a of o)a()}}var J=class{constructor(e,t){this.intervalMs=e;this.onTick=t}intervalMs;onTick;id=null;paused=!1;start(){this.paused||(this.clear(),this.id=setInterval(()=>this.onTick(),this.intervalMs))}reset(){this.id!==null&&this.start()}pause(){this.paused=!0,this.clear()}resume(){this.paused=!1,this.start()}get isPaused(){return this.paused}get isRunning(){return this.id!==null}stop(){this.paused=!1,this.clear()}clear(){this.id!==null&&(clearInterval(this.id),this.id=null)}};var Se=class{constructor(e,t={}){this.root=e;this.slides=$(e),this.live=_e(e),this.doc=e.ownerDocument,this.viewDistance=Math.max(1,t.viewDistance??1),this.mediaDistance=Math.max(0,t.mediaDistance??1),this.loop=t.loop??!1,this.syncHash=t.hash??!1,this.presenterEnabled=t.presenter??!0,this.originalMode=e.getAttribute("data-mode"),this.originalLive=this.live?.textContent??"",this.createdStyle=!this.doc.getElementById(R);let r=t.instant??!1;this.controller=new W({root:e,refresh:()=>this.refreshSteps(),reducedMotion:()=>r||B(),behaviors:[Ie]}),this.steps=this.controller.api,Ze(this.doc),Je(e),e.setAttribute("data-mode","deck");let i=r?!1:t.transition??"fade";if(i&&e.setAttribute(oe,i),this.slides[0]?.hasAttribute("data-emiljs-hidden")&&(this.state=V(le,this.navConfig())),this.syncHash){this.originalHash=this.location()?.hash??"";let o=this.targetFromHash();o&&(this.state=ce(this.state,this.navConfig(),o.index,o.step)),this.attachHash()}this.undoTabs=et(e),this.attachKeyboard(),this.render("ready","restore","none"),typeof t.autoplay=="number"&&t.autoplay>0&&this.setupAutoplay(t.autoplay)}root;slides;live;doc;viewDistance;mediaDistance;loop;syncHash;state=le;handlers=new Map;controller;lastChange=null;steps;originalMode;originalLive;createdStyle;keydownListener=null;timer=null;control=null;hashListener=null;originalHash="";undoTabs=null;presenter=null;presenterEnabled;get index(){return this.state.index}get total(){return this.slides.length}navConfig(){return{total:this.total,loop:this.loop,stepsAt:e=>{let t=this.slides[e];return t?this.controller.count(t):0},skip:e=>this.slides[e]?.hasAttribute("data-emiljs-hidden")??!1}}stepTotal(){return this.navConfig().stepsAt(this.state.index)}go(e){this.commit(q(this.state,this.navConfig(),e),"jump")}next(){this.commit(V(this.state,this.navConfig()),"enter","forward")}prev(){this.commit(de(this.state,this.navConfig()),"enter","backward")}nextStep(){this.commit(z(this.state,this.navConfig()),"step","forward")}prevStep(){this.commit(Fe(this.state,this.navConfig()),"step","backward")}commit(e,t,r){if(e===this.state)return;let i=this.state,o=e.index!==i.index,p=r??((o?e.index>i.index:e.step>i.step)?"forward":"backward");this.state=e,this.timer?.reset(),o?this.render("slidechange",t==="step"?"enter":t,p):this.reconcile("stepchange",t,p)}jumpTo(e){this.commit(ce(this.state,this.navConfig(),e.index,e.step),"jump")}refreshSteps(){let e=this.slides[this.state.index];if(!e)return;let t=this.controller.count(e);this.state.step>t&&(this.state={index:this.state.index,step:t}),this.lastChange=this.controller.commit(e,this.state.step,{cause:"enter",direction:"none"}),this.presenter?.update()}openPresenter(){if(this.presenter?.isOpen){this.presenter.focus();return}this.presenter=Qe({root:this.root,state:()=>this.state,config:()=>this.navConfig(),actions:this},{onClose:()=>this.presenter=null})}closePresenter(){this.presenter?.close()}on(e,t){this.handlers.has(e)||this.handlers.set(e,new Set),this.handlers.get(e).add(t)}off(e,t){this.handlers.get(e)?.delete(t)}destroy(){this.keydownListener&&(this.root.removeEventListener("keydown",this.keydownListener),this.keydownListener=null),this.timer?.stop(),this.closePresenter(),this.control?.remove(),this.control=null,this.detachHash(),this.undoTabs?.(),this.undoTabs=null,this.slides.forEach((e,t)=>{t===0?e.setAttribute(A,""):e.removeAttribute(A),this.controller.leave(e)}),this.controller.destroy(),this.root.removeAttribute(oe),this.originalMode===null?this.root.removeAttribute("data-mode"):this.root.setAttribute("data-mode",this.originalMode),this.live&&(this.live.textContent=this.originalLive),this.createdStyle&&this.doc.getElementById(R)?.remove(),this.emit("destroy"),this.handlers.clear()}render(e,t,r){this.slides.forEach((i,o)=>{o===this.state.index?i.setAttribute(A,""):(i.removeAttribute(A),this.controller.leave(i))}),this.reconcileSlide(t,r),this.loadMedia(),this.announce(),e==="slidechange"&&this.writeHash(),this.emit(e),this.presenter?.update()}location(){return this.doc.defaultView?.location}targetFromHash(){let e=this.location()?.hash.slice(1)??"";try{e=decodeURIComponent(e)}catch{}if(!e)return null;let t=p=>this.slides.findIndex(m=>m.id===p),r=t(e);if(r>=0)return{index:r,step:0};let i=/^(.*)\/(\d+)$/.exec(e);if(!i)return null;let o=t(i[1]);return o>=0?{index:o,step:Number(i[2])}:null}writeHash(){let e=this.doc.defaultView,t=this.slides[this.state.index]?.id;if(!this.syncHash||!e||!t)return;let{pathname:r,search:i}=e.location,o=this.state.step>0?`/${this.state.step}`:"";e.history.replaceState(e.history.state,"",`${r}${i}#${t}${o}`)}attachHash(){let e=this.doc.defaultView;e&&(this.hashListener=()=>{let t=this.targetFromHash();t&&this.jumpTo(t)},e.addEventListener("hashchange",this.hashListener))}detachHash(){let e=this.doc.defaultView;if(!this.hashListener||!e)return;e.removeEventListener("hashchange",this.hashListener),this.hashListener=null;let{pathname:t,search:r,hash:i}=e.location;i!==this.originalHash&&e.history.replaceState(e.history.state,"",`${t}${r}${this.originalHash}`)}reconcileSlide(e,t){let r=this.slides[this.state.index];r&&(this.lastChange=this.controller.commit(r,this.state.step,{cause:e,direction:t}))}reconcile(e,t,r){this.reconcileSlide(t,r),this.writeHash(),this.emit(e),this.presenter?.update()}loadMedia(){for(let e of Be(this.state.index,this.total,this.mediaDistance)){let t=this.slides[e];t&&$e(t)}}announce(){this.live&&(this.live.textContent=`Slide ${this.state.index+1} of ${this.total}`)}attachKeyboard(){let e=t=>{let r=K(t,C);if(r)switch(t.preventDefault(),r){case"next":this.next();break;case"prev":this.prev();break;case"nextStep":this.nextStep();break;case"prevStep":this.prevStep();break;case"first":this.go(0);break;case"last":this.go(this.total-1);break;case"presenter":this.presenterEnabled&&this.openPresenter();break}};this.keydownListener=e,this.root.addEventListener("keydown",e)}setupAutoplay(e){this.timer=new J(e,()=>this.nextStep()),this.control=this.doc.createElement("button"),this.control.type="button",this.control.className=je,this.control.textContent="Pause",this.control.setAttribute("aria-label","Pause auto-advance"),this.control.addEventListener("click",()=>this.toggleAutoplay()),this.root.appendChild(this.control),this.timer.start()}toggleAutoplay(){!this.timer||!this.control||(this.timer.isPaused?(this.timer.resume(),this.control.textContent="Pause",this.control.setAttribute("aria-label","Pause auto-advance")):(this.timer.pause(),this.control.textContent="Play",this.control.setAttribute("aria-label","Resume auto-advance")))}emit(e){let t=e==="destroy"?null:this.lastChange,r={index:this.state.index,total:this.total,step:this.state.step,steps:this.stepTotal(),...t&&{from:t.from,direction:t.direction,cause:t.cause,shown:t.shown,hidden:t.hidden}};for(let i of this.handlers.get(e)??[])i(r)}};function tt(n,e){let t=n??document.querySelector(".emiljs")??void 0;if(!t)throw new Error("enhance: no .emiljs container found");let r=new Se(t,e);return Ye(r,e?.extensions),r}function Ht(n){let e=window.__EMILJS_OPTIONS__??{},t=n.querySelector(':scope > script.emiljs-config[type="application/json"]');if(!t?.textContent)return{...e};try{return{...e,...JSON.parse(t.textContent)}}catch{return{...e}}}function nt(){let n=document.querySelectorAll(".emiljs");for(let e of n)tt(e,{hash:n.length===1,...Ht(e),extensions:window.__EMILJS_EXTENSIONS__??[]})}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",nt,{once:!0}):nt();})();
+</script>
+</body>
+</html>

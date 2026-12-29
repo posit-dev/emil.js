@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Step behaviors – emil.js</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-bdd79b49c852d4d493952187003286d8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-f8e9634ffb2b0a0a822e4935ff9aa9da.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../assets/logo.svg" alt="emil.js" class="navbar-logo light-content">
+    <img src="../assets/logo.svg" alt="emil.js" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">emil.js</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../features.html"> 
+<span class="menu-text">Features</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../how-it-works.html"> 
+<span class="menu-text">How it works</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../editor.html"> 
+<span class="menu-text">Editor</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../packages.html"> 
+<span class="menu-text">Packages</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="../docs.html" aria-current="page"> 
+<span class="menu-text">Docs</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/posit-dev/emil.js"> <i class="bi bi-github" role="img" aria-label="emil.js on GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../guide/supported-markdown.html">Write</a></li><li class="breadcrumb-item"><a href="../reference/step-behaviors.html">Step behaviors</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Start</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../docs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Docs home</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/getting-started.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Getting started</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/deck-options.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Deck options</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Write</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/supported-markdown.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Supported Markdown</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/highlighting-code.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Highlighting code</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/step-behaviors.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Step behaviors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/ai-skills.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">AI skills</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Present and export</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/printing-pdf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Printing &amp; PDF</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../examples/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Examples</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Style</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/themes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Themes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/tokens.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Style tokens</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/variants.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Variants</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/classes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Class vocabulary</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/stable-canvas.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The Stable Canvas</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/writing-a-theme.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Writing a theme</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/building-a-template-package.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Building a template package</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">Edit visually</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The editor</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/window.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">The window</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/selecting-and-moving.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Selecting and moving</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/resizing-and-rotating.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Resizing and rotating</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/text.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Editing text</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/slides.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Slides and layouts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/elements.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Adding elements</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/backgrounds.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Backgrounds and style</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/alignment.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Zoom, grid and guides</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/notes-and-presenting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Notes and presenting</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/files.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Files and saving</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../editor/shortcuts.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Shortcuts and gestures</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">Accessibility</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/accessibility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Accessibility &amp; i18n</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-7-label">Extend</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/extensions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extensions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../frontends/react.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">React renderer</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../frontends/quarto.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Quarto format</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../guide/development.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Development</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-controls="quarto-sidebar-section-8" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-8-label">Reference</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">CLI commands</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/frontmatter.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Frontmatter keys</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#a-first-behavior" id="toc-a-first-behavior" class="nav-link active" data-scroll-target="#a-first-behavior">A first behavior</a></li>
+  <li><a href="#what-a-behavior-can-define" id="toc-what-a-behavior-can-define" class="nav-link" data-scroll-target="#what-a-behavior-can-define">What a behavior can define</a></li>
+  <li><a href="#the-context" id="toc-the-context" class="nav-link" data-scroll-target="#the-context">The context</a></li>
+  <li><a href="#what-the-runtime-guarantees" id="toc-what-the-runtime-guarantees" class="nav-link" data-scroll-target="#what-the-runtime-guarantees">What the runtime guarantees</a></li>
+  <li><a href="#the-deck.steps-api" id="toc-the-deck.steps-api" class="nav-link" data-scroll-target="#the-deck.steps-api">The <code>deck.steps</code> API</a></li>
+  <li><a href="#built-in-video-clips" id="toc-built-in-video-clips" class="nav-link" data-scroll-target="#built-in-video-clips">Built in: video clips</a></li>
+  <li><a href="#events" id="toc-events" class="nav-link" data-scroll-target="#events">Events</a></li>
+  <li><a href="#patterns" id="toc-patterns" class="nav-link" data-scroll-target="#patterns">Patterns</a></li>
+  <li><a href="#geometry" id="toc-geometry" class="nav-link" data-scroll-target="#geometry">Geometry</a></li>
+  <li><a href="#as-an-extension" id="toc-as-an-extension" class="nav-link" data-scroll-target="#as-an-extension">As an extension</a></li>
+  <li><a href="#testing" id="toc-testing" class="nav-link" data-scroll-target="#testing">Testing</a></li>
+  <li><a href="#limits" id="toc-limits" class="nav-link" data-scroll-target="#limits">Limits</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../guide/supported-markdown.html">Write</a></li><li class="breadcrumb-item"><a href="../reference/step-behaviors.html">Step behaviors</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Step behaviors</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>A step behavior is a small piece of script that decides what steps look like. Most effects need none: <a href="../guide/deck-options.html#styling-by-step-state">style by step state</a> in CSS covers fades, highlights and anything that is a change of style. Reach for a behavior when an effect needs script: measuring the DOM, driving a widget, animating along a path, building extra steps.</p>
+<p>The idea is that <strong>a behavior is a function of the current step</strong>, not a pair of “show” and “hide” handlers. You describe what one step element looks like at a state, and the runtime calls it on every path that can change what is visible: a keypress, a jump, entering a slide, loading a link, a behavior registered late. Because it always receives the absolute state, it cannot drift, and going backward is not something you write.</p>
+<section id="a-first-behavior" class="level2">
+<h2 class="anchored" data-anchor-id="a-first-behavior">A first behavior</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>deck<span class="op">.</span><span class="at">steps</span><span class="op">.</span><span class="fu">define</span>({</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">match</span><span class="op">:</span> <span class="st">'.count-up'</span><span class="op">,</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">apply</span>(member<span class="op">,</span> state<span class="op">,</span> ctx) {</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// `state` is 'before', 'current' or 'after'; `ctx.local` is how far</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// through its own steps the element is (0 before, then 1 up to its count).</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    member<span class="op">.</span><span class="at">el</span><span class="op">.</span><span class="at">textContent</span> <span class="op">=</span> <span class="bu">String</span>(ctx<span class="op">.</span><span class="at">local</span> <span class="op">*</span> <span class="dv">10</span>)<span class="op">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>match</code> is a selector for step elements, so <code>{.step .count-up count=3}</code> in Markdown gives an element that this behavior drives over three presses.</p>
+<p>The live deck below runs exactly this behavior, shipped as an <a href="#as-an-extension">extension</a>, with <code>0 {.step .count-up count=3}</code> on the slide. Each press counts up by ten.</p>
+<figure class="deck-live figure">
+<figcaption class="deck-live-bar">
+<span class="deck-live-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+<span class="deck-live-label"><b>Live deck</b> a first behavior</span>
+<span class="deck-live-hint">Click the slide, then press the right arrow three times</span>
+</figcaption>
+<iframe src="../examples/decks/behavior-count-up/index.html" title="A slide whose number counts up by ten over three presses" loading="lazy"></iframe>
+</figure>
+</section>
+<section id="what-a-behavior-can-define" class="level2">
+<h2 class="anchored" data-anchor-id="what-a-behavior-can-define">What a behavior can define</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Hook</th>
+<th>When</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>apply(member, state, ctx)</code></td>
+<td>Required. Once for each element whose state or progress changed.</td>
+<td>The element’s look at <code>state</code>. Idempotent: the same call twice changes nothing.</td>
+</tr>
+<tr class="even">
+<td><code>before(member, change, ctx)</code></td>
+<td>Before the new state is stamped, with the DOM as it was.</td>
+<td>Reading live geometry or computed style. Return a snapshot, read it as <code>ctx.snapshot</code> in <code>apply</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>settle(change, members, ctx)</code></td>
+<td>Once per change, after every <code>apply</code>, if any of its members changed.</td>
+<td>State derived from the whole group: a pan, a carousel index. <code>members</code> is every element the behavior matches, each with its <code>state</code> and <code>local</code>.</td>
+</tr>
+<tr class="even">
+<td><code>prepare(member, ctx)</code></td>
+<td>Once per element each time its slide is entered.</td>
+<td>Setting up. Return a cleanup function. <strong>Make it idempotent</strong>: it runs again on every entry, so a behavior that builds DOM builds it once and keeps it.</td>
+</tr>
+</tbody>
+</table>
+<p>A <code>member</code> is <code>{ el, start, width, target, payload }</code>: the element, the step it starts at, how many steps it spans, the element <code>for</code> named (or <code>null</code>), and its own <code>data-step-*</code> attributes (camel-cased, without the structural keys <code>at</code>, <code>count</code>, <code>for</code> and <code>reveal</code>).</p>
+</section>
+<section id="the-context" class="level2">
+<h2 class="anchored" data-anchor-id="the-context">The context</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>instant</code></td>
+<td>True for everything but a single press, and under reduced motion. Do not animate.</td>
+</tr>
+<tr class="even">
+<td><code>cause</code></td>
+<td><code>step</code> (one press), <code>jump</code> (<code>go</code>, a link, a hash change), <code>enter</code> (arriving at a slide, or a late registration) or <code>restore</code> (the load).</td>
+</tr>
+<tr class="odd">
+<td><code>direction</code></td>
+<td><code>forward</code>, <code>backward</code> or <code>none</code>.</td>
+</tr>
+<tr class="even">
+<td><code>state</code>, <code>local</code></td>
+<td>The member’s state and progress (<code>local</code> is 0 in <code>settle</code>).</td>
+</tr>
+<tr class="odd">
+<td><code>signal</code></td>
+<td>An <code>AbortSignal</code>, aborted when a newer change supersedes this one for the element, and when the slide is left.</td>
+</tr>
+<tr class="even">
+<td><code>after(ms, fn)</code>, <code>frame(fn)</code></td>
+<td>A timer and an animation frame the runtime cancels for you when superseded. Prefer these to <code>setTimeout</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>animate(el, keyframes, options)</code></td>
+<td>The element’s transition from its first keyframe (the before-look) to its last (the shown-look). See below.</td>
+</tr>
+<tr class="even">
+<td><code>snapshot</code></td>
+<td>What <code>before</code> returned.</td>
+</tr>
+<tr class="odd">
+<td><code>reducedMotion</code></td>
+<td>The <code>prefers-reduced-motion</code> setting.</td>
+</tr>
+<tr class="even">
+<td><code>slide</code>, <code>surface</code>, <code>scale</code>, <code>toSlide(rect)</code></td>
+<td>The slide, its fixed-size canvas box, the rendered pixels per canvas pixel, and a converter from a viewport rectangle to canvas units. See <a href="#geometry">geometry</a>.</td>
+</tr>
+</tbody>
+</table>
+<section id="animating" class="level3">
+<h3 class="anchored" data-anchor-id="animating">Animating</h3>
+<p><code>ctx.animate</code> keeps one Web Animation per element and key and chooses its direction from the state: forward unless the state is <code>before</code>. So if the audience steps forward and changes their mind halfway, the next call is <code>Animation.reverse()</code>, which continues from where the animation is, with no snap and nothing for you to write. An instant change jumps to the end. Pass <code>key</code> to tell several animations on one element apart. It returns <code>null</code> where Web Animations is not supported.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>deck<span class="op">.</span><span class="at">steps</span><span class="op">.</span><span class="fu">define</span>({</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">match</span><span class="op">:</span> <span class="st">'.slide-in'</span><span class="op">,</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">apply</span>(member<span class="op">,</span> state<span class="op">,</span> ctx) {</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    ctx<span class="op">.</span><span class="fu">animate</span>(</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>      member<span class="op">.</span><span class="at">el</span><span class="op">,</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>      [</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        { <span class="dt">transform</span><span class="op">:</span> <span class="st">'translateX(-2em)'</span><span class="op">,</span> <span class="dt">opacity</span><span class="op">:</span> <span class="dv">0</span> }<span class="op">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        { <span class="dt">transform</span><span class="op">:</span> <span class="st">'none'</span><span class="op">,</span> <span class="dt">opacity</span><span class="op">:</span> <span class="dv">1</span> }<span class="op">,</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>      ]<span class="op">,</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>      { <span class="dt">duration</span><span class="op">:</span> <span class="dv">300</span> }<span class="op">,</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    )<span class="op">;</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<figure class="deck-live figure">
+<figcaption class="deck-live-bar">
+<span class="deck-live-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+<span class="deck-live-label"><b>Live deck</b> animating</span>
+<span class="deck-live-hint">Click the slide, press the right arrow, then the left arrow to see it reverse</span>
+</figcaption>
+<iframe src="../examples/decks/behavior-slide-in/index.html" title="A list whose items slide in from the left, one per press" loading="lazy"></iframe>
+</figure>
+</section>
+</section>
+<section id="what-the-runtime-guarantees" class="level2">
+<h2 class="anchored" data-anchor-id="what-the-runtime-guarantees">What the runtime guarantees</h2>
+<ul>
+<li><code>apply</code> runs once for each element whose state or progress changed, in reveal order going forward and in reverse order going back, so shared-target bookkeeping is not needed.</li>
+<li>A change supersedes the previous one for an element: its <code>signal</code> is aborted and its timers and frames are cancelled before <code>apply</code> runs. Running animations are kept so they can be reversed in place.</li>
+<li>Entering a slide, jumping and loading a link run <code>apply</code> for every element, instantly. Leaving a slide cancels what it had in flight.</li>
+<li>A behavior that throws is reported on the console and skipped: it never stops navigation or other behaviors.</li>
+<li>Under <code>prefers-reduced-motion</code>, every change is <code>instant</code>.</li>
+</ul>
+</section>
+<section id="the-deck.steps-api" class="level2">
+<h2 class="anchored" data-anchor-id="the-deck.steps-api">The <code>deck.steps</code> API</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 70%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>define(behavior)</code></td>
+<td>Register a behavior, before or after the deck starts. A late one applies to the current slide at once.</td>
+</tr>
+<tr class="even">
+<td><code>rescan(slide?)</code></td>
+<td>Recompute the plan after a script added or removed step elements. Elements that did not change are left alone.</td>
+</tr>
+<tr class="odd">
+<td><code>claim(el, count)</code></td>
+<td>Declare how many steps a <code>[data-step]</code> element spans when only a script knows (a carousel’s snap points). <code>claim(el, null)</code> drops it.</td>
+</tr>
+<tr class="even">
+<td><code>idle()</code></td>
+<td>A promise that resolves when no timer, frame or animation is in flight. While one is, the container carries <code>data-emiljs-steps-busy</code>: wait for either in tests instead of sleeping.</td>
+</tr>
+</tbody>
+</table>
+<p>A <code>claim</code> or <code>rescan</code> made from inside a hook (say, in <code>prepare</code>) takes effect right after the change in progress, not during it.</p>
+</section>
+<section id="built-in-video-clips" class="level2">
+<h2 class="anchored" data-anchor-id="built-in-video-clips">Built in: video clips</h2>
+<p>One behavior ships and is always registered: a step gate whose <code>for</code> names a <code>&lt;video&gt;</code> plays a clip of it (see <a href="../guide/deck-options.html#playing-a-clip-of-a-video">Playing a clip of a video</a>). It is a worked example of the shape. Every gate is a member, but what a video shows depends on all the gates that name it, so the work is in <code>settle</code>: the latest revealed gate of each video decides, which is why a jump, a link and stepping back all land on the same picture. Its stop timer is <code>ctx.after</code>, so a change of mind cancels it, and a video that no changed gate names is left alone, with its stop timer re-armed for what is left of the clip.</p>
+</section>
+<section id="events" class="level2">
+<h2 class="anchored" data-anchor-id="events">Events</h2>
+<p><code>stepchange</code> and <code>slidechange</code> carry the change as well: <code>from</code> (the step before, 0 on entering a slide), <code>direction</code>, <code>cause</code>, and <code>shown</code> and <code>hidden</code>, the step elements the change revealed and hid again, whether or not a behavior matches them.</p>
+</section>
+<section id="patterns" class="level2">
+<h2 class="anchored" data-anchor-id="patterns">Patterns</h2>
+<ul>
+<li><strong>One element over several steps</strong> (a code block that highlights line by line): <code>{.step count=3}</code>, and read <code>ctx.local</code>.</li>
+<li><strong>A trigger for something else</strong>: an empty gate <code>::: {.step for="#chart"}</code> and <code>:::</code>, and use <code>member.target</code>. For a target several gates move (a cursor along a path), compute its position from the stamped states of all the gates, not from the previous press. That is absolute, so it survives a jump.</li>
+<li><strong>Group-derived state</strong>: do it in <code>settle</code>, once per change, from the members it is given.</li>
+<li><strong>Steps only a script knows</strong>: <code>claim</code> the width in <code>prepare</code>.</li>
+<li><strong>Steps a script builds</strong> (a code block that morphs): build the extra <code>[data-step]</code> elements once in <code>prepare</code>, then <code>rescan()</code>.</li>
+</ul>
+</section>
+<section id="geometry" class="level2">
+<h2 class="anchored" data-anchor-id="geometry">Geometry</h2>
+<p>Each slide has a canvas box, <code>.emiljs-surface</code>, laid out once at a fixed size (the <code>--emiljs-basis</code>, 1280 px wide by default) and magnified with <code>transform: scale</code> to fit the window. So <strong>layout units inside the canvas do not change with the window</strong>: <code>offsetWidth</code> and <code>offsetLeft</code> are the same on a phone and a projector, and only <code>getBoundingClientRect</code> is scaled. An overlay you append to the canvas can be placed in those layout units with no counter-scaling and no hard-coded size. To convert something you measured in the viewport, use <code>ctx.toSlide(rect)</code>, or divide by <code>ctx.scale</code>.</p>
+</section>
+<section id="as-an-extension" class="level2">
+<h2 class="anchored" data-anchor-id="as-an-extension">As an extension</h2>
+<p>On a built page a behavior ships as an extension: a folder next to the deck with an <code>index.js</code> (the manifest) and a <code>runtime.js</code> (the runtime half, one <code>export default (deck, options) =&gt; { ... }</code>). The <a href="../guide/extensions.html">Extensions guide</a> covers the whole extension system.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// emiljs-extensions/mine/index.js</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">export</span> <span class="im">default</span> { <span class="dt">name</span><span class="op">:</span> <span class="st">'mine'</span><span class="op">,</span> <span class="dt">apiVersion</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">runtime</span><span class="op">:</span> { <span class="dt">enhancement</span><span class="op">:</span> <span class="kw">true</span> } }<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// emiljs-extensions/mine/runtime.js</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">export</span> <span class="im">default</span> (deck<span class="op">,</span> options) <span class="kw">=&gt;</span> {</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  deck<span class="op">.</span><span class="at">steps</span><span class="op">.</span><span class="fu">define</span>({ <span class="dt">match</span><span class="op">:</span> <span class="st">'.mine'</span><span class="op">,</span> <span class="fu">apply</span>(m<span class="op">,</span> state<span class="op">,</span> ctx) { <span class="co">/* ... */</span> } })<span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu"><a class="keylink" href="../reference/frontmatter.html#document-extensions" title="extensions: frontmatter reference">extensions</a></span><span class="kw">:</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> mine</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>A normal build writes the script to <code>extensions/mine.js</code> next to the page, and <code>--self-contained</code> inlines it. Both are placed before the runtime, so the behavior is registered before the deck is enhanced, and both work when the page is opened from disk. A few rules:</p>
+<ul>
+<li>The file is self-contained: no <code>import</code>, and exactly one <code>export default</code>. It runs as a classic script, wrapped so its other names stay local.</li>
+<li><code>run</code> may return a cleanup function, called when the deck is destroyed. One that throws is reported with the extension’s name and does not stop the others.</li>
+<li>It runs only in deck-mode output (not in scroll or print builds, the filmstrip, the presenter preview or the per-step PDF).</li>
+<li>Keep the build half complete: the slide must read fine as static HTML, and <code>runtime: { enhancement: true }</code> says so. The behavior only adds to it.</li>
+<li>A third-party extension is never loaded under <code>--sanitize</code>, so its behavior does not run there.</li>
+</ul>
+<p><code>examples/extensions/step-counter</code> is a working example with a <code>converge</code> test, which shows the behavior is an absolute function of the step. The old route, a <code>&lt;script&gt;</code> in the deck reaching <code>window.__EMILJS_DECKS__</code>, is gone.</p>
+<section id="in-react-and-with-the-esm-api" class="level3">
+<h3 class="anchored" data-anchor-id="in-react-and-with-the-esm-api">In React and with the ESM API</h3>
+<p>In a React app, use <code>useEmilDeck().stepsApi</code>, which has the same four calls (<code>steps</code> is already the step count there). A behavior defined before the container mounts is kept and applied when it does. With the ESM API, <code>enhance()</code> returns the deck.</p>
+</section>
+</section>
+<section id="testing" class="level2">
+<h2 class="anchored" data-anchor-id="testing">Testing</h2>
+<p><code>@emiljs/runtime/testing</code> exports <code>converge</code>, a check that a behavior is an absolute function of the step. You give it a way to build the deck, how to register the behavior, how to serialize what it manages, and a sequence of moves. It runs the moves as fast as a user could (no waiting between, with interrupts if you write them), lets everything settle, and returns what you observed next to what you observe after a direct jump to where the moves ended. A behavior that keeps a counter or reverses by hand gives two different strings.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { converge<span class="op">,</span> snapshotAttrs } <span class="im">from</span> <span class="st">'@emiljs/runtime/testing'</span><span class="op">;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> { moved<span class="op">,</span> jumped } <span class="op">=</span> <span class="cf">await</span> <span class="fu">converge</span>({</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">build</span><span class="op">:</span> () <span class="kw">=&gt;</span> <span class="fu">buildMyDeck</span>()<span class="op">,</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">setup</span><span class="op">:</span> (deck) <span class="kw">=&gt;</span> deck<span class="op">.</span><span class="at">steps</span><span class="op">.</span><span class="fu">define</span>(myBehavior)<span class="op">,</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">observe</span><span class="op">:</span> (<span class="bu">root</span>) <span class="kw">=&gt;</span> <span class="fu">snapshotAttrs</span>(<span class="bu">root</span><span class="op">,</span> [<span class="st">'data-line'</span>])<span class="op">,</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">moves</span><span class="op">:</span> (deck) <span class="kw">=&gt;</span> {</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    deck<span class="op">.</span><span class="fu">nextStep</span>()<span class="op">;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    deck<span class="op">.</span><span class="fu">nextStep</span>()<span class="op">;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    deck<span class="op">.</span><span class="fu">prevStep</span>()<span class="op">;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    deck<span class="op">.</span><span class="fu">nextStep</span>()<span class="op">;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>})<span class="op">;</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="fu">expect</span>(moved)<span class="op">.</span><span class="fu">toBe</span>(jumped)<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Start a test deck with <code>enhance(root, { instant: true })</code>: every change is instant and the slide transition is off. To wait for work that is in flight, wait on <code>deck.steps.idle()</code> or on the container losing <code>data-emiljs-steps-busy</code>, not on a timeout.</p>
+</section>
+<section id="limits" class="level2">
+<h2 class="anchored" data-anchor-id="limits">Limits</h2>
+<ul>
+<li>Behaviors run only in the live deck. The filmstrip, the presenter preview and the <a href="../guide/printing-pdf.html#one-page-per-step">one-page-per-step PDF</a> stamp the state attributes but do not run script, so a script-driven effect shows its base look there. CSS-only effects show correctly everywhere.</li>
+<li>A step count that a script produces (<code>claim</code>, or steps built in <code>prepare</code>) is not known before its slide is first entered. A link or a “back onto the previous slide” landing that points past the count known at that moment is clamped to the last known step.</li>
+<li>The step in the URL hash is read when the deck loads, so it is subject to the same clamp.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/emil\.js\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
