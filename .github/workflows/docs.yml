@@ -44,6 +44,11 @@ jobs:
         with:
           version: 1.11.9
 
+      # Quarto resolves `include` shortcodes before pre-render scripts run, and
+      # docs/editor/shortcuts.qmd includes this generated file, so build it first.
+      - run: node --no-warnings scripts/build-editor-shortcuts.mjs
+        working-directory: docs
+
       - uses: quarto-dev/quarto-actions/render@v2
         with:
           path: docs
