@@ -42,6 +42,7 @@ Keep `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm build` and `pnpm format:c
 | `@emiljs/react`        | React renderer onto the same contract                                                                                                         |
 | `@emiljs/editor`       | Direct-manipulation WYSIWYG layer above the React renderer (selection, property edits, drag/resize, in-place text); writes back through the parser to clean `.md` diffs |
 | `@emiljs/editor-app`   | The canvas-based slide editor app (Tauri) assembling `@emiljs/editor`'s building blocks; has its own `CLAUDE.md`                              |
+| `@emiljs/convert`      | Converters from other deck formats to emil.js source; today only Keynote (`.key`), with fixtures and a fidelity harness                       |
 | `@emiljs/ai`           | AI authoring skills: discrete, schema-checked operations over the parser that emit reviewable diffs                                           |
 | `@emiljs/ext-shiki`    | The built-in `shiki` extension (`highlightCode`), configured by the deck's `shiki` entry in `extensions:`                                     |
 | `@emiljs/ext-katex`    | The built-in `katex` extension (`renderMath`, MathML output), always on in the CLI, the editor and the embedded build                         |

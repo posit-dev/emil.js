@@ -15,6 +15,8 @@ For each source dialect, a parser for that dialect plus an emitter to `emil.js` 
 
 Output is clean `emil.js` source a human can then edit, **not** a pixel-perfect one-shot reproduction (DESIGN 7).
 
+**Keynote (`.key`) source:** the first converter that exists in code (`src/keynote/`). It is a static reader of the `.key` package, not a competitor-deck parser in the sense above, and it is best-effort in the same way: supported objects convert, unsupported ones are to be listed in a `report.md` and omitted, not flattened to images. See the package README for what converts today.
+
 **Quarto revealjs (`.qmd`) source:** not one of the three above (reveal.js here means its HTML). It started as an agent skill rather than a converter, `skills/emiljs-from-quarto` (#500). Its `references/` are the written mapping (slide breaks from headings, heading attributes to slide YAML, `. . .` and `.incremental` to steps, `.absolute` pixels to percent, a static policy for executed chunks, and the todo kinds). A `quarto` adapter in this package would implement that mapping and reuse its todo kinds as diagnostic codes; evidence from agent runs should decide which rules move into code first.
 
 ## 2. Architecture
