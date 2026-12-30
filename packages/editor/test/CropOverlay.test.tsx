@@ -2,7 +2,7 @@ import { blockAnchors, parse, renderMarkdown, serialize } from '@emiljs/core';
 import { Deck } from '@emiljs/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { CropOverlay, readCropAttr } from '../src/index.js';
+import { CropOverlay, readCropAttr, setCropAttr } from '../src/index.js';
 
 afterEach(cleanup);
 afterEach(() => vi.restoreAllMocks());
@@ -44,6 +44,7 @@ test.each([
 );
 
 function mountCrop(source: string) {
+  const done = vi.fn();
   let saved = '';
   render(
     <Deck
@@ -52,11 +53,12 @@ function mountCrop(source: string) {
         saved = serialize(deck);
       }}
     >
-      <CropOverlay anchor="b0" onDone={vi.fn()} />
+      <CropOverlay anchor="b0" onDone={done} />
     </Deck>,
   );
   return () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm crop' }));
+    expect(done).toHaveBeenCalledOnce();
     expect(saved).not.toBe('');
     return parse(saved).slides[0]!.source;
   };
@@ -94,3 +96,24 @@ test.each(['title=5\\" crop=25,0,25,0', 'crop=25,0,25,0 title=5\\"'])(
     );
   },
 );
+
+test.each([
+  ['flip=both crop=25,0,25,0\t', 'flip=both'],
+  ['hidden=true crop=25,0,25,0\u00a0', 'hidden=true'],
+  ['flip=both crop=25,0,25,0\u00a0 top=5', 'flip=both top=5'],
+  ['crop="25,0,25,0"\t top=5', 'top=5'],
+  ['crop="25,0,25,0"\u00a0 top=5', 'top=5'],
+])('keeps trailing whitespace with the crop in %j (#607)', (attrs, kept) => {
+  const source = `::: {${attrs}}\n![x](a.png)\n:::\n`;
+  const [block] = blockAnchors(source);
+  expect(readCropAttr(source, block!)).toEqual({ l: 25, t: 0, r: 25, b: 0 });
+  const confirm = mountCrop(source);
+  expect(renderMarkdown(confirm(), false)).toBe(renderMarkdown(source, false));
+  const next = setCropAttr(source, block!, { l: 5, t: 0, r: 5, b: 0 });
+  expect(renderMarkdown(next, false)).toBe(
+    renderMarkdown(source.replace('25,0,25,0', '5,0,5,0'), false),
+  );
+  expect(setCropAttr(source, block!, null)).toBe(
+    `::: {${kept}}\n![x](a.png)\n:::\n`,
+  );
+});

@@ -208,7 +208,12 @@ function setAttrToken(line: string, key: string, value: string | null): string {
     // Work backwards so earlier offsets stay valid.
     for (const crop of crops.reverse()) {
       const before = attrs.slice(0, crop.index);
-      const after = attrs.slice(crop.index + crop[0].length);
+      // A bare crop stops at any whitespace, but core only separates
+      // attributes at a space. Remove trailing tabs/NBSP with the crop,
+      // leaving a tab-separated neighbor (e.g. top=5) intact.
+      const tail = attrs.slice(crop.index + crop[0].length);
+      const suffix = tail.split(' ', 1)[0]!;
+      const after = suffix.trim() ? tail : tail.slice(suffix.length);
       attrs = before.trim()
         ? before.slice(0, -1) + after
         : after.replace(/^\s/, '');
@@ -518,7 +523,7 @@ export function readCropAttr(
   if (!CONTAINER_FENCE_OPEN.test(openLine)) return null;
   const attrs = openLine.match(ATTR_BLOCK)?.[1];
   if (!attrs) return null;
-  const token = cropTokens(attrs)?.[0]?.[0];
+  const token = cropTokens(attrs)?.[0]?.[0].trimEnd();
   if (!token) return null;
   const value = token.slice('crop='.length).replace(/^"([^"]*)"$/, '$1');
   const parts = value
