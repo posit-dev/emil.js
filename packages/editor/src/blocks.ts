@@ -164,13 +164,28 @@ export function offsetPositionAttrs(
 /** A fenced-div opening line stripped down to just the fence marker, no attrs left. */
 const BARE_FENCE = /^\s*:{3,}\s*$/;
 
-function attrTokensForKey(attrs: string, key: string): string[] {
-  // For quoted crops, follow markdown-it-attrs: spaces separate tokens
-  // outside double quotes. A title can itself contain "crop=..." (#607).
-  if (key === 'crop' && attrs.includes('"')) {
-    return attrs.match(/(?:"(?:[^"\\]|\\.)*"|[^ ])+/g) ?? [];
+function attrTokensForKey(attrs: string, key: string): string[] | null {
+  if (key !== 'crop' || !attrs.includes('"')) {
+    return attrs.split(/\s+/).filter(Boolean);
   }
-  return attrs.split(/\s+/).filter(Boolean);
+
+  // Only a quote at the start of a value can open a quoted token (#607).
+  // A stray quote on a bare crop must never swallow the next attribute.
+  const tokens: string[] = [];
+  const pattern = /([^\s="]+)="(?:[^"\\]|\\.)*"(?=\s|$)|\S+/g;
+  for (const [token, quotedKey] of attrs.matchAll(pattern)) {
+    // A closing quote may actually open the next attribute. Never remove
+    // that attribute, or mistake text inside an unfinished title for crop.
+    if (quotedKey === 'crop' && token.includes('=', 'crop='.length))
+      return null;
+    if (!quotedKey && token.includes('"')) {
+      // A one-sided quote is safe to clear only around a whole, single-token
+      // list. Keep the quote so readCropAttr still rejects the value.
+      if (!/^crop="?(?:[^",=]+,){3}[^",=]+"?$/.test(token)) return null;
+    }
+    tokens.push(token);
+  }
+  return tokens;
 }
 
 /**
@@ -186,9 +201,9 @@ function attrTokensForKey(attrs: string, key: string): string[] {
  */
 function setAttrToken(line: string, key: string, value: string | null): string {
   const match = line.match(ATTR_BLOCK);
-  const kept = attrTokensForKey(match?.[1] ?? '', key).filter(
-    (token) => !token.startsWith(`${key}=`),
-  );
+  const tokens = attrTokensForKey(match?.[1] ?? '', key);
+  if (!tokens) return line;
+  const kept = tokens.filter((token) => !token.startsWith(`${key}=`));
   if (value != null) kept.push(`${key}=${value}`);
   if (!kept.length) {
     return match ? line.slice(0, match.index).trimEnd() : line;
@@ -486,7 +501,7 @@ export function readCropAttr(
   if (!CONTAINER_FENCE_OPEN.test(openLine)) return null;
   const attrs = openLine.match(ATTR_BLOCK)?.[1];
   if (!attrs) return null;
-  const token = attrTokensForKey(attrs, 'crop').find((t) =>
+  const token = attrTokensForKey(attrs, 'crop')?.find((t) =>
     t.startsWith('crop='),
   );
   if (!token) return null;
@@ -500,6 +515,13 @@ export function readCropAttr(
   const [l, t, r, b] = parts as [number, number, number, number];
   if (l + r >= 100 || t + b >= 100) return null;
   return { l, t, r, b };
+}
+
+// Preserve a narrow visible strip if rounding would close it (SPEC A13).
+function roundCropAxis(a: number, b: number): [number, number] {
+  const x = round(a);
+  const y = round(b);
+  return x + y >= 100 && a + b < 100 ? [a, b] : [x, y];
 }
 
 /**
@@ -522,10 +544,12 @@ export function setCropAttr(
   block: BlockAnchor,
   crop: CropBox | null,
 ): string {
-  const value =
-    crop && (crop.l || crop.t || crop.r || crop.b)
-      ? `${round(crop.l)},${round(crop.t)},${round(crop.r)},${round(crop.b)}`
-      : null;
+  let value: string | null = null;
+  if (crop && (crop.l || crop.t || crop.r || crop.b)) {
+    const [l, r] = roundCropAxis(crop.l, crop.r);
+    const [t, b] = roundCropAxis(crop.t, crop.b);
+    value = [l, t, r, b].join(',');
+  }
   const lines = source.split('\n');
   const openLine = lines[block.startLine]!;
 

@@ -669,6 +669,58 @@ describe('setCropAttr', () => {
     );
   });
 
+  test.each(['25,0,25,0"', '"25,0,25,0', '""', 'unknown'])(
+    'rejects crop=%s without losing adjacent attributes on clear or replace',
+    (value) => {
+      const source = `::: {crop=${value} top=5 title="x"}\ntext\n:::\n`;
+      const block = { anchor: 'b0', startLine: 0, endLine: 2 };
+      expect(readCropAttr(source, block)).toBeNull();
+      expect(setCropAttr(source, block, null)).toBe(
+        '::: {top=5 title="x"}\ntext\n:::\n',
+      );
+      const next = setCropAttr(source, block, { l: 1, t: 2, r: 3, b: 4 });
+      expect(next).toBe('::: {top=5 title="x" crop=1,2,3,4}\ntext\n:::\n');
+      expect(renderMarkdown(next, false)).toContain('--emiljs-pos-crop-sx');
+    },
+  );
+
+  test.each([
+    'title="a crop=1,2,3,4 example',
+    'crop=1,2,3,4 title="x',
+    'crop="25, 0, 25, 0 top=5 title="x"',
+    'crop=25, 0, 25, 0" top=5 title="x"',
+    'crop="25,0,25,0 top=5 title=" x"',
+  ])('leaves ambiguous attribute boundaries alone: %s', (attrs) => {
+    const source = `::: {${attrs}}\ntext\n:::\n`;
+    const [block] = blockAnchors(source);
+    expect(readCropAttr(source, block!)).toBeNull();
+    expect(setCropAttr(source, block!, null)).toBe(source);
+    expect(setCropAttr(source, block!, { l: 5, t: 0, r: 5, b: 0 })).toBe(
+      source,
+    );
+  });
+
+  test('finds a bare crop after a tab beside a quoted title', () => {
+    const source = '::: {\tcrop=25,0,25,0 title="x"}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(renderMarkdown(source, false)).toContain('--emiljs-pos-crop-sx: 2');
+    expect(readCropAttr(source, block!)).toEqual({ l: 25, t: 0, r: 25, b: 0 });
+    expect(setCropAttr(source, block!, null)).toBe(
+      '::: {title="x"}\ntext\n:::\n',
+    );
+    expect(setCropAttr(source, block!, { l: 1, t: 2, r: 3, b: 4 })).toBe(
+      '::: {title="x" crop=1,2,3,4}\ntext\n:::\n',
+    );
+  });
+
+  test('keeps extra precision only on the axis that would round shut', () => {
+    const source = '::: {crop=49.999,1.234,50,2.346}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    const next = setCropAttr(source, block!, readCropAttr(source, block!));
+    expect(next).toBe('::: {crop=49.999,1.23,50,2.35}\ntext\n:::\n');
+    expect(blockAnchors(next)).toHaveLength(1);
+  });
+
   test('keeps a tab-separated neighbor when clearing a bare crop', () => {
     const source = '::: {crop=25,0,25,0\ttop=5}\ntext\n:::\n';
     const block = { anchor: 'b0', startLine: 0, endLine: 2 };
