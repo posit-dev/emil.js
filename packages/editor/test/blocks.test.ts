@@ -713,6 +713,25 @@ describe('setCropAttr', () => {
     );
   });
 
+  test.each(['hidden=true', 'top=bad', 'crop=1,2,3,4'])(
+    'preserves a tab before %s inside a bare title on replace and clear',
+    (suffix) => {
+      const attrs = `title=x\t${suffix}   .photo`;
+      const bare = `::: {${attrs}}  \n![x](a.png)\n:::\n`;
+      const source = `::: {crop="25,0,25,0" ${attrs}}  \n![x](a.png)\n:::\n`;
+      const [block] = blockAnchors(source);
+      expect(readCropAttr(bare, blockAnchors(bare)[0]!)).toBeNull();
+      const clear = setCropAttr(source, block!, null);
+      expect(clear).toBe(bare);
+      expect(renderMarkdown(clear, false)).toBe(renderMarkdown(bare, false));
+      const next = setCropAttr(source, block!, { l: 5, t: 0, r: 5, b: 0 });
+      expect(next).toContain(attrs);
+      expect(renderMarkdown(next, false)).toBe(
+        renderMarkdown(source.replace('25,0,25,0', '5,0,5,0'), false),
+      );
+    },
+  );
+
   test('keeps extra precision only on the axis that would round shut', () => {
     const source = '::: {crop=49.999,1.234,50,2.346}\ntext\n:::\n';
     const [block] = blockAnchors(source);

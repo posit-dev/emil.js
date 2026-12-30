@@ -164,28 +164,27 @@ export function offsetPositionAttrs(
 /** A fenced-div opening line stripped down to just the fence marker, no attrs left. */
 const BARE_FENCE = /^\s*:{3,}\s*$/;
 
-function attrTokensForKey(attrs: string, key: string): string[] | null {
-  if (key !== 'crop' || !attrs.includes('"')) {
-    return attrs.split(/\s+/).filter(Boolean);
-  }
-
-  // Only a quote at the start of a value can open a quoted token (#607).
-  // A stray quote on a bare crop must never swallow the next attribute.
-  const tokens: string[] = [];
-  const pattern = /([^\s="]+)="(?:[^"\\]|\\.)*"(?=\s|$)|\S+/g;
-  for (const [token, quotedKey] of attrs.matchAll(pattern)) {
+/** Locate only crop tokens so edits can splice the original fence (#607). */
+function cropTokens(attrs: string): RegExpExecArray[] | null {
+  const crops: RegExpExecArray[] = [];
+  // markdown-it-attrs separates attributes with literal spaces. A tab in
+  // title=x\thidden=true is title text. Keep the editor's existing support
+  // for tabs before a key and after a bare crop.
+  const pattern = /([^\s="]+)="(?:[^"\\]|\\.)*"(?=\s|$)[^ ]*|crop=\S*|\S[^ ]*/g;
+  for (const match of attrs.matchAll(pattern)) {
+    const [token, quotedKey] = match;
     // A closing quote may actually open the next attribute. Never remove
     // that attribute, or mistake text inside an unfinished title for crop.
     if (quotedKey === 'crop' && token.includes('=', 'crop='.length))
       return null;
-    if (!quotedKey && token.includes('"')) {
+    if (!quotedKey && token.replace(/\\./g, '').includes('"')) {
       // A one-sided quote is safe to clear only around a whole, single-token
       // list. Keep the quote so readCropAttr still rejects the value.
       if (!/^crop="?(?:[^",=]+,){3}[^",=]+"?$/.test(token)) return null;
     }
-    tokens.push(token);
+    if (token.startsWith('crop=')) crops.push(match);
   }
-  return tokens;
+  return crops;
 }
 
 /**
@@ -201,9 +200,27 @@ function attrTokensForKey(attrs: string, key: string): string[] | null {
  */
 function setAttrToken(line: string, key: string, value: string | null): string {
   const match = line.match(ATTR_BLOCK);
-  const tokens = attrTokensForKey(match?.[1] ?? '', key);
-  if (!tokens) return line;
-  const kept = tokens.filter((token) => !token.startsWith(`${key}=`));
+  if (key === 'crop' && match) {
+    let attrs = match[1]!;
+    const crops = cropTokens(attrs);
+    if (!crops) return line;
+    // Remove each crop and one separator, keeping all other text verbatim.
+    // Work backwards so earlier offsets stay valid.
+    for (const crop of crops.reverse()) {
+      const before = attrs.slice(0, crop.index);
+      const after = attrs.slice(crop.index + crop[0].length);
+      attrs = before.trim()
+        ? before.slice(0, -1) + after
+        : after.replace(/^\s/, '');
+    }
+    if (value != null) attrs += (attrs ? ' ' : '') + `crop=${value}`;
+    if (!attrs.trim()) return line.slice(0, match.index).trimEnd();
+    const start = match.index! + 1;
+    return line.slice(0, start) + attrs + line.slice(start + match[1]!.length);
+  }
+  const kept = (match ? match[1]!.split(/\s+/).filter(Boolean) : []).filter(
+    (token) => !token.startsWith(`${key}=`),
+  );
   if (value != null) kept.push(`${key}=${value}`);
   if (!kept.length) {
     return match ? line.slice(0, match.index).trimEnd() : line;
@@ -501,9 +518,7 @@ export function readCropAttr(
   if (!CONTAINER_FENCE_OPEN.test(openLine)) return null;
   const attrs = openLine.match(ATTR_BLOCK)?.[1];
   if (!attrs) return null;
-  const token = attrTokensForKey(attrs, 'crop')?.find((t) =>
-    t.startsWith('crop='),
-  );
+  const token = cropTokens(attrs)?.[0]?.[0];
   if (!token) return null;
   const value = token.slice('crop='.length).replace(/^"([^"]*)"$/, '$1');
   const parts = value
