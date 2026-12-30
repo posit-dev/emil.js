@@ -33,7 +33,10 @@ async function doubleClickText(page: Page, el: Locator): Promise<void> {
 test('double-clicking the text of a callout edits only that paragraph', async ({
   page,
 }) => {
-  const { slide, callout } = await openCalloutSlide(page);
+  const { slide } = await openCalloutSlide(page);
+  // Its text is one short line, so End reaches the end of it whatever the
+  // platform's fonts wrap at.
+  const callout = slide.locator('.callout-tip[data-emiljs-anchor]');
   const body = callout.locator(':scope > p');
   const before = await body.innerText();
   const count = await slide.locator('.callout-title').count();
