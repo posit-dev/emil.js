@@ -16,6 +16,8 @@ An empty image placeholder has no text to edit, so double-clicking it (or clicki
 
 In a tabset, click a tab to switch to it, and double-click the text under the active tab to edit that block. A tab's title is the heading in the Markdown source, so it is edited there, not on the canvas. Saving an edit returns the tabset to its first tab.
 
+In a callout, double-click the text of the body to edit that block. Double-clicking the title shows the callout's Markdown source, where you can change the title along with the rest.
+
 You leave editing by clicking outside the block, selecting another block, or pressing <kbd>Escape</kbd>. There is no cancel: leaving always keeps what you typed, and <kbd>Cmd/Ctrl+Z</kbd> undoes it. The text is written back into the slide's Markdown when you leave, as one undo step.
 
 A heading is a single line, so <kbd>Enter</kbd> in a heading finishes editing instead of adding a line break.
