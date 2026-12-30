@@ -445,6 +445,94 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
     });
   });
 
+  // Issue #609: a callout's generated `.callout-title` has no source region, so
+  // the child count never matched and every edit went through the raw-text
+  // fallback, which then wrote the opening fence twice.
+  describe('a callout (issue #609)', () => {
+    /** Stacks each direct child of the callout in its own 50px-high row. */
+    function stubCalloutRects(): void {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: Element) {
+          const parent = this.parentElement;
+          const row = parent?.matches('[class*="callout-"]')
+            ? Array.from(parent.children).indexOf(this)
+            : 0;
+          return new DOMRect(0, row * 50, 100, 50);
+        },
+      );
+    }
+
+    /** Opens the callout at `b0` for editing at row `row` (`null`: no click). */
+    function openCallout(source: string, row: number | null) {
+      stubCalloutRects();
+      const onChange = vi.fn();
+      render(
+        <Deck source={source} onChange={onChange}>
+          <BlockTextEditor
+            index={0}
+            anchor="b0"
+            caretPoint={row === null ? null : { x: 10, y: row * 50 + 10 }}
+          />
+        </Deck>,
+      );
+      const editEl = document.querySelector<HTMLElement>('[contenteditable]')!;
+      return {
+        editEl,
+        commit(text: string): string {
+          editEl.textContent = text;
+          fireEvent.blur(editEl);
+          expect(onChange).toHaveBeenCalledTimes(1);
+          return onChange.mock.calls[0]![0].slides[0].source;
+        },
+      };
+    }
+
+    test.each([
+      ['a generated title', '::: {.callout-note}'],
+      ['a title attribute', '::: {.callout-note title="Rule"}'],
+      [
+        'a title attribute, collapsible',
+        '::: {.callout-tip title="Rule" collapse="false"}',
+      ],
+      ['a heading title', '::: {.callout-note}\n### Rule\n'],
+    ])('with %s, edits only the clicked paragraph', (_name, open) => {
+      const { editEl, commit } = openCallout(
+        `${open}\nFirst.\n\nSecond.\n:::\n`,
+        2,
+      );
+      expect(editEl.getAttribute('contenteditable')).toBe('true');
+      expect(editEl.textContent).toBe('Second.');
+      expect(commit('Second. Really.')).toBe(
+        `${open}\nFirst.\n\nSecond. Really.\n:::`,
+      );
+    });
+
+    test('with one paragraph, edits it even with no caretPoint', () => {
+      const { editEl, commit } = openCallout(
+        '::: {.callout-note}\nScreens off.\n:::\n',
+        null,
+      );
+      expect(editEl.textContent).toBe('Screens off.');
+      expect(commit('Screens off. Really.')).toBe(
+        '::: {.callout-note}\nScreens off. Really.\n:::',
+      );
+    });
+
+    test.each([
+      ['a generated title', '::: {.callout-note}\nBody.'],
+      ['a heading title', '::: {.callout-note}\n### Rule\n\nBody.'],
+      ['only a title', '::: {.callout-note title="Rule"}\n'],
+    ])(
+      'with %s, a click on the title edits the source, keeping its markup',
+      (_name, block) => {
+        const { editEl, commit } = openCallout(`${block}\n:::\n`, 0);
+        expect(editEl).toBe(blockEl('b0'));
+        expect(editEl.textContent).toBe(block);
+        expect(commit(`${block}\nMore.`)).toBe(`${block}\nMore.\n:::`);
+      },
+    );
+  });
+
   // Issue #302: a `.columns` div with two `.column` children used to hit the
   // ambiguous-wrapper (zero-or-multiple-children) raw-text fallback for the
   // *whole* wrapper -- clicking either placeholder edited the entire
@@ -538,6 +626,44 @@ describe('BlockTextEditor (anchor mode: in-place contentEditable)', () => {
       expect(wrapper.getAttribute('contenteditable')).toBe('plaintext-only');
       expect(wrapper.textContent).toBe(
         ':::: {.columns}\n::: {.column}\nLeft text\n:::\n\n::: {.column}\nRight text\n:::',
+      );
+    });
+
+    test('leaving the raw-text fallback without an edit restores the rendered content (issue #609)', () => {
+      stubColumnRects();
+      const onChange = vi.fn();
+      const editor = (editing: boolean) => (
+        <Deck source={COLUMNS_SRC} onChange={onChange}>
+          {editing && <BlockTextEditor index={0} anchor="b1" />}
+        </Deck>
+      );
+      const { rerender } = render(editor(false));
+      const before = blockEl('b1').innerHTML;
+
+      rerender(editor(true));
+      expect(blockEl('b1').textContent).toContain(':::: {.columns}');
+      fireEvent.blur(blockEl('b1'));
+
+      expect(blockEl('b1').innerHTML).toBe(before);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    test('an edit through the raw-text fallback keeps a single opening fence (issue #609)', () => {
+      stubColumnRects();
+      const onChange = vi.fn();
+      render(
+        <Deck source={COLUMNS_SRC} onChange={onChange}>
+          <BlockTextEditor index={0} anchor="b1" caretPoint={null} />
+        </Deck>,
+      );
+
+      const wrapper = blockEl('b1');
+      wrapper.textContent = wrapper.textContent!.replace('Left', 'New');
+      fireEvent.blur(wrapper);
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange.mock.calls[0]![0].slides[0].source).toBe(
+        COLUMNS_SRC.replace('Left', 'New').trimEnd(),
       );
     });
 
