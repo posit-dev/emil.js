@@ -1,4 +1,4 @@
-import { blockAnchors } from '@emiljs/core';
+import { blockAnchors, renderMarkdown } from '@emiljs/core';
 import { describe, expect, test } from 'vitest';
 import {
   blockText,
@@ -587,6 +587,46 @@ describe('readCropAttr', () => {
     });
   });
 
+  test.each(['"25,0,25,0"', '"25, 0, 25, 0"'])(
+    'reads crop=%s like core (#607)',
+    (value) => {
+      const source = `::: {left=10 crop=${value} top=5}\n![alt](cat.jpg)\n:::\n`;
+      const [block] = blockAnchors(source);
+      expect(renderMarkdown(source, false)).toBe(
+        renderMarkdown(source.replace(value, '25,0,25,0'), false),
+      );
+      expect(readCropAttr(source, block!)).toEqual({
+        l: 25,
+        t: 0,
+        r: 25,
+        b: 0,
+      });
+    },
+  );
+
+  test('ignores crop text inside a neighboring attribute', () => {
+    const source =
+      '::: {title="a crop=1,2,3,4 example" crop="25,0,25,0"}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(readCropAttr(source, block!)).toEqual({ l: 25, t: 0, r: 25, b: 0 });
+  });
+
+  test.each([
+    "'25,0,25,0'",
+    '"25,0,25,0',
+    '25,0,25,0"',
+    '"25,0,25,0"x',
+    '"25,0,bad,0"',
+    '"25,,25,0"',
+    '"-1,0,25,0"',
+    '"50,0,50,0"',
+    '"0,60,0,40"',
+  ])('rejects malformed crop=%s', (value) => {
+    const source = `::: {crop=${value}}\ntext\n:::\n`;
+    const block = { anchor: 'b0', startLine: 0, endLine: 2 };
+    expect(readCropAttr(source, block)).toBeNull();
+  });
+
   test('is null for a malformed crop token', () => {
     // Built directly (bypassing `blockAnchors`, which validates `crop` itself
     // and would throw on this malformed token) to exercise `readCropAttr`'s
@@ -626,6 +666,24 @@ describe('setCropAttr', () => {
     const [block] = blockAnchors(source);
     expect(setCropAttr(source, block!, { l: 5, t: 5, r: 5, b: 5 })).toBe(
       '::: {left=10 top=5 width=40 height=20 crop=5,5,5,5}\ntext\n:::\n',
+    );
+  });
+
+  test('keeps a tab-separated neighbor when clearing a bare crop', () => {
+    const source = '::: {crop=25,0,25,0\ttop=5}\ntext\n:::\n';
+    const block = { anchor: 'b0', startLine: 0, endLine: 2 };
+    expect(readCropAttr(source, block)).toEqual({ l: 25, t: 0, r: 25, b: 0 });
+    expect(setCropAttr(source, block, null)).toBe('::: {top=5}\ntext\n:::\n');
+  });
+
+  test('replaces or removes a spaced quoted crop as one token', () => {
+    const source = '::: {left=10 crop="25, 0, 25, 0" top=5}\ntext\n:::\n';
+    const [block] = blockAnchors(source);
+    expect(setCropAttr(source, block!, { l: 5, t: 0, r: 5, b: 0 })).toBe(
+      '::: {left=10 top=5 crop=5,0,5,0}\ntext\n:::\n',
+    );
+    expect(setCropAttr(source, block!, null)).toBe(
+      '::: {left=10 top=5}\ntext\n:::\n',
     );
   });
 

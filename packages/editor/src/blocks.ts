@@ -164,6 +164,15 @@ export function offsetPositionAttrs(
 /** A fenced-div opening line stripped down to just the fence marker, no attrs left. */
 const BARE_FENCE = /^\s*:{3,}\s*$/;
 
+function attrTokensForKey(attrs: string, key: string): string[] {
+  // For quoted crops, follow markdown-it-attrs: spaces separate tokens
+  // outside double quotes. A title can itself contain "crop=..." (#607).
+  if (key === 'crop' && attrs.includes('"')) {
+    return attrs.match(/(?:"(?:[^"\\]|\\.)*"|[^ ])+/g) ?? [];
+  }
+  return attrs.split(/\s+/).filter(Boolean);
+}
+
 /**
  * Set (or, when `value` is `null`, remove) a single `key=value` token in
  * `line`'s trailing `{...}` attribute block, leaving every other token
@@ -177,7 +186,7 @@ const BARE_FENCE = /^\s*:{3,}\s*$/;
  */
 function setAttrToken(line: string, key: string, value: string | null): string {
   const match = line.match(ATTR_BLOCK);
-  const kept = (match ? match[1]!.split(/\s+/).filter(Boolean) : []).filter(
+  const kept = attrTokensForKey(match?.[1] ?? '', key).filter(
     (token) => !token.startsWith(`${key}=`),
   );
   if (value != null) kept.push(`${key}=${value}`);
@@ -475,14 +484,21 @@ export function readCropAttr(
 ): CropBox | null {
   const openLine = source.split('\n')[block.startLine]!;
   if (!CONTAINER_FENCE_OPEN.test(openLine)) return null;
-  const match = openLine.match(ATTR_BLOCK);
-  const token = match?.[1]!.split(/\s+/).find((t) => t.startsWith('crop='));
+  const attrs = openLine.match(ATTR_BLOCK)?.[1];
+  if (!attrs) return null;
+  const token = attrTokensForKey(attrs, 'crop').find((t) =>
+    t.startsWith('crop='),
+  );
   if (!token) return null;
-  const parts = token.slice('crop='.length).split(',').map(Number);
-  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+  const value = token.slice('crop='.length).replace(/^"([^"]*)"$/, '$1');
+  const parts = value
+    .split(',')
+    .map((part) => (part.trim() ? Number(part) : NaN));
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n) || n < 0)) {
     return null;
   }
   const [l, t, r, b] = parts as [number, number, number, number];
+  if (l + r >= 100 || t + b >= 100) return null;
   return { l, t, r, b };
 }
 
