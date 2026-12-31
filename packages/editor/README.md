@@ -59,7 +59,7 @@ import { I18nProvider, negotiateLocale } from '@emiljs/editor';
 
 - **M7.a — slide-level selection + property edits (done):** `SlidePropertyEditor` covers `class`/`variant`/`background` at slide granularity.
 - **Prereq A — element anchor scheme (done):** contract SPEC A12 (`data-emiljs-anchor`), `@emiljs/core.blockAnchors`.
-- **M7.c — in-place text editing (done):** `BlockTextEditor`, at block granularity via the Prereq A anchor scheme. In a tabset it edits the block under the pointer in the visible panel (like `.columns`), and `DragResizeOverlay` forwards a press on a tab button to it, so tabs stay clickable under the block handle.
+- **M7.c — in-place text editing (done):** `BlockTextEditor`, at block granularity via the Prereq A anchor scheme. In a tabset it edits the block under the pointer in the visible panel (like `.columns`), and `DragResizeOverlay` forwards a press on a tab button to it, so tabs stay clickable under the block handle. In a callout it edits the body block under the pointer; a click on the callout's title edits the callout's Markdown source instead, since the title is generated.
 - **Prereq B — canvas-unit position/size model (done):** contract SPEC A13 (inline `left`/`top`/`width`/`height` attributes), `@emiljs/core`/`@emiljs/themes` emission.
 - **M7.b — drag/resize (done):** `DragResizeOverlay`, writing back through `setPositionAttrs`/`editSlide`.
 
