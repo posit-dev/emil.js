@@ -38,26 +38,28 @@ jobs:
       # workspace must be built first (in dependency order).
       - run: pnpm -r build
 
-      # Pinned: the theme overrides and the post-render link script depend on
-      # Quarto's markup. Keep docs/README.md in step, and bump both together.
-      - uses: quarto-dev/quarto-actions/setup@v2
-        with:
-          version: 1.11.9
+      # Quarto 2 (`q2`), pinned: the theme overrides and the post-render link
+      # script depend on its markup. Keep docs/README.md in step, and bump both
+      # together. The installer is taken from the same tag, verifies the archive's
+      # checksum and its minisign signature (against a key pinned in the script),
+      # and refuses to install without minisign.
+      - run: sudo apt-get install -y minisign
+      - run: curl -fsSL https://raw.githubusercontent.com/quarto-dev/q2/v2.0.56/install.sh | bash -s -- --version v2.0.56
+      - run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - uses: quarto-dev/quarto-actions/render@v2
-        with:
-          path: docs
+      - run: q2 render docs
 
       # Browser gate: overflow, console errors, broken links and anchors at
       # 1280px and 390px, on the rendered site.
       - run: pnpm exec playwright install --with-deps chromium
       - run: node docs/scripts/check-site.mjs
 
+      # Pushes the already-rendered site to the gh-pages branch.
       - name: Publish to GitHub Pages
         if: github.ref == 'refs/heads/main'
-        uses: quarto-dev/quarto-actions/publish@v2
-        with:
-          target: gh-pages
-          path: docs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          q2 publish gh-pages docs --no-render --no-prompt --no-browser --no-wait
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
