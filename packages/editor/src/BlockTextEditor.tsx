@@ -143,12 +143,57 @@ function placeCaretAt(
   selection.addRange(range);
 }
 
+/** Whether `point` (viewport coordinates) falls inside `el`'s box. An element with no box never matches. */
+function containsPoint(el: Element, point: { x: number; y: number }): boolean {
+  const r = el.getBoundingClientRect();
+  return (
+    r.width > 0 &&
+    r.height > 0 &&
+    point.x >= r.left &&
+    point.x <= r.right &&
+    point.y >= r.top &&
+    point.y <= r.bottom
+  );
+}
+
 /** A resolved in-place edit target: the specific block/element to make editable, and whether it's rich (real HTML/Turndown) or plain-text (SPEC A14's ambiguous-wrapper fallback). */
 interface EditTarget {
   block: BlockAnchor;
   editEl: HTMLElement;
+  /**
+   * `editEl` holds only the content of `block`'s fenced div, so a commit has
+   * to put the opening fence line back. False for the plain-text fallback,
+   * whose text is the whole block, fence included (issue #609).
+   */
   wrapped: boolean;
   rich: boolean;
+}
+
+/**
+ * A callout's body children paired with their source regions, or `null` when
+ * the two do not line up (issue #609). The `.callout-title` element is left
+ * out: core generates it, from the type's default title or a `title` attribute
+ * (no source region), or from a leading heading (a region, dropped here, whose
+ * `#` markers are not in the rendered title and so would be lost by editing
+ * that element).
+ */
+function calloutBody(
+  source: string,
+  block: BlockAnchor,
+  wrapperEl: HTMLElement,
+): {
+  kids: HTMLElement[];
+  regions: ReturnType<typeof nestedTextRegions>;
+} | null {
+  const kids = (Array.from(wrapperEl.children) as HTMLElement[]).slice(1);
+  const lines = source.split('\n');
+  const regions = nestedTextRegions(source, block);
+  const headingTitle =
+    !/[\s{]title=/.test(lines[block.startLine]!) &&
+    regions[0] !== undefined &&
+    /^\s*#{1,6}(\s|$)/.test(lines[regions[0].startLine]!);
+  if (headingTitle) regions.shift();
+  return kids.length === regions.length ? { kids, regions } : null;
 }
 
 /**
@@ -176,6 +221,9 @@ interface EditTarget {
  *   nested wrapper of its own, e.g. a `.column` wrapping a single
  *   placeholder paragraph), so arbitrarily nested wrappers (e.g. rows
  *   nesting columns) resolve down to the real leaf content.
+ * - A callout (issue #609): the same, over its body only (`calloutBody`). A
+ *   body of one block is edited wherever the click landed, except on the
+ *   title, which is edited as source since that is where its markup is.
  * - No `caretPoint`, no matching child, zero children, or a child-count/
  *   region-count mismatch (should not normally happen): falls back to the
  *   pre-fix behavior, plain-text editing of the whole wrapper's raw
@@ -190,6 +238,26 @@ function resolveEditTarget(
   const wrapped = isFencedWrapper(source, block);
   if (!wrapped) {
     return { block, editEl: wrapperEl, wrapped: false, rich: true };
+  }
+  if (wrapperEl.firstElementChild?.classList.contains('callout-title')) {
+    const body = calloutBody(source, block, wrapperEl);
+    if (body) {
+      const { kids, regions } = body;
+      let i = caretPoint
+        ? kids.findIndex((kid) => containsPoint(kid, caretPoint))
+        : -1;
+      const onTitle =
+        caretPoint && containsPoint(wrapperEl.firstElementChild, caretPoint);
+      if (i === -1 && kids.length === 1 && !onTitle) i = 0;
+      if (i !== -1) {
+        const childBlock: BlockAnchor = {
+          anchor: block.anchor,
+          ...regions[i]!,
+        };
+        return resolveEditTarget(source, childBlock, kids[i]!, caretPoint);
+      }
+    }
+    return { block, editEl: wrapperEl, wrapped: false, rich: false };
   }
   if (wrapperEl.children.length === 1) {
     return {
@@ -209,17 +277,7 @@ function resolveEditTarget(
       wrapperEl.querySelectorAll<HTMLElement>(':scope > .emiljs-tabpanel'),
     ).flatMap((panel) => Array.from(panel.children) as HTMLElement[]);
     if (kids.length === regions.length) {
-      const i = kids.findIndex((kid) => {
-        const r = kid.getBoundingClientRect();
-        return (
-          r.width > 0 &&
-          r.height > 0 &&
-          caretPoint.x >= r.left &&
-          caretPoint.x <= r.right &&
-          caretPoint.y >= r.top &&
-          caretPoint.y <= r.bottom
-        );
-      });
+      const i = kids.findIndex((kid) => containsPoint(kid, caretPoint));
       if (i !== -1) {
         const childBlock: BlockAnchor = {
           anchor: block.anchor,
@@ -251,7 +309,7 @@ function resolveEditTarget(
       }
     }
   }
-  return { block, editEl: wrapperEl, wrapped: true, rich: false };
+  return { block, editEl: wrapperEl, wrapped: false, rich: false };
 }
 
 export function BlockTextEditor({
@@ -601,6 +659,9 @@ export function BlockTextEditor({
       };
     }
 
+    // The rendered content the raw-text fallback replaces with source text, to
+    // put back when nothing was edited (nothing re-renders it then).
+    const rendered = rich ? null : Array.from(editEl.childNodes);
     if (rich) {
       editEl.setAttribute('contenteditable', 'true');
     } else {
@@ -680,7 +741,10 @@ export function BlockTextEditor({
       editEl.removeAttribute('contenteditable');
       editEl.removeAttribute(BLOCK_TYPE_ATTR);
       editEl.style.removeProperty('outline');
-      if (unchanged) return;
+      if (unchanged) {
+        if (rendered) editEl.replaceChildren(...rendered);
+        return;
+      }
       const markdown = rich
         ? elementToMarkdown(editEl)
         : (editEl.textContent ?? '');

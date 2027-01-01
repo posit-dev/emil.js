@@ -71,7 +71,7 @@ For borders, tints and rules, mix from the text color (`color-mix(in srgb, curre
 
 ## Selectors you can rely on
 
-Rules are free CSS, but only some of what a deck emits is a promise. These hooks are in the [contract](https://github.com/EmilHvitfeldt/emil.js/blob/main/packages/contract/SPEC.md), so a rule written against them keeps working. A test checks that each one appears in the conformance fixtures, so this list cannot go stale.
+Rules are free CSS, but only some of what a deck emits is a promise. These hooks are in the [contract](https://github.com/posit-dev/emil.js/blob/main/packages/contract/SPEC.md), so a rule written against them keeps working. A test checks that each one appears in the conformance fixtures, so this list cannot go stale.
 
 | Selector | What it is |
 | --- | --- |
@@ -152,7 +152,7 @@ Authors who want content to cross the edge on purpose use the bundled `full-blee
 
 ## Stability tiers
 
-Each token has a tier, listed in the [package README](https://github.com/EmilHvitfeldt/emil.js/blob/main/packages/themes/README.md#v0-token-vocabulary-and-stability-tiers):
+Each token has a tier, listed in the [package README](https://github.com/posit-dev/emil.js/blob/main/packages/themes/README.md#v0-token-vocabulary-and-stability-tiers):
 
 - **Stable:** safe for a third-party theme to depend on. Renames are breaking. These are the core palette (`bg`, `fg`, `accent`, `muted`, `link`, `header-color`), the code background, the layered background and the letterbox (`code-bg`, `bg-image`, `margin-bg`), the font stacks and base size (`font-family`, `header-font-family`, `mono-font-family`, `font-size`, `line-height`), and the spacing basics (`padding`, `gap`, `radius`).
 - **Unstable:** may change during v0 (`scale-ratio`, `header-weight`, and every per-element token). Use them, but expect to follow a rename: an unstable rename ships with a changelog line and keeps the old name working for one release, so you get a release to move over.
@@ -401,7 +401,7 @@ emiljs dev deck.md
 
 Save the theme file and the page picks up the new CSS without reloading, and stays on the slide you were looking at. A theme outside the deck's folder is watched too. If the file cannot be read (a save caught half done), the error is printed in the terminal and the page keeps its last good styles until the next save. The dev server does not check your CSS, so run `emiljs lint-theme` for that. It reads `theme:` from the deck; `build` and `export` also take `--theme`, to try a theme on a deck without editing it.
 
-Use a deck that has something of everything. The reference deck's [`deck-theme-lab.md`](https://github.com/EmilHvitfeldt/emil.js/blob/main/examples/reference-deck/deck-theme-lab.md) has a title and a section slide, lists, a table, code, two columns, callouts, a statement, a quote, a footer and slide numbers. Copy it next to your theme, set `theme:`, and add a slide for each variant you defined.
+Use a deck that has something of everything. The reference deck's [`deck-theme-lab.md`](https://github.com/posit-dev/emil.js/blob/main/examples/reference-deck/deck-theme-lab.md) has a title and a section slide, lists, a table, code, two columns, callouts, a statement, a quote, a footer and slide numbers. Copy it next to your theme, set `theme:`, and add a slide for each variant you defined.
 
 Before you call a theme done:
 

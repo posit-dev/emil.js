@@ -25,4 +25,4 @@ See `docs/README.md` for details.
 
 ## License
 
-emil.js is released under the [MIT License](https://github.com/EmilHvitfeldt/emil.js/blob/main/LICENSE).
+emil.js is released under the [MIT License](https://github.com/posit-dev/emil.js/blob/main/LICENSE).

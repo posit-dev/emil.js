@@ -203,7 +203,7 @@ If none is found, `export` fails with an actionable message. (Tests and CI use P
 
 PPTX is **coordinate mapping, not a screenshot**. The fixed 1280px canvas maps 1:1 onto PowerPoint's absolutely-positioned-shapes-in-EMU model at the exact **9525 EMU/px** (96 DPI): each block-level text element becomes a native text shape (text stays text) and each image becomes a picture shape (image stays image). A slide is never flattened into one image.
 
-Coverage is the **floor**: block-level text, images, and solid slide backgrounds, roughly positioned. Not yet mapped (tracked in [#40](https://github.com/EmilHvitfeldt/emil.js/issues/40)):
+Coverage is the **floor**: block-level text, images, and solid slide backgrounds, roughly positioned. Not yet mapped (tracked in [#40](https://github.com/posit-dev/emil.js/issues/40)):
 
 - inline-run formatting (bold/italic/links/code spans within a paragraph)
 - CSS effects (gradients, shadows, transforms, image backgrounds)

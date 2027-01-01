@@ -189,7 +189,7 @@ emiljs build deck.md --check</pre>
     <p class="sub">Start with a Markdown file and one command.</p>
     <div class="cta">
       <a class="btn primary" href="docs.html">Read the docs</a>
-      <a class="btn" href="https://github.com/EmilHvitfeldt/emil.js">View on GitHub</a>
+      <a class="btn" href="https://github.com/posit-dev/emil.js">View on GitHub</a>
     </div>
   </div>
 </div>

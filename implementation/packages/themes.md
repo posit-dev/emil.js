@@ -64,7 +64,7 @@ The invariant: every CSS custom property a theme exposes maps *exactly* to a YAM
 
 ## 5. Open questions (several resolve here, per ROADMAP §6)
 
-- **`layout` as a distinct per-slide key vs. folded into class/variant (DESIGN 5.3/5.6):** **Resolved (Stage 2b): `layout` is removed and folded into a list-valued `variant`.** A spatial-arrangement variant is just another theme-defined `data-variant` name. Whether to ship a bundled baseline variant vocabulary and spatial-arrangement variants are parked (not blocking) in [#28](https://github.com/EmilHvitfeldt/emil.js/issues/28).
+- **`layout` as a distinct per-slide key vs. folded into class/variant (DESIGN 5.3/5.6):** **Resolved (Stage 2b): `layout` is removed and folded into a list-valued `variant`.** A spatial-arrangement variant is just another theme-defined `data-variant` name. Whether to ship a bundled baseline variant vocabulary and spatial-arrangement variants are parked (not blocking) in [#28](https://github.com/posit-dev/emil.js/issues/28).
 - **Override depth (DESIGN 5.6):** token-layer-only vs. raw-cascade access. **Resolved (token-first):** `style:` resolves only to the theme's exposed `--emiljs-*` properties (enforced by the schema's `tokens.propertyNames`); raw CSS is the HTML-passthrough escape hatch (DESIGN 5.7).
 - **Token vocabulary stability for third-party themes (DESIGN 5.6):** **Resolved:** a v0 name registry with stability tiers (stable / unstable / reserved) ships in `README.md`; the 1:1 rule is enforced by the divergence lint.
 - **Marp-style pure-CSS ergonomics vs. structured token file (DESIGN 5.6):** **Resolved:** both, via the bridge (§3) — authors get one-line `style:` token overrides while themes are authored as structured CSS token declarations + rules.
