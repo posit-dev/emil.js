@@ -29,8 +29,9 @@ export function inline(md) {
     .split(/(\[[^\]]+\]\([^)\s]+\))/)
     .map((part) => {
       const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+      // Raw HTML is not link-rewritten by Quarto 2, so point at the rendered page.
       return link
-        ? `<a href="${escapeHtml(link[2])}">${codeSpans(link[1])}</a>`
+        ? `<a href="${escapeHtml(link[2].replace(/\.qmd(?=#|$)/, '.html'))}">${codeSpans(link[1])}</a>`
         : codeSpans(part);
     })
     .join('');

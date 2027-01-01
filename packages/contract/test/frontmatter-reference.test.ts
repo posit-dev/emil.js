@@ -42,7 +42,7 @@ describe('the generated frontmatter reference', () => {
   });
 
   test('renders a [text](href) link, with code inside the text', () => {
-    expect(page).toContain('<a href="variants.qmd">Variants</a>');
+    expect(page).toContain('<a href="variants.html">Variants</a>');
     expect(page).toContain('<a href="#slide-lang"><code>lang</code></a>');
   });
 

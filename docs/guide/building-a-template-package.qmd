@@ -2,7 +2,7 @@
 title: "Building a template package"
 ---
 
-A **template package** is the unit a theme author ships: CSS tokens/rules (a "theme" in the sense of [Themes](../reference/themes.qmd)) plus, optionally, a set of named [layout skeletons](#layout-skeletons-templatemd) that feed the editor's "new slide from template" picker, and [default/placeholder assets](#defaultplaceholder-assets-assets) the package bundles for its own skeletons (or any deck) to reference. [Bundled fonts](#bundled-fonts) work the same way, as `@font-face` rules in the theme's CSS.
+A **template package** is the unit a theme author ships: CSS tokens/rules (a "theme" in the sense of [Themes](../reference/themes.qmd)) plus, optionally, a set of named [layout skeletons](#layout-skeletons) that feed the editor's "new slide from template" picker, and [default/placeholder assets](#default-assets) the package bundles for its own skeletons (or any deck) to reference. [Bundled fonts](#bundled-fonts) work the same way, as `@font-face` rules in the theme's CSS.
 
 This page walks through the parts that exist today, then builds a small worked example.
 
@@ -35,7 +35,7 @@ theme: my-theme
 
 The CSS itself (tokens + rules) is covered in full in [Themes → Authoring a theme](../reference/themes.qmd#authoring-a-theme): declare the `--emiljs-*` tokens you want to override, consume them with `var()`, and keep content inside the slide's bounding box. Nothing about packaging changes that — a template package's CSS file is exactly the file a `theme:` path/bundled-name entry would point to; it's `package.json#exports["."]` that makes it resolvable by package name instead of by path.
 
-## Layout skeletons (`template.md`)
+## Layout skeletons (`template.md`) {#layout-skeletons}
 
 Alongside the CSS entry, a template package may ship a **sibling** Markdown file with the same base name — `my-theme.css` → `my-theme.template.md`, resolved by replacing the `.css` extension once the CSS file's own path is known (`resolveTemplatePath` in `packages/cli/src/theme.ts`). It does not need its own `package.json#exports` entry: the resolver locates it on disk next to wherever the CSS file resolved to, so it just has to ship in the same published directory (e.g. both under `dist/`).
 
@@ -89,7 +89,7 @@ A deck can also carry layouts of its own, without a theme package: a `<deck>.tem
 
 The local-path form resolves `template.md` the same way (sibling file, `.css` → `.template.md`), so you can iterate on layouts without publishing. Switch `theme:` to the package name once it's installed from the registry.
 
-## Default/placeholder assets (`.assets/`)
+## Default/placeholder assets (`.assets/`) {#default-assets}
 
 A template package may also ship its own default/placeholder assets — images, for instance, a "Title with Picture" skeleton can show pre-filled instead of an empty box ([issue #270](https://github.com/EmilHvitfeldt/emil.js/issues/270)). Like `template.md`, these live in a **sibling directory** next to the CSS entry: `my-theme.css` → `my-theme.assets/`, resolved the same way (`resolveThemeAssetPath` in `packages/cli/src/theme.ts`) and needing no `package.json#exports` entry of its own — just ship the directory alongside the CSS file in the published output.
 
@@ -101,7 +101,7 @@ Any deck — a `template.md` skeleton or an author's own `deck.md` — reference
 
 `<ref>` is relative to the *active* theme's own `.assets/` directory — the last source in a layered `theme:` list, the same "last wins" rule the CSS cascade and `template.md` resolution already follow (an earlier layer is only consulted when the active theme has no such file) — so the same `theme:pear.jpg` reference picks up a different file depending on which theme is active, without the author needing to know where. `@emiljs/cli` resolves and embeds it: `build` copies it into `theme-assets/` for a linked build, or inlines it as a `data:` URI for `--self-contained`; `emiljs dev` instead serves it from a `/theme-assets/<ref>` route resolved fresh on every request, so switching `theme:` in frontmatter picks up the new theme's asset without restarting the dev server. A `theme:` reference the active theme has no matching file for is left unresolved — a non-blocking warning at build time, a 404 in dev — so a typo or a theme that doesn't bundle that asset never breaks the build or the dev session, just that one image.
 
-Unlike an [image placeholder block](#layout-skeletons-templatemd) (the empty-`src` `![...](){placeholder="…"}`), a `theme:` reference is a **real image**: once resolved it's ordinary content, not unfilled scaffolding, so an author replaces it the same way they'd replace any other image. The bundled `default` theme ships one such asset (`default.assets/placeholder-photo.jpg`), wired into its own `default.template.md`'s "Title with Picture" skeleton; `dark`/`editorial` ship none yet — exactly as optional as everything else in a `template.md` (you never need to author the full set).
+Unlike an [image placeholder block](#layout-skeletons) (the empty-`src` `![...](){placeholder="…"}`), a `theme:` reference is a **real image**: once resolved it's ordinary content, not unfilled scaffolding, so an author replaces it the same way they'd replace any other image. The bundled `default` theme ships one such asset (`default.assets/placeholder-photo.jpg`), wired into its own `default.template.md`'s "Title with Picture" skeleton; `dark`/`editorial` ship none yet — exactly as optional as everything else in a `template.md` (you never need to author the full set).
 
 ## Bundled fonts
 

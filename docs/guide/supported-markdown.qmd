@@ -148,7 +148,7 @@ $$
 
 Graphviz diagrams are supported through the opt-in `graphviz` extension: list it under `extensions:` in the frontmatter and a `dot` fence is drawn at build time as an accessible inline SVG that follows the theme's text color (`// alt:` on the first line of the fence sets the text alternative). Mermaid is not supported yet.
 
-## Footnotes
+## Footnotes (not supported) {#footnote-support}
 
 Not supported, and not currently planned — they're uncommon enough in slide decks that they were deliberately dropped from scope rather than left as a silent gap.
 

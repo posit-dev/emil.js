@@ -54,7 +54,7 @@ toc: false
           <article class="card mini"><h3><a href="reference/frontmatter.html#slide">Per-slide options</a></h3><p><code>class</code>, <code>variant</code>, <code>style</code>, <code>background</code>, <code>footer</code>, <code>logo</code>, <code>lang</code>, <code>dir</code>, <code>hidden</code> and <code>locked</code>.</p></article>
           <article class="card mini"><h3><a href="reference/classes.html#location-grid">Placed blocks</a></h3><p>Position, size, rotate, opacity, flip and crop on any block, in percent of the slide.</p></article>
           <article class="card mini"><h3><a href="reference/frontmatter.html#backgrounds">Backgrounds</a></h3><p>Colors, gradients, images, video and iframes, layered if you want.</p></article>
-          <article class="card mini"><h3><a href="guide/building-a-template-package.html#layout-skeletons-template.md">Layouts</a></h3><p>Layout skeletons with placeholders, shipped by a theme or kept next to the deck.</p></article>
+          <article class="card mini"><h3><a href="guide/building-a-template-package.html#layout-skeletons">Layouts</a></h3><p>Layout skeletons with placeholders, shipped by a theme or kept next to the deck.</p></article>
         </div>
       </div>
     </div>

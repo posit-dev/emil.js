@@ -79,11 +79,11 @@ export const DOCUMENT = {
   ],
   notes: [
     'boolean',
-    "`false` removes every `::: notes` block from the output, for a deck you share without the speaker's notes. Absent or `true` keeps them, hidden from the audience unless [`show-notes`](#document-show-notes) is on. See [Speaker notes](../guide/supported-markdown.qmd#speaker-notes-backgrounds-and-other-presentation-mechanics)",
+    "`false` removes every `::: notes` block from the output, for a deck you share without the speaker's notes. Absent or `true` keeps them, hidden from the audience unless [`show-notes`](#document-show-notes) is on. See [Speaker notes](../guide/supported-markdown.qmd#speaker-notes)",
   ],
   'show-notes': [
     'boolean',
-    "`true` shows each slide's speaker notes below its content, in every mode including print. Absent or `false` keeps them hidden. See [Speaker notes](../guide/supported-markdown.qmd#speaker-notes-backgrounds-and-other-presentation-mechanics)",
+    "`true` shows each slide's speaker notes below its content, in every mode including print. Absent or `false` keeps them hidden. See [Speaker notes](../guide/supported-markdown.qmd#speaker-notes)",
   ],
   vocabulary: [
     'boolean',
@@ -158,7 +158,7 @@ export const SLIDE = {
   ],
   'layout-name': [
     'string',
-    "Names this slide as a reusable layout. It is read only in a template deck (a theme's `template.md` or your own `<deck>.template.md`), where the editor lists it in its layout picker. It never changes what a slide looks like. See [Layout skeletons](../guide/building-a-template-package.qmd#layout-skeletons-template.md)",
+    "Names this slide as a reusable layout. It is read only in a template deck (a theme's `template.md` or your own `<deck>.template.md`), where the editor lists it in its layout picker. It never changes what a slide looks like. See [Layout skeletons](../guide/building-a-template-package.qmd#layout-skeletons)",
   ],
   locked: [
     'boolean',
