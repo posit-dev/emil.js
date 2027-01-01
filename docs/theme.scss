@@ -1145,7 +1145,17 @@ button:focus-visible {
   background: var(--bg);
 }
 
-main.content {
+// Quarto 2 puts the `page-columns` grid on a `page-layout: custom` page and
+// wraps it in `main.content`; Quarto 1 did neither. The marketing pages own
+// their whole layout, so take the grid off them.
+#quarto-content.page-layout-custom {
+  display: block;
+  main.content {
+    margin: 0;
+  }
+}
+
+.page-layout-article main.content {
   h1.title {
     font-size: clamp(30px, 4vw, 42px);
     margin-bottom: 16px;
@@ -1310,7 +1320,10 @@ samp {
   background: var(--bg);
 }
 .tbl,
-main.content table {
+.page-layout-article main.content table {
+  // A real table box: Quarto 2 writes `<col />` without the percentage widths
+  // Quarto 1 gave, and as a block the table then shrinks to its content.
+  display: table;
   width: 100%;
   border-collapse: collapse;
   font-size: 15.5px;
@@ -1319,7 +1332,7 @@ main.content table {
   min-width: 560px;
 }
 .tbl th,
-main.content table th {
+.page-layout-article main.content table th {
   text-align: left;
   font-size: 13px;
   letter-spacing: 0.04em;
@@ -1330,7 +1343,7 @@ main.content table th {
   background: var(--surface);
 }
 .tbl td,
-main.content table td {
+.page-layout-article main.content table td {
   padding: 13px 18px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
@@ -1558,12 +1571,12 @@ a.keylink:focus-visible {
 
 // Narrow screens: a wide Markdown table scrolls inside the article instead of
 // widening the page, and a long inline command wraps.
-main.content table:not(.tbl) {
+.page-layout-article main.content table:not(.tbl) {
   display: block;
   max-width: 100%;
   overflow-x: auto;
 }
-main.content :not(pre) > code {
+.page-layout-article main.content :not(pre) > code {
   overflow-wrap: anywhere;
   white-space: normal;
 }
@@ -1571,21 +1584,21 @@ main.content :not(pre) > code {
 // Breathing room in docs prose: space between list items (so a long, wrapping
 // item reads as its own block) and a slightly looser line height, and tighter
 // chips for inline code so "`key`: text" does not open a gap before the colon.
-main.content li {
+.page-layout-article main.content li {
   line-height: 1.6;
 }
-main.content li + li {
+.page-layout-article main.content li + li {
   margin-top: 0.45em;
 }
-main.content li > ul,
-main.content li > ol {
+.page-layout-article main.content li > ul,
+.page-layout-article main.content li > ol {
   margin-top: 0.45em;
 }
-main.content :not(pre) > code {
+.page-layout-article main.content :not(pre) > code {
   padding-inline: 0.28em;
 }
 // A key name in a table's first column never breaks at its hyphen.
-main.content table td:first-child > code {
+.page-layout-article main.content table td:first-child > code {
   white-space: nowrap;
 }
 
@@ -1595,7 +1608,10 @@ main.content table td:first-child > code {
 }
 
 // Callout titles: no tinted header bar, only the note look.
-main.content div.callout.callout-style-default > .callout-header {
+.page-layout-article
+  main.content
+  div.callout.callout-style-default
+  > .callout-header {
   background-color: transparent;
 }
 
@@ -1611,7 +1627,7 @@ main.content div.callout.callout-style-default > .callout-header {
 }
 // Keyboard focus on the new link styles.
 .mk a:focus-visible,
-main.content a:focus-visible,
+.page-layout-article main.content a:focus-visible,
 .navbar a:focus-visible,
 #quarto-sidebar a:focus-visible {
   outline: 3px solid var(--accent-1);
@@ -1646,7 +1662,7 @@ main.content a:focus-visible,
   }
   body,
   #quarto-content,
-  main.content {
+  .page-layout-article main.content {
     background: #fff;
     color: #14141f;
   }
@@ -1660,15 +1676,15 @@ main.content a:focus-visible,
   iframe {
     display: none;
   }
-  main.content h1,
-  main.content h2,
-  main.content h3 {
+  .page-layout-article main.content h1,
+  .page-layout-article main.content h2,
+  .page-layout-article main.content h3 {
     color: #14141f;
     break-after: avoid;
   }
-  main.content p,
-  main.content li,
-  main.content td {
+  .page-layout-article main.content p,
+  .page-layout-article main.content li,
+  .page-layout-article main.content td {
     color: #14141f;
   }
   a {
@@ -1718,7 +1734,7 @@ main.content a:focus-visible,
 }
 
 // Option and key names in table cells stay on one line.
-main.content .tbl td code {
+.page-layout-article main.content .tbl td code {
   white-space: nowrap;
   overflow-wrap: normal;
 }
