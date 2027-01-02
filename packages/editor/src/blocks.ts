@@ -164,6 +164,29 @@ export function offsetPositionAttrs(
 /** A fenced-div opening line stripped down to just the fence marker, no attrs left. */
 const BARE_FENCE = /^\s*:{3,}\s*$/;
 
+/** Locate only crop tokens so edits can splice the original fence (#607). */
+function cropTokens(attrs: string): RegExpExecArray[] | null {
+  const crops: RegExpExecArray[] = [];
+  // markdown-it-attrs separates attributes with literal spaces. A tab in
+  // title=x\thidden=true is title text. Keep the editor's existing support
+  // for tabs before a key and after a bare crop.
+  const pattern = /([^\s="]+)="(?:[^"\\]|\\.)*"(?=\s|$)[^ ]*|crop=\S*|\S[^ ]*/g;
+  for (const match of attrs.matchAll(pattern)) {
+    const [token, quotedKey] = match;
+    // A closing quote may actually open the next attribute. Never remove
+    // that attribute, or mistake text inside an unfinished title for crop.
+    if (quotedKey === 'crop' && token.includes('=', 'crop='.length))
+      return null;
+    if (!quotedKey && token.replace(/\\./g, '').includes('"')) {
+      // A one-sided quote is safe to clear only around a whole, single-token
+      // list. Keep the quote so readCropAttr still rejects the value.
+      if (!/^crop="?(?:[^",=]+,){3}[^",=]+"?$/.test(token)) return null;
+    }
+    if (token.startsWith('crop=')) crops.push(match);
+  }
+  return crops;
+}
+
 /**
  * Set (or, when `value` is `null`, remove) a single `key=value` token in
  * `line`'s trailing `{...}` attribute block, leaving every other token
@@ -177,6 +200,29 @@ const BARE_FENCE = /^\s*:{3,}\s*$/;
  */
 function setAttrToken(line: string, key: string, value: string | null): string {
   const match = line.match(ATTR_BLOCK);
+  if (key === 'crop' && match) {
+    let attrs = match[1]!;
+    const crops = cropTokens(attrs);
+    if (!crops) return line;
+    // Remove each crop and one separator, keeping all other text verbatim.
+    // Work backwards so earlier offsets stay valid.
+    for (const crop of crops.reverse()) {
+      const before = attrs.slice(0, crop.index);
+      // A bare crop stops at any whitespace, but core only separates
+      // attributes at a space. Remove trailing tabs/NBSP with the crop,
+      // leaving a tab-separated neighbor (e.g. top=5) intact.
+      const tail = attrs.slice(crop.index + crop[0].length);
+      const suffix = tail.split(' ', 1)[0]!;
+      const after = suffix.trim() ? tail : tail.slice(suffix.length);
+      attrs = before.trim()
+        ? before.slice(0, -1) + after
+        : after.replace(/^\s/, '');
+    }
+    if (value != null) attrs += (attrs ? ' ' : '') + `crop=${value}`;
+    if (!attrs.trim()) return line.slice(0, match.index).trimEnd();
+    const start = match.index! + 1;
+    return line.slice(0, start) + attrs + line.slice(start + match[1]!.length);
+  }
   const kept = (match ? match[1]!.split(/\s+/).filter(Boolean) : []).filter(
     (token) => !token.startsWith(`${key}=`),
   );
@@ -475,15 +521,27 @@ export function readCropAttr(
 ): CropBox | null {
   const openLine = source.split('\n')[block.startLine]!;
   if (!CONTAINER_FENCE_OPEN.test(openLine)) return null;
-  const match = openLine.match(ATTR_BLOCK);
-  const token = match?.[1]!.split(/\s+/).find((t) => t.startsWith('crop='));
+  const attrs = openLine.match(ATTR_BLOCK)?.[1];
+  if (!attrs) return null;
+  const token = cropTokens(attrs)?.[0]?.[0].trimEnd();
   if (!token) return null;
-  const parts = token.slice('crop='.length).split(',').map(Number);
-  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+  const value = token.slice('crop='.length).replace(/^"([^"]*)"$/, '$1');
+  const parts = value
+    .split(',')
+    .map((part) => (part.trim() ? Number(part) : NaN));
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n) || n < 0)) {
     return null;
   }
   const [l, t, r, b] = parts as [number, number, number, number];
+  if (l + r >= 100 || t + b >= 100) return null;
   return { l, t, r, b };
+}
+
+// Preserve a narrow visible strip if rounding would close it (SPEC A13).
+function roundCropAxis(a: number, b: number): [number, number] {
+  const x = round(a);
+  const y = round(b);
+  return x + y >= 100 && a + b < 100 ? [a, b] : [x, y];
 }
 
 /**
@@ -506,10 +564,12 @@ export function setCropAttr(
   block: BlockAnchor,
   crop: CropBox | null,
 ): string {
-  const value =
-    crop && (crop.l || crop.t || crop.r || crop.b)
-      ? `${round(crop.l)},${round(crop.t)},${round(crop.r)},${round(crop.b)}`
-      : null;
+  let value: string | null = null;
+  if (crop && (crop.l || crop.t || crop.r || crop.b)) {
+    const [l, r] = roundCropAxis(crop.l, crop.r);
+    const [t, b] = roundCropAxis(crop.t, crop.b);
+    value = [l, t, r, b].join(',');
+  }
   const lines = source.split('\n');
   const openLine = lines[block.startLine]!;
 
