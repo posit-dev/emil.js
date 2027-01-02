@@ -1,10 +1,16 @@
 # Documentation site
 
-The emil.js documentation site, built with [Quarto](https://quarto.org/) and published to GitHub Pages.
+The emil.js documentation site, built with [Quarto 2](https://github.com/quarto-dev/q2) (`q2`, the Rust rewrite of Quarto) and published to GitHub Pages. The site does not build with Quarto 1: `_quarto.yml` declares `quarto-required: '^2'`.
 
 ## Prerequisites
 
-Unlike the rest of the repo, the docs site needs the [Quarto CLI](https://quarto.org/docs/get-started/) installed separately (it is not a pnpm dependency). CI renders with **Quarto 1.11.9** (pinned in `.github/workflows/docs.yml`); use the same version locally, because the theme overrides and the post-render link script depend on Quarto's markup. The Node workspace must also be built first, because the pre-render steps run the emil.js CLI and read its command definitions.
+Unlike the rest of the repo, the docs site needs `q2` installed separately (it is not a pnpm dependency). CI renders with **q2 2.0.56** (pinned in `.github/workflows/docs.yml`); use the same version locally, because the theme overrides and the post-render link script depend on its markup. Install it with the installer from that tag, which checks the archive's checksum and minisign signature (`brew install minisign` first):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/quarto-dev/q2/v2.0.56/install.sh | bash -s -- --version v2.0.56
+```
+
+That puts `q2` in `~/.local/bin`. The Node workspace must also be built first, because the pre-render steps run the emil.js CLI and read its command definitions.
 
 ## Local development
 
@@ -12,19 +18,29 @@ Unlike the rest of the repo, the docs site needs the [Quarto CLI](https://quarto
 # From the repo root: build the workspace so the CLI exists.
 pnpm -r build
 
-# Preview with live reload.
-quarto preview docs/
+# Preview with live reload. Pre-render scripts run once, when the preview
+# starts, so restart it to regenerate the reference pages and example decks.
+q2 preview docs/
 
 # Or render once to docs/_site/, then check the result in a browser.
-quarto render docs/
+q2 render docs/
 node docs/scripts/check-site.mjs            # add --shots <dir> to save screenshots
 ```
+
+A render prints a few hundred `Q-2-9` warnings ("HTML element converted to raw HTML") for the inline `<kbd>` and similar tags in the prose. The output is correct; read past them for the warnings that matter.
+
+Things Quarto 2 is stricter about than Quarto 1, so that new pages do not trip over them:
+
+- Put a blank line after a `{{< deck-live >}}` shortcode, or its output is dropped.
+- Write a bracket or quote inside inline HTML as a character reference (`<kbd>Cmd/Ctrl+&#93;</kbd>`), or the page fails to parse.
+- Give a heading an explicit id (`## Title {#title}`) when other pages link to it and its text has punctuation, since Quarto 2 and Quarto 1 derive different ids from it.
+- Links inside generated raw HTML must point at `.html`, not `.qmd` (the generators do this).
 
 ## How it is built
 
 The site is dark only, in the look of the design mockup, and is still plain Quarto: `_quarto.yml` configures the website, and everything else is a theme, some generated pages and two scripts.
 
-- **Theme.** `theme.scss` is the one place for styling: the dark colors, Quarto's navbar, sidebar, "on this page" list, callouts, code blocks and tables restyled, and the marketing components, which are scoped under a `.mk` wrapper so they cannot leak into Quarto's own markup. `emiljs.theme` is the code highlight palette. Keep custom rules in `theme.scss` and avoid `!important` so a Quarto upgrade is easy to test.
+- **Theme.** `theme.scss` is the one place for styling: the dark colors, Quarto's navbar, sidebar, "on this page" list, callouts, code blocks and tables restyled, and the marketing components, which are scoped under a `.mk` wrapper so they cannot leak into Quarto's own markup. Code highlighting uses a palette Quarto 2 ships (`highlight-style` in `_quarto.yml`), since it does not take a custom `.theme` file. Keep custom rules in `theme.scss` and avoid `!important` so a Quarto upgrade is easy to test.
 - **Marketing pages.** `index.qmd`, `features.qmd`, `how-it-works.qmd`, `editor.qmd`, `packages.qmd` and `docs.qmd` (the docs landing) are raw HTML inside a `.mk` div, with `page-layout: custom`. Check every claim in them against the repo.
 - **Docs pages.** `guide/`, `editor/`, `frontends/`, `reference/` and `examples/` are ordinary `.qmd` pages. The sidebar is organised by goal and written out in `_quarto.yml`, so a new page has to be added there.
 - **Pre-render steps** (`scripts/`, run in order by Quarto):
@@ -57,4 +73,4 @@ pnpm docs:shots
 
 ## Publishing
 
-`.github/workflows/docs.yml` builds the workspace, renders the site, and publishes to the `gh-pages` branch on pushes to `main` that touch `docs/**` or `packages/**`.
+`.github/workflows/docs.yml` builds the workspace, renders the site with `q2`, and publishes it with `q2 publish gh-pages` to the `gh-pages` branch on pushes to `main` that touch `docs/**` or `packages/**`.

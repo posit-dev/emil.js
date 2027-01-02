@@ -54,7 +54,11 @@ const WHERE = {
   overlay: 'While it is open',
 };
 
-const kbd = (text) => `<kbd>${text.replaceAll('|', '&#124;')}</kbd>`;
+// Brackets, quotes and pipes are written as character references: Quarto 2's
+// Markdown parser reads a bare `]` or `'` inside inline HTML as Markdown syntax.
+const KBD_ESCAPES = { '|': '&#124;', '[': '&#91;', ']': '&#93;', "'": '&#39;' };
+const kbd = (text) =>
+  `<kbd>${text.replace(/[|[\]']/g, (c) => KBD_ESCAPES[c])}</kbd>`;
 const cell = (text) => text.replaceAll('|', '\\|');
 
 function shortcutTables() {

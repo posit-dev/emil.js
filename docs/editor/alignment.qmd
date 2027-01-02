@@ -34,9 +34,9 @@ The slide never reflows, so dragging and resizing work at any zoom. Present mode
 
 ## Grid and snapping
 
-<kbd>Cmd/Ctrl+'</kbd> toggles a **grid**, drawn over the slide. By default there is a line every 80 canvas units. In the desktop app, **View > Grid Step** offers 20, 40, 80 and 160. A browser tab keeps whatever the step was last set to. Lines that would be closer than 10 pixels apart on screen are not drawn.
+<kbd>Cmd/Ctrl+&#39;</kbd> toggles a **grid**, drawn over the slide. By default there is a line every 80 canvas units. In the desktop app, **View > Grid Step** offers 20, 40, 80 and 160. A browser tab keeps whatever the step was last set to. Lines that would be closer than 10 pixels apart on screen are not drawn.
 
-<kbd>Cmd/Ctrl+Shift+'</kbd> turns on **snap to grid**. A block you move or resize is pulled onto the nearest grid line when it comes within a few pixels. This works for a single block and for a multi-selection's group move and frame resize alike. The grid does not have to be visible for snapping to work, and rotating never snaps.
+<kbd>Cmd/Ctrl+Shift+&#39;</kbd> turns on **snap to grid**. A block you move or resize is pulled onto the nearest grid line when it comes within a few pixels. This works for a single block and for a multi-selection's group move and frame resize alike. The grid does not have to be visible for snapping to work, and rotating never snaps.
 
 Rulers, grid and snap to grid are off until you turn them on.
 

@@ -106,7 +106,7 @@ node packages/cli/dist/bin.js dev deck.md --open</pre>
           <article class="card mini"><h3><code>pnpm test</code></h3><p>Unit tests, before the build.</p></article>
           <article class="card mini"><h3><code>pnpm lint</code></h3><p>ESLint and Prettier.</p></article>
           <article class="card mini"><h3><code>pnpm typecheck</code></h3><p>TypeScript, project-wide.</p></article>
-          <article class="card mini"><h3>Docs site</h3><p>Built with Quarto, published to GitHub Pages.</p></article>
+          <article class="card mini"><h3>Docs site</h3><p>Built with Quarto 2, published to GitHub Pages.</p></article>
         </div>
       </div>
     </div>
